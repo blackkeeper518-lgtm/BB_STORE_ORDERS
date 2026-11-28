@@ -7,7 +7,9 @@ import { useIsMobile } from "@/hooks/useMobile";
 import { getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, reconcileOptimisticMessages } from "@/lib/canonical";
 import { normalizeChatImageForMeta, uploadChatImageToVault } from "@/lib/chat-image-upload";
 import { buildMetaConversationUrl } from "@/lib/meta-inbox";
-import { getSelectedOrderMessageText, isSelectableCustomerMessage } from "@/lib/desktop-order-deck-context";
+import { getImportableLatestCustomerMessage, getSelectedOrderMessageText, isSelectableCustomerMessage } from "@/lib/desktop-order-deck-context";
+import { applySharedDeckHighlights, selectFeaturedDeckImageProducts } from "@/lib/desktop-order-deck-product-index";
+import { useChatProductHighlights } from "@/hooks/useChatProductHighlights";
 import { CHAT_BROWSER_CONFIG_EVENT, readBrowserChatConfig } from "@/lib/chat-config";
 import { CYBER_FRAME_EVENT, CYBER_FRAME_OPTIONS, readCyberFrame, readCyberFrameRooms, saveCyberFrameRoom } from "@/lib/cyber-frame";
 import { trpc } from "@/lib/trpc";
@@ -95,6 +97,14 @@ export default function ChatHub() {
   const [toolsOpen, setToolsOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 1440);
   const [orderDeckOpen, setOrderDeckOpen] = useState(false);
   const [selectedOrderMessage, setSelectedOrderMessage] = useState<SelectedOrderMessage | null>(null);
+  const [orderDeckMessageRequest, setOrderDeckMessageRequest] = useState<{ id: number; clearMessage?: boolean } | null>(null);
+  const [deckImageProducts, setDeckImageProducts] = useState<Array<{ product: string; terms: string[]; imageUrls: string[]; featured: boolean }>>([]);
+  const [productFloatVisible, setProductFloatVisible] = useState(false);
+  const [productFloatDismissed, setProductFloatDismissed] = useState(false);
+  const [productImagesRequest, setProductImagesRequest] = useState<{ id: number; product: string } | null>(null);
+  const productImagesRequestId = useRef(0);
+  const orderDeckMessageRequestIdRef = useRef(0);
+  const orderDeckHandoffRequestIdRef = useRef(0);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pageFilterOpen, setPageFilterOpen] = useState(false);
   const [selectedPages, setSelectedPages] = useState<string[]>(() => {
@@ -208,10 +218,24 @@ export default function ChatHub() {
     select: mapChatRowsToMessages,
   });
   const selectedOrderMessageText = getSelectedOrderMessageText(selectedOrderMessage, selected?.key);
+  const selectedRoomKey = selected?.key ?? "";
+  const orderDeckRequestRoomKeyRef = useRef("");
+  orderDeckRequestRoomKeyRef.current = `${selectedPageId}:${selectedThreadId}`;
+  useEffect(() => {
+    setProductFloatVisible(false);
+    setProductFloatDismissed(false);
+    setDeckImageProducts([]);
+    setProductImagesRequest(null);
+    if (!selectedRoomKey) return;
+    const timer = window.setTimeout(() => setProductFloatVisible(true), 3000);
+    return () => window.clearTimeout(timer);
+  }, [selectedRoomKey, selectedPageId, selected?.pageName]);
   useEffect(() => {
     setOptimisticMessages([]);
     optimisticMessageIdRef.current = null;
     setSelectedOrderMessage(null);
+    setOrderDeckMessageRequest(null);
+    orderDeckMessageRequestIdRef.current += 1;
   }, [selectedPageId, selectedThreadId]);
   useEffect(() => {
     setOptimisticMessages(current => reconcileOptimisticMessages(current, messagesQuery.data ?? []));
@@ -311,9 +335,37 @@ export default function ChatHub() {
   const confirmedKeys = new Set((confirmationsQuery.data ?? []).map(row => `${row.pageId}:${row.threadId}`));
   const openOrderSummary = () => {
     if (!selected) return;
+    const requestGeneration = ++orderDeckMessageRequestIdRef.current;
+    const requestRoomKey = orderDeckRequestRoomKeyRef.current;
+    const stageDeckMessage = (message: { id: string; text: string } | null) => {
+      if (message) setSelectedOrderMessage({ ...message, threadKey: selected.key });
+      else setSelectedOrderMessage(null);
+      setOrderDeckMessageRequest({ id: ++orderDeckHandoffRequestIdRef.current, clearMessage: !message });
+    };
+    const cachedLatest = getImportableLatestCustomerMessage(messagesQuery.data ?? []);
     setSummary(null);
     setOrderDeckOpen(true);
     setSummaryOpen(false);
+    setOrderDeckMessageRequest(null);
+    stageDeckMessage(cachedLatest);
+    setReplyNotice(cachedLatest
+      ? "ใส่ข้อความที่โหลดอยู่เข้า Deck แล้ว · กำลังตรวจข้อความล่าสุดเบื้องหลัง"
+      : "กำลังตรวจข้อความลูกค้าล่าสุดจากเซิร์ฟเวอร์…");
+    void (async () => {
+      try {
+        const refreshed = await messagesQuery.refetch();
+        if (!refreshed.isSuccess) throw refreshed.error ?? new Error("ไม่พบผลการดึงข้อความล่าสุด");
+        if (requestGeneration !== orderDeckMessageRequestIdRef.current || orderDeckRequestRoomKeyRef.current !== requestRoomKey) return;
+        const freshLatest = getImportableLatestCustomerMessage(refreshed.data ?? []);
+        stageDeckMessage(freshLatest);
+        setReplyNotice(freshLatest
+          ? "โหลดข้อความลูกค้าล่าสุดเข้า Deck แล้ว · ตรวจสอบก่อนสรุป"
+          : "เปิด Order Deck แล้ว · ยังไม่มีข้อความลูกค้าล่าสุดที่ใช้สรุปได้ แต่เลือกสินค้า/ภาพได้ทันที");
+      } catch (error) {
+        if (requestGeneration !== orderDeckMessageRequestIdRef.current) return;
+        setReplyNotice(`เปิด Deck แล้ว แต่โหลดข้อความล่าสุดไม่สำเร็จ: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    })();
   };
   const toggleOrderMessageSelection = (message: unknown) => {
     if (!isSelectableCustomerMessage(message) || !selected) return;
@@ -441,6 +493,75 @@ export default function ChatHub() {
       setImageUploading(false);
     }
   };
+  const handleDeckProductSelected = ({ product, textVariants, productInfo }: { product: string; textVariants: string[]; productInfo: Record<string, unknown>; imageUrls: string[] }) => {
+    const blocks = Array.isArray(productInfo.blocks)
+      ? productInfo.blocks.map(block => {
+        if (!block || typeof block !== "object") return "";
+        const item = block as { title?: unknown; content?: unknown };
+        return [item.title, item.content].filter(value => typeof value === "string" && value.trim()).join("\n");
+      }).filter(Boolean)
+      : [];
+    const detail = [
+      textVariants[0] || "",
+      !textVariants.length && typeof productInfo.description === "string" ? productInfo.description : "",
+      !textVariants.length && blocks.length ? blocks.join("\n\n") : "",
+      !textVariants.length && typeof productInfo.price === "string" ? `ราคา: ${productInfo.price}` : "",
+      !textVariants.length && !blocks.length && !String(productInfo.description ?? "").trim() && !String(productInfo.price ?? "").trim() ? product : "",
+    ].filter(Boolean).join("\n").trim();
+    setReplyText(current => current.trim() ? `${current.trim()}\n${detail}`.trim() : detail);
+    setComposerOpen(true);
+    setProductImagesRequest(null);
+    setReplyNotice(`เตรียมสินค้า ${product} ลงช่องรอส่งแล้ว · ${textVariants.length ? "เลือกข้อความแรกเป็นร่าง" : "ไม่มีรูปก็ใช้ข้อมูลสินค้าได้"}`);
+  };
+  const handleDeckProductImagesSelected = async (imageUrls: string[], productName?: string) => {
+    if (sendReply.isPending || imageUploading) { setReplyNotice("รอให้การส่งหรืออัปโหลดภาพปัจจุบันเสร็จก่อน"); return; }
+    const remaining = Math.max(0, 4 - replyImages.length);
+    if (!remaining) { setReplyNotice("แนบภาพได้สูงสุด 4 ภาพต่อข้อความ · เอาภาพเดิมออกก่อนเพิ่มสินค้า"); return; }
+    const existing = new Set(replyImages.map(image => image.sendUrl || image.url));
+    const productLabel = productName?.trim() || "สินค้า";
+    if (replyImages.some(image => image.name.startsWith(`${productLabel}-`))) { setReplyNotice(`ภาพ ${productLabel} อยู่ในช่องรอส่งแล้ว`); return; }
+    const unique = imageUrls.filter((url, index) => typeof url === "string" && !existing.has(url) && imageUrls.indexOf(url) === index);
+    const chosen = unique.slice(0, remaining);
+    if (!chosen.length) { setReplyNotice("ภาพสินค้านี้อยู่ในช่องรอส่งแล้ว"); return; }
+    const pending: Array<{ url: string; sendUrl: string; name: string }> = [];
+    const files: File[] = [];
+    const invalidCount = chosen.filter(url => !/^https?:\/\//i.test(url) && !/^data:image\/(?:png|jpeg|gif|webp);base64,/i.test(url)).length;
+    chosen.forEach((url, index) => {
+      if (/^https?:\/\//i.test(url)) { pending.push({ url, sendUrl: url, name: `${productLabel}-${index + 1}` }); return; }
+      const match = url.match(/^data:(image\/(?:png|jpeg|gif|webp));base64,([\s\S]+)$/i);
+      if (!match) return;
+      try {
+        const binary = window.atob(match[2]);
+        const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+        const mime = match[1].toLowerCase();
+        const extension = mime === "image/jpeg" ? "jpg" : mime.slice("image/".length);
+        files.push(new File([bytes], `${productLabel}-${index + 1}.${extension}`, { type: mime }));
+      } catch { /* Ignore malformed data URLs and report them below. */ }
+    });
+    const failures: string[] = [];
+    if (files.length) {
+      const vaultClient = getSupabase("vault");
+      if (!vaultClient) failures.push("ไม่พบ ROOM 04 · PRIVATE VAULT สำหรับเตรียมภาพจาก Deck");
+      else {
+        setImageUploading(true);
+        setReplyNotice(`กำลังเตรียมภาพ ${productLabel}…`);
+        for (const file of files) {
+          if (file.size > 6_000_000) { failures.push(`${file.name} เกิน 6 MB`); continue; }
+          try {
+            const uploaded = await uploadChatImageToVault(vaultClient, file);
+            pending.push({ url: uploaded.url, sendUrl: uploaded.url, name: file.name });
+          } catch (error) { failures.push(error instanceof Error ? error.message : "อัปโหลดภาพไม่สำเร็จ"); }
+        }
+        setImageUploading(false);
+      }
+    }
+    if (pending.length) setReplyImages(current => [...current, ...pending].slice(0, 4));
+    const limitNote = unique.length > remaining ? " · เพิ่มได้เท่าที่เหลือให้ครบ 4 ภาพ" : "";
+    const failureNote = failures.length || invalidCount ? ` · บางภาพเพิ่มไม่ได้${failures.length ? `: ${failures[0]}` : ""}` : "";
+    setReplyNotice(pending.length
+      ? `เพิ่มภาพ ${productLabel} ${pending.length} ภาพลงช่องรอส่งแล้ว · ตรวจสอบก่อนกดส่ง${limitNote}${failureNote}`
+      : `ยังเพิ่มภาพ ${productLabel} ไม่สำเร็จ${failureNote}`);
+  };
   const handleComposerPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const files = Array.from(event.clipboardData.items)
       .filter(item => item.kind === "file" && item.type.startsWith("image/"))
@@ -451,6 +572,27 @@ export default function ChatHub() {
     void handleImageUpload(files);
   };
   const addEmoji = (emoji: string) => setReplyText(current => `${current}${current ? " " : ""}${emoji}`);
+  const productSuggestions = useMemo(() => {
+    const normalize = (value: string) => value.normalize("NFC").toLocaleLowerCase("th-TH").replace(/[\u200B-\u200F\uFEFF]/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+    const whole = normalize(replyText);
+    const lastToken = normalize(replyText.trim().split(/\s+/).at(-1) || "");
+    if (!whole) return [];
+    return deckImageProducts.map(entry => {
+      const terms = [...new Set([entry.product, ...entry.terms].map(normalize).filter(term => term.length >= 2))];
+      const score = terms.reduce((best, term) => Math.max(best, whole.includes(term) ? 100 + Math.min(term.length, 30) : lastToken.length >= 2 && term.includes(lastToken) ? 50 + Math.min(lastToken.length, 30) : 0), 0);
+      return { ...entry, score };
+    }).filter(entry => entry.score > 0 && entry.imageUrls.length > 0).sort((a, b) => b.score - a.score || a.product.localeCompare(b.product, "th")).slice(0, 4);
+  }, [deckImageProducts, replyText]);
+  const { settings: sharedProductHighlights, saveProductNames: saveSharedProductHighlights } = useChatProductHighlights();
+  const featuredImageProducts = useMemo(() => selectFeaturedDeckImageProducts(applySharedDeckHighlights(deckImageProducts, sharedProductHighlights)), [deckImageProducts, sharedProductHighlights]);
+  const requestDeckProductImages = (product: string, imageUrls: string[]) => {
+    if (!imageUrls.length) { setReplyNotice(`ยังไม่มีภาพของ ${product} ในคลังรูปสินค้า`); return; }
+    void handleDeckProductImagesSelected(imageUrls, product);
+  };
+  const requestProductImagesFromDeck = (product: string) => {
+    productImagesRequestId.current += 1;
+    setProductImagesRequest({ id: productImagesRequestId.current, product });
+  };
   const copySummary = async () => {
     if (!replyText.trim()) return;
     await navigator.clipboard.writeText(replyText);
@@ -467,7 +609,8 @@ export default function ChatHub() {
 
   const composer = <div className="flex min-h-0 flex-1 flex-col justify-end overflow-hidden border-t border-cyan-300/20 pt-2">
     <input ref={fileInputRef} type="file" multiple accept="image/jpeg,image/png,image/gif,image/webp" className="hidden" onChange={event => { handleImageUpload(Array.from(event.target.files ?? [])); event.currentTarget.value = ""; }} />
-    {emojiPickerOpen ? <div role="group" aria-label="เลือกอีโมจิ" className="mb-2 flex flex-wrap gap-1 rounded-xl border border-cyan-300/15 bg-[#0a111b] p-2">{["😊", "😂", "😍", "🥰", "👍", "🙏", "❤️", "🎉", "📦", "✨"].map(emoji => <button key={emoji} type="button" onClick={() => { addEmoji(emoji); setEmojiPickerOpen(false); }} className="flex h-9 w-9 items-center justify-center rounded-lg text-xl hover:bg-cyan-300/10" aria-label={`เพิ่มอีโมจิ ${emoji}`}>{emoji}</button>)}</div> : null}
+    {productSuggestions.length ? <div role="list" aria-label="ปุ่มส่งรูปสินค้าที่ตรงกับข้อความ" className="mb-1 flex max-w-full flex-wrap justify-start gap-1.5">{productSuggestions.map(item => <button key={item.product} type="button" role="listitem" onClick={() => requestDeckProductImages(item.product, item.imageUrls)} disabled={imageUploading || sendReply.isPending || replyImages.length >= 4} className="flex max-w-[220px] items-center gap-2 rounded-xl border border-cyan-300/25 bg-[#0b1924]/95 px-2.5 py-1.5 text-left shadow-[0_0_16px_rgba(34,211,238,.12)] transition hover:border-cyan-200/60 hover:bg-cyan-300/10 disabled:opacity-40" title={`เพิ่มภาพ ${item.product} ลงช่องรอส่ง`}>{item.imageUrls[0] ? <img src={item.imageUrls[0]} alt="" className="h-7 w-7 shrink-0 rounded-lg object-cover" /> : <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-300/20 bg-emerald-300/[0.07] text-[10px] text-emerald-200">IMG</span>}<span className="min-w-0"><span className="block truncate text-[11px] font-semibold text-cyan-50">{item.product}</span><span className="block text-[9px] text-cyan-100/55">แตะเพื่อเตรียมรูป · ยังไม่ส่ง</span></span></button>)}</div> : null}
+        {emojiPickerOpen ? <div role="group" aria-label="เลือกอีโมจิ" className="mb-2 flex flex-wrap gap-1 rounded-xl border border-cyan-300/15 bg-[#0a111b] p-2">{["😊", "😂", "😍", "🥰", "👍", "🙏", "❤️", "🎉", "📦", "✨"].map(emoji => <button key={emoji} type="button" onClick={() => { addEmoji(emoji); setEmojiPickerOpen(false); }} className="flex h-9 w-9 items-center justify-center rounded-lg text-xl hover:bg-cyan-300/10" aria-label={`เพิ่มอีโมจิ ${emoji}`}>{emoji}</button>)}</div> : null}
     <div className="flex min-w-0 items-end gap-1.5 rounded-xl border border-cyan-300/20 bg-[#0a111b] p-1.5 sm:gap-2 sm:p-2">
       <Button type="button" aria-label="แนบรูปภาพ" title={imageUploading ? "กำลังอัปโหลด…" : "แนบรูปภาพ"} variant="ghost" onClick={() => fileInputRef.current?.click()} disabled={imageUploading || sendReply.isPending || replyImages.length >= 4} className="h-10 w-10 shrink-0 rounded-lg p-0 text-cyan-100/75 hover:bg-cyan-300/10 hover:text-cyan-100"><Paperclip className="h-5 w-5" /></Button>
       <Textarea ref={replyTextareaRef} value={replyText} onChange={event => setReplyText(event.target.value)} placeholder={selectedCustomerId ? "พิมพ์ข้อความ…" : "ไม่พบ Customer PSID ของห้องนี้"} disabled={!selectedCustomerId} className="field-sizing-fixed h-20 max-h-[136px] min-h-20 min-w-0 flex-1 resize-none overflow-y-auto border-0 bg-transparent px-2 py-2 text-sm leading-6 text-white placeholder:text-cyan-100/35 focus-visible:ring-0 focus-visible:ring-offset-0" onPaste={handleComposerPaste} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) { event.preventDefault(); sendCurrentReply(); } }} />
@@ -508,6 +651,7 @@ export default function ChatHub() {
         </div>;
       })}
     </div>
+    {productFloatVisible && !productFloatDismissed && featuredImageProducts.length ? <aside aria-label="สินค้าไฮไลท์ที่ปักหมุดสำหรับแชท" className="chat-product-float absolute bottom-[112px] right-3 z-30 w-[min(300px,calc(100%-1.5rem))] sm:bottom-[126px] sm:right-5 sm:w-[min(320px,calc(100%-2.5rem))]"><div className="mx-auto max-w-4xl rounded-2xl border border-fuchsia-300/25 bg-[#100b18]/95 p-2.5 shadow-[0_0_28px_rgba(217,70,239,.18)] backdrop-blur-xl"><div className="mb-2 flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><Sparkles className="h-3.5 w-3.5 shrink-0 text-fuchsia-300" /><span className="truncate text-[10px] font-semibold tracking-wide text-fuchsia-100">📌 สินค้าไฮไลท์</span></div><button type="button" onClick={() => setProductFloatDismissed(true)} aria-label="ซ่อนแถบรูปแนะนำ" className="rounded-md px-2 py-1 text-[10px] text-fuchsia-100/55 hover:bg-white/10 hover:text-white">ซ่อน ×</button></div><div className="flex max-h-[42vh] flex-col-reverse gap-2 overflow-y-auto pb-0.5">{featuredImageProducts.map(item => <button key={item.product} type="button" onClick={() => requestProductImagesFromDeck(item.product)} disabled={imageUploading || sendReply.isPending || replyImages.length >= 4} title={`เตรียมรูป ${item.product} · ยังไม่ส่ง`} className="group flex w-full shrink-0 items-center gap-2 rounded-xl border border-fuchsia-200/15 bg-black/25 p-1.5 text-left transition hover:-translate-y-0.5 hover:border-fuchsia-200/55 hover:shadow-[0_0_18px_rgba(217,70,239,.24)] disabled:opacity-40"><img src={item.imageUrls[0]} alt={item.product} loading="lazy" className="h-10 w-10 shrink-0 rounded-lg bg-black/30 object-cover" /><span className="min-w-0 flex-1 truncate px-1.5 py-1.5 text-[10px] font-medium text-fuchsia-50">{item.product}</span></button>)}</div></div></aside> : null}
     <div className={`chat-cosmos-composer mt-auto flex shrink-0 flex-col overflow-hidden border-t border-cyan-300/20 bg-gradient-to-b from-[#111326] to-[#090c14] p-3 shadow-[0_-8px_28px_rgba(34,211,238,.05)] sm:p-4 transition-[height] duration-300 ${composerOpen ? "chat-cosmos-composer--open" : "h-12 min-h-12"}`}><div className="mb-2 flex shrink-0 items-center justify-between gap-2 border-b border-fuchsia-500/10 pb-2">
       <div className="flex min-w-0 flex-1 items-center gap-1.5" aria-live="polite">
         {imageUploading ? <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-[10px] text-cyan-200"><LoaderCircle className="h-3.5 w-3.5 shrink-0 animate-spin" />กำลังอัปโหลดภาพ…</span> : replyImages.length ? <div className="flex min-w-0 max-w-[48vw] items-center gap-1.5 overflow-x-auto sm:max-w-[360px]">{replyImages.map((image, index) => <div key={image.url} className="relative shrink-0"><img src={image.url} alt={`ภาพแนบ ${index + 1}`} className="h-9 w-9 rounded-md border border-cyan-300/25 object-cover" /><button type="button" aria-label={`เอาภาพที่ ${index + 1} ออก`} onClick={() => setReplyImages(current => current.filter((_, imageIndex) => imageIndex !== index))} className="absolute -right-1 -top-1 rounded-full bg-rose-500 px-1 text-[9px] leading-4 text-white">×</button></div>)}<span className="text-[9px] text-emerald-300">{replyImages.length}/4</span></div> : <span className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-fuchsia-100/45">กล่องตอบแชท</span>}
@@ -578,16 +722,25 @@ export default function ChatHub() {
       </Card>
     </div>
     {selected ? <aside aria-label="DRΛKSIDE Order Deck" aria-hidden={!orderDeckOpen} className={`order-deck-drawer fixed inset-y-0 right-0 z-[55] h-dvh w-[min(480px,30vw)] min-w-[360px] overflow-hidden border-l border-violet-300/25 bg-[#080b14]/[0.98] shadow-[-18px_0_48px_rgba(0,0,0,.48),-2px_0_24px_rgba(168,85,247,.12)] backdrop-blur-xl transition-transform duration-300 ease-out ${orderDeckOpen ? "translate-x-0" : "pointer-events-none translate-x-full"}`}>
-      {orderDeckOpen ? <OrderDeckFrame
+      <OrderDeckFrame
         pageId={selectedPageId}
         pageName={selected.pageName ?? ""}
         threadId={selectedThreadId}
         customerName={selected.customerName ?? ""}
         customerPhone={String(selected.phone ?? selected.customerPhone ?? selected.extracted_phone ?? "")}
         selectedCustomerMessage={selectedOrderMessageText}
-        onSummaryReady={summary => { setReplyText(summary); setOrderDeckOpen(false); setReplyNotice("สรุปบิลอยู่ในช่องตอบกลับแล้ว · ตรวจสอบก่อนกดส่ง"); }}
-        onClose={() => setOrderDeckOpen(false)}
-      /> : null}
+        messageMode="latest"
+        messageRequest={orderDeckMessageRequest}
+        onMessageRequestHandled={id => setOrderDeckMessageRequest(current => current?.id === id ? null : current)}
+        onProductImagesSelected={handleDeckProductImagesSelected}
+        onProductSelected={handleDeckProductSelected}
+        onProductIndexReady={setDeckImageProducts}
+        sharedHighlights={sharedProductHighlights}
+        onFeaturedProductsChange={saveSharedProductHighlights}
+        productImagesRequest={productImagesRequest}
+        onSummaryReady={summary => { orderDeckMessageRequestIdRef.current += 1; setOrderDeckMessageRequest(null); setReplyText(summary); setOrderDeckOpen(false); setReplyNotice("สรุปบิลอยู่ในช่องตอบกลับแล้ว · ตรวจสอบก่อนกดส่ง"); }}
+        onClose={() => { orderDeckMessageRequestIdRef.current += 1; setOrderDeckMessageRequest(null); setOrderDeckOpen(false); }}
+      />
     </aside> : null}
     {isMobile ? <nav className="chat-mobile-bottom-nav" aria-label="เมนู Inbox มือถือ"><button type="button" className="is-active" aria-label="ข้อความ" onClick={() => setMobileOpen(false)}><MessagesSquare className="h-5 w-5" /><span>ข้อความ</span></button><button type="button" aria-label="ค้นหา" onClick={() => document.querySelector<HTMLInputElement>('.chat-hub-mobile input[placeholder*="ค้นหา"]')?.focus()}><Search className="h-5 w-5" /><span>ค้นหา</span></button><button type="button" aria-label="เมนู" onClick={() => setLocation("/secret-gallery")}><PanelLeft className="h-5 w-5" /><span>เมนู</span></button></nav> : null}
     {isMobile && mobileOpen ? <div className="chat-mobile-conversation-overlay fixed inset-0 z-50 flex items-end bg-[#03050b]/85 backdrop-blur-md"><div className="flex h-[100dvh] max-h-[100dvh] w-full min-h-0 flex-col overflow-hidden border-cyan-300/25 bg-[#0b101a]/95 shadow-[0_0_36px_rgba(34,211,238,.12),0_0_56px_rgba(168,85,247,.12)] backdrop-blur-xl">{conversation}</div></div> : null}
