@@ -3,7 +3,7 @@ import { getSupabase } from "@/lib/canonical";
 import { refreshServerProjectStatus } from "@/lib/server-project-client";
 import { CYBER_THEME_PRESETS, DEFAULT_CYBER_THEME, type CyberTheme } from "@/lib/theme-lab";
 import { injectSkin, normalizeSkinRow, tacticalAudio, type SkinConfig, type SkinRow } from "@/lib/darkside-skin-engine";
-import { APPEARANCE_APP_KEY, APPEARANCE_SCOPE_KEY, DEFAULT_APPEARANCE, normalizeAppearanceSettings, readAppearanceSettings, saveAppearanceSettings, type AppearanceLayer, type AppearanceSettings, type BackgroundScene } from "@/lib/appearance-control";
+import { APPEARANCE_APP_KEY, APPEARANCE_SCOPE_KEY, APPEARANCE_STORAGE_KEY, DEFAULT_APPEARANCE, normalizeAppearanceSettings, readAppearanceSettings, saveAppearanceSettings, type AppearanceLayer, type AppearanceSettings, type BackgroundScene } from "@/lib/appearance-control";
 
 const GLOBAL_THEME_KEY = "st-bb-global-theme-key-v1";
 const GLOBAL_THEME_EVENT = "st-bb-global-theme-change";
@@ -57,18 +57,20 @@ export function GlobalThemeRuntime({ children }: { children: React.ReactNode }) 
       const rows = ((base.data ?? []) as SkinRow[]).filter(row => [row.background_color, row.surface_color, row.primary_color, row.accent_color].every(validHex));
       const next = rows.length ? rows.map((row, index) => fromRow(row, index)) : [fallbackTheme()];
       const purpleNeon = next.find(item => /quantum|violet|purple|ultraviolet|plasma/i.test(`${item.themeKey} ${item.name}`)) ?? next[0];
-      setThemes(next); setConnected(true); setActiveKey(current => next.some(item => item.themeKey === current) ? current : purpleNeon.themeKey);
+      setThemes(next); setConnected(true);
       next.forEach(item => tacticalAudio.preload(item));
       const backgroundResult = await api.from("app_backgrounds").select("background_key,name,description,scene_type,scene_config,animation_profile,motion_enabled,sort_order").eq("is_enabled", true).order("sort_order", { ascending: true });
       if (!backgroundResult.error) setBackgrounds((backgroundResult.data ?? []).map((row, index) => fromBackgroundRow(row as Record<string, unknown>, index)));
       const selection = await api.from("app_customization_selections").select("asset_key").eq("app_key", APPEARANCE_APP_KEY).eq("scope_key", APPEARANCE_SCOPE_KEY).eq("asset_type", "theme").eq("is_active", true).maybeSingle();
       const selectedFromRoom = String(selection.data?.asset_key || "");
-      setActiveKey(current => next.some(item => item.themeKey === selectedFromRoom) ? selectedFromRoom : next.some(item => item.themeKey === current) ? current : purpleNeon.themeKey);
+      setActiveKey(current => next.some(item => item.themeKey === current) ? current : next.some(item => item.themeKey === selectedFromRoom) ? selectedFromRoom : purpleNeon.themeKey);
       const backgroundSelection = await api.from("app_customization_selections").select("asset_key").eq("app_key", APPEARANCE_APP_KEY).eq("scope_key", APPEARANCE_SCOPE_KEY).eq("asset_type", "background").eq("is_active", true).maybeSingle();
       const selectedBackground = String(backgroundSelection.data?.asset_key || "");
-      if (selectedBackground) setAppearance(current => ({ ...current, background: selectedBackground }));
+      let hasLocalAppearance = false;
+      try { hasLocalAppearance = Boolean(localStorage.getItem(APPEARANCE_STORAGE_KEY)); } catch { /* keep SQL fallback */ }
+      if (!hasLocalAppearance && selectedBackground) setAppearance(current => ({ ...current, background: selectedBackground }));
       const otherSelection = await api.from("app_customization_selections").select("asset_key").eq("app_key", APPEARANCE_APP_KEY).eq("scope_key", APPEARANCE_SCOPE_KEY).eq("asset_type", "other").eq("is_active", true).maybeSingle();
-      if (otherSelection.data?.asset_key) { try { const saved = JSON.parse(String(otherSelection.data.asset_key)) as Partial<AppearanceSettings>; const merged = normalizeAppearanceSettings(saved); setAppearance(merged); saveAppearanceSettings(merged); } catch { /* keep local */ } }
+      if (!hasLocalAppearance && otherSelection.data?.asset_key) { try { const saved = JSON.parse(String(otherSelection.data.asset_key)) as Partial<AppearanceSettings>; const merged = normalizeAppearanceSettings(saved); setAppearance(merged); saveAppearanceSettings(merged); } catch { /* keep local */ } }
     } catch { setConnected(false); } finally { setLoading(false); }
   };
   useEffect(() => { void refreshThemes(); }, []);
