@@ -3,7 +3,7 @@ export const APPEARANCE_STORAGE_KEY = "bb-appearance-control-v1";
 export const APPEARANCE_APP_KEY = "BB_STORE_ORDERS";
 export const APPEARANCE_SCOPE_KEY = "global";
 
-export type AppearanceLayer = "base" | "accent" | "background" | "card" | "frame" | "state" | "button";
+export type AppearanceLayer = "base" | "accent" | "background" | "card" | "frame" | "state" | "button" | "chrome" | "radius" | "edge";
 export type AppearanceSettings = Record<AppearanceLayer, string>;
 export type BackgroundScene = {
   backgroundKey: string;
@@ -23,6 +23,9 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   frame: "minimal-rail",
   state: "signal",
   button: "gradient",
+  chrome: "balanced",
+  radius: "balanced",
+  edge: "gradient",
 };
 
 export const APPEARANCE_OPTIONS: Record<AppearanceLayer, Array<{ key: string; name: string; description: string }>> = {
@@ -67,6 +70,23 @@ export const APPEARANCE_OPTIONS: Record<AppearanceLayer, Array<{ key: string; na
     { key: "outline", name: "Outline", description: "ปุ่มโปร่งพร้อมเส้นสีธีม" },
     { key: "glass", name: "Glass", description: "ปุ่มโปร่งแสงแบบกระจก" },
     { key: "cut", name: "Cut Corner", description: "ปุ่มตัดมุมสำหรับอารมณ์ HUD" },
+  ],
+  chrome: [
+    { key: "dim", name: "เข้ม", description: "แผงซ้ายและแผงบนทึบขึ้น อ่านข้อมูลชัด" },
+    { key: "balanced", name: "กลาง", description: "สมดุลระหว่างพื้นหลังกับแผงกระจก" },
+    { key: "clear", name: "จาง", description: "เปิดให้พื้นหลังแสดงผ่านแผงมากขึ้น" },
+  ],
+  radius: [
+    { key: "sharp", name: "คม", description: "มุมการ์ดเล็กแบบ HUD" },
+    { key: "balanced", name: "กลาง", description: "มุมมาตรฐานของห้องควบคุม" },
+    { key: "round", name: "กลม", description: "มุมโค้งเด่นแบบ glass card" },
+  ],
+  edge: [
+    { key: "gradient", name: "Gradient", description: "ขอบไล่แสงตามธีม" },
+    { key: "neon", name: "Neon", description: "ขอบเรืองนีออนชัดขึ้น" },
+    { key: "rail", name: "Rail", description: "ขอบรางบางและคม" },
+    { key: "hud", name: "HUD", description: "ขอบแบบกรอบควบคุม" },
+    { key: "minimal", name: "Minimal", description: "ขอบเบา ไม่แย่งสายตา" },
   ],
 };
 

@@ -4163,3 +4163,48 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   }
 }
 @media (max-width: 767px) { .chrome-quick-controls { display: none; } }
+
+/* Appearance Control is the source of truth for Order Control chrome and card edges. */
+@media (min-width: 768px) {
+  .global-theme-runtime[data-appearance-chrome="dim"] .ops-console-sidebar,
+  .global-theme-runtime[data-appearance-chrome="dim"] .ops-console-sidebar [data-slot="sidebar-inner"],
+  .global-theme-runtime[data-appearance-chrome="dim"] .ops-console-topbar { background: color-mix(in srgb, var(--global-bg) 56%, transparent) !important; }
+  .global-theme-runtime[data-appearance-chrome="balanced"] .ops-console-sidebar,
+  .global-theme-runtime[data-appearance-chrome="balanced"] .ops-console-sidebar [data-slot="sidebar-inner"],
+  .global-theme-runtime[data-appearance-chrome="balanced"] .ops-console-topbar { background: color-mix(in srgb, var(--global-bg) 40%, transparent) !important; }
+  .global-theme-runtime[data-appearance-chrome="clear"] .ops-console-sidebar,
+  .global-theme-runtime[data-appearance-chrome="clear"] .ops-console-sidebar [data-slot="sidebar-inner"],
+  .global-theme-runtime[data-appearance-chrome="clear"] .ops-console-topbar { background: color-mix(in srgb, var(--global-bg) 22%, transparent) !important; }
+
+  .global-theme-runtime[data-appearance-radius="sharp"] .order-control-room .signal-metric,
+  .global-theme-runtime[data-appearance-radius="sharp"] .order-control-room .order-list-panel,
+  .global-theme-runtime[data-appearance-radius="sharp"] .order-control-room .order-detail-card,
+  .global-theme-runtime[data-appearance-radius="sharp"] .order-control-room .order-list-card,
+  .global-theme-runtime[data-appearance-radius="sharp"] .order-control-room .order-summary-well,
+  .global-theme-runtime[data-appearance-radius="sharp"] .order-control-room .order-original-well { border-radius: 8px !important; }
+  .global-theme-runtime[data-appearance-radius="balanced"] .order-control-room .signal-metric,
+  .global-theme-runtime[data-appearance-radius="balanced"] .order-control-room .order-list-panel,
+  .global-theme-runtime[data-appearance-radius="balanced"] .order-control-room .order-detail-card,
+  .global-theme-runtime[data-appearance-radius="balanced"] .order-control-room .order-list-card,
+  .global-theme-runtime[data-appearance-radius="balanced"] .order-control-room .order-summary-well,
+  .global-theme-runtime[data-appearance-radius="balanced"] .order-control-room .order-original-well { border-radius: 18px !important; }
+  .global-theme-runtime[data-appearance-radius="round"] .order-control-room .signal-metric,
+  .global-theme-runtime[data-appearance-radius="round"] .order-control-room .order-list-panel,
+  .global-theme-runtime[data-appearance-radius="round"] .order-control-room .order-detail-card,
+  .global-theme-runtime[data-appearance-radius="round"] .order-control-room .order-list-card,
+  .global-theme-runtime[data-appearance-radius="round"] .order-control-room .order-summary-well,
+  .global-theme-runtime[data-appearance-radius="round"] .order-control-room .order-original-well { border-radius: 28px !important; }
+
+  .global-theme-runtime[data-appearance-edge="minimal"] .order-control-room .signal-metric,
+  .global-theme-runtime[data-appearance-edge="minimal"] .order-control-room .order-list-panel,
+  .global-theme-runtime[data-appearance-edge="minimal"] .order-control-room .order-detail-card { box-shadow: 0 0 0 1px color-mix(in srgb, var(--global-primary) 8%, transparent) !important; }
+  .global-theme-runtime[data-appearance-edge="neon"] .order-control-room .signal-metric,
+  .global-theme-runtime[data-appearance-edge="neon"] .order-control-room .order-list-panel,
+  .global-theme-runtime[data-appearance-edge="neon"] .order-control-room .order-detail-card { border-color: color-mix(in srgb, var(--global-accent) 72%, white 8%) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--global-accent) 18%, transparent), 0 0 24px color-mix(in srgb, var(--global-accent) 22%, transparent) !important; }
+  .global-theme-runtime[data-appearance-edge="rail"] .order-control-room .signal-metric,
+  .global-theme-runtime[data-appearance-edge="rail"] .order-control-room .order-list-panel,
+  .global-theme-runtime[data-appearance-edge="rail"] .order-control-room .order-detail-card { border-left-width: 3px !important; border-right-color: transparent !important; }
+  .global-theme-runtime[data-appearance-edge="hud"] .order-control-room .signal-metric,
+  .global-theme-runtime[data-appearance-edge="hud"] .order-control-room .order-list-panel,
+  .global-theme-runtime[data-appearance-edge="hud"] .order-control-room .order-detail-card { border-style: dashed !important; }
+}
