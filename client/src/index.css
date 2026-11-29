@@ -3371,3 +3371,548 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .visual-scope-test-grid { grid-template-columns: 1fr; }
   .visual-scope-test-theme { width: 100%; }
 }
+
+/* Appearance Control integration: scoped to the desktop runtime. */
+.global-theme-runtime .appearance-control-room { --appearance-line: color-mix(in srgb, var(--global-primary) 28%, transparent); --appearance-panel: color-mix(in srgb, var(--global-surface) 92%, var(--global-bg)); width: min(100%, 1480px); margin-inline: auto; font-family: var(--global-font-body), sans-serif; }
+.global-theme-runtime .appearance-control-room .appearance-project-status { display: grid; min-width: 245px; gap: 8px; }
+.global-theme-runtime .appearance-control-room .appearance-project-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.global-theme-runtime .appearance-control-room .appearance-project-grid span { display: inline-flex; align-items: center; gap: 5px; border: 1px solid color-mix(in srgb, var(--global-text-muted) 16%, transparent); border-radius: 999px; padding: 4px 7px; color: var(--global-text-muted); font: 600 8px/1 var(--global-font-heading), monospace; white-space: nowrap; }
+.global-theme-runtime .appearance-control-room .appearance-project-grid i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+.global-theme-runtime .appearance-control-room .appearance-project-grid .is-online { border-color: color-mix(in srgb, #61ffb4 32%, transparent); color: #8fffc9; }
+.global-theme-runtime .appearance-control-room .appearance-project-grid .is-offline { color: #ff9abf; }
+.global-theme-runtime .appearance-control-room .appearance-hero { border-color: color-mix(in srgb, var(--global-primary) 32%, transparent); background: radial-gradient(circle at 88% 0%, color-mix(in srgb, var(--global-accent) 16%, transparent), transparent 34%), linear-gradient(135deg, color-mix(in srgb, var(--global-surface) 88%, var(--global-bg)), var(--global-bg)); box-shadow: 0 20px 55px color-mix(in srgb, var(--global-primary) 8%, transparent); }
+.global-theme-runtime .appearance-control-room .appearance-theme-bar,.global-theme-runtime .appearance-control-room .appearance-preview,.global-theme-runtime .appearance-control-room .appearance-footer { border-color: color-mix(in srgb, var(--global-primary) 22%, transparent); background: color-mix(in srgb, var(--global-surface) 82%, var(--global-bg)); }
+.global-theme-runtime .appearance-control-room .appearance-layer { border: 1px solid color-mix(in srgb, var(--global-primary) 15%, transparent); border-radius: 20px; padding: 16px; background: color-mix(in srgb, var(--global-bg) 58%, var(--global-surface)); }
+.global-theme-runtime .appearance-control-room .appearance-layer-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.global-theme-runtime .appearance-control-room .appearance-layer-heading > div > span { color: color-mix(in srgb, var(--global-primary) 82%, white); font: 700 10px/1.3 var(--global-font-heading), monospace; letter-spacing: .2em; }
+.global-theme-runtime .appearance-control-room .appearance-layer-heading p { margin: 5px 0 0; color: color-mix(in srgb, var(--global-text-muted) 78%, transparent); font-size: 11px; }
+.global-theme-runtime .appearance-control-room .appearance-layer-heading > b { color: var(--global-text-muted); font-size: 11px; }
+.global-theme-runtime .appearance-control-room .appearance-option-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 8px; }
+.global-theme-runtime .appearance-control-room .appearance-option,.global-theme-runtime .appearance-control-room .appearance-theme-option { display: flex; min-width: 0; align-items: center; gap: 9px; border: 1px solid color-mix(in srgb, var(--global-text-muted) 14%, transparent); border-radius: 13px; padding: 10px; background: color-mix(in srgb, var(--global-bg) 70%, transparent); color: var(--global-text); text-align: left; transition: border-color .18s ease, background .18s ease, transform .18s ease; }
+.global-theme-runtime .appearance-control-room .appearance-option:hover,.global-theme-runtime .appearance-control-room .appearance-theme-option:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--global-primary) 48%, transparent); }
+.global-theme-runtime .appearance-control-room .appearance-option.is-active,.global-theme-runtime .appearance-control-room .appearance-theme-option.is-active { border-color: color-mix(in srgb, var(--global-primary) 72%, transparent); background: color-mix(in srgb, var(--global-primary) 11%, var(--global-surface)); box-shadow: 0 0 18px color-mix(in srgb, var(--global-primary) 10%, transparent); }
+.global-theme-runtime .appearance-control-room .appearance-option-mark { width: 9px; height: 9px; flex: none; border: 1px solid color-mix(in srgb, var(--global-primary) 55%, transparent); border-radius: 50%; background: transparent; }
+.global-theme-runtime .appearance-control-room .appearance-option.is-active .appearance-option-mark { background: var(--global-primary); box-shadow: 0 0 10px var(--global-primary); }
+.global-theme-runtime .appearance-control-room .appearance-option strong { display: block; font-size: 12px; }.global-theme-runtime .appearance-control-room .appearance-option small { display: block; margin-top: 3px; color: color-mix(in srgb, var(--global-text-muted) 82%, transparent); font-size: 10px; line-height: 1.45; }
+.global-theme-runtime .appearance-control-room .appearance-theme-option { padding: 8px; }.global-theme-runtime .appearance-control-room .appearance-swatch { width: 27px; height: 27px; flex: none; border-radius: 9px; }
+.global-theme-runtime .appearance-control-room .appearance-theme-tray { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.global-theme-runtime .appearance-control-room .appearance-theme-tray .appearance-theme-option { min-height: 68px; background: linear-gradient(120deg, color-mix(in srgb, var(--global-surface) 72%, transparent), color-mix(in srgb, var(--global-primary) 5%, transparent)); box-shadow: inset 0 1px color-mix(in srgb, #fff 7%, transparent); }
+.global-theme-runtime .appearance-control-room .appearance-theme-tray .appearance-theme-option.is-active { background: linear-gradient(120deg, color-mix(in srgb, var(--global-primary) 16%, var(--global-surface)), color-mix(in srgb, var(--global-accent) 9%, transparent)); }
+.global-theme-runtime .appearance-control-room .appearance-theme-swatch-stack { display: grid; width: 48px; flex: none; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 2px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--global-text) 18%, transparent); border-radius: 11px; padding: 2px; background: #07050d; box-shadow: 0 0 14px color-mix(in srgb, var(--global-primary) 18%, transparent); }
+.global-theme-runtime .appearance-control-room .appearance-theme-swatch-stack .appearance-swatch { grid-column: 1 / -1; width: auto; height: 24px; border-radius: 7px; }
+.global-theme-runtime .appearance-control-room .appearance-theme-swatch-stack i { display: block; min-height: 8px; border-radius: 3px; }
+.global-theme-runtime .appearance-control-room .appearance-theme-option em { margin-top: 3px; font-style: normal; letter-spacing: .03em; }
+.global-theme-runtime .appearance-control-room .appearance-frame-tray { border-color: color-mix(in srgb, var(--global-accent) 24%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--global-surface) 82%, var(--global-bg)), color-mix(in srgb, var(--global-accent) 5%, var(--global-bg))); }
+.global-theme-runtime .appearance-control-room .appearance-frame-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 7px; max-height: 420px; overflow: auto; padding: 2px; }
+.global-theme-runtime .appearance-control-room .appearance-frame-option { display: grid; min-width: 0; grid-template-columns: minmax(104px, .78fr) minmax(0, 1.22fr) auto; align-items: center; gap: 9px; border: 1px solid color-mix(in srgb, var(--global-text-muted) 14%, transparent); border-radius: 11px; padding: 9px 10px; background: color-mix(in srgb, var(--global-bg) 72%, transparent); color: var(--global-text); text-align: left; transition: border-color .18s ease, background .18s ease, transform .18s ease, box-shadow .18s ease; }
+.global-theme-runtime .appearance-control-room .appearance-frame-option:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--global-accent) 62%, transparent); }
+.global-theme-runtime .appearance-control-room .appearance-frame-option.is-active { border-color: color-mix(in srgb, var(--global-accent) 82%, transparent); background: linear-gradient(110deg, color-mix(in srgb, var(--global-accent) 13%, var(--global-surface)), color-mix(in srgb, var(--global-primary) 8%, transparent)); box-shadow: 0 0 18px color-mix(in srgb, var(--global-accent) 14%, transparent), inset 2px 0 var(--global-accent); }
+.global-theme-runtime .appearance-control-room .appearance-frame-option strong { display: block; font-size: 11px; }.global-theme-runtime .appearance-control-room .appearance-frame-option small { display: block; margin-top: 3px; color: color-mix(in srgb, var(--global-text-muted) 84%, transparent); font-size: 9px; line-height: 1.35; }
+.global-theme-runtime .appearance-control-room .appearance-frame-mini { display: flex; min-width: 0; min-height: 76px; flex-direction: column; justify-content: center; gap: 3px; overflow: hidden; border-radius: 8px; padding: 8px; --panel: color-mix(in srgb, var(--global-surface) 86%, var(--global-bg)); --radius: 8px; --glow: .55; --speed: 1; }
+.global-theme-runtime .appearance-control-room .appearance-frame-mini > * { position: relative; z-index: 3; }
+.global-theme-runtime .appearance-control-room .appearance-frame-mini-top { color: color-mix(in srgb, var(--global-text-muted) 82%, transparent); font: 700 7px/1 var(--global-font-heading), monospace; letter-spacing: .1em; }
+.global-theme-runtime .appearance-control-room .appearance-frame-mini strong { overflow: hidden; color: var(--global-text); font: 700 10px/1.2 var(--global-font-heading), monospace; text-overflow: ellipsis; white-space: nowrap; }
+.global-theme-runtime .appearance-control-room .appearance-frame-mini small { overflow: hidden; margin: 0; color: color-mix(in srgb, var(--global-text-muted) 88%, transparent); font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.global-theme-runtime .appearance-control-room .appearance-frame-mini i { color: color-mix(in srgb, var(--global-accent) 82%, white); font: 700 7px/1 var(--global-font-heading), monospace; letter-spacing: .06em; }
+.global-theme-runtime .appearance-control-room .appearance-frame-tray > .appearance-frame-list .appearance-frame-option.is-active .appearance-frame-mini { box-shadow: 0 0 16px color-mix(in srgb, var(--global-accent) 18%, transparent); }
+.global-theme-runtime .appearance-control-room .appearance-hero,
+.global-theme-runtime .appearance-control-room .appearance-theme-bar,
+.global-theme-runtime .appearance-control-room .appearance-frame-tray,
+.global-theme-runtime .appearance-control-room .appearance-layer,
+.global-theme-runtime .appearance-control-room .appearance-preview { padding: 16px; }
+.global-theme-runtime .appearance-control-room .appearance-demo { overflow: hidden; border: 1px solid color-mix(in srgb, var(--global-primary) 28%, transparent); border-radius: 22px; padding: 14px; background: radial-gradient(circle at 90% 0%, color-mix(in srgb, var(--global-accent) 14%, transparent), transparent 42%), radial-gradient(circle at 0% 100%, color-mix(in srgb, var(--global-primary) 12%, transparent), transparent 46%), var(--global-bg); }
+.global-theme-runtime .appearance-control-room .appearance-demo-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; color: color-mix(in srgb, var(--global-text-muted) 82%, transparent); font: 600 10px/1.3 var(--global-font-heading), monospace; letter-spacing: .12em; text-transform: uppercase; }
+.global-theme-runtime .appearance-control-room .appearance-demo-card { min-height: 190px; border: 1px solid color-mix(in srgb, var(--global-primary) 27%, transparent); border-radius: var(--global-radius); padding: 16px; background: linear-gradient(145deg, color-mix(in srgb, var(--global-surface) 96%, transparent), color-mix(in srgb, var(--global-primary) 7%, var(--global-bg))); box-shadow: 0 12px var(--global-glow) color-mix(in srgb, var(--global-primary) 8%, transparent); }
+.global-theme-runtime .appearance-control-room .appearance-demo-status { border: 1px solid color-mix(in srgb, var(--global-accent) 40%, transparent); border-radius: 999px; padding: 4px 8px; color: var(--global-accent); font-size: 9px; }.global-theme-runtime .appearance-control-room .appearance-demo-avatar { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px; color: var(--global-bg); }
+.global-theme-runtime .appearance-control-room .appearance-demo-primary,.global-theme-runtime .appearance-control-room .appearance-demo-secondary { border-radius: calc(var(--global-radius) * .65); padding: 8px 11px; font-size: 11px; font-weight: 700; }.global-theme-runtime .appearance-control-room .appearance-demo-primary { border: 0; background: linear-gradient(135deg, var(--global-primary), var(--global-accent)); color: var(--global-bg); box-shadow: 0 0 var(--global-glow) color-mix(in srgb, var(--global-primary) 28%, transparent); }.global-theme-runtime .appearance-control-room .appearance-demo-secondary { border: 1px solid color-mix(in srgb, var(--global-primary) 42%, transparent); background: transparent; color: var(--global-text); }
+.global-theme-runtime[data-appearance-background="flat-clean"] .singto-cyber-edge { background-image: none !important; }.global-theme-runtime[data-appearance-background="ambient-soft"] .singto-cyber-edge { background-image: radial-gradient(ellipse at 12% 0%, color-mix(in srgb, var(--global-primary) 11%, transparent), transparent 34rem), radial-gradient(ellipse at 92% 10%, color-mix(in srgb, var(--global-accent) 9%, transparent), transparent 30rem) !important; }.global-theme-runtime[data-appearance-background="ambient-corners"] .singto-cyber-edge { background-image: radial-gradient(ellipse at 8% 4%, color-mix(in srgb, var(--global-primary) 16%, transparent), transparent 36rem), radial-gradient(ellipse at 94% 8%, color-mix(in srgb, var(--global-accent) 13%, transparent), transparent 32rem) !important; }
+.global-theme-runtime[data-appearance-card="solid-surface"] .order-control-room .neon-card,.global-theme-runtime[data-appearance-card="solid-surface"] .order-control-room .order-list-card,.global-theme-runtime[data-appearance-card="solid-surface"] .order-control-room .order-detail-card { background-image: none !important; background-color: var(--global-surface) !important; }.global-theme-runtime[data-appearance-card="glass"] .order-control-room .neon-card,.global-theme-runtime[data-appearance-card="glass"] .order-control-room .order-list-card,.global-theme-runtime[data-appearance-card="glass"] .order-control-room .order-detail-card { background-color: color-mix(in srgb, var(--global-surface) 66%, transparent) !important; backdrop-filter: blur(14px); }
+.global-theme-runtime .appearance-control-room .appearance-presets { border-color: color-mix(in srgb, var(--global-accent) 24%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--global-surface) 86%, var(--global-bg)), color-mix(in srgb, var(--global-primary) 5%, var(--global-bg))); }
+.global-theme-runtime .appearance-control-room .cosmic-preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.global-theme-runtime .appearance-control-room .cosmic-preset { display: flex; min-width: 0; align-items: center; gap: 9px; border: 1px solid color-mix(in srgb, var(--global-text-muted) 16%, transparent); border-radius: 14px; padding: 9px; background: color-mix(in srgb, var(--global-bg) 68%, transparent); color: var(--global-text); text-align: left; transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.global-theme-runtime .appearance-control-room .cosmic-preset:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--global-accent) 58%, transparent); }
+.global-theme-runtime .appearance-control-room .cosmic-preset.is-active { border-color: color-mix(in srgb, var(--global-accent) 78%, transparent); box-shadow: 0 0 20px color-mix(in srgb, var(--global-accent) 14%, transparent); }
+.global-theme-runtime .appearance-control-room .cosmic-preset strong { display: block; font-size: 12px; }.global-theme-runtime .appearance-control-room .cosmic-preset small { display: block; margin-top: 3px; color: color-mix(in srgb, var(--global-text-muted) 82%, transparent); font-size: 10px; line-height: 1.35; }
+.global-theme-runtime .appearance-control-room .cosmic-preset-art { width: 42px; height: 42px; flex: none; border: 1px solid color-mix(in srgb, var(--global-primary) 42%, transparent); border-radius: 11px; background: radial-gradient(circle at 74% 22%, color-mix(in srgb, var(--global-accent) 75%, transparent) 0 8%, transparent 28%), linear-gradient(135deg, color-mix(in srgb, var(--global-primary) 45%, var(--global-bg)), var(--global-bg)); }
+.global-theme-runtime .appearance-control-room .cosmic-preset-art[data-preset="neon-rain"] { background: repeating-linear-gradient(112deg, transparent 0 8px, color-mix(in srgb, var(--global-accent) 55%, transparent) 9px, transparent 10px 18px), var(--global-bg); }
+.global-theme-runtime .appearance-control-room .cosmic-preset-art[data-preset="orbital-hud"] { background: radial-gradient(circle, transparent 0 24%, color-mix(in srgb, var(--global-accent) 70%, transparent) 25% 27%, transparent 28% 43%, color-mix(in srgb, var(--global-primary) 55%, transparent) 44% 45%, transparent 46%), var(--global-bg); }
+.global-theme-runtime .appearance-control-room .cosmic-preset-art[data-preset="clean-ops"] { background: linear-gradient(135deg, color-mix(in srgb, var(--global-surface) 90%, white), var(--global-surface)); }
+.global-theme-runtime[data-appearance-card="glass"] .appearance-control-room .appearance-demo-card { background: color-mix(in srgb, var(--global-surface) 62%, transparent); backdrop-filter: blur(14px); }
+.global-theme-runtime[data-appearance-card="solid-surface"] .appearance-control-room .appearance-demo-card { background: var(--global-surface); }
+.global-theme-runtime[data-appearance-frame="corner-bracket"] .appearance-control-room .appearance-demo-card { border-radius: 3px; box-shadow: inset 4px 0 var(--global-primary), inset -4px 0 var(--global-accent), 0 12px var(--global-glow) color-mix(in srgb, var(--global-primary) 8%, transparent); }
+.global-theme-runtime[data-appearance-frame="double-line"] .appearance-control-room .appearance-demo-card { border: 2px double color-mix(in srgb, var(--global-primary) 62%, transparent); }
+.global-theme-runtime[data-appearance-frame="minimal-rail"] .appearance-control-room .appearance-demo-card { border-left: 3px solid var(--global-primary); }
+.global-theme-runtime[data-appearance-button="outline"] .appearance-control-room .appearance-demo-primary { border: 1px solid color-mix(in srgb, var(--global-primary) 70%, transparent); background: transparent; color: var(--global-text); box-shadow: none; }
+.global-theme-runtime[data-appearance-button="glass"] .appearance-control-room .appearance-demo-primary { border: 1px solid color-mix(in srgb, var(--global-text) 24%, transparent); background: color-mix(in srgb, var(--global-surface) 46%, transparent); color: var(--global-text); backdrop-filter: blur(9px); }
+.global-theme-runtime[data-appearance-button="cut"] .appearance-control-room .appearance-demo-primary,.global-theme-runtime[data-appearance-button="cut"] .appearance-control-room .appearance-demo-secondary { border-radius: 3px; clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
+@media (max-width: 700px) { .global-theme-runtime .appearance-control-room .appearance-layer-heading { align-items: flex-start; flex-direction: column; }.global-theme-runtime .appearance-control-room .appearance-demo-top { flex-direction: column; } }
+
+/* COSMIC BACKGROUND CATALOG · renderer is scoped away from Mobile Inbox. */
+.global-theme-runtime[data-background-animation="star-drift"] .order-control-room::before,
+.global-theme-runtime[data-background-animation="star-drift-slow"] .order-control-room::before,
+.global-theme-runtime[data-background-animation="star-drift"] .appearance-control-room::before,
+.global-theme-runtime[data-background-animation="star-drift-slow"] .appearance-control-room::before {
+  content: ""; position: absolute; z-index: -1; inset: -3rem; pointer-events: none; opacity: .22;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--global-text) 82%, transparent) 0 1px, transparent 1.5px), radial-gradient(circle, color-mix(in srgb, var(--global-accent) 74%, transparent) 0 1px, transparent 1.6px);
+  background-position: 14px 24px, 86px 118px; background-size: 137px 151px, 211px 193px;
+  animation: bb-background-star-drift 28s linear infinite;
+}
+.global-theme-runtime[data-background-animation="rain-fall"] .order-control-room::before,
+.global-theme-runtime[data-background-animation="rain-fall"] .appearance-control-room::before {
+  content: ""; position: absolute; z-index: -1; inset: -2rem; pointer-events: none; opacity: .16;
+  background-image: repeating-linear-gradient(112deg, transparent 0 26px, color-mix(in srgb, var(--global-accent) 42%, transparent) 27px, transparent 28px 54px);
+  background-size: 90px 180px; animation: bb-background-rain 3.6s linear infinite;
+}
+.global-theme-runtime[data-background-animation="rings-spin"] .order-control-room::before,
+.global-theme-runtime[data-background-animation="rings-spin"] .appearance-control-room::before {
+  content: ""; position: absolute; z-index: -1; width: min(72vw, 680px); height: min(72vw, 680px); left: 50%; top: 18%; pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--global-accent) 18%, transparent); border-radius: 50%;
+  box-shadow: 0 0 0 38px color-mix(in srgb, var(--global-primary) 8%, transparent), 0 0 0 76px color-mix(in srgb, var(--global-accent) 5%, transparent);
+  transform: translate(-50%, -50%) rotate(0deg); animation: bb-background-rings 24s linear infinite;
+}
+.global-theme-runtime[data-background-animation="tunnel-breathe"] .order-control-room::before,
+.global-theme-runtime[data-background-animation="tunnel-breathe"] .appearance-control-room::before {
+  content: ""; position: absolute; z-index: -1; inset: -2rem; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 35%, transparent 0 18%, color-mix(in srgb, var(--global-primary) 10%, transparent) 38%, transparent 68%);
+  animation: bb-background-tunnel 7s ease-in-out infinite;
+}
+.global-theme-runtime[data-background-animation="grid-pulse"] .order-control-room::before,
+.global-theme-runtime[data-background-animation="grid-pulse"] .appearance-control-room::before {
+  content: ""; position: absolute; z-index: -1; inset: -2rem; pointer-events: none; opacity: .14;
+  background-image: linear-gradient(color-mix(in srgb, var(--global-accent) 35%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--global-accent) 35%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px; mask-image: linear-gradient(to bottom, #000, transparent 82%); animation: bb-background-grid 8s ease-in-out infinite;
+}
+@keyframes bb-background-star-drift { to { background-position: -30px 56px, 48px 164px; } }
+@keyframes bb-background-rain { to { background-position: 90px 180px; } }
+@keyframes bb-background-rings { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes bb-background-tunnel { 0%, 100% { transform: scale(.96); opacity: .55; } 50% { transform: scale(1.05); opacity: 1; } }
+@keyframes bb-background-grid { 0%, 100% { opacity: .08; } 50% { opacity: .22; } }
+@media (prefers-reduced-motion: reduce) {
+  .global-theme-runtime[data-background-animation] .order-control-room::before,
+  .global-theme-runtime[data-background-animation] .appearance-control-room::before { animation: none !important; }
+}
+
+/* The old full-shell scan border competed with the Cosmic scene. Keep the
+   shell clean; cards and intentional frames still own their own borders. */
+.global-theme-runtime .dashboard-shell::before { display: none !important; }
+.global-theme-runtime .dashboard-shell::after { opacity: .035; z-index: 0; }
+
+/* ACTIVE THEME SKIN · phase 1 is intentionally limited to Order Control.
+   Other rooms will be migrated one at a time after visual verification. */
+.global-theme-runtime .dashboard-shell .order-control-room {
+  color: var(--global-text) !important;
+  font-family: var(--global-font-body), system-ui, sans-serif;
+  background: var(--global-bg) !important;
+  border-color: color-mix(in srgb, var(--global-primary) 42%, transparent) !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room .blackbox-hero {
+  background: linear-gradient(112deg, color-mix(in srgb, var(--global-primary) 24%, var(--global-bg)), color-mix(in srgb, var(--global-surface) 90%, var(--global-primary)) 48%, color-mix(in srgb, var(--global-accent) 18%, var(--global-bg))) !important;
+  border-color: color-mix(in srgb, var(--global-primary) 70%, transparent) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--global-primary) 20%, transparent), 0 0 var(--global-glow) color-mix(in srgb, var(--global-primary) 22%, transparent) !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room .central-clock,
+.global-theme-runtime .dashboard-shell .order-control-room .signal-metric {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--global-surface) 92%, var(--global-primary)), color-mix(in srgb, var(--global-bg) 90%, var(--global-accent))) !important;
+  border-color: color-mix(in srgb, var(--global-accent) 58%, transparent) !important;
+  color: var(--global-text) !important;
+  box-shadow: 0 0 var(--global-glow) color-mix(in srgb, var(--global-primary) 14%, transparent) !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room .order-search-drawer,
+.global-theme-runtime .dashboard-shell .order-control-room .order-filter-bar,
+.global-theme-runtime .dashboard-shell .order-control-room .order-search-result-summary,
+.global-theme-runtime .dashboard-shell .order-control-room .order-parcel-result,
+.global-theme-runtime .dashboard-shell .order-control-room .order-chat-match,
+.global-theme-runtime .dashboard-shell .order-control-room .order-list-panel,
+.global-theme-runtime .dashboard-shell .order-control-room .order-detail-card {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--global-surface) 92%, var(--global-primary)), color-mix(in srgb, var(--global-bg) 90%, var(--global-accent))) !important;
+  border-color: color-mix(in srgb, var(--global-primary) 48%, transparent) !important;
+  box-shadow: 0 14px 36px color-mix(in srgb, #000 28%, transparent), 0 0 var(--global-glow) color-mix(in srgb, var(--global-primary) 10%, transparent) !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room .order-list-panel > *:first-child,
+.global-theme-runtime .dashboard-shell .order-control-room .order-detail-head {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--global-primary) 18%, var(--global-surface)), color-mix(in srgb, var(--global-accent) 12%, var(--global-surface)), var(--global-surface)) !important;
+  border-color: color-mix(in srgb, var(--global-accent) 48%, transparent) !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room .order-list-card {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--global-surface) 90%, var(--global-primary)), color-mix(in srgb, var(--global-bg) 90%, var(--global-accent))) !important;
+  border-color: color-mix(in srgb, var(--global-primary) 46%, transparent) !important;
+  box-shadow: 0 6px 18px color-mix(in srgb, #000 24%, transparent) !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room .order-list-card:hover,
+.global-theme-runtime .dashboard-shell .order-control-room .order-list-card-selected {
+  background: linear-gradient(125deg, color-mix(in srgb, var(--global-primary) 26%, var(--global-surface)), color-mix(in srgb, var(--global-accent) 18%, var(--global-surface))) !important;
+  border-color: color-mix(in srgb, var(--global-accent) 82%, transparent) !important;
+  box-shadow: 0 0 var(--global-glow) color-mix(in srgb, var(--global-accent) 18%, transparent) !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room .order-search-input,
+.global-theme-runtime .dashboard-shell .order-control-room .filter-field {
+  background: color-mix(in srgb, var(--global-surface) 82%, var(--global-bg)) !important;
+  border-color: color-mix(in srgb, var(--global-primary) 52%, transparent) !important;
+  color: var(--global-text) !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room [class*="text-cyan-"],
+.global-theme-runtime .dashboard-shell .order-control-room [class*="text-violet-"],
+.global-theme-runtime .dashboard-shell .order-control-room [class*="text-fuchsia-"] { color: color-mix(in srgb, var(--global-accent) 78%, var(--global-text)) !important; }
+.global-theme-runtime .dashboard-shell .order-control-room [data-slot="card"],
+.global-theme-runtime .dashboard-shell .order-control-room .neon-card,
+.global-theme-runtime .dashboard-shell .order-control-room .order-list-card,
+.global-theme-runtime .dashboard-shell .order-control-room .order-detail-card {
+  border-color: color-mix(in srgb, var(--global-primary) 48%, transparent) !important;
+  border-radius: var(--global-radius) !important;
+  background-color: color-mix(in srgb, var(--global-surface) 86%, var(--global-bg)) !important;
+  color: var(--global-text) !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room button {
+  border-radius: calc(var(--global-radius) * .62) !important;
+  font-family: var(--global-font-body), system-ui, sans-serif;
+  transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room button:hover {
+  border-color: color-mix(in srgb, var(--global-accent) 78%, transparent) !important;
+  box-shadow: 0 0 var(--global-glow) color-mix(in srgb, var(--global-primary) 18%, transparent) !important;
+}
+.global-theme-runtime[data-global-button="gradient"] .dashboard-shell .order-control-room button[type="submit"],
+.global-theme-runtime[data-global-button="gradient"] .dashboard-shell .order-control-room .cta {
+  border-color: transparent !important;
+  background: linear-gradient(135deg, var(--global-primary), var(--global-accent)) !important;
+  color: var(--global-bg) !important;
+  box-shadow: 0 0 var(--global-glow) color-mix(in srgb, var(--global-primary) 26%, transparent) !important;
+}
+.global-theme-runtime[data-global-button="outline"] .dashboard-shell .order-control-room button {
+  background: color-mix(in srgb, var(--global-surface) 70%, transparent) !important;
+  border-color: color-mix(in srgb, var(--global-primary) 58%, transparent) !important;
+  color: var(--global-text) !important;
+  box-shadow: none !important;
+}
+.global-theme-runtime[data-global-border="hud"] .dashboard-shell .order-control-room [data-slot="card"],
+.global-theme-runtime[data-global-border="hud"] .dashboard-shell .order-control-room .neon-card,
+.global-theme-runtime[data-global-border="hud"] .dashboard-shell .order-control-room .order-list-card,
+.global-theme-runtime[data-global-border="hud"] .dashboard-shell .order-control-room .order-detail-card {
+  border-radius: 3px !important;
+  box-shadow: inset 3px 0 var(--global-primary), inset -3px 0 var(--global-accent), 0 0 var(--global-glow) color-mix(in srgb, var(--global-primary) 12%, transparent) !important;
+}
+.global-theme-runtime[data-global-border="neon"] .dashboard-shell .order-control-room [data-slot="card"],
+.global-theme-runtime[data-global-border="neon"] .dashboard-shell .order-control-room .neon-card,
+.global-theme-runtime[data-global-border="neon"] .dashboard-shell .order-control-room .order-list-card,
+.global-theme-runtime[data-global-border="neon"] .dashboard-shell .order-control-room .order-detail-card {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--global-accent) 38%, transparent), 0 0 var(--global-glow) color-mix(in srgb, var(--global-primary) 20%, transparent) !important;
+}
+.global-theme-runtime[data-global-motion="off"] .dashboard-shell .order-control-room * { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+
+/* Shared dashboard navigation: translucent, theme-driven, and visually quiet. */
+.global-theme-runtime .dashboard-shell [data-slot="sidebar"] {
+  background: color-mix(in srgb, var(--global-bg) 62%, transparent) !important;
+  border-right: 1px solid color-mix(in srgb, var(--global-primary) 18%, transparent) !important;
+  box-shadow: 8px 0 28px color-mix(in srgb, #000 18%, transparent) !important;
+  backdrop-filter: blur(18px) saturate(125%) !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-inner"] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--global-surface) 58%, transparent), color-mix(in srgb, var(--global-bg) 52%, transparent)) !important;
+  border-right: 0 !important;
+  backdrop-filter: blur(18px) saturate(125%) !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-header"],
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-content"],
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-footer"] {
+  background: transparent !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-header"] {
+  border-bottom: 1px solid color-mix(in srgb, var(--global-primary) 12%, transparent) !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-footer"] {
+  border-top: 1px solid color-mix(in srgb, var(--global-primary) 12%, transparent) !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-menu-button"] {
+  border: 1px solid transparent !important;
+  color: color-mix(in srgb, var(--global-text) 78%, var(--global-text-muted)) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-menu-button"]:hover {
+  border-color: color-mix(in srgb, var(--global-primary) 18%, transparent) !important;
+  background: color-mix(in srgb, var(--global-primary) 9%, transparent) !important;
+  color: var(--global-text) !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-menu-button"][data-active="true"] {
+  border-color: color-mix(in srgb, var(--global-primary) 32%, transparent) !important;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--global-primary) 17%, transparent), color-mix(in srgb, var(--global-accent) 7%, transparent)) !important;
+  color: var(--global-text) !important;
+  box-shadow: inset 2px 0 0 var(--global-primary), 0 0 18px color-mix(in srgb, var(--global-primary) 8%, transparent) !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-menu-button"] svg {
+  color: color-mix(in srgb, var(--global-text-muted) 84%, var(--global-primary)) !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-menu-button"][data-active="true"] svg {
+  color: var(--global-primary) !important;
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--global-primary) 45%, transparent));
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-trigger"],
+.global-theme-runtime .dashboard-shell [aria-label="เปิดหรือปิดเมนู"] {
+  border: 1px solid color-mix(in srgb, var(--global-primary) 18%, transparent) !important;
+  background: color-mix(in srgb, var(--global-surface) 36%, transparent) !important;
+  color: var(--global-text-muted) !important;
+}
+.global-theme-runtime .dashboard-shell [aria-label="เปิดหรือปิดเมนู"]:hover,
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-trigger"]:hover {
+  border-color: color-mix(in srgb, var(--global-primary) 42%, transparent) !important;
+  background: color-mix(in srgb, var(--global-primary) 12%, transparent) !important;
+  color: var(--global-text) !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-inset"] {
+  background: color-mix(in srgb, var(--global-bg) 78%, transparent) !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-inset"] > main {
+  background: transparent !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-inset"] > div[class*="mx-4"][class*="mt-3"] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--global-surface) 58%, transparent), color-mix(in srgb, var(--global-bg) 48%, transparent)) !important;
+  border: 1px solid color-mix(in srgb, var(--global-primary) 16%, transparent) !important;
+  color: color-mix(in srgb, var(--global-text) 76%, var(--global-text-muted)) !important;
+  box-shadow: 0 8px 24px color-mix(in srgb, #000 12%, transparent) !important;
+  backdrop-filter: blur(18px) saturate(125%) !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-inset"] > div[class*="mx-4"][class*="mt-3"] [class*="text-amber-"],
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-inset"] > div[class*="mx-4"][class*="mt-3"] [class*="text-orange-"] {
+  color: var(--global-text) !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-inset"] > div[class*="mx-4"][class*="mt-3"] button[class*="bg-cyan-"] {
+  border-color: color-mix(in srgb, var(--global-primary) 22%, transparent) !important;
+  background: color-mix(in srgb, var(--global-primary) 8%, transparent) !important;
+  color: var(--global-text) !important;
+  box-shadow: none !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-inset"] > div[class*="mx-4"][class*="mt-3"] button[class*="bg-cyan-"]:hover {
+  border-color: color-mix(in srgb, var(--global-primary) 42%, transparent) !important;
+  background: color-mix(in srgb, var(--global-primary) 14%, transparent) !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-inset"] > div[class*="sticky"][class*="top-0"] {
+  background: color-mix(in srgb, var(--global-bg) 64%, transparent) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--global-primary) 16%, transparent) !important;
+  backdrop-filter: blur(18px) saturate(125%) !important;
+}
+
+/* Order signal bands keep their motion, but never keep a hard-coded cyan palette. */
+.global-theme-runtime .dashboard-shell .order-control-room .signal-ticker {
+  border-top-color: color-mix(in srgb, var(--global-primary) 34%, transparent) !important;
+  border-bottom-color: color-mix(in srgb, var(--global-accent) 28%, transparent) !important;
+  color: color-mix(in srgb, var(--global-primary) 72%, var(--global-text)) !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room .order-safety-radar {
+  border-color: color-mix(in srgb, var(--global-primary) 34%, transparent) !important;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--global-surface) 76%, transparent), color-mix(in srgb, var(--global-bg) 72%, transparent)) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--global-primary) 12%, transparent), 0 8px 22px color-mix(in srgb, #000 18%, transparent) !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room .order-safety-radar-grid {
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--global-primary) 8%, transparent) 1px, transparent 1px), linear-gradient(color-mix(in srgb, var(--global-accent) 7%, transparent) 1px, transparent 1px) !important;
+  background-size: 24px 24px !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room .order-safety-radar-marquee {
+  color: color-mix(in srgb, var(--global-accent) 74%, var(--global-text)) !important;
+  text-shadow: 0 0 9px color-mix(in srgb, var(--global-accent) 28%, transparent) !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room .order-safety-radar [class*="text-emerald-"],
+.global-theme-runtime .dashboard-shell .order-control-room .order-safety-radar [class*="text-amber-"],
+.global-theme-runtime .dashboard-shell .order-control-room .order-safety-radar [class*="text-rose-"] {
+  color: color-mix(in srgb, var(--global-accent) 70%, var(--global-text)) !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room .signal-cyan,
+.global-theme-runtime .dashboard-shell .order-control-room .signal-sky,
+.global-theme-runtime .dashboard-shell .order-control-room .signal-amber,
+.global-theme-runtime .dashboard-shell .order-control-room .signal-rose {
+  color: color-mix(in srgb, var(--global-primary) 68%, var(--global-text)) !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-container"] {
+  background: transparent !important;
+  border-color: color-mix(in srgb, var(--global-primary) 15%, transparent) !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar"] {
+  background: transparent !important;
+  border-right: 0 !important;
+  box-shadow: none !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-inner"] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--global-surface) 30%, transparent), color-mix(in srgb, var(--global-bg) 18%, transparent)) !important;
+  border-right: 1px solid color-mix(in srgb, var(--global-primary) 16%, transparent) !important;
+  box-shadow: inset -1px 0 color-mix(in srgb, var(--global-accent) 7%, transparent) !important;
+  backdrop-filter: blur(20px) saturate(135%) !important;
+}
+.global-theme-runtime .dashboard-shell [data-slot="sidebar-wrapper"] {
+  background: transparent !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--global-bg) 94%, var(--global-primary)), color-mix(in srgb, var(--global-bg) 88%, var(--global-accent))) !important;
+  background-image: radial-gradient(circle at 82% 0%, color-mix(in srgb, var(--global-accent) 12%, transparent), transparent 34%), radial-gradient(circle at 8% 76%, color-mix(in srgb, var(--global-primary) 10%, transparent), transparent 38%), var(--global-graphic) !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room .blackbox-hero {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--global-surface) 66%, transparent), color-mix(in srgb, var(--global-primary) 14%, var(--global-bg)) 54%, color-mix(in srgb, var(--global-accent) 9%, var(--global-bg))) !important;
+  border-color: color-mix(in srgb, var(--global-primary) 48%, transparent) !important;
+  box-shadow: 0 12px 34px color-mix(in srgb, #000 24%, transparent), inset 0 1px color-mix(in srgb, #fff 10%, transparent) !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room .signal-metric,
+.global-theme-runtime .dashboard-shell .order-control-room .order-list-panel,
+.global-theme-runtime .dashboard-shell .order-control-room .order-detail-card {
+  background: color-mix(in srgb, var(--global-surface) 48%, transparent) !important;
+  border-color: color-mix(in srgb, var(--global-primary) 28%, transparent) !important;
+  box-shadow: 0 9px 24px color-mix(in srgb, #000 18%, transparent), inset 0 1px color-mix(in srgb, #fff 8%, transparent) !important;
+  backdrop-filter: blur(14px) saturate(125%) !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room .order-list-card {
+  background: color-mix(in srgb, var(--global-surface) 24%, transparent) !important;
+  border-color: color-mix(in srgb, var(--global-primary) 20%, transparent) !important;
+  box-shadow: none !important;
+}
+.global-theme-runtime .dashboard-shell .order-control-room .order-list-card:hover,
+.global-theme-runtime .dashboard-shell .order-control-room .order-list-card-selected {
+  background: color-mix(in srgb, var(--global-primary) 12%, var(--global-surface)) !important;
+  border-color: color-mix(in srgb, var(--global-accent) 56%, transparent) !important;
+  box-shadow: inset 2px 0 var(--global-primary), 0 7px 18px color-mix(in srgb, #000 16%, transparent) !important;
+}
+
+
+/* BB ORDER ROOM v2 · layout-only migration with central theme tokens */
+.global-theme-runtime .bb-order-room {
+  --bb-bg: color-mix(in srgb, var(--global-bg) 42%, #030207);
+  --bb-surface: color-mix(in srgb, var(--global-surface) 54%, #0a050d);
+  --bb-primary: var(--global-primary);
+  --bb-accent: var(--global-accent);
+  --bb-text: var(--global-text);
+  --bb-muted: var(--global-text-muted);
+  min-height: 100%;
+  padding: 1rem;
+  color: var(--bb-text);
+  background: radial-gradient(circle at 88% 0%, color-mix(in srgb, #8b1746 18%, transparent), transparent 30rem), radial-gradient(circle at 8% 72%, color-mix(in srgb, #4b0d2b 15%, transparent), transparent 34rem), radial-gradient(circle at 10% 0%, color-mix(in srgb, var(--bb-primary) 8%, transparent), transparent 34rem), radial-gradient(circle at 92% 12%, color-mix(in srgb, var(--bb-accent) 7%, transparent), transparent 30rem), var(--bb-bg);
+  font-family: var(--global-font-body), system-ui, sans-serif;
+}
+.global-theme-runtime .bb-order-room { width: min(100%, 1560px); margin-inline: auto; }
+.global-theme-runtime .bb-order-room { position: relative; isolation: isolate; overflow: hidden; }
+.global-theme-runtime .bb-order-room::before { content: ""; position: absolute; z-index: -1; inset: -20% -35%; pointer-events: none; background: linear-gradient(115deg, transparent 38%, color-mix(in srgb, #fff 11%, transparent) 45%, color-mix(in srgb, var(--bb-accent) 15%, transparent) 49%, transparent 56%); background-size: 42% 100%; background-repeat: no-repeat; animation: bb-order-sheen 7s ease-in-out infinite; opacity: .72; }
+.global-theme-runtime .bb-order-room > *:not([data-radix-portal]) { position: relative; z-index: 1; }
+.global-theme-runtime .bb-theme-panel { border: 0; border-radius: var(--global-radius); background: radial-gradient(ellipse at 12% 0%, color-mix(in srgb, #fff 13%, transparent), transparent 30%), linear-gradient(112deg, transparent 18%, color-mix(in srgb, #fff 9%, transparent) 42%, transparent 58%), linear-gradient(145deg, color-mix(in srgb, var(--bb-surface) 88%, var(--bb-primary)), color-mix(in srgb, var(--bb-bg) 82%, var(--bb-accent))); box-shadow: 0 16px 38px rgba(0,0,0,.22), 0 0 var(--global-glow) color-mix(in srgb, var(--bb-primary) 22%, transparent), inset 0 1px color-mix(in srgb, #fff 18%, transparent), inset 0 -1px color-mix(in srgb, var(--bb-accent) 12%, transparent); background-size: auto, 220% 100%, auto; background-position: 0 0, 80% 0, 0 0; backdrop-filter: blur(14px) saturate(142%); }
+.global-theme-runtime .bb-order-hero { display:flex; align-items:center; justify-content:space-between; gap:1rem; overflow:hidden; padding:clamp(1rem,2vw,1.75rem); }
+.global-theme-runtime .bb-order-hero-copy { min-width:0; }
+.global-theme-runtime .bb-eyebrow { display:flex; align-items:center; gap:.45rem; color:color-mix(in srgb, var(--bb-accent) 74%, #fff); font:600 10px/1.2 var(--global-font-heading),system-ui,sans-serif; letter-spacing:.16em; text-transform:uppercase; }
+.global-theme-runtime .bb-order-hero h1 { margin:.65rem 0 0; color:var(--bb-text); font:700 clamp(1.5rem,3vw,2.65rem)/1.05 var(--global-font-heading),system-ui,sans-serif; letter-spacing:-.03em; }
+.global-theme-runtime .bb-order-hero h1 span { color:var(--bb-accent); }
+.global-theme-runtime .bb-order-hero-copy > p:not(.bb-eyebrow) { margin-top:.55rem; color:var(--bb-muted); font-size:.8rem; }
+.global-theme-runtime .bb-order-hero-meta { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; margin-top:1rem; color:var(--bb-muted); font-size:10px; }
+.global-theme-runtime .bb-order-hero-meta a { display:inline-flex; align-items:center; gap:.3rem; color:color-mix(in srgb, var(--bb-accent) 80%, #fff); }
+.global-theme-runtime .bb-live-pill { display:inline-flex; align-items:center; gap:.4rem; border:1px solid color-mix(in srgb, var(--bb-accent) 44%, transparent); border-radius:999px; padding:.35rem .6rem; color:var(--bb-text); background:color-mix(in srgb, var(--bb-accent) 10%, transparent); }
+.global-theme-runtime .bb-live-pill i { width:6px; height:6px; border-radius:50%; background:var(--bb-accent); box-shadow:0 0 10px var(--bb-accent); }
+.global-theme-runtime .bb-order-clock { display:flex; min-width:220px; flex-direction:column; align-items:center; gap:.35rem; border:1px solid color-mix(in srgb, var(--bb-accent) 72%, transparent); border-radius:calc(var(--global-radius) + 4px); padding:1rem 1.15rem; background:radial-gradient(ellipse at 50% 0%, color-mix(in srgb, #fff 12%, transparent), transparent 38%), linear-gradient(135deg, color-mix(in srgb, var(--bb-primary) 24%, var(--bb-bg)), color-mix(in srgb, var(--bb-accent) 16%, var(--bb-bg))); box-shadow:inset 0 1px color-mix(in srgb, #fff 24%, transparent), 0 0 18px color-mix(in srgb, var(--bb-primary) 26%, transparent), 0 0 34px color-mix(in srgb, var(--bb-accent) 14%, transparent); text-align:center; }
+.global-theme-runtime .bb-order-clock small { color:var(--bb-muted); font:600 9px/1 var(--global-font-heading),system-ui,sans-serif; letter-spacing:.1em; }
+.global-theme-runtime .bb-order-clock strong { color:#e8fbff; font:700 clamp(1.8rem,4vw,2.8rem)/1 var(--global-font-heading),"Chakra Petch",monospace; letter-spacing:.08em; text-shadow:0 0 4px #fff, 0 0 10px var(--bb-primary), 0 0 24px color-mix(in srgb, var(--bb-accent) 76%, transparent); }
+.global-theme-runtime .bb-order-clock span { color:color-mix(in srgb, var(--bb-accent) 82%, #fff); font:600 10px var(--global-font-heading),system-ui,sans-serif; text-shadow:0 0 8px color-mix(in srgb, var(--bb-accent) 55%, transparent); }
+.global-theme-runtime .bb-order-toolbar { display:grid; grid-template-columns:1fr; gap:.8rem; margin-top:.8rem; padding:.8rem; }
+.global-theme-runtime .bb-order-toolbar-search { display:none; }
+.global-theme-runtime .bb-order-search { display:flex; min-width:0; align-items:center; gap:.55rem; border:1px solid color-mix(in srgb, var(--bb-primary) 44%, transparent); border-radius:calc(var(--global-radius) - 4px); padding:.25rem .75rem; color:var(--bb-accent); background:color-mix(in srgb, var(--bb-bg) 82%, #000); }
+.global-theme-runtime .bb-order-search input { min-width:0; width:100%; border:0; outline:0; background:transparent; color:var(--bb-text); }
+.global-theme-runtime .bb-order-search input::placeholder { color:var(--bb-muted); opacity:.8; }
+.global-theme-runtime .bb-order-toolbar-actions,.global-theme-runtime .bb-order-filters { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+.global-theme-runtime .bb-order-toolbar-actions button,.global-theme-runtime .bb-order-actions button { border-color:color-mix(in srgb, var(--bb-primary) 42%, transparent); background:color-mix(in srgb, var(--bb-primary) 10%, transparent); color:var(--bb-text); }
+.global-theme-runtime .bb-order-filters { grid-column:1/-1; padding-top:.7rem; border-top:1px solid color-mix(in srgb, var(--bb-primary) 18%, transparent); }
+.global-theme-runtime .bb-order-filters label { display:flex; align-items:center; gap:.4rem; color:var(--bb-muted); font-size:10px; }
+.global-theme-runtime .bb-order-filters input,.global-theme-runtime .bb-order-filters select,.global-theme-runtime .bb-order-filters button { border:1px solid color-mix(in srgb, var(--bb-primary) 35%, transparent); border-radius:.55rem; padding:.38rem .5rem; background:color-mix(in srgb, var(--bb-bg) 86%, #000); color:var(--bb-text); font-size:10px; }
+.global-theme-runtime .bb-order-metrics { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.7rem; margin-top:.8rem; }
+.global-theme-runtime .bb-theme-metric { --metric-cyber: color-mix(in srgb, var(--bb-primary) 62%, #00e5ff); display:grid; min-width:0; gap:.35rem; border:1px solid color-mix(in srgb, var(--metric-cyber) 76%, transparent); border-radius:var(--global-radius); padding:.8rem; background:radial-gradient(ellipse at 16% 0%, color-mix(in srgb, #fff 16%, transparent), transparent 32%), linear-gradient(112deg, transparent 22%, color-mix(in srgb, #fff 10%, transparent) 45%, transparent 60%), linear-gradient(135deg, color-mix(in srgb, var(--metric-cyber) 24%, var(--bb-surface)), color-mix(in srgb, var(--bb-surface) 70%, var(--bb-bg))); background-size:auto,220% 100%,auto; background-position:0 0,80% 0,0 0; box-shadow:0 0 22px color-mix(in srgb, var(--metric-cyber) 26%, transparent), inset 0 1px color-mix(in srgb, #fff 20%, transparent), inset 0 -1px color-mix(in srgb, var(--metric-cyber) 18%, transparent); }
+.global-theme-runtime .bb-theme-metric:nth-child(2) { --metric-cyber: color-mix(in srgb, var(--bb-primary) 58%, #855cff); }
+.global-theme-runtime .bb-theme-metric:nth-child(3) { --metric-cyber: color-mix(in srgb, var(--bb-accent) 72%, #00e5ff); }
+.global-theme-runtime .bb-theme-metric:nth-child(4) { --metric-cyber: color-mix(in srgb, var(--bb-accent) 56%, #ffc857); }
+.global-theme-runtime .bb-theme-metric:nth-child(5) { --metric-cyber: color-mix(in srgb, var(--bb-accent) 58%, #61ffb4); }
+.global-theme-runtime .bb-theme-metric:nth-child(6) { --metric-cyber: color-mix(in srgb, var(--bb-primary) 58%, #73b7ff); }
+.global-theme-runtime .bb-theme-metric span { display:grid; place-items:center; width:28px; height:28px; border-radius:.6rem; color:var(--bb-bg); background:linear-gradient(135deg, var(--metric-cyber), color-mix(in srgb, var(--metric-cyber) 48%, #fff)); box-shadow:0 0 18px color-mix(in srgb, var(--metric-cyber) 58%, transparent); }
+.global-theme-runtime .bb-theme-metric small { color:var(--bb-muted); font-size:10px; }
+.global-theme-runtime .bb-theme-metric strong { overflow-wrap:anywhere; color:var(--bb-text); font:600 1.05rem/1.1 var(--global-font-heading),system-ui,sans-serif; }
+.global-theme-runtime .bb-order-alert { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-top:.8rem; padding:.85rem 1rem; }
+.global-theme-runtime .bb-order-alert b { color:var(--bb-accent); font:700 10px/1 var(--global-font-heading),system-ui,sans-serif; letter-spacing:.16em; }
+.global-theme-runtime .bb-order-alert p { margin-top:.35rem; color:var(--bb-text); font-size:.78rem; }
+.global-theme-runtime .bb-order-alert-tags { display:flex; flex-wrap:wrap; gap:.4rem; color:var(--bb-muted); font-size:10px; }
+.global-theme-runtime .bb-order-alert-tags span { border:1px solid color-mix(in srgb, var(--bb-accent) 28%, transparent); border-radius:999px; padding:.3rem .55rem; }
+.global-theme-runtime .bb-order-alert.is-danger { border-color:color-mix(in srgb, #fb7185 58%, transparent); }.global-theme-runtime .bb-order-alert.is-danger b { color:#fda4af; }.global-theme-runtime .bb-order-alert.is-review { border-color:color-mix(in srgb, #fbbf24 48%, transparent); }.global-theme-runtime .bb-order-alert.is-review b { color:#fde68a; }
+.global-theme-runtime .bb-order-workbench { display:grid; grid-template-columns:minmax(320px,.88fr) minmax(0,1.12fr); gap:.8rem; margin-top:.8rem; }
+.global-theme-runtime .bb-order-list,.global-theme-runtime .bb-order-detail { min-width:0; overflow:hidden; }
+.global-theme-runtime .bb-section-heading { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:1rem; border-bottom:1px solid color-mix(in srgb, var(--bb-primary) 20%, transparent); }
+.global-theme-runtime .bb-section-heading h2 { margin-top:.35rem; color:var(--bb-text); font:600 1rem/1.1 var(--global-font-heading),system-ui,sans-serif; }
+.global-theme-runtime .bb-section-heading > b { color:color-mix(in srgb, var(--bb-accent) 78%, #fff); font:600 9px/1 var(--global-font-heading),system-ui,sans-serif; }
+.global-theme-runtime .bb-order-list-scroll { display:grid; max-height:72vh; gap:.55rem; overflow:auto; padding:.75rem; }
+.global-theme-runtime .bb-order-item { position:relative; display:block; width:100%; overflow:hidden; border:1px solid color-mix(in srgb, var(--bb-primary) 30%, transparent); border-radius:calc(var(--global-radius) - 3px); padding:.8rem; text-align:left; color:var(--bb-text); background:radial-gradient(ellipse at 10% 0%, color-mix(in srgb, #fff 10%, transparent), transparent 32%), linear-gradient(125deg, color-mix(in srgb, var(--bb-primary) 18%, var(--bb-surface)), color-mix(in srgb, var(--bb-bg) 72%, var(--bb-accent))); box-shadow:inset 0 1px color-mix(in srgb, #fff 14%, transparent), 0 8px 22px rgba(0,0,0,.18); transition:border-color .16s ease,transform .16s ease,background .16s ease; }
+.global-theme-runtime .bb-order-item:hover,.global-theme-runtime .bb-order-item.is-selected { border-color:color-mix(in srgb, var(--bb-accent) 86%, #00e5ff); background:linear-gradient(120deg,color-mix(in srgb, var(--bb-primary) 22%, var(--bb-surface)),color-mix(in srgb, var(--bb-accent) 15%, var(--bb-bg))); box-shadow:0 0 18px color-mix(in srgb, var(--bb-accent) 18%, transparent), inset 2px 0 var(--bb-accent); transform:translateY(-1px); }
+.global-theme-runtime .bb-order-item-top,.global-theme-runtime .bb-order-detail-title { display:flex; align-items:flex-start; justify-content:space-between; gap:.5rem; }.global-theme-runtime .bb-order-item-top strong,.global-theme-runtime .bb-order-detail-title strong { color:var(--bb-accent); font:600 .9rem/1.1 var(--global-font-heading),system-ui,sans-serif; }.global-theme-runtime .bb-order-item-top span { border:1px solid color-mix(in srgb, var(--bb-accent) 30%, transparent); border-radius:999px; padding:.18rem .45rem; font-size:9px; }.global-theme-runtime .bb-order-item-top .is-sent { color:#fbbf24; }.global-theme-runtime .bb-order-item-top .is-pending { color:color-mix(in srgb, var(--bb-accent) 78%, #fff); }
+.global-theme-runtime .bb-order-item-name { margin-top:.5rem; color:var(--bb-text); font-size:.78rem; }.global-theme-runtime .bb-order-item-name span { margin-left:.45rem; border:1px solid color-mix(in srgb, var(--bb-primary) 30%, transparent); border-radius:.4rem; padding:.15rem .35rem; color:var(--bb-muted); font:500 10px var(--global-font-heading),system-ui,sans-serif; }.global-theme-runtime .bb-order-item-name .bb-order-phone-copy { display:inline-flex; align-items:center; gap:.25rem; cursor:copy; }.global-theme-runtime .bb-order-item-name .bb-order-phone-copy:hover { border-color:color-mix(in srgb,var(--bb-accent) 70%,transparent); color:var(--bb-accent); }.global-theme-runtime .bb-order-item-meta { margin-top:.35rem; color:var(--bb-muted); font-size:10px; }.global-theme-runtime .bb-order-item-cod { margin-top:.45rem; color:color-mix(in srgb, var(--bb-accent) 75%, #fff); font-weight:600; font-size:.8rem; }.global-theme-runtime .bb-order-item p { margin-top:.35rem; color:var(--bb-muted); font-size:10px; line-height:1.5; }.global-theme-runtime .bb-order-item em { display:block; margin-top:.35rem; color:color-mix(in srgb, var(--bb-accent) 72%, #fff); font-size:10px; font-style:normal; }.global-theme-runtime .bb-order-warning-list { display:flex; flex-wrap:wrap; gap:.3rem; margin-top:.45rem; }.global-theme-runtime .bb-order-warning-list span { border:1px solid color-mix(in srgb, #fbbf24 34%, transparent); border-radius:999px; padding:.15rem .4rem; color:#fde68a; font-size:9px; }.global-theme-runtime .bb-order-warning-list .is-block { border-color:color-mix(in srgb, #fb7185 48%, transparent); color:#fecdd3; }.global-theme-runtime .bb-order-latest { position:absolute; right:.7rem; bottom:.55rem; color:color-mix(in srgb, var(--bb-accent) 62%, transparent); font:600 8px var(--global-font-heading),system-ui,sans-serif; letter-spacing:.12em; }
+.global-theme-runtime .bb-empty { padding:3rem 1rem; color:var(--bb-muted); text-align:center; font-size:.8rem; }.global-theme-runtime .bb-order-detail-body { display:grid; gap:1rem; padding:1rem; }.global-theme-runtime .bb-order-detail-title p { margin-top:.4rem; color:var(--bb-muted); font-size:11px; }.global-theme-runtime .bb-order-detail-title > span { display:inline-flex; align-items:center; gap:.35rem; border:1px solid color-mix(in srgb, var(--bb-primary) 38%, transparent); border-radius:.55rem; padding:.35rem .5rem; color:var(--bb-accent); font-size:10px; }
+.global-theme-runtime .bb-order-warning-box { border:1px solid color-mix(in srgb, var(--bb-primary) 32%, transparent); border-radius:calc(var(--global-radius) - 4px); padding:.75rem; }.global-theme-runtime .bb-order-warning-box b { color:var(--bb-accent); font-size:11px; }.global-theme-runtime .bb-order-warning-box p,.global-theme-runtime .bb-order-warning-box li { margin-top:.4rem; color:var(--bb-muted); font-size:11px; line-height:1.5; }.global-theme-runtime .bb-order-warning-box.is-danger { border-color:color-mix(in srgb,#fb7185 52%,transparent); }.global-theme-runtime .bb-order-warning-box.is-danger b,.global-theme-runtime .bb-order-warning-box.is-danger li { color:#fecdd3; }.global-theme-runtime .bb-order-warning-box.is-review { border-color:color-mix(in srgb,#fbbf24 45%,transparent); }.global-theme-runtime .bb-order-warning-box.is-review b { color:#fde68a; }
+.global-theme-runtime .bb-order-detail-grid,.global-theme-runtime .bb-search-counters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.55rem; }.global-theme-runtime .bb-theme-info { min-width:0; border:1px solid color-mix(in srgb, var(--bb-primary) 24%, transparent); border-radius:.65rem; padding:.65rem; background:color-mix(in srgb, var(--bb-bg) 52%, transparent); }.global-theme-runtime .bb-theme-info small { color:var(--bb-muted); font-size:9px; }.global-theme-runtime .bb-theme-info p { margin-top:.35rem; color:var(--bb-text); font-size:11px; overflow-wrap:anywhere; }.global-theme-runtime .bb-order-source,.global-theme-runtime .bb-order-collapsible { border:1px solid color-mix(in srgb, var(--bb-accent) 28%, transparent); border-radius:.75rem; padding:.75rem; background:color-mix(in srgb, var(--bb-bg) 58%, transparent); }.global-theme-runtime .bb-order-source > div { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }.global-theme-runtime .bb-order-source span,.global-theme-runtime .bb-order-collapsible summary { color:var(--bb-accent); font-size:11px; font-weight:600; }.global-theme-runtime .bb-order-source small { color:var(--bb-muted); font-size:9px; }.global-theme-runtime .bb-order-source pre,.global-theme-runtime .bb-order-collapsible pre { max-height:20rem; overflow:auto; margin-top:.55rem; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--bb-text); font:10px/1.6 var(--global-font-body),system-ui,sans-serif; }.global-theme-runtime .bb-order-actions { display:flex; flex-wrap:wrap; gap:.5rem; }.global-theme-runtime .bb-order-error { padding:1rem; color:#fecdd3; }
+.global-theme-runtime .bb-order-detail-phone { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; margin-top:.45rem; color:color-mix(in srgb, var(--bb-text) 88%, var(--bb-accent)); font:600 11px var(--global-font-heading),system-ui,sans-serif; }
+.global-theme-runtime .bb-order-detail-phone button { display:inline-flex; align-items:center; gap:.3rem; border:1px solid color-mix(in srgb, var(--bb-accent) 48%, transparent); border-radius:999px; padding:.28rem .55rem; background:linear-gradient(120deg, color-mix(in srgb, var(--bb-primary) 14%, transparent), color-mix(in srgb, var(--bb-accent) 10%, transparent)); color:var(--bb-text); font-size:9px; box-shadow:inset 0 1px color-mix(in srgb, #fff 15%, transparent), 0 0 10px color-mix(in srgb, var(--bb-accent) 10%, transparent); }
+.global-theme-runtime .bb-order-detail-phone button:hover:not(:disabled) { border-color:color-mix(in srgb, var(--bb-accent) 82%, transparent); box-shadow:0 0 14px color-mix(in srgb, var(--bb-accent) 24%, transparent); }
+.global-theme-runtime .bb-order-detail-phone button:disabled { cursor:not-allowed; opacity:.42; }
+.global-theme-runtime .bb-order-detail-phone button { width:24px; height:24px; justify-content:center; padding:0; }
+.global-theme-runtime .bb-search-sheet { width:min(760px,100vw); background:var(--bb-bg); color:var(--bb-text); }.global-theme-runtime .bb-search-sheet-body { display:grid; gap:.8rem; overflow:auto; padding:1rem; }.global-theme-runtime .bb-search-summary { color:var(--bb-muted); font-size:11px; }.global-theme-runtime .bb-search-result { display:grid; gap:.25rem; border:1px solid color-mix(in srgb,var(--bb-primary) 28%,transparent); border-radius:.65rem; padding:.7rem; background:color-mix(in srgb,var(--bb-surface) 85%,var(--bb-bg)); }.global-theme-runtime .bb-search-result strong { color:var(--bb-accent); font:600 12px var(--global-font-heading),system-ui,sans-serif; }.global-theme-runtime .bb-search-result span { color:var(--bb-muted); font-size:10px; }.global-theme-runtime .bb-search-result a { color:var(--bb-accent); font-size:10px; }
+.global-theme-runtime .bb-search-marquee { position:relative; overflow:hidden; min-height:21px; border:1px solid color-mix(in srgb,var(--bb-accent) 34%,transparent); border-left:0; border-right:0; background:linear-gradient(90deg,color-mix(in srgb,var(--bb-primary) 10%,transparent),color-mix(in srgb,var(--bb-accent) 14%,transparent),color-mix(in srgb,var(--bb-primary) 10%,transparent)); color:color-mix(in srgb,var(--bb-accent) 82%,#fff); box-shadow:inset 0 1px color-mix(in srgb,#fff 12%,transparent),0 0 14px color-mix(in srgb,var(--bb-primary) 12%,transparent); }
+.global-theme-runtime .bb-search-marquee::before,.global-theme-runtime .bb-search-marquee::after { content:""; position:absolute; z-index:2; top:0; bottom:0; width:28px; pointer-events:none; }
+.global-theme-runtime .bb-search-marquee::before { left:0; background:linear-gradient(90deg,var(--bb-bg),transparent); }.global-theme-runtime .bb-search-marquee::after { right:0; background:linear-gradient(270deg,var(--bb-bg),transparent); }
+.global-theme-runtime .bb-search-marquee-track { display:flex; width:max-content; min-height:20px; align-items:center; white-space:nowrap; font:600 8px/1 var(--global-font-heading),system-ui,sans-serif; letter-spacing:.13em; text-shadow:0 0 8px color-mix(in srgb,var(--bb-accent) 55%,transparent); animation:bb-search-marquee-left 18s linear infinite; }
+.global-theme-runtime .bb-search-marquee-track span { display:block; padding-right:2.5rem; }.global-theme-runtime .bb-search-marquee-bottom .bb-search-marquee-track { animation-name:bb-search-marquee-right; animation-duration:21s; }
+.global-theme-runtime .bb-search-marquee-track { animation-iteration-count:infinite; animation-fill-mode:both; will-change:transform; }
+.global-theme-runtime .bb-search-route-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; }
+.global-theme-runtime .bb-search-route-card { position:relative; min-height:116px; overflow:hidden; border:1px solid color-mix(in srgb,var(--route-color) 48%,transparent); border-radius:calc(var(--global-radius) - 2px); padding:.8rem; background:radial-gradient(circle at 100% 0%,color-mix(in srgb,var(--route-color) 20%,transparent),transparent 52%),linear-gradient(145deg,color-mix(in srgb,var(--route-color) 10%,var(--bb-surface)),color-mix(in srgb,var(--bb-bg) 82%,var(--route-color))); box-shadow:inset 0 1px color-mix(in srgb,#fff 14%,transparent),0 8px 20px color-mix(in srgb,var(--route-color) 12%,transparent); transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
+.global-theme-runtime .bb-search-route-card::after { content:""; position:absolute; inset:auto -20% -55% 35%; height:80px; background:radial-gradient(ellipse,color-mix(in srgb,var(--route-color) 26%,transparent),transparent 68%); transform:rotate(-8deg); pointer-events:none; }
+.global-theme-runtime .bb-search-route-card:hover { transform:translateY(-2px); border-color:color-mix(in srgb,var(--route-color) 86%,#fff); box-shadow:0 0 20px color-mix(in srgb,var(--route-color) 24%,transparent),inset 0 1px color-mix(in srgb,#fff 20%,transparent); }
+.global-theme-runtime .bb-search-route-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:.5rem; color:color-mix(in srgb,var(--route-color) 84%,#fff); font:600 9px/1.25 var(--global-font-heading),system-ui,sans-serif; letter-spacing:.08em; }
+.global-theme-runtime .bb-search-route-card-head b { flex:none; border:1px solid color-mix(in srgb,var(--route-color) 42%,transparent); border-radius:999px; padding:.18rem .38rem; color:var(--bb-muted); font:500 8px var(--global-font-body),system-ui,sans-serif; letter-spacing:0; }
+.global-theme-runtime .bb-search-route-card > strong { position:relative; z-index:1; display:block; margin-top:.9rem; color:var(--bb-text); font:700 1.75rem/1 var(--global-font-heading),system-ui,sans-serif; text-shadow:0 0 12px color-mix(in srgb,var(--route-color) 42%,transparent); }
+.global-theme-runtime .bb-search-route-card > small { position:relative; z-index:1; display:block; margin-top:.3rem; color:var(--bb-muted); font-size:10px; }
+.global-theme-runtime .bb-search-route-card.is-cyan { --route-color:#27e7ff; }.global-theme-runtime .bb-search-route-card.is-violet { --route-color:#9b7bff; }.global-theme-runtime .bb-search-route-card.is-pink { --route-color:#ff5ca8; }.global-theme-runtime .bb-search-route-card.is-lime { --route-color:#77ffbd; }.global-theme-runtime .bb-search-route-card.is-blue { --route-color:#70b7ff; }.global-theme-runtime .bb-search-route-card.is-amber { --route-color:#ffc857; }
+@keyframes bb-order-sheen { 0%, 18% { transform: translateX(-38%); opacity: 0; } 35% { opacity: .7; } 66% { opacity: .7; } 88%, 100% { transform: translateX(260%); opacity: 0; } }
+@keyframes bb-search-marquee-left { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+@keyframes bb-search-marquee-right { from { transform:translateX(-50%); } to { transform:translateX(0); } }
+@media (max-width:1100px) { .global-theme-runtime .bb-order-metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }.global-theme-runtime .bb-order-workbench { grid-template-columns:1fr; } }
+@media (max-width:700px) { .global-theme-runtime .bb-order-room { padding:.65rem; }.global-theme-runtime .bb-order-hero { align-items:stretch; flex-direction:column; }.global-theme-runtime .bb-order-clock { min-width:0; }.global-theme-runtime .bb-order-toolbar { grid-template-columns:1fr; }.global-theme-runtime .bb-order-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }.global-theme-runtime .bb-order-alert { align-items:flex-start; flex-direction:column; }.global-theme-runtime .bb-order-detail-grid,.global-theme-runtime .bb-search-counters,.global-theme-runtime .bb-search-route-grid { grid-template-columns:1fr; } }
+
+/* Order Preview owns its Vault frame; do not render the legacy shell rail on top of it. */
+.global-theme-runtime .singto-cyber-edge:has(.bb-order-room)::before,
+.global-theme-runtime .singto-cyber-edge:has(.bb-order-room)::after { display:none !important; }
+
+/* CENTRAL FRAME CONTRACT · one shell frame, fully driven by theme + Appearance Control. */
+.global-theme-runtime .singto-cyber-edge::before {
+  border-radius: var(--global-radius, 12px);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--global-primary) 58%, transparent), color-mix(in srgb, var(--global-accent) 56%, transparent), transparent) border-box;
+  box-shadow: 0 0 var(--global-glow, 18px) color-mix(in srgb, var(--global-primary) 12%, transparent);
+}
+.global-theme-runtime .singto-cyber-edge::after {
+  background: repeating-linear-gradient(0deg, transparent 0, transparent 3px, color-mix(in srgb, var(--global-accent) 3%, transparent) 4px);
+}
+.global-theme-runtime[data-appearance-frame="minimal-rail"] .singto-cyber-edge::before { opacity: .72; }
+.global-theme-runtime[data-appearance-frame="corner-bracket"] .singto-cyber-edge::before { inset: 8px; border-width: 1px; border-radius: calc(var(--global-radius, 12px) + 4px); opacity: .9; }
+.global-theme-runtime[data-appearance-frame="double-line"] .singto-cyber-edge::before { inset: 4px; border-width: 2px; border-radius: calc(var(--global-radius, 12px) + 2px); opacity: .82; }
+
+/* Cyber Frame Vault contract for the new Order Control presentation. */
+.global-theme-runtime .bb-cyber-frame-host {
+  --panel: color-mix(in srgb, var(--global-surface) 92%, var(--global-bg));
+  --cyan: var(--global-primary);
+  --pink: var(--global-accent);
+  --purple: color-mix(in srgb, var(--global-primary) 72%, var(--global-accent));
+  --lime: color-mix(in srgb, var(--global-accent) 62%, #b6ff72);
+  --glow: max(.35, calc(var(--global-glow) / 24px));
+  --speed: 1;
+  --radius: var(--global-radius);
+  position: relative;
+  isolation: isolate;
+}
+.global-theme-runtime .bb-cyber-frame-host > * { position: relative; z-index: 3; }
+.global-theme-runtime .bb-cyber-frame-host.bb-order-hero,
+.global-theme-runtime .bb-cyber-frame-host.bb-order-toolbar,
+.global-theme-runtime .bb-cyber-frame-host.bb-order-alert,
+.global-theme-runtime .bb-cyber-frame-host.bb-order-list,
+.global-theme-runtime .bb-cyber-frame-host.bb-order-detail { overflow: hidden; }
+.global-theme-runtime .bb-order-room .bb-cyber-frame-host { outline: none; }
+
+/* ChatHub owns the room-message frame. Keep Vault ornaments inside each bubble
+   so negative insets from decorative frames cannot leak into neighboring panels. */
+.global-theme-runtime .chat-cosmos-shell .chat-bubble-frame {
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.global-theme-runtime .chat-cosmos-shell .chat-bubble-frame::before,
+.global-theme-runtime .chat-cosmos-shell .chat-bubble-frame::after {
+  pointer-events: none;
+}

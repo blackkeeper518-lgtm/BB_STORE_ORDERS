@@ -3,40 +3,29 @@ import { getSupabase } from "@/lib/canonical";
 import { refreshServerProjectStatus } from "@/lib/server-project-client";
 import { CYBER_THEME_PRESETS, DEFAULT_CYBER_THEME, type CyberTheme } from "@/lib/theme-lab";
 import { injectSkin, normalizeSkinRow, tacticalAudio, type SkinConfig, type SkinRow } from "@/lib/darkside-skin-engine";
+import { APPEARANCE_APP_KEY, APPEARANCE_SCOPE_KEY, DEFAULT_APPEARANCE, readAppearanceSettings, saveAppearanceSettings, type AppearanceLayer, type AppearanceSettings, type BackgroundScene } from "@/lib/appearance-control";
 
 const GLOBAL_THEME_KEY = "st-bb-global-theme-key-v1";
 const GLOBAL_THEME_EVENT = "st-bb-global-theme-change";
 const GLOBAL_THEME_PAYLOAD_KEY = "st-bb-global-theme-payload-v1";
 
-export type GlobalTheme = CyberTheme & SkinConfig & { themeKey: string; description: string; textPrimary: string; textSecondary: string; fontBody: string; fontHeading: string; graphicUrl: string };
-type GlobalThemeContextValue = { theme: GlobalTheme; themes: GlobalTheme[]; loading: boolean; connected: boolean; muted: boolean; selectTheme: (theme: GlobalTheme) => void; refreshThemes: () => Promise<void>; setMuted: (value: boolean) => void };
+type GlobalTheme = CyberTheme & SkinConfig & { themeKey: string; description: string; textPrimary: string; textSecondary: string; fontBody: string; fontHeading: string; graphicUrl: string };
+type GlobalThemeContextValue = { theme: GlobalTheme; themes: GlobalTheme[]; loading: boolean; connected: boolean; muted: boolean; selectTheme: (theme: GlobalTheme) => void; refreshThemes: () => Promise<void>; setMuted: (value: boolean) => void; appearance: AppearanceSettings; backgrounds: BackgroundScene[]; selectAppearance: (layer: AppearanceLayer, key: string) => void };
 const GlobalThemeContext = createContext<GlobalThemeContextValue | null>(null);
 
 function fallbackTheme(): GlobalTheme {
   const skin = normalizeSkinRow({ theme_key: "local-default", name: DEFAULT_CYBER_THEME.name, background_color: DEFAULT_CYBER_THEME.bg, surface_color: DEFAULT_CYBER_THEME.surface, primary_color: DEFAULT_CYBER_THEME.primary, accent_color: DEFAULT_CYBER_THEME.accent }, 0);
   return { ...DEFAULT_CYBER_THEME, ...skin, preset: 0 } as GlobalTheme;
 }
-function validHex(value: unknown): value is string {
-  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
-}
+function validHex(value: unknown): value is string { return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value); }
 function fromRow(row: SkinRow, index: number): GlobalTheme {
   const fallback = CYBER_THEME_PRESETS[index % CYBER_THEME_PRESETS.length] ?? DEFAULT_CYBER_THEME;
-  const theme = {
-    version: Number(row.version) || 1,
-    preset: index,
-    name: String(row.name || row.theme_key || `Theme ${index + 1}`),
-    bg: String(row.background_color),
-    surface: String(row.surface_color),
-    primary: String(row.primary_color),
-    accent: String(row.accent_color),
-    border: (["gradient", "neon", "rail", "hud", "minimal"].includes(String(row.border_style)) ? String(row.border_style) : "gradient") as CyberTheme["border"],
-    button: (["solid", "outline", "gradient"].includes(String(row.button_style)) ? String(row.button_style) : "solid") as CyberTheme["button"],
-    radius: Number(row.radius) || 16,
-    glow: Number(row.glow) || 12,
-    motion: row.motion_enabled !== false,
-  } satisfies CyberTheme;
+  const theme = { version: Number(row.version) || 1, preset: index, name: String(row.name || row.theme_key || `Theme ${index + 1}`), bg: String(row.background_color), surface: String(row.surface_color), primary: String(row.primary_color), accent: String(row.accent_color), border: (["gradient", "neon", "rail", "hud", "minimal"].includes(String(row.border_style)) ? String(row.border_style) : "gradient") as CyberTheme["border"], button: (["solid", "outline", "gradient"].includes(String(row.button_style)) ? String(row.button_style) : "solid") as CyberTheme["button"], radius: Number(row.radius) || 16, glow: Number(row.glow) || 12, motion: row.motion_enabled !== false } satisfies CyberTheme;
   const skin = normalizeSkinRow({ ...row, theme_key: row.theme_key || `theme-${index + 1}`, background_color: theme.bg, surface_color: theme.surface, primary_color: theme.primary, accent_color: theme.accent, radius: theme.radius, glow: theme.glow, motion_enabled: theme.motion }, index);
   return { ...fallback, ...theme, ...skin, preset: index } as GlobalTheme;
+}
+function fromBackgroundRow(row: Record<string, unknown>, index: number): BackgroundScene {
+  return { backgroundKey: String(row.background_key || `background-${String(index + 1).padStart(3, "0")}`), name: String(row.name || "Cosmic Background"), description: String(row.description || ""), sceneType: String(row.scene_type || "cosmic"), sceneConfig: row.scene_config && typeof row.scene_config === "object" ? row.scene_config as Record<string, unknown> : {}, animationProfile: String(row.animation_profile || "none"), motionEnabled: row.motion_enabled !== false };
 }
 
 export function GlobalThemeRuntime({ children }: { children: React.ReactNode }) {
@@ -45,6 +34,16 @@ export function GlobalThemeRuntime({ children }: { children: React.ReactNode }) 
   const [loading, setLoading] = useState(true);
   const [connected, setConnected] = useState(false);
   const [muted, setMutedState] = useState(() => { try { return localStorage.getItem("darkside-audio-muted-v1") === "true"; } catch { return false; } });
+  const [appearance, setAppearance] = useState<AppearanceSettings>(() => readAppearanceSettings());
+  const [backgrounds, setBackgrounds] = useState<BackgroundScene[]>([]);
+
+  const persistSelection = async (assetType: "theme" | "background" | "other", assetKey: string) => {
+    try {
+      const api = getSupabase("vault");
+      if (!api) return;
+      await api.from("app_customization_selections").upsert({ app_key: APPEARANCE_APP_KEY, scope_key: APPEARANCE_SCOPE_KEY, asset_type: assetType, asset_key: assetKey, is_active: true, updated_by: "appearance-control-room" }, { onConflict: "app_key,scope_key,asset_type" });
+    } catch { /* local state remains the immediate fallback */ }
+  };
 
   const refreshThemes = async () => {
     setLoading(true);
@@ -59,14 +58,25 @@ export function GlobalThemeRuntime({ children }: { children: React.ReactNode }) 
       const next = rows.length ? rows.map((row, index) => fromRow(row, index)) : [fallbackTheme()];
       setThemes(next); setConnected(true); setActiveKey(current => next.some(item => item.themeKey === current) ? current : next[0].themeKey);
       next.forEach(item => tacticalAudio.preload(item));
+      const backgroundResult = await api.from("app_backgrounds").select("background_key,name,description,scene_type,scene_config,animation_profile,motion_enabled,sort_order").eq("is_enabled", true).order("sort_order", { ascending: true });
+      if (!backgroundResult.error) setBackgrounds((backgroundResult.data ?? []).map((row, index) => fromBackgroundRow(row as Record<string, unknown>, index)));
+      const selection = await api.from("app_customization_selections").select("asset_key").eq("app_key", APPEARANCE_APP_KEY).eq("scope_key", APPEARANCE_SCOPE_KEY).eq("asset_type", "theme").eq("is_active", true).maybeSingle();
+      const selectedFromRoom = String(selection.data?.asset_key || "");
+      setActiveKey(current => next.some(item => item.themeKey === selectedFromRoom) ? selectedFromRoom : next.some(item => item.themeKey === current) ? current : next[0].themeKey);
+      const backgroundSelection = await api.from("app_customization_selections").select("asset_key").eq("app_key", APPEARANCE_APP_KEY).eq("scope_key", APPEARANCE_SCOPE_KEY).eq("asset_type", "background").eq("is_active", true).maybeSingle();
+      const selectedBackground = String(backgroundSelection.data?.asset_key || "");
+      if (selectedBackground) setAppearance(current => ({ ...current, background: selectedBackground }));
+      const otherSelection = await api.from("app_customization_selections").select("asset_key").eq("app_key", APPEARANCE_APP_KEY).eq("scope_key", APPEARANCE_SCOPE_KEY).eq("asset_type", "other").eq("is_active", true).maybeSingle();
+      if (otherSelection.data?.asset_key) { try { const saved = JSON.parse(String(otherSelection.data.asset_key)) as Partial<AppearanceSettings>; const merged = { ...DEFAULT_APPEARANCE, ...saved }; setAppearance(merged); saveAppearanceSettings(merged); } catch { /* keep local */ } }
     } catch { setConnected(false); } finally { setLoading(false); }
   };
   useEffect(() => { void refreshThemes(); }, []);
   useEffect(() => { const sync = () => { try { setActiveKey(localStorage.getItem(GLOBAL_THEME_KEY) || ""); } catch {} }; window.addEventListener(GLOBAL_THEME_EVENT, sync); window.addEventListener("storage", sync); return () => { window.removeEventListener(GLOBAL_THEME_EVENT, sync); window.removeEventListener("storage", sync); }; }, []);
   const theme = useMemo(() => themes.find(item => item.themeKey === activeKey) ?? themes[0] ?? fallbackTheme(), [activeKey, themes]);
   useEffect(() => { injectSkin(theme); tacticalAudio.preload(theme); try { localStorage.setItem(GLOBAL_THEME_PAYLOAD_KEY, JSON.stringify(theme)); localStorage.removeItem("st-bb-global-public-config-v1"); } catch {} }, [theme]);
-  const selectTheme = (next: GlobalTheme) => { setActiveKey(next.themeKey); tacticalAudio.play("switch", next); try { localStorage.setItem(GLOBAL_THEME_KEY, next.themeKey); window.dispatchEvent(new CustomEvent(GLOBAL_THEME_EVENT)); } catch {} };
+  const selectTheme = (next: GlobalTheme) => { setActiveKey(next.themeKey); tacticalAudio.play("switch", next); try { localStorage.setItem(GLOBAL_THEME_KEY, next.themeKey); window.dispatchEvent(new CustomEvent(GLOBAL_THEME_EVENT)); void persistSelection("theme", next.themeKey); } catch {} };
+  const selectAppearance = (layer: AppearanceLayer, key: string) => { setAppearance(current => { const next = { ...current, [layer]: key }; try { saveAppearanceSettings(next); void persistSelection(layer === "background" ? "background" : "other", layer === "background" ? key : JSON.stringify(next)); } catch {} return next; }); };
   const setMuted = (value: boolean) => { setMutedState(value); tacticalAudio.setMuted(value); };
-  return <GlobalThemeContext.Provider value={{ theme, themes, loading, connected, selectTheme, refreshThemes, muted, setMuted }}><div className="global-theme-runtime" data-global-theme={theme.themeKey}>{children}</div></GlobalThemeContext.Provider>;
+  return <GlobalThemeContext.Provider value={{ theme, themes, loading, connected, selectTheme, refreshThemes, muted, setMuted, appearance, backgrounds, selectAppearance }}><div className="global-theme-runtime" data-global-theme={theme.themeKey} data-global-border={theme.border} data-global-button={theme.button} data-global-motion={theme.motion ? "on" : "off"} data-appearance-base={appearance.base} data-appearance-accent={appearance.accent} data-appearance-background={appearance.background} data-appearance-card={appearance.card} data-appearance-frame={appearance.frame} data-appearance-state={appearance.state} data-appearance-button={appearance.button} data-background-animation={backgrounds.find(item => item.backgroundKey === appearance.background)?.animationProfile || "none"}>{children}</div></GlobalThemeContext.Provider>;
 }
 export function useGlobalThemeRuntime() { const value = useContext(GlobalThemeContext); if (!value) throw new Error("useGlobalThemeRuntime must be used inside GlobalThemeRuntime"); return value; }
