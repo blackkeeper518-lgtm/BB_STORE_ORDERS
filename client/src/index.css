@@ -4208,3 +4208,40 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .global-theme-runtime[data-appearance-edge="hud"] .order-control-room .order-list-panel,
   .global-theme-runtime[data-appearance-edge="hud"] .order-control-room .order-detail-card { border-style: dashed !important; }
 }
+
+/* Appearance Control chrome volume slider and contained BB mark. */
+.global-theme-runtime .appearance-chrome-control .appearance-range {
+  width: 100%;
+  height: 7px;
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--global-primary) 42%, transparent);
+  border-radius: 999px;
+  outline: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--global-primary) 72%, transparent), color-mix(in srgb, var(--global-accent) 72%, transparent));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--global-primary) 14%, transparent), inset 0 1px rgba(255,255,255,.12);
+}
+.global-theme-runtime .appearance-chrome-control .appearance-range::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  appearance: none;
+  border: 2px solid color-mix(in srgb, var(--global-accent) 82%, white);
+  border-radius: 50%;
+  background: var(--global-bg);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--global-accent) 70%, transparent), inset 0 0 0 4px color-mix(in srgb, var(--global-primary) 62%, transparent);
+}
+.global-theme-runtime .appearance-chrome-control .appearance-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 2px solid color-mix(in srgb, var(--global-accent) 82%, white);
+  border-radius: 50%;
+  background: var(--global-bg);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--global-accent) 70%, transparent);
+}
+.global-theme-runtime .appearance-range-value { min-width: 56px; text-align: right; color: color-mix(in srgb, var(--global-accent) 82%, white); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-shadow: 0 0 10px color-mix(in srgb, var(--global-accent) 48%, transparent); }
+@media (min-width: 768px) {
+  .global-theme-runtime .ops-console-sidebar,
+  .global-theme-runtime .ops-console-sidebar [data-slot="sidebar-inner"],
+  .global-theme-runtime .ops-console-topbar { background: color-mix(in srgb, var(--global-bg) var(--appearance-chrome-opacity, 42%), transparent) !important; }
+}
+.global-theme-runtime .bb-sidebar-brand-mark { overflow: hidden !important; }
+.global-theme-runtime .bb-sidebar-brand-mark::before { inset: -1px !important; }

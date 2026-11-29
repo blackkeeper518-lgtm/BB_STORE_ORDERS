@@ -23,7 +23,7 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   frame: "minimal-rail",
   state: "signal",
   button: "gradient",
-  chrome: "balanced",
+  chrome: "42",
   radius: "balanced",
   edge: "gradient",
 };
@@ -72,9 +72,9 @@ export const APPEARANCE_OPTIONS: Record<AppearanceLayer, Array<{ key: string; na
     { key: "cut", name: "Cut Corner", description: "ปุ่มตัดมุมสำหรับอารมณ์ HUD" },
   ],
   chrome: [
-    { key: "dim", name: "เข้ม", description: "แผงซ้ายและแผงบนทึบขึ้น อ่านข้อมูลชัด" },
-    { key: "balanced", name: "กลาง", description: "สมดุลระหว่างพื้นหลังกับแผงกระจก" },
-    { key: "clear", name: "จาง", description: "เปิดให้พื้นหลังแสดงผ่านแผงมากขึ้น" },
+    { key: "22", name: "จาง", description: "เปิดให้พื้นหลังแสดงผ่านแผงมากขึ้น" },
+    { key: "42", name: "กลาง", description: "สมดุลระหว่างพื้นหลังกับแผงกระจก" },
+    { key: "58", name: "เข้ม", description: "แผงซ้ายและแผงบนทึบขึ้น อ่านข้อมูลชัด" },
   ],
   radius: [
     { key: "sharp", name: "คม", description: "มุมการ์ดเล็กแบบ HUD" },
@@ -95,8 +95,11 @@ export function readAppearanceSettings(): AppearanceSettings {
   try {
     const parsed = JSON.parse(localStorage.getItem(APPEARANCE_STORAGE_KEY) || "null") as Partial<AppearanceSettings> | null;
     return (Object.keys(DEFAULT_APPEARANCE) as AppearanceLayer[]).reduce((next, layer) => {
-      const valid = APPEARANCE_OPTIONS[layer].some(option => option.key === parsed?.[layer]);
-      next[layer] = valid ? String(parsed?.[layer]) : DEFAULT_APPEARANCE[layer];
+      const raw = String(parsed?.[layer] ?? "");
+      const legacyChrome: Record<string, string> = { dim: "58", balanced: "42", clear: "22" };
+      const normalized = layer === "chrome" ? (legacyChrome[raw] || raw) : raw;
+      const valid = layer === "chrome" ? /^(?:1[89]|[2-5]\d|6[0-8])$/.test(normalized) : APPEARANCE_OPTIONS[layer].some(option => option.key === normalized);
+      next[layer] = valid ? normalized : DEFAULT_APPEARANCE[layer];
       return next;
     }, {} as AppearanceSettings);
   } catch {
