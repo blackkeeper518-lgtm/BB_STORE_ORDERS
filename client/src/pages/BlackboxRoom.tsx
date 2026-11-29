@@ -46,8 +46,17 @@ function orderGroupKey(row: any) {
   return text(row.T_id || row.t_id || row.thread_id || row.threadId || row.chat_link_key || `${row.page_id || "page"}:${row.facebook_name || row.customer_name || row.recipient_id || row.id}`, "unknown");
 }
 
+function packerObject(row: any) {
+  if (row.packer_obj && typeof row.packer_obj === "object") return row.packer_obj;
+  if (typeof row.packer_obj === "string") {
+    try { const parsed = JSON.parse(row.packer_obj); return parsed && typeof parsed === "object" ? parsed : {}; } catch { /* keep top-level fields */ }
+  }
+  return {};
+}
+
 function n8nDataComplete(row: any) {
-  return row.darksideBillDataComplete === true || row.bill_data_complete === true || /^(?:COMPLETE|WHITE_READY)$/i.test(String(row.darkside_completeness_status || row.source_gate_status || ""));
+  const packer = packerObject(row);
+  return packer.darksideBillDataComplete === true || packer.bill_data_complete === true || /^(?:COMPLETE|WHITE_READY)$/i.test(String(packer.darkside_completeness_status || "")) || row.darksideBillDataComplete === true || row.bill_data_complete === true || /^(?:COMPLETE|WHITE_READY)$/i.test(String(row.darkside_completeness_status || row.source_gate_status || ""));
 }
 
 function orderVerdict(row: any) {
@@ -99,11 +108,13 @@ function readableField(value: unknown, fallback = "ไม่พบข้อม�
 }
 
 function addressField(row: any) {
-  return readableField(row.full_address || row.final_address_for_bill || row.address_display_packer || row.addressclean || row.finalAddress || [row.short_address, row.district, row.amphoe, row.province, row.zipcode].filter(Boolean).join(" "));
+  const packer = packerObject(row);
+  return readableField(packer.address || row.full_address || row.final_address_for_bill || row.address_display_packer || row.addressclean || row.finalAddress || [row.short_address, row.district, row.amphoe, row.province, row.zipcode].filter(Boolean).join(" "));
 }
 
 function productField(row: any) {
-  const candidates = [row.orderItems, row.telegram_product_display, row.order_fibo_product, row.sku];
+  const packer = packerObject(row);
+  const candidates = [packer.for_packer_st_display, packer.packer_tag_display, packer.sku, row.orderItems, row.telegram_product_display, row.order_fibo_product, row.sku];
   const usable = candidates.find(value => value != null && value !== "" && !isBotSummaryText(value));
   return readableField(usable);
 }
@@ -113,7 +124,8 @@ function isBotSummaryText(value: unknown) {
 }
 
 function hasPollutedProductFields(row: any) {
-  return [row.for_packer_st_display, row.sku, row.google_for_packer, row.manus_for_packer].some(value => isBotSummaryText(value));
+  const packer = packerObject(row);
+  return [packer.for_packer_st_display, packer.packer_tag_display, packer.sku, row.for_packer_st_display, row.sku, row.google_for_packer, row.manus_for_packer].some(value => isBotSummaryText(value));
 }
 
 function hasValidOrderBlock(row: any) {
@@ -130,8 +142,9 @@ function chatAddressEvidence(row: any) {
 }
 
 function hasCoreOrderFields(row: any) {
-  const phone = text(row.phone || row.extracted_phone, "");
-  const address = text(row.full_address || row.final_address_for_bill || row.address_display_packer || row.addressclean || row.finalAddress, "");
+  const packer = packerObject(row);
+  const phone = text(packer.phone_number || row.phone || row.extracted_phone, "");
+  const address = text(packer.address || row.full_address || row.final_address_for_bill || row.address_display_packer || row.addressclean || row.finalAddress, "");
   return Boolean(phone && !/^DATA_MISSING$/i.test(phone) && address && !/^DATA_MISSING$/i.test(address) && !/^🔴?\s*รอเช็ค/i.test(address) && Number(row.cod_amount ?? row.expected_cod ?? 0) > 0);
 }
 
@@ -219,13 +232,15 @@ function BlackboxSignal({ row }: { row: any }) {
   const productParserMismatch = hasCoreOrderFields(row) && String(row.audit_flags || "").toUpperCase() === "PASS" && (/PRODUCT_MISSING_OR_INVALID/i.test(`${row.bill_data_reason || ""} ${missingReasonText(row.darkside_missing_reasons)}`) || hasPollutedProductFields(row)) && Boolean(row.customer_latest_message || row.page_latest_message || row.chat_timeline);
   const addressParserMismatch = Boolean(row.finalAddress && /รอเช็ค|DATA_MISSING/i.test(String(row.finalAddress))) && /ที่อยู่|อ\.|ต\.|จ\./i.test(chatAddressEvidence(row));
   const validOrderBlock = hasValidOrderBlock(row);
+  const packerComplete = n8nDataComplete(row);
+  const packer = packerObject(row);
   const target = String(row.order_number || row.upsert_key || row.id || "");
   const search = encodeURIComponent(target);
   const evidence = evidenceText(row);
   return <article className="blackbox-v2-signal">
     <div className="blackbox-v2-signal-top"><div className="blackbox-v2-status"><span className={`blackbox-v2-status-icon status-${verdict.tone}`}><VerdictIcon className="h-4 w-4" /></span><div><Badge className={`blackbox-v2-badge badge-${verdict.tone}`}>SWITCH 1 · {verdict.label}</Badge><p className="blackbox-v2-signal-id">REJECTED SIGNAL #{String(row.id ?? row.upsert_key ?? "—").slice(0, 16)}</p></div></div><div className="blackbox-v2-route"><span>ROUTE</span><strong>{route}</strong><small>{routeLabel(route)}</small></div></div>
     <div className="blackbox-v2-signal-grid">
-      <div className="blackbox-v2-identity"><p className="blackbox-v2-label">ORDER ID</p><h3>{target || "ไม่ระบุออเดอร์"}</h3><p className="blackbox-v2-person">{text(row.page_name, "ไม่ระบุเพจ")} · {text(row.customer_name || row.facebook_name, "ไม่ระบุชื่อลูกค้า")}</p><p className="blackbox-v2-muted">เบอร์ {text(row.phone || row.extracted_phone, "ไม่พบ")} · {shortTime(row.order_time_display)}</p><div className="blackbox-v2-tags"><span>GROUP · {group.slice(0, 24)}</span>{validOrderBlock ? <b>ORDER BLOCK VALID · 🚨 → #BB_ORDER✅</b> : null}{falseReject ? <b>FALSE REJECT · ข้อมูลครบแต่ถูกคัด</b> : null}{trueReject ? <b>TRUE REJECT · ฟิวด์หลักไม่ครบ</b> : null}{productParserMismatch ? <b>ตรวจพบ · แชทมีสินค้า แต่ฟิวด์ parser ไม่ผ่าน</b> : null}{addressParserMismatch ? <b>ตรวจพบ · address parser รอตรวจ/ข้อความปน</b> : null}{is48h ? <b>RED · ตรวจเลขภายใน 48H</b> : null}</div></div>
+      <div className="blackbox-v2-identity"><p className="blackbox-v2-label">ORDER ID</p><h3>{target || "ไม่ระบุออเดอร์"}</h3><p className="blackbox-v2-person">{text(row.page_name, "ไม่ระบุเพจ")} · {text(row.customer_name || row.facebook_name, "ไม่ระบุชื่อลูกค้า")}</p><p className="blackbox-v2-muted">เบอร์ {text(packer.phone_number || row.phone || row.extracted_phone, "ไม่พบ")} · {shortTime(row.order_time_display)}</p><div className="blackbox-v2-tags"><span>GROUP · {group.slice(0, 24)}</span><span>PACKER_OBJ · {packerComplete ? "COMPLETE" : "INCOMPLETE"}</span>{validOrderBlock ? <b>ORDER BLOCK VALID · 🚨 → #BB_ORDER✅</b> : null}{falseReject ? <b>FALSE REJECT · ข้อมูลครบแต่ถูกคัด</b> : null}{trueReject ? <b>TRUE REJECT · ฟิวด์หลักไม่ครบ</b> : null}{productParserMismatch ? <b>ตรวจพบ · แชทมีสินค้า แต่ฟิวด์ parser ไม่ผ่าน</b> : null}{addressParserMismatch ? <b>ตรวจพบ · address parser รอตรวจ/ข้อความปน</b> : null}{is48h ? <b>RED · ตรวจเลขภายใน 48H</b> : null}</div></div>
       <div className="blackbox-v2-reason"><p className="blackbox-v2-label"><AlertTriangle className="mr-1 inline h-3.5 w-3.5" />เหตุผลจาก n8n</p><p>{reasonText(row)}</p><span>{text(row.darkside_completeness_status || row.source_gate_status, "ไม่ระบุสถานะ")}</span></div>
       <div className="blackbox-v2-cod"><p className="blackbox-v2-label">COD / TRACE</p><strong>{money(row.cod_amount ?? row.cod_value ?? row.expected_cod ?? row.final_order_price)}</strong><p>{text(row.chat_message_count, "0")} ข้อความในเส้นทาง</p><p>{Number(row.duplicate_signature_count) > 1 ? `ลายเซ็นซ้ำ ${row.duplicate_signature_count} รายการ` : "ไม่พบลายเซ็นซ้ำ"}</p></div>
     </div>
