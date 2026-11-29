@@ -4245,3 +4245,6 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 }
 .global-theme-runtime .bb-sidebar-brand-mark { overflow: hidden !important; }
 .global-theme-runtime .bb-sidebar-brand-mark::before { inset: -1px !important; }
+
+/* The desktop BB mark uses the original BB icon asset; the halo remains the only moving layer. */
+.global-theme-runtime .bb-sidebar-brand-mark > img { position: relative; z-index: 3; width: 25px; height: 25px; object-fit: cover; border-radius: 8px; }
