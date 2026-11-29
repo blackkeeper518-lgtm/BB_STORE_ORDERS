@@ -4015,3 +4015,29 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   border-color: color-mix(in srgb, var(--global-primary) 26%, transparent) !important;
   background: color-mix(in srgb, var(--global-bg) 76%, var(--global-surface)) !important;
 }
+
+
+/* Rotating light pin around the original top-left room mark. */
+.global-theme-runtime .bb-sidebar-brand-mark::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: -8px;
+  border-radius: 14px;
+  background: conic-gradient(from 0deg, transparent 0 55%, color-mix(in srgb, var(--global-accent) 90%, white) 66%, transparent 76% 100%);
+  animation: bb-sidebar-pin-spin 3.8s linear infinite;
+}
+.global-theme-runtime .bb-sidebar-brand-mark > svg {
+  position: relative;
+  z-index: 1;
+  color: color-mix(in srgb, var(--global-accent) 82%, white);
+  filter: drop-shadow(0 0 6px currentColor);
+}
+.global-theme-runtime .metric-icon.metric-icon-depth > svg {
+  width: 17px;
+  height: 17px;
+  color: #080713;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.65));
+}
+@keyframes bb-sidebar-pin-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .global-theme-runtime .bb-sidebar-brand-mark::before { animation: none; } }
