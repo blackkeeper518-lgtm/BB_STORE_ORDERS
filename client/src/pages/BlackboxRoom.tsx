@@ -116,8 +116,13 @@ function hasPollutedProductFields(row: any) {
   return [row.for_packer_st_display, row.sku, row.google_for_packer, row.manus_for_packer].some(value => isBotSummaryText(value));
 }
 
+function hasValidOrderBlock(row: any) {
+  const source = String(row.original || row.page_latest_message || "").trim();
+  return source.startsWith("🚨") && /#BB_ORDER✅\s*$/.test(source) && /รายการสินค้า|สินค้า/i.test(source);
+}
+
 function chatProductEvidence(row: any) {
-  return readableField(row.customer_latest_message || row.page_latest_message || (Array.isArray(row.chat_timeline) ? row.chat_timeline.slice(0, 2).join(" · ") : ""));
+  return readableField(row.original || row.customer_latest_message || row.page_latest_message || (Array.isArray(row.chat_timeline) ? row.chat_timeline.slice(0, 2).join(" · ") : ""));
 }
 
 function chatAddressEvidence(row: any) {
@@ -213,13 +218,14 @@ function BlackboxSignal({ row }: { row: any }) {
   const trueReject = ["⚫", "⬛", "🟥"].includes(route) && !hasCoreOrderFields(row);
   const productParserMismatch = hasCoreOrderFields(row) && String(row.audit_flags || "").toUpperCase() === "PASS" && (/PRODUCT_MISSING_OR_INVALID/i.test(`${row.bill_data_reason || ""} ${missingReasonText(row.darkside_missing_reasons)}`) || hasPollutedProductFields(row)) && Boolean(row.customer_latest_message || row.page_latest_message || row.chat_timeline);
   const addressParserMismatch = Boolean(row.finalAddress && /รอเช็ค|DATA_MISSING/i.test(String(row.finalAddress))) && /ที่อยู่|อ\.|ต\.|จ\./i.test(chatAddressEvidence(row));
+  const validOrderBlock = hasValidOrderBlock(row);
   const target = String(row.order_number || row.upsert_key || row.id || "");
   const search = encodeURIComponent(target);
   const evidence = evidenceText(row);
   return <article className="blackbox-v2-signal">
     <div className="blackbox-v2-signal-top"><div className="blackbox-v2-status"><span className={`blackbox-v2-status-icon status-${verdict.tone}`}><VerdictIcon className="h-4 w-4" /></span><div><Badge className={`blackbox-v2-badge badge-${verdict.tone}`}>SWITCH 1 · {verdict.label}</Badge><p className="blackbox-v2-signal-id">REJECTED SIGNAL #{String(row.id ?? row.upsert_key ?? "—").slice(0, 16)}</p></div></div><div className="blackbox-v2-route"><span>ROUTE</span><strong>{route}</strong><small>{routeLabel(route)}</small></div></div>
     <div className="blackbox-v2-signal-grid">
-      <div className="blackbox-v2-identity"><p className="blackbox-v2-label">ORDER ID</p><h3>{target || "ไม่ระบุออเดอร์"}</h3><p className="blackbox-v2-person">{text(row.page_name, "ไม่ระบุเพจ")} · {text(row.customer_name || row.facebook_name, "ไม่ระบุชื่อลูกค้า")}</p><p className="blackbox-v2-muted">เบอร์ {text(row.phone || row.extracted_phone, "ไม่พบ")} · {shortTime(row.order_time_display)}</p><div className="blackbox-v2-tags"><span>GROUP · {group.slice(0, 24)}</span>{falseReject ? <b>FALSE REJECT · ข้อมูลครบแต่ถูกคัด</b> : null}{trueReject ? <b>TRUE REJECT · ฟิวด์หลักไม่ครบ</b> : null}{productParserMismatch ? <b>ตรวจพบ · แชทมีสินค้า แต่ฟิวด์ parser ไม่ผ่าน</b> : null}{addressParserMismatch ? <b>ตรวจพบ · address parser รอตรวจ/ข้อความปน</b> : null}{is48h ? <b>RED · ตรวจเลขภายใน 48H</b> : null}</div></div>
+      <div className="blackbox-v2-identity"><p className="blackbox-v2-label">ORDER ID</p><h3>{target || "ไม่ระบุออเดอร์"}</h3><p className="blackbox-v2-person">{text(row.page_name, "ไม่ระบุเพจ")} · {text(row.customer_name || row.facebook_name, "ไม่ระบุชื่อลูกค้า")}</p><p className="blackbox-v2-muted">เบอร์ {text(row.phone || row.extracted_phone, "ไม่พบ")} · {shortTime(row.order_time_display)}</p><div className="blackbox-v2-tags"><span>GROUP · {group.slice(0, 24)}</span>{validOrderBlock ? <b>ORDER BLOCK VALID · 🚨 → #BB_ORDER✅</b> : null}{falseReject ? <b>FALSE REJECT · ข้อมูลครบแต่ถูกคัด</b> : null}{trueReject ? <b>TRUE REJECT · ฟิวด์หลักไม่ครบ</b> : null}{productParserMismatch ? <b>ตรวจพบ · แชทมีสินค้า แต่ฟิวด์ parser ไม่ผ่าน</b> : null}{addressParserMismatch ? <b>ตรวจพบ · address parser รอตรวจ/ข้อความปน</b> : null}{is48h ? <b>RED · ตรวจเลขภายใน 48H</b> : null}</div></div>
       <div className="blackbox-v2-reason"><p className="blackbox-v2-label"><AlertTriangle className="mr-1 inline h-3.5 w-3.5" />เหตุผลจาก n8n</p><p>{reasonText(row)}</p><span>{text(row.darkside_completeness_status || row.source_gate_status, "ไม่ระบุสถานะ")}</span></div>
       <div className="blackbox-v2-cod"><p className="blackbox-v2-label">COD / TRACE</p><strong>{money(row.cod_amount ?? row.cod_value ?? row.expected_cod ?? row.final_order_price)}</strong><p>{text(row.chat_message_count, "0")} ข้อความในเส้นทาง</p><p>{Number(row.duplicate_signature_count) > 1 ? `ลายเซ็นซ้ำ ${row.duplicate_signature_count} รายการ` : "ไม่พบลายเซ็นซ้ำ"}</p></div>
     </div>
