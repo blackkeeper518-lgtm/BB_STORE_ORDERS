@@ -33,6 +33,23 @@ function routeLabel(route: string) {
   return labels[route] || route;
 }
 
+function routeBucket(row: any) {
+  const route = routeValue(row);
+  const tracking48 = row.tracking_request_48h || row.tracking_request_48h_event || row.node2_tracking_request_48h;
+  if (/🟥|48.?H|48.?ชม/i.test(`${route} ${String(tracking48 ?? "")}`)) return "red48";
+  if (route === "⬛") return "final";
+  if (route === "⚫") return "switch1";
+  return "other";
+}
+
+function orderGroupKey(row: any) {
+  return text(row.T_id || row.t_id || row.thread_id || row.threadId || row.chat_link_key || `${row.page_id || "page"}:${row.facebook_name || row.customer_name || row.recipient_id || row.id}`, "unknown");
+}
+
+function n8nDataComplete(row: any) {
+  return row.darksideBillDataComplete === true || row.bill_data_complete === true || /^(?:COMPLETE|WHITE_READY)$/i.test(String(row.darkside_completeness_status || row.source_gate_status || ""));
+}
+
 function orderVerdict(row: any) {
   if (row.darksideBillDataComplete === true || row.bill_data_complete === true || /^(?:COMPLETE|WHITE_READY)$/i.test(String(row.darkside_completeness_status || row.source_gate_status || ""))) {
     return { label: "ข้อมูลครบ", tone: "good", icon: CheckCircle2 };
@@ -83,6 +100,18 @@ export default function BlackboxRoom() {
   const reviewCount = rows.length - signalCount;
   const reasonCount = rows.filter((row: any) => reasonText(row) !== "ไม่พบเหตุผลจาก n8n").length;
   const duplicateCount = rows.filter((row: any) => Number(row.duplicate_signature_count) > 1).length;
+  const routeCounts = rows.reduce((counts: Record<string, number>, row: any) => { const bucket = routeBucket(row); counts[bucket] = (counts[bucket] || 0) + 1; return counts; }, {});
+  const replayGroups = new Map<string, number>();
+  rows.forEach((row: any) => replayGroups.set(orderGroupKey(row), (replayGroups.get(orderGroupKey(row)) || 0) + 1));
+  const replayGroupCount = [...replayGroups.values()].filter(count => count > 1).length;
+  const groupSummary = [...rows.reduce((groups: Map<string, { count: number; routes: Set<string>; name: string }>, row: any) => {
+    const key = orderGroupKey(row);
+    const current = groups.get(key) || { count: 0, routes: new Set<string>(), name: text(row.facebook_name || row.customer_name || row.T_id || row.t_id, "ไม่ระบุกลุ่ม") };
+    current.count += 1;
+    current.routes.add(routeValue(row));
+    groups.set(key, current);
+    return groups;
+  }, new Map())].filter(([, group]) => group.count > 1).slice(0, 6);
 
   return (
     <main className="blackbox-v2-room min-h-full p-3 text-white sm:p-5 lg:p-7">
@@ -101,10 +130,12 @@ export default function BlackboxRoom() {
           <Metric icon={<AlertTriangle />} label="ต้องตรวจ" value={reviewCount} hint="ยังมีจุดให้เปิดหลักฐาน" tone="review" />
           <Metric icon={<Sparkles />} label="มีเหตุผล route" value={reasonCount} hint="เหตุผลที่อ่านจาก n8n ได้" tone="accent" />
         </div>
+        <div className="blackbox-v2-flow"><FlowCount label="⚫ SWITCH 1" value={routeCounts.switch1 || 0} hint="คัดออกตั้งแต่ด่านแรก" tone="switch1" /><FlowCount label="⬛ SWITCH สุดท้าย" value={routeCounts.final || 0} hint="คัดออกช่วงท้าย" tone="final" /><FlowCount label="🟥 RED 48H" value={routeCounts.red48 || 0} hint="บอทสรุปไม่ผ่านมาตรฐาน" tone="red48" /><FlowCount label="กลุ่มบอททวน" value={replayGroupCount} hint="T_id / ห้องเดียวกันหลายใบ" tone="group" /></div>
+        {groupSummary.length ? <div className="blackbox-v2-groups"><div className="blackbox-v2-groups-head"><span>BOT REPLAY GROUPS</span><small>ไม่ใช่ออเดอร์ซ้ำ · แสดงกลุ่มจาก T_id / identity ที่ n8n ส่งมา</small></div><div className="blackbox-v2-group-grid">{groupSummary.map(([key, group]) => <div className="blackbox-v2-group" key={key}><strong>{group.count} ใบ</strong><p>{group.name}</p><small>{key.slice(0, 28)} · {[...group.routes].join(" ")}</small></div>)}</div></div> : null}
       </header>
 
       <div className="blackbox-v2-toolbar">
-        <div className="blackbox-v2-toolbar-copy"><p>THANATOS LOG / SWITCH 1 OUTPUT</p><span>{rows.length.toLocaleString("th-TH")} รายการถูกส่งเข้าบัญชีดำ · {duplicateCount} รายการมีลายเซ็นซ้ำ</span></div>
+        <div className="blackbox-v2-toolbar-copy"><p>THANATOS LOG / SWITCH OUTPUT</p><span>{rows.length.toLocaleString("th-TH")} รายการในห้องดำ · {duplicateCount} รายการมีลายเซ็นซ้ำ · ไม่รวมใบหลักในห้องปลายทาง</span></div>
         <label className="blackbox-v2-search"><Search className="h-4 w-4" /><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="ค้นหาเพจ / ชื่อ / Order / COD" /><button type="button" onClick={() => setSearch("")} aria-label="ล้างคำค้น" className={search ? "blackbox-v2-clear" : "blackbox-v2-clear hidden"}><XCircle className="h-4 w-4" /></button></label>
       </div>
 
@@ -130,17 +161,24 @@ function Metric({ icon, label, value, hint, tone }: { icon: React.ReactNode; lab
   return <div className={`blackbox-v2-metric tone-${tone}`}><span className="blackbox-v2-metric-icon">{icon}</span><div><p>{label}</p><strong>{value.toLocaleString("th-TH")}</strong><small>{hint}</small></div></div>;
 }
 
+function FlowCount({ label, value, hint, tone }: { label: string; value: number; hint: string; tone: string }) {
+  return <div className={`blackbox-v2-flow-count flow-${tone}`}><strong>{value.toLocaleString("th-TH")}</strong><div><p>{label}</p><small>{hint}</small></div></div>;
+}
+
 function BlackboxSignal({ row }: { row: any }) {
   const route = routeValue(row);
   const verdict = orderVerdict(row);
   const VerdictIcon = verdict.icon;
+  const group = orderGroupKey(row);
+  const falseReject = n8nDataComplete(row) && ["⚫", "⬛", "🟥"].includes(route);
+  const is48h = routeBucket(row) === "red48";
   const target = String(row.order_number || row.upsert_key || row.id || "");
   const search = encodeURIComponent(target);
   const evidence = evidenceText(row);
   return <article className="blackbox-v2-signal">
     <div className="blackbox-v2-signal-top"><div className="blackbox-v2-status"><span className={`blackbox-v2-status-icon status-${verdict.tone}`}><VerdictIcon className="h-4 w-4" /></span><div><Badge className={`blackbox-v2-badge badge-${verdict.tone}`}>SWITCH 1 · {verdict.label}</Badge><p className="blackbox-v2-signal-id">REJECTED SIGNAL #{String(row.id ?? row.upsert_key ?? "—").slice(0, 16)}</p></div></div><div className="blackbox-v2-route"><span>ROUTE</span><strong>{route}</strong><small>{routeLabel(route)}</small></div></div>
     <div className="blackbox-v2-signal-grid">
-      <div className="blackbox-v2-identity"><p className="blackbox-v2-label">ORDER ID</p><h3>{target || "ไม่ระบุออเดอร์"}</h3><p className="blackbox-v2-person">{text(row.page_name, "ไม่ระบุเพจ")} · {text(row.customer_name || row.facebook_name, "ไม่ระบุชื่อลูกค้า")}</p><p className="blackbox-v2-muted">เบอร์ {text(row.phone || row.extracted_phone, "ไม่พบ")} · {shortTime(row.order_time_display)}</p></div>
+      <div className="blackbox-v2-identity"><p className="blackbox-v2-label">ORDER ID</p><h3>{target || "ไม่ระบุออเดอร์"}</h3><p className="blackbox-v2-person">{text(row.page_name, "ไม่ระบุเพจ")} · {text(row.customer_name || row.facebook_name, "ไม่ระบุชื่อลูกค้า")}</p><p className="blackbox-v2-muted">เบอร์ {text(row.phone || row.extracted_phone, "ไม่พบ")} · {shortTime(row.order_time_display)}</p><div className="blackbox-v2-tags"><span>GROUP · {group.slice(0, 24)}</span>{falseReject ? <b>FALSE REJECT · ข้อมูลครบแต่ถูกคัด</b> : null}{is48h ? <b>RED · ตรวจเลขภายใน 48H</b> : null}</div></div>
       <div className="blackbox-v2-reason"><p className="blackbox-v2-label"><AlertTriangle className="mr-1 inline h-3.5 w-3.5" />เหตุผลจาก n8n</p><p>{reasonText(row)}</p><span>{text(row.darkside_completeness_status || row.source_gate_status, "ไม่ระบุสถานะ")}</span></div>
       <div className="blackbox-v2-cod"><p className="blackbox-v2-label">COD / TRACE</p><strong>{money(row.cod_amount ?? row.cod_value ?? row.expected_cod ?? row.final_order_price)}</strong><p>{text(row.chat_message_count, "0")} ข้อความในเส้นทาง</p><p>{Number(row.duplicate_signature_count) > 1 ? `ลายเซ็นซ้ำ ${row.duplicate_signature_count} รายการ` : "ไม่พบลายเซ็นซ้ำ"}</p></div>
     </div>
