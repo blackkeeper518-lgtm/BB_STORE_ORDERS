@@ -120,7 +120,7 @@ function productField(row: any) {
 }
 
 function isBotSummaryText(value: unknown) {
-  return /ยอดรวม|ถ้าถูกต้อง|พิมพ์\s*["“]?ตกลง|ยืนยัน.*ล็อก|ไม่มีค่าจัดส่ง|รอยืนยันออเดอร์/i.test(readableField(value, ""));
+  return /ยอดรวม|ถ้าถูกต้อง|พิมพ์\s*["“]?ตกลง|ยืนยัน.*ล็อก|ไม่มีค่าจัดส่ง|รอยืนยันออเดอร์|(?:\*{2,}\s*)?โซนแดง/i.test(readableField(value, ""));
 }
 
 function hasPollutedProductFields(row: any) {
