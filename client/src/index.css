@@ -3989,3 +3989,29 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   border-radius: 8px;
   filter: saturate(1.2) contrast(1.08) drop-shadow(0 3px 4px rgba(0,0,0,.65));
 }
+
+
+/* Order room framing · same max-width and depth language as Secret Gallery, without touching Mobile Inbox. */
+.global-theme-runtime .order-control-room {
+  width: min(100%, 1500px);
+  margin-inline: auto;
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--global-primary) 8%, transparent), transparent 48%), linear-gradient(180deg, color-mix(in srgb, var(--global-bg) 72%, #120811), var(--global-bg));
+}
+.global-theme-runtime .order-control-room .signal-metric,
+.global-theme-runtime .order-control-room .order-list-panel,
+.global-theme-runtime .order-control-room .order-detail-card {
+  border-color: color-mix(in srgb, var(--global-primary) 36%, transparent) !important;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--global-surface) 88%, var(--global-bg)), color-mix(in srgb, var(--global-primary) 10%, var(--global-bg))) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--global-primary) 7%, transparent), 0 20px 55px color-mix(in srgb, var(--global-bg) 58%, transparent), 0 0 28px color-mix(in srgb, var(--global-primary) 10%, transparent) !important;
+}
+.global-theme-runtime .order-control-room .signal-metric:hover,
+.global-theme-runtime .order-control-room .order-list-panel:hover,
+.global-theme-runtime .order-control-room .order-detail-card:hover {
+  border-color: color-mix(in srgb, var(--global-primary) 66%, transparent) !important;
+}
+.global-theme-runtime .order-control-room .order-list-card,
+.global-theme-runtime .order-control-room .order-summary-well,
+.global-theme-runtime .order-control-room .order-original-well {
+  border-color: color-mix(in srgb, var(--global-primary) 26%, transparent) !important;
+  background: color-mix(in srgb, var(--global-bg) 76%, var(--global-surface)) !important;
+}
