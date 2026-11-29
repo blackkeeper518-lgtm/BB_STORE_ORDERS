@@ -103,7 +103,17 @@ function addressField(row: any) {
 }
 
 function productField(row: any) {
-  return readableField(row.orderItems || row.telegram_product_display || row.for_packer_st_display || row.order_fibo_product || row.sku);
+  const candidates = [row.orderItems, row.telegram_product_display, row.order_fibo_product, row.sku];
+  const usable = candidates.find(value => value != null && value !== "" && !isBotSummaryText(value));
+  return readableField(usable);
+}
+
+function isBotSummaryText(value: unknown) {
+  return /ยอดรวม|ถ้าถูกต้อง|พิมพ์\s*["“]?ตกลง|ยืนยัน.*ล็อก|ไม่มีค่าจัดส่ง|รอยืนยันออเดอร์/i.test(readableField(value, ""));
+}
+
+function hasPollutedProductFields(row: any) {
+  return [row.for_packer_st_display, row.sku, row.google_for_packer, row.manus_for_packer].some(value => isBotSummaryText(value));
 }
 
 function chatProductEvidence(row: any) {
@@ -201,7 +211,7 @@ function BlackboxSignal({ row }: { row: any }) {
   const falseReject = n8nDataComplete(row) && ["⚫", "⬛", "🟥"].includes(route);
   const is48h = routeBucket(row) === "red48";
   const trueReject = ["⚫", "⬛", "🟥"].includes(route) && !hasCoreOrderFields(row);
-  const productParserMismatch = hasCoreOrderFields(row) && String(row.audit_flags || "").toUpperCase() === "PASS" && /PRODUCT_MISSING_OR_INVALID/i.test(`${row.bill_data_reason || ""} ${missingReasonText(row.darkside_missing_reasons)}`) && Boolean(row.customer_latest_message || row.page_latest_message || row.chat_timeline);
+  const productParserMismatch = hasCoreOrderFields(row) && String(row.audit_flags || "").toUpperCase() === "PASS" && (/PRODUCT_MISSING_OR_INVALID/i.test(`${row.bill_data_reason || ""} ${missingReasonText(row.darkside_missing_reasons)}`) || hasPollutedProductFields(row)) && Boolean(row.customer_latest_message || row.page_latest_message || row.chat_timeline);
   const addressParserMismatch = Boolean(row.finalAddress && /รอเช็ค|DATA_MISSING/i.test(String(row.finalAddress))) && /ที่อยู่|อ\.|ต\.|จ\./i.test(chatAddressEvidence(row));
   const target = String(row.order_number || row.upsert_key || row.id || "");
   const search = encodeURIComponent(target);
