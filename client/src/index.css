@@ -4274,3 +4274,24 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .global-theme-runtime[data-appearance-edge="rail"] .ops-console-shell :is(.neon-card, [data-slot="card"], .project-room-card, .theme-card) { border-style: solid !important; border-left-width: 3px !important; border-left-color: var(--global-accent) !important; border-right-color: color-mix(in srgb, var(--global-primary) 20%, transparent) !important; }
   .global-theme-runtime[data-appearance-edge="hud"] .ops-console-shell :is(.neon-card, [data-slot="card"], .project-room-card, .theme-card) { border-style: dashed !important; border-color: color-mix(in srgb, var(--global-accent) 58%, var(--global-primary) 28%) !important; }
 }
+
+/* Sidebar rail must fade with the same chrome volume; legacy shell rules no longer pin it bright. */
+@media (min-width: 768px) {
+  .global-theme-runtime .ops-console-sidebar,
+  .global-theme-runtime .ops-console-sidebar [data-slot="sidebar-inner"],
+  .global-theme-runtime .ops-console-sidebar [data-slot="sidebar-container"] {
+    border-right-color: color-mix(in srgb, var(--global-primary) calc(var(--appearance-chrome-opacity, 42%) * .45), transparent) !important;
+    box-shadow: 8px 0 30px color-mix(in srgb, var(--global-primary) calc(var(--appearance-chrome-opacity, 42%) * .20), transparent) !important;
+  }
+  .global-theme-runtime .ops-console-sidebar [data-slot="sidebar-header"] {
+    border-bottom-color: color-mix(in srgb, var(--global-primary) calc(var(--appearance-chrome-opacity, 42%) * .45), transparent) !important;
+  }
+}
+
+/* At 0% the shell becomes a transparent rail, matching the reference control-room chrome. */
+@media (min-width: 768px) {
+  .global-theme-runtime .ops-console-topbar {
+    border-color: color-mix(in srgb, var(--global-primary) calc(var(--appearance-chrome-opacity, 42%) * .65), transparent) !important;
+    box-shadow: inset 0 1px color-mix(in srgb, white calc(var(--appearance-chrome-opacity, 42%) * .18), transparent), 0 0 24px color-mix(in srgb, var(--global-primary) calc(var(--appearance-chrome-opacity, 42%) * .24), transparent) !important;
+  }
+}

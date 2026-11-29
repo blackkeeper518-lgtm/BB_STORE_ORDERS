@@ -96,7 +96,7 @@ export function normalizeAppearanceSettings(input: Partial<AppearanceSettings> |
     const legacyChrome: Record<string, string> = { dim: "58", balanced: "42", clear: "22" };
     const normalized = layer === "chrome" ? (legacyChrome[raw] || raw) : raw;
     const valid = layer === "chrome"
-      ? /^(?:1[89]|[2-5]\d|6[0-8])$/.test(normalized)
+      ? /^(?:[0-5]?\d|6[0-8])$/.test(normalized)
       : layer === "background"
         ? Boolean(normalized)
         : APPEARANCE_OPTIONS[layer].some(option => option.key === normalized);
