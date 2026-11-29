@@ -31,7 +31,7 @@ function swatchColor(theme: { primary: string; accent: string; bg: string }) {
 }
 
 export default function AppearanceControlRoom() {
-  const { theme, themes, appearance, backgrounds, selectTheme, selectAppearance, connected } = useGlobalThemeRuntime();
+  const { theme, themes, appearance, backgrounds, selectTheme, selectAppearance, selectAppearanceBundle, connected } = useGlobalThemeRuntime();
   const [chatFrame, setChatFrame] = useState(() => readCyberFrame() || "f03");
   const [projectStatus, setProjectStatus] = useState<ServerProjectStatus | null>(null);
   const frameSurface = `cyber-frame-card cyber-frame-${chatFrame}`;
@@ -60,7 +60,7 @@ export default function AppearanceControlRoom() {
   }, []);
 
   function applyPreset(settings: AppearanceSettings) {
-    (Object.keys(settings) as AppearanceLayer[]).forEach(layer => selectAppearance(layer, settings[layer]));
+    selectAppearanceBundle(settings);
   }
 
   function copyPreset() {
