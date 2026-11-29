@@ -3916,3 +3916,76 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .global-theme-runtime .chat-cosmos-shell .chat-bubble-frame::after {
   pointer-events: none;
 }
+
+
+/* BB depth marks · desktop Order Control only; Mobile Inbox keeps its own brand renderer. */
+.global-theme-runtime .metric-icon.metric-icon-depth {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, currentColor 72%, white 12%);
+  border-radius: 11px;
+  background: radial-gradient(circle at 28% 18%, color-mix(in srgb, currentColor 74%, white), color-mix(in srgb, currentColor 42%, #07101e) 42%, #050711 100%);
+  box-shadow: 0 0 10px color-mix(in srgb, currentColor 74%, transparent), inset 0 1px 1px rgba(255,255,255,.42), inset 0 -6px 12px rgba(0,0,0,.55);
+  isolation: isolate;
+}
+.global-theme-runtime .metric-icon-depth::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 2px;
+  border-radius: 9px;
+  background: linear-gradient(145deg, rgba(255,255,255,.2), transparent 28%, rgba(0,0,0,.42));
+  pointer-events: none;
+}
+.global-theme-runtime .metric-icon-depth img {
+  width: 25px;
+  height: 25px;
+  object-fit: cover;
+  border-radius: 8px;
+  filter: saturate(1.2) contrast(1.08) drop-shadow(0 3px 4px rgba(0,0,0,.62));
+}
+.global-theme-runtime .metric-icon-depth .metric-icon-symbol {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 13px;
+  height: 13px;
+  padding: 2px;
+  border: 1px solid rgba(255,255,255,.48);
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 92%, #050711);
+  color: #080713;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.8));
+}
+.global-theme-runtime .bb-sidebar-brand-mark {
+  position: relative;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--global-primary) 72%, white 10%);
+  border-radius: 11px;
+  background: radial-gradient(circle at 28% 18%, color-mix(in srgb, var(--global-primary) 68%, white), #080815 72%);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--global-primary) 62%, transparent), inset 0 1px 1px rgba(255,255,255,.45), inset 0 -5px 10px rgba(0,0,0,.6);
+}
+.global-theme-runtime .bb-sidebar-brand-mark::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 9px;
+  background: linear-gradient(145deg, rgba(255,255,255,.22), transparent 30%, rgba(0,0,0,.48));
+  pointer-events: none;
+}
+.global-theme-runtime .bb-sidebar-brand-mark img {
+  position: relative;
+  z-index: 1;
+  width: 25px;
+  height: 25px;
+  object-fit: cover;
+  border-radius: 8px;
+  filter: saturate(1.2) contrast(1.08) drop-shadow(0 3px 4px rgba(0,0,0,.65));
+}
