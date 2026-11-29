@@ -4257,3 +4257,20 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .global-theme-runtime[data-appearance-edge="rail"] .order-control-room :is(.signal-metric, .order-list-panel, .order-list-card, .order-detail-card, .order-summary-well, .order-original-well) { border-style: solid !important; border-left-width: 3px !important; border-left-color: var(--global-accent) !important; border-right-color: color-mix(in srgb, var(--global-primary) 20%, transparent) !important; }
   .global-theme-runtime[data-appearance-edge="hud"] .order-control-room :is(.signal-metric, .order-list-panel, .order-list-card, .order-detail-card, .order-summary-well, .order-original-well) { border-style: dashed !important; border-color: color-mix(in srgb, var(--global-accent) 58%, var(--global-primary) 28%) !important; }
 }
+
+/* Central appearance renderer for every desktop room in DashboardLayout. Mobile Inbox is outside ops-console-shell. */
+@media (min-width: 768px) {
+  .global-theme-runtime[data-appearance-radius="sharp"] .ops-console-shell :is(.neon-card, [data-slot="card"], .project-room-card, .theme-card) { border-radius: 8px !important; }
+  .global-theme-runtime[data-appearance-radius="balanced"] .ops-console-shell :is(.neon-card, [data-slot="card"], .project-room-card, .theme-card) { border-radius: 18px !important; }
+  .global-theme-runtime[data-appearance-radius="round"] .ops-console-shell :is(.neon-card, [data-slot="card"], .project-room-card, .theme-card) { border-radius: 28px !important; }
+
+  .global-theme-runtime[data-appearance-card="glass"] .ops-console-shell :is(.neon-card, [data-slot="card"], .project-room-card, .theme-card) { background-color: color-mix(in srgb, var(--global-surface) 62%, transparent) !important; backdrop-filter: blur(14px) saturate(1.1); }
+  .global-theme-runtime[data-appearance-card="solid-surface"] .ops-console-shell :is(.neon-card, [data-slot="card"], .project-room-card, .theme-card) { background-color: var(--global-surface) !important; background-image: none !important; }
+  .global-theme-runtime[data-appearance-card="surface-gradient"] .ops-console-shell :is(.neon-card, [data-slot="card"], .project-room-card, .theme-card) { background-image: linear-gradient(135deg, color-mix(in srgb, var(--global-surface) 92%, var(--global-primary) 8%), color-mix(in srgb, var(--global-bg) 86%, var(--global-accent) 14%)) !important; }
+
+  .global-theme-runtime[data-appearance-edge="minimal"] .ops-console-shell :is(.neon-card, [data-slot="card"], .project-room-card, .theme-card) { border-style: solid !important; border-color: color-mix(in srgb, var(--global-primary) 22%, transparent) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--global-primary) 7%, transparent) !important; }
+  .global-theme-runtime[data-appearance-edge="gradient"] .ops-console-shell :is(.neon-card, [data-slot="card"], .project-room-card, .theme-card) { border-style: solid !important; border-color: color-mix(in srgb, var(--global-primary) 44%, var(--global-accent) 22%) !important; }
+  .global-theme-runtime[data-appearance-edge="neon"] .ops-console-shell :is(.neon-card, [data-slot="card"], .project-room-card, .theme-card) { border-style: solid !important; border-color: color-mix(in srgb, var(--global-accent) 76%, white 8%) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--global-accent) 18%, transparent), 0 0 22px color-mix(in srgb, var(--global-accent) 20%, transparent) !important; }
+  .global-theme-runtime[data-appearance-edge="rail"] .ops-console-shell :is(.neon-card, [data-slot="card"], .project-room-card, .theme-card) { border-style: solid !important; border-left-width: 3px !important; border-left-color: var(--global-accent) !important; border-right-color: color-mix(in srgb, var(--global-primary) 20%, transparent) !important; }
+  .global-theme-runtime[data-appearance-edge="hud"] .ops-console-shell :is(.neon-card, [data-slot="card"], .project-room-card, .theme-card) { border-style: dashed !important; border-color: color-mix(in srgb, var(--global-accent) 58%, var(--global-primary) 28%) !important; }
+}
