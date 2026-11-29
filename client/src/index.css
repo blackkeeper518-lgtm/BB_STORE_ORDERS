@@ -3243,3 +3243,76 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .global-theme-runtime .order-control-room .order-list-card-selected {
   box-shadow: inset 3px 0 var(--global-primary), 0 0 0 1px color-mix(in srgb, var(--global-accent) 18%, transparent), 0 0 24px var(--order-card-glow) !important;
 }
+
+/* FINAL THEME PURITY PASS · no legacy magenta edge may survive in Order Control. */
+.global-theme-runtime .order-control-room {
+  --order-edge: var(--global-primary);
+  --order-edge-soft: color-mix(in srgb, var(--global-primary) 42%, transparent);
+  --order-edge-glow: color-mix(in srgb, var(--global-primary) 24%, transparent);
+}
+
+.global-theme-runtime .order-control-room .blackbox-hero {
+  background: linear-gradient(112deg,
+    color-mix(in srgb, var(--global-primary) 22%, var(--global-bg)),
+    color-mix(in srgb, var(--global-surface) 94%, var(--global-primary)) 52%,
+    color-mix(in srgb, var(--global-bg) 96%, var(--global-primary))) !important;
+  border-color: var(--order-edge-soft) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--order-edge) 16%, transparent),
+    0 0 30px var(--order-edge-glow),
+    0 18px 55px rgba(0, 0, 0, .32) !important;
+}
+
+.global-theme-runtime .order-control-room .blackbox-hero::after {
+  background-image: linear-gradient(90deg, transparent, var(--order-edge), transparent) !important;
+  box-shadow: 0 0 10px var(--order-edge-glow) !important;
+}
+
+.global-theme-runtime .order-control-room .order-list-panel,
+.global-theme-runtime .order-control-room .order-detail-card,
+.global-theme-runtime .order-control-room .signal-metric,
+.global-theme-runtime .order-control-room .order-filter-bar {
+  border-color: var(--order-edge-soft) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 9%, transparent),
+    0 10px 26px rgba(0, 0, 0, .24),
+    0 0 18px color-mix(in srgb, var(--order-edge) 10%, transparent) !important;
+}
+
+.global-theme-runtime .order-control-room .order-list-panel::before,
+.global-theme-runtime .order-control-room .order-detail-card::before,
+.global-theme-runtime .order-control-room .signal-metric::after {
+  background: linear-gradient(90deg, transparent, var(--order-edge), transparent) !important;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--order-edge) 55%, transparent) !important;
+}
+
+.global-theme-runtime .order-control-room .order-list-card,
+.global-theme-runtime .order-control-room .order-list-card-latest {
+  border-color: var(--order-edge-soft) !important;
+  background: linear-gradient(145deg,
+    color-mix(in srgb, var(--global-surface) 94%, var(--global-primary)),
+    color-mix(in srgb, var(--global-bg) 94%, var(--global-primary))) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 9%, transparent),
+    0 8px 20px rgba(0, 0, 0, .22),
+    0 0 12px color-mix(in srgb, var(--order-edge) 12%, transparent) !important;
+}
+
+.global-theme-runtime .order-control-room .order-list-card::before,
+.global-theme-runtime .order-control-room .order-list-card::after,
+.global-theme-runtime .order-control-room .order-list-card-latest::after,
+.global-theme-runtime .order-control-room .order-list-card-selected::after {
+  background: linear-gradient(90deg, transparent, var(--order-edge), transparent) !important;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--order-edge) 55%, transparent) !important;
+}
+
+.global-theme-runtime .order-control-room .order-list-card:hover,
+.global-theme-runtime .order-control-room .order-list-card:focus-visible,
+.global-theme-runtime .order-control-room .order-list-card-selected {
+  border-color: var(--order-edge) !important;
+  background: linear-gradient(125deg,
+    color-mix(in srgb, var(--global-primary) 24%, var(--global-surface)),
+    color-mix(in srgb, var(--global-bg) 88%, var(--global-primary))) !important;
+  box-shadow: inset 3px 0 var(--order-edge),
+    0 0 0 1px color-mix(in srgb, var(--order-edge) 20%, transparent),
+    0 0 22px color-mix(in srgb, var(--order-edge) 22%, transparent),
+    0 12px 28px rgba(0, 0, 0, .32) !important;
+}
