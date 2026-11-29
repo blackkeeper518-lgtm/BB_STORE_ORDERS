@@ -92,6 +92,20 @@ function shortTime(value: unknown) {
   return text(value, "—");
 }
 
+function readableField(value: unknown, fallback = "ไม่พบข้อมูล") {
+  if (Array.isArray(value)) return value.map(item => readableField(item, "")).filter(Boolean).join(" · ") || fallback;
+  if (value && typeof value === "object") return JSON.stringify(value);
+  return text(value, fallback);
+}
+
+function addressField(row: any) {
+  return readableField(row.full_address || row.final_address_for_bill || row.address_display_packer || row.addressclean || row.finalAddress || [row.short_address, row.district, row.amphoe, row.province, row.zipcode].filter(Boolean).join(" "));
+}
+
+function productField(row: any) {
+  return readableField(row.orderItems || row.telegram_product_display || row.for_packer_st_display || row.order_fibo_product || row.sku);
+}
+
 export default function BlackboxRoom() {
   const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
   const query = useQuery({ queryKey: ["blackbox-room", search], queryFn: () => readBlackboxRoom(search), refetchInterval: 30_000 });
@@ -182,6 +196,7 @@ function BlackboxSignal({ row }: { row: any }) {
       <div className="blackbox-v2-reason"><p className="blackbox-v2-label"><AlertTriangle className="mr-1 inline h-3.5 w-3.5" />เหตุผลจาก n8n</p><p>{reasonText(row)}</p><span>{text(row.darkside_completeness_status || row.source_gate_status, "ไม่ระบุสถานะ")}</span></div>
       <div className="blackbox-v2-cod"><p className="blackbox-v2-label">COD / TRACE</p><strong>{money(row.cod_amount ?? row.cod_value ?? row.expected_cod ?? row.final_order_price)}</strong><p>{text(row.chat_message_count, "0")} ข้อความในเส้นทาง</p><p>{Number(row.duplicate_signature_count) > 1 ? `ลายเซ็นซ้ำ ${row.duplicate_signature_count} รายการ` : "ไม่พบลายเซ็นซ้ำ"}</p></div>
     </div>
+    <div className="blackbox-v2-audit-fields"><div><p className="blackbox-v2-label">เบอร์โทร</p><strong>{readableField(row.phone || row.extracted_phone)}</strong></div><div><p className="blackbox-v2-label">ที่อยู่</p><strong>{addressField(row)}</strong></div><div><p className="blackbox-v2-label">รายการสินค้า</p><strong>{productField(row)}</strong></div></div>
     <div className="blackbox-v2-signal-actions"><details><summary><FileSearch className="mr-1.5 inline h-3.5 w-3.5" />เปิดหลักฐานต้นทาง</summary><pre>{evidence || "ไม่มีข้อความต้นทางในแถวนี้"}</pre></details><div className="blackbox-v2-actions"><Link href={`/telegram-delivery?room=queue&search=${search}`}><Button size="sm" variant="outline"><ArrowUpRight className="mr-1.5 h-3.5 w-3.5" />เปิดคิวส่ง</Button></Link><Link href={`/telegram-delivery?room=queue&search=${search}`}><Button size="sm" variant="outline"><ExternalLink className="mr-1.5 h-3.5 w-3.5" />เปิดหลักฐาน</Button></Link></div></div>
   </article>;
 }
