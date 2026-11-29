@@ -4248,3 +4248,12 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 
 /* The desktop BB mark uses the original BB icon asset; the halo remains the only moving layer. */
 .global-theme-runtime .bb-sidebar-brand-mark > img { position: relative; z-index: 3; width: 25px; height: 25px; object-fit: cover; border-radius: 8px; }
+
+/* Apply the selected Appearance Control edge to every Order Control card surface. */
+@media (min-width: 768px) {
+  .global-theme-runtime[data-appearance-edge="minimal"] .order-control-room :is(.signal-metric, .order-list-panel, .order-list-card, .order-detail-card, .order-summary-well, .order-original-well) { border-style: solid !important; border-color: color-mix(in srgb, var(--global-primary) 22%, transparent) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--global-primary) 7%, transparent) !important; }
+  .global-theme-runtime[data-appearance-edge="gradient"] .order-control-room :is(.signal-metric, .order-list-panel, .order-list-card, .order-detail-card, .order-summary-well, .order-original-well) { border-style: solid !important; border-color: color-mix(in srgb, var(--global-primary) 44%, var(--global-accent) 22%) !important; }
+  .global-theme-runtime[data-appearance-edge="neon"] .order-control-room :is(.signal-metric, .order-list-panel, .order-list-card, .order-detail-card, .order-summary-well, .order-original-well) { border-style: solid !important; border-color: color-mix(in srgb, var(--global-accent) 76%, white 8%) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--global-accent) 18%, transparent), 0 0 22px color-mix(in srgb, var(--global-accent) 22%, transparent) !important; }
+  .global-theme-runtime[data-appearance-edge="rail"] .order-control-room :is(.signal-metric, .order-list-panel, .order-list-card, .order-detail-card, .order-summary-well, .order-original-well) { border-style: solid !important; border-left-width: 3px !important; border-left-color: var(--global-accent) !important; border-right-color: color-mix(in srgb, var(--global-primary) 20%, transparent) !important; }
+  .global-theme-runtime[data-appearance-edge="hud"] .order-control-room :is(.signal-metric, .order-list-panel, .order-list-card, .order-detail-card, .order-summary-well, .order-original-well) { border-style: dashed !important; border-color: color-mix(in srgb, var(--global-accent) 58%, var(--global-primary) 28%) !important; }
+}

@@ -90,18 +90,26 @@ export const APPEARANCE_OPTIONS: Record<AppearanceLayer, Array<{ key: string; na
   ],
 };
 
+export function normalizeAppearanceSettings(input: Partial<AppearanceSettings> | null | undefined): AppearanceSettings {
+  return (Object.keys(DEFAULT_APPEARANCE) as AppearanceLayer[]).reduce((next, layer) => {
+    const raw = String(input?.[layer] ?? "");
+    const legacyChrome: Record<string, string> = { dim: "58", balanced: "42", clear: "22" };
+    const normalized = layer === "chrome" ? (legacyChrome[raw] || raw) : raw;
+    const valid = layer === "chrome"
+      ? /^(?:1[89]|[2-5]\d|6[0-8])$/.test(normalized)
+      : layer === "background"
+        ? Boolean(normalized)
+        : APPEARANCE_OPTIONS[layer].some(option => option.key === normalized);
+    next[layer] = valid ? normalized : DEFAULT_APPEARANCE[layer];
+    return next;
+  }, {} as AppearanceSettings);
+}
+
 export function readAppearanceSettings(): AppearanceSettings {
   if (typeof window === "undefined") return DEFAULT_APPEARANCE;
   try {
     const parsed = JSON.parse(localStorage.getItem(APPEARANCE_STORAGE_KEY) || "null") as Partial<AppearanceSettings> | null;
-    return (Object.keys(DEFAULT_APPEARANCE) as AppearanceLayer[]).reduce((next, layer) => {
-      const raw = String(parsed?.[layer] ?? "");
-      const legacyChrome: Record<string, string> = { dim: "58", balanced: "42", clear: "22" };
-      const normalized = layer === "chrome" ? (legacyChrome[raw] || raw) : raw;
-      const valid = layer === "chrome" ? /^(?:1[89]|[2-5]\d|6[0-8])$/.test(normalized) : APPEARANCE_OPTIONS[layer].some(option => option.key === normalized);
-      next[layer] = valid ? normalized : DEFAULT_APPEARANCE[layer];
-      return next;
-    }, {} as AppearanceSettings);
+    return normalizeAppearanceSettings(parsed);
   } catch {
     return DEFAULT_APPEARANCE;
   }

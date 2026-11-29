@@ -3,7 +3,7 @@ import { getSupabase } from "@/lib/canonical";
 import { refreshServerProjectStatus } from "@/lib/server-project-client";
 import { CYBER_THEME_PRESETS, DEFAULT_CYBER_THEME, type CyberTheme } from "@/lib/theme-lab";
 import { injectSkin, normalizeSkinRow, tacticalAudio, type SkinConfig, type SkinRow } from "@/lib/darkside-skin-engine";
-import { APPEARANCE_APP_KEY, APPEARANCE_SCOPE_KEY, DEFAULT_APPEARANCE, readAppearanceSettings, saveAppearanceSettings, type AppearanceLayer, type AppearanceSettings, type BackgroundScene } from "@/lib/appearance-control";
+import { APPEARANCE_APP_KEY, APPEARANCE_SCOPE_KEY, DEFAULT_APPEARANCE, normalizeAppearanceSettings, readAppearanceSettings, saveAppearanceSettings, type AppearanceLayer, type AppearanceSettings, type BackgroundScene } from "@/lib/appearance-control";
 
 const GLOBAL_THEME_KEY = "st-bb-global-theme-key-v1";
 const GLOBAL_THEME_EVENT = "st-bb-global-theme-change";
@@ -68,7 +68,7 @@ export function GlobalThemeRuntime({ children }: { children: React.ReactNode }) 
       const selectedBackground = String(backgroundSelection.data?.asset_key || "");
       if (selectedBackground) setAppearance(current => ({ ...current, background: selectedBackground }));
       const otherSelection = await api.from("app_customization_selections").select("asset_key").eq("app_key", APPEARANCE_APP_KEY).eq("scope_key", APPEARANCE_SCOPE_KEY).eq("asset_type", "other").eq("is_active", true).maybeSingle();
-      if (otherSelection.data?.asset_key) { try { const saved = JSON.parse(String(otherSelection.data.asset_key)) as Partial<AppearanceSettings>; const merged = { ...DEFAULT_APPEARANCE, ...saved }; setAppearance(merged); saveAppearanceSettings(merged); } catch { /* keep local */ } }
+      if (otherSelection.data?.asset_key) { try { const saved = JSON.parse(String(otherSelection.data.asset_key)) as Partial<AppearanceSettings>; const merged = normalizeAppearanceSettings(saved); setAppearance(merged); saveAppearanceSettings(merged); } catch { /* keep local */ } }
     } catch { setConnected(false); } finally { setLoading(false); }
   };
   useEffect(() => { void refreshThemes(); }, []);
@@ -76,7 +76,7 @@ export function GlobalThemeRuntime({ children }: { children: React.ReactNode }) 
   const theme = useMemo(() => themes.find(item => item.themeKey === activeKey) ?? themes[0] ?? fallbackTheme(), [activeKey, themes]);
   useEffect(() => { injectSkin(theme); tacticalAudio.preload(theme); try { localStorage.setItem(GLOBAL_THEME_PAYLOAD_KEY, JSON.stringify(theme)); localStorage.removeItem("st-bb-global-public-config-v1"); } catch {} }, [theme]);
   const selectTheme = (next: GlobalTheme) => { setActiveKey(next.themeKey); tacticalAudio.play("switch", next); try { localStorage.setItem(GLOBAL_THEME_KEY, next.themeKey); window.dispatchEvent(new CustomEvent(GLOBAL_THEME_EVENT)); void persistSelection("theme", next.themeKey); } catch {} };
-  const selectAppearance = (layer: AppearanceLayer, key: string) => { setAppearance(current => { const next = { ...current, [layer]: key }; try { saveAppearanceSettings(next); void persistSelection(layer === "background" ? "background" : "other", layer === "background" ? key : JSON.stringify(next)); } catch {} return next; }); };
+  const selectAppearance = (layer: AppearanceLayer, key: string) => { setAppearance(current => { const next = normalizeAppearanceSettings({ ...current, [layer]: key }); try { saveAppearanceSettings(next); void persistSelection(layer === "background" ? "background" : "other", layer === "background" ? key : JSON.stringify(next)); } catch {} return next; }); };
   const setMuted = (value: boolean) => { setMutedState(value); tacticalAudio.setMuted(value); };
   const chromePercent = Math.min(68, Math.max(18, Number(appearance.chrome) || 42));
   return <GlobalThemeContext.Provider value={{ theme, themes, loading, connected, selectTheme, refreshThemes, muted, setMuted, appearance, backgrounds, selectAppearance }}><div className="global-theme-runtime" style={{ "--appearance-chrome-opacity": `${chromePercent}%` } as CSSProperties} data-global-theme={theme.themeKey} data-global-border={theme.border} data-global-button={theme.button} data-global-motion={theme.motion ? "on" : "off"} data-appearance-base={appearance.base} data-appearance-accent={appearance.accent} data-appearance-background={appearance.background} data-appearance-card={appearance.card} data-appearance-frame={appearance.frame} data-appearance-state={appearance.state} data-appearance-button={appearance.button} data-appearance-chrome={appearance.chrome} data-appearance-radius={appearance.radius} data-appearance-edge={appearance.edge} data-background-animation={backgrounds.find(item => item.backgroundKey === appearance.background)?.animationProfile || "none"}>{children}</div></GlobalThemeContext.Provider>;
