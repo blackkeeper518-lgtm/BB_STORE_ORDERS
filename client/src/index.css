@@ -4504,3 +4504,5 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .blackbox-v2-audit-fields > div { min-width: 0; padding: .65rem .7rem; background: color-mix(in srgb, #080a0d 78%, transparent); border: 1px solid #343941; }
 .blackbox-v2-audit-fields strong { display: block; overflow-wrap: anywhere; color: #e5e7eb; font-size: .72rem; font-weight: 500; line-height: 1.55; }
 @media (max-width: 720px) { .blackbox-v2-audit-fields { grid-template-columns: 1fr; } }
+
+.blackbox-v2-source-evidence { display: block; margin-top: .45rem; padding-top: .4rem; border-top: 1px dashed #343941; color: #a5b4fc; font-size: .64rem; line-height: 1.45; }

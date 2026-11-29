@@ -106,6 +106,10 @@ function productField(row: any) {
   return readableField(row.orderItems || row.telegram_product_display || row.for_packer_st_display || row.order_fibo_product || row.sku);
 }
 
+function chatProductEvidence(row: any) {
+  return readableField(row.customer_latest_message || row.page_latest_message || (Array.isArray(row.chat_timeline) ? row.chat_timeline.slice(0, 2).join(" · ") : ""));
+}
+
 export default function BlackboxRoom() {
   const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
   const query = useQuery({ queryKey: ["blackbox-room", search], queryFn: () => readBlackboxRoom(search), refetchInterval: 30_000 });
@@ -186,17 +190,18 @@ function BlackboxSignal({ row }: { row: any }) {
   const group = orderGroupKey(row);
   const falseReject = n8nDataComplete(row) && ["⚫", "⬛", "🟥"].includes(route);
   const is48h = routeBucket(row) === "red48";
+  const productParserMismatch = String(row.audit_flags || "").toUpperCase() === "PASS" && /PRODUCT_MISSING_OR_INVALID/i.test(`${row.bill_data_reason || ""} ${missingReasonText(row.darkside_missing_reasons)}`) && Boolean(row.customer_latest_message || row.page_latest_message || row.chat_timeline);
   const target = String(row.order_number || row.upsert_key || row.id || "");
   const search = encodeURIComponent(target);
   const evidence = evidenceText(row);
   return <article className="blackbox-v2-signal">
     <div className="blackbox-v2-signal-top"><div className="blackbox-v2-status"><span className={`blackbox-v2-status-icon status-${verdict.tone}`}><VerdictIcon className="h-4 w-4" /></span><div><Badge className={`blackbox-v2-badge badge-${verdict.tone}`}>SWITCH 1 · {verdict.label}</Badge><p className="blackbox-v2-signal-id">REJECTED SIGNAL #{String(row.id ?? row.upsert_key ?? "—").slice(0, 16)}</p></div></div><div className="blackbox-v2-route"><span>ROUTE</span><strong>{route}</strong><small>{routeLabel(route)}</small></div></div>
     <div className="blackbox-v2-signal-grid">
-      <div className="blackbox-v2-identity"><p className="blackbox-v2-label">ORDER ID</p><h3>{target || "ไม่ระบุออเดอร์"}</h3><p className="blackbox-v2-person">{text(row.page_name, "ไม่ระบุเพจ")} · {text(row.customer_name || row.facebook_name, "ไม่ระบุชื่อลูกค้า")}</p><p className="blackbox-v2-muted">เบอร์ {text(row.phone || row.extracted_phone, "ไม่พบ")} · {shortTime(row.order_time_display)}</p><div className="blackbox-v2-tags"><span>GROUP · {group.slice(0, 24)}</span>{falseReject ? <b>FALSE REJECT · ข้อมูลครบแต่ถูกคัด</b> : null}{is48h ? <b>RED · ตรวจเลขภายใน 48H</b> : null}</div></div>
+      <div className="blackbox-v2-identity"><p className="blackbox-v2-label">ORDER ID</p><h3>{target || "ไม่ระบุออเดอร์"}</h3><p className="blackbox-v2-person">{text(row.page_name, "ไม่ระบุเพจ")} · {text(row.customer_name || row.facebook_name, "ไม่ระบุชื่อลูกค้า")}</p><p className="blackbox-v2-muted">เบอร์ {text(row.phone || row.extracted_phone, "ไม่พบ")} · {shortTime(row.order_time_display)}</p><div className="blackbox-v2-tags"><span>GROUP · {group.slice(0, 24)}</span>{falseReject ? <b>FALSE REJECT · ข้อมูลครบแต่ถูกคัด</b> : null}{productParserMismatch ? <b>ตรวจพบ · แชทมีสินค้า แต่ฟิวด์ parser ไม่ผ่าน</b> : null}{is48h ? <b>RED · ตรวจเลขภายใน 48H</b> : null}</div></div>
       <div className="blackbox-v2-reason"><p className="blackbox-v2-label"><AlertTriangle className="mr-1 inline h-3.5 w-3.5" />เหตุผลจาก n8n</p><p>{reasonText(row)}</p><span>{text(row.darkside_completeness_status || row.source_gate_status, "ไม่ระบุสถานะ")}</span></div>
       <div className="blackbox-v2-cod"><p className="blackbox-v2-label">COD / TRACE</p><strong>{money(row.cod_amount ?? row.cod_value ?? row.expected_cod ?? row.final_order_price)}</strong><p>{text(row.chat_message_count, "0")} ข้อความในเส้นทาง</p><p>{Number(row.duplicate_signature_count) > 1 ? `ลายเซ็นซ้ำ ${row.duplicate_signature_count} รายการ` : "ไม่พบลายเซ็นซ้ำ"}</p></div>
     </div>
-    <div className="blackbox-v2-audit-fields"><div><p className="blackbox-v2-label">เบอร์โทร</p><strong>{readableField(row.phone || row.extracted_phone)}</strong></div><div><p className="blackbox-v2-label">ที่อยู่</p><strong>{addressField(row)}</strong></div><div><p className="blackbox-v2-label">รายการสินค้า</p><strong>{productField(row)}</strong></div></div>
+    <div className="blackbox-v2-audit-fields"><div><p className="blackbox-v2-label">เบอร์โทร</p><strong>{readableField(row.phone || row.extracted_phone)}</strong></div><div><p className="blackbox-v2-label">ที่อยู่</p><strong>{addressField(row)}</strong></div><div><p className="blackbox-v2-label">สินค้า · ฟิวด์ n8n</p><strong>{productField(row)}</strong><small className="blackbox-v2-source-evidence">ข้อความจากแชท: {chatProductEvidence(row)}</small></div></div>
     <div className="blackbox-v2-signal-actions"><details><summary><FileSearch className="mr-1.5 inline h-3.5 w-3.5" />เปิดหลักฐานต้นทาง</summary><pre>{evidence || "ไม่มีข้อความต้นทางในแถวนี้"}</pre></details><div className="blackbox-v2-actions"><Link href={`/telegram-delivery?room=queue&search=${search}`}><Button size="sm" variant="outline"><ArrowUpRight className="mr-1.5 h-3.5 w-3.5" />เปิดคิวส่ง</Button></Link><Link href={`/telegram-delivery?room=queue&search=${search}`}><Button size="sm" variant="outline"><ExternalLink className="mr-1.5 h-3.5 w-3.5" />เปิดหลักฐาน</Button></Link></div></div>
   </article>;
 }
