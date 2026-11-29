@@ -275,7 +275,7 @@ export default function OrderControl() {
   }
 
   return (
-    <div className="cosmic-stage order-control-room min-h-full space-y-3 p-2 text-white sm:p-3 lg:p-4">
+    <div className="cosmic-stage order-control-room order-visual-scope min-h-full space-y-3 p-2 text-white sm:p-3 lg:p-4">
       <span className="cosmic-corner tl" /><span className="cosmic-corner br" />
       <header className="blackbox-hero cyber-glow relative flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-2xl border border-fuchsia-400/20 p-4 sm:p-5">
         <div className="hero-scanline" />

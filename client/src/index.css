@@ -3166,3 +3166,80 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   background: transparent !important;
   box-shadow: none !important;
 }
+
+/*
+ * VISUAL SCOPE CONTRACT · Chat Room vs Order Control
+ * cyber-frames.css remains shared for previews and the frame picker, but
+ * runtime chat decoration must not become an Order Control card layer.
+ */
+.chat-visual-scope .room-list-card,
+.chat-visual-scope .chat-tools-panel,
+.chat-visual-scope .chat-tool-action,
+.chat-visual-scope .chat-room-code-label,
+.chat-visual-scope .chat-message-bubble.chat-bubble-frame,
+.chat-visual-scope .mobile-inbox-message.chat-bubble-frame,
+.chat-cosmos-shell .room-list-card,
+.chat-cosmos-shell .chat-tools-panel,
+.chat-cosmos-shell .chat-tool-action,
+.chat-cosmos-shell .chat-room-code-label,
+.mobile-inbox-page .mobile-inbox-message.chat-bubble-frame {
+  --visual-scope: chat;
+}
+
+.chat-visual-scope .cyber-frame-card,
+.chat-cosmos-shell .cyber-frame-card,
+.mobile-inbox-page .cyber-frame-card {
+  isolation: isolate;
+}
+
+/* Hard boundary: Order Control owns its own edge and glow. */
+.order-control-room .cyber-frame-card,
+.order-control-room .room-list-card,
+.order-control-room .chat-tools-panel,
+.order-control-room .chat-tool-action,
+.order-control-room .chat-room-code-label,
+.order-control-room .chat-message-bubble.chat-bubble-frame,
+.order-control-room .mobile-inbox-message.chat-bubble-frame {
+  --visual-scope: order-control;
+  animation: none !important;
+  filter: none !important;
+  outline: none !important;
+  transform: none;
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+
+.order-control-room .cyber-frame-card::before,
+.order-control-room .cyber-frame-card::after,
+.order-control-room .room-list-card::before,
+.order-control-room .room-list-card::after,
+.order-control-room .chat-tools-panel::before,
+.order-control-room .chat-tools-panel::after,
+.order-control-room .chat-message-bubble.chat-bubble-frame::before,
+.order-control-room .chat-message-bubble.chat-bubble-frame::after,
+.order-control-room .mobile-inbox-message.chat-bubble-frame::before,
+.order-control-room .mobile-inbox-message.chat-bubble-frame::after {
+  content: none !important;
+  display: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+/* The Order Control theme owns one outer glow layer only. */
+.global-theme-runtime .order-control-room .order-list-card,
+.global-theme-runtime .order-control-room .order-list-card-latest,
+.global-theme-runtime .order-control-room .order-list-card-selected {
+  --order-card-glow: color-mix(in srgb, var(--global-primary) 18%, transparent);
+}
+
+.global-theme-runtime .order-control-room .order-list-card:not(:hover):not(:focus-visible):not(.order-list-card-selected) {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 9%, transparent), 0 8px 20px rgba(0, 0, 0, .2) !important;
+}
+
+.global-theme-runtime .order-control-room .order-list-card:hover,
+.global-theme-runtime .order-control-room .order-list-card:focus-visible {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--global-accent) 16%, transparent), 0 0 22px var(--order-card-glow) !important;
+}
+
+.global-theme-runtime .order-control-room .order-list-card-selected {
+  box-shadow: inset 3px 0 var(--global-primary), 0 0 0 1px color-mix(in srgb, var(--global-accent) 18%, transparent), 0 0 24px var(--order-card-glow) !important;
+}
