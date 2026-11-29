@@ -47,7 +47,8 @@ const CYBER_THEME_COLORS = [
   ["Meta Monochrome", "#f5f5f5", "#ffffff", "#111111", "#65676b", "ขาวดำแบบ Meta"], ["Black Plain", "#050505", "#111111", "#f5f5f5", "#777777", "ดำเรียบ"],
 ] as const;
 export const CYBER_THEME_PRESETS: CyberTheme[] = CYBER_THEME_COLORS.map(([name, bg, surface, primary, accent], preset) => ({ version: 1, preset, name, bg, surface, primary, accent, border: "gradient", button: "solid", radius: 16, glow: 12, motion: true }));
-export const DEFAULT_CYBER_THEME = CYBER_THEME_PRESETS[0];
+// New sessions begin with the purple neon identity; persisted selections still win.
+export const DEFAULT_CYBER_THEME = CYBER_THEME_PRESETS[1];
 export function readCyberTheme(): CyberTheme {
   if (typeof window === "undefined") return DEFAULT_CYBER_THEME;
   try {

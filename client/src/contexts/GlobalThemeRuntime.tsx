@@ -56,13 +56,14 @@ export function GlobalThemeRuntime({ children }: { children: React.ReactNode }) 
       if (base.error) throw base.error;
       const rows = ((base.data ?? []) as SkinRow[]).filter(row => [row.background_color, row.surface_color, row.primary_color, row.accent_color].every(validHex));
       const next = rows.length ? rows.map((row, index) => fromRow(row, index)) : [fallbackTheme()];
-      setThemes(next); setConnected(true); setActiveKey(current => next.some(item => item.themeKey === current) ? current : next[0].themeKey);
+      const purpleNeon = next.find(item => /quantum|violet|purple|ultraviolet|plasma/i.test(`${item.themeKey} ${item.name}`)) ?? next[0];
+      setThemes(next); setConnected(true); setActiveKey(current => next.some(item => item.themeKey === current) ? current : purpleNeon.themeKey);
       next.forEach(item => tacticalAudio.preload(item));
       const backgroundResult = await api.from("app_backgrounds").select("background_key,name,description,scene_type,scene_config,animation_profile,motion_enabled,sort_order").eq("is_enabled", true).order("sort_order", { ascending: true });
       if (!backgroundResult.error) setBackgrounds((backgroundResult.data ?? []).map((row, index) => fromBackgroundRow(row as Record<string, unknown>, index)));
       const selection = await api.from("app_customization_selections").select("asset_key").eq("app_key", APPEARANCE_APP_KEY).eq("scope_key", APPEARANCE_SCOPE_KEY).eq("asset_type", "theme").eq("is_active", true).maybeSingle();
       const selectedFromRoom = String(selection.data?.asset_key || "");
-      setActiveKey(current => next.some(item => item.themeKey === selectedFromRoom) ? selectedFromRoom : next.some(item => item.themeKey === current) ? current : next[0].themeKey);
+      setActiveKey(current => next.some(item => item.themeKey === selectedFromRoom) ? selectedFromRoom : next.some(item => item.themeKey === current) ? current : purpleNeon.themeKey);
       const backgroundSelection = await api.from("app_customization_selections").select("asset_key").eq("app_key", APPEARANCE_APP_KEY).eq("scope_key", APPEARANCE_SCOPE_KEY).eq("asset_type", "background").eq("is_active", true).maybeSingle();
       const selectedBackground = String(backgroundSelection.data?.asset_key || "");
       if (selectedBackground) setAppearance(current => ({ ...current, background: selectedBackground }));
