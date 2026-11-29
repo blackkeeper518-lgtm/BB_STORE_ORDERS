@@ -29,6 +29,7 @@ import MobileInbox from "./pages/MobileInbox";
 import LineChat from "./pages/LineChat";
 import SkinPackPreview from "./pages/SkinPackPreview";
 import WarpDriveRoom from "./pages/WarpDriveRoom";
+import VisualScopeTest from "./pages/VisualScopeTest";
 import { GlobalThemeRuntime } from "./contexts/GlobalThemeRuntime";
 import { useEffect } from "react";
 
@@ -48,6 +49,7 @@ function Router() {
     <Route path="/secret-gallery/connect"><SecretGallery /></Route>
     <Route path="/secret-gallery/images"><SecretGallery /></Route>
     <Route path="/secret-gallery"><SecretGallery /></Route>
+    <Route path="/visual-scope-test"><VisualScopeTest /></Route>
     <Route path="/mobile-inbox"><MobileInbox /></Route>
     <Route path="/skin-pack-preview"><SkinPackPreview /></Route>
     <Route path="/shipping/import"><Shell><ParcelImport /></Shell></Route>
