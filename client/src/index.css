@@ -4041,3 +4041,50 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 }
 @keyframes bb-sidebar-pin-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .global-theme-runtime .bb-sidebar-brand-mark::before { animation: none; } }
+
+
+/* BB pin button · visible rotating halo, while the original icon stays still. */
+.global-theme-runtime .bb-sidebar-brand-mark {
+  overflow: visible;
+  z-index: 0;
+  border-color: color-mix(in srgb, var(--global-primary) 66%, white 8%);
+  background: radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--global-primary) 42%, white), color-mix(in srgb, var(--global-surface) 88%, #070611) 62%, #05040b 100%);
+}
+.global-theme-runtime .bb-sidebar-brand-mark::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: -4px;
+  border-radius: 50%;
+  padding: 2px;
+  background: conic-gradient(from 0deg, transparent 0 28%, color-mix(in srgb, var(--global-accent) 94%, white) 42%, transparent 57% 72%, color-mix(in srgb, var(--global-primary) 88%, white) 84%, transparent 95%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: bb-sidebar-pin-spin 2.8s linear infinite;
+}
+.global-theme-runtime .bb-sidebar-brand-mark::after { z-index: 2; inset: 2px; background: linear-gradient(145deg, rgba(255,255,255,.24), transparent 30%, rgba(0,0,0,.5)); }
+.global-theme-runtime .bb-sidebar-brand-mark > svg { z-index: 3; }
+
+/* Transparent glass navigation and neon order labels. */
+.global-theme-runtime .ops-console-sidebar,
+.global-theme-runtime .ops-console-sidebar [data-slot="sidebar-inner"] {
+  background: color-mix(in srgb, var(--global-bg) 42%, transparent) !important;
+  backdrop-filter: blur(14px) saturate(1.16);
+}
+.global-theme-runtime .ops-console-topbar {
+  border-color: color-mix(in srgb, var(--global-primary) 32%, transparent) !important;
+  background: color-mix(in srgb, var(--global-bg) 38%, transparent) !important;
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: inset 0 1px rgba(255,255,255,.08), 0 0 24px color-mix(in srgb, var(--global-primary) 10%, transparent);
+}
+.global-theme-runtime .order-control-room .signal-metric p:first-child {
+  color: color-mix(in srgb, currentColor 88%, white) !important;
+  text-shadow: 0 0 6px color-mix(in srgb, currentColor 78%, transparent), 0 0 16px color-mix(in srgb, currentColor 42%, transparent);
+}
+.global-theme-runtime .order-control-room .signal-metric p:nth-child(2) { text-shadow: 0 0 8px color-mix(in srgb, currentColor 38%, transparent); }
+.global-theme-runtime .order-control-room .signal-ticker,
+.global-theme-runtime .order-control-room .order-safety-radar {
+  background-color: color-mix(in srgb, var(--global-bg) 34%, transparent) !important;
+  backdrop-filter: blur(10px);
+}
