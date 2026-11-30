@@ -12,3 +12,11 @@ ON public."Cust_Chat⭐BINARY_xXx_STAR" (chat_link_key);
 
 CREATE INDEX IF NOT EXISTS ix_chat_page_chat_link_key
 ON public."Pg_Chat⭐BINARY_xXx_STAR" (chat_link_key);
+
+create index if not exists "Cust_Chat⭐BINARY_xXx_STAR_room_lookup_idx"
+on public."Cust_Chat⭐BINARY_xXx_STAR"
+using btree (page_id, thread_id, occurred_at desc);
+
+create index if not exists "Pg_Chat⭐BINARY_xXx_STAR_room_lookup_idx"
+on public."Pg_Chat⭐BINARY_xXx_STAR"
+using btree (page_id, thread_id, occurred_at desc);
