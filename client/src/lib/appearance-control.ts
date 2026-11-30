@@ -4,7 +4,8 @@ export const APPEARANCE_APP_KEY = "BB_STORE_ORDERS";
 export const APPEARANCE_SCOPE_KEY = "global";
 
 export type AppearanceLayer = "base" | "accent" | "background" | "card" | "frame" | "state" | "button" | "chrome" | "radius" | "edge";
-export type AppearanceSettings = Record<AppearanceLayer, string>;
+export const APPEARANCE_LAYERS: AppearanceLayer[] = ["base", "accent", "background", "card", "frame", "state", "button", "chrome", "radius", "edge"];
+export type AppearanceSettings = Record<AppearanceLayer, string> & { glow?: string; blur?: string };
 export type BackgroundScene = {
   backgroundKey: string;
   name: string;
@@ -26,6 +27,8 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   chrome: "42",
   radius: "balanced",
   edge: "gradient",
+  glow: "0",
+  blur: "0",
 };
 
 export const APPEARANCE_OPTIONS: Record<AppearanceLayer, Array<{ key: string; name: string; description: string }>> = {
@@ -91,7 +94,7 @@ export const APPEARANCE_OPTIONS: Record<AppearanceLayer, Array<{ key: string; na
 };
 
 export function normalizeAppearanceSettings(input: Partial<AppearanceSettings> | null | undefined): AppearanceSettings {
-  return (Object.keys(DEFAULT_APPEARANCE) as AppearanceLayer[]).reduce((next, layer) => {
+  const layers = APPEARANCE_LAYERS.reduce((next, layer) => {
     const raw = String(input?.[layer] ?? "");
     const legacyChrome: Record<string, string> = { dim: "58", balanced: "42", clear: "22" };
     const normalized = layer === "chrome" ? (legacyChrome[raw] || raw) : raw;
@@ -102,7 +105,12 @@ export function normalizeAppearanceSettings(input: Partial<AppearanceSettings> |
         : APPEARANCE_OPTIONS[layer].some(option => option.key === normalized);
     next[layer] = valid ? normalized : DEFAULT_APPEARANCE[layer];
     return next;
-  }, {} as AppearanceSettings);
+  }, {} as Record<AppearanceLayer, string>);
+  const normalizeScale = (value: unknown) => {
+    const numeric = Number(value);
+    return (Number.isFinite(numeric) ? Math.min(1, Math.max(0, numeric)) : 0).toFixed(2);
+  };
+  return { ...layers, glow: normalizeScale(input?.glow), blur: normalizeScale(input?.blur) };
 }
 
 export function readAppearanceSettings(): AppearanceSettings {

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import { Check, Copy, ExternalLink, Layers3, Palette, RotateCcw, Sparkles } from "lucide-react";
+import { Check, Copy, ExternalLink, Layers3, Palette, RotateCcw, Save, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useGlobalThemeRuntime } from "@/contexts/GlobalThemeRuntime";
-import { APPEARANCE_OPTIONS, DEFAULT_APPEARANCE, type AppearanceLayer, type AppearanceSettings } from "@/lib/appearance-control";
+import { APPEARANCE_LAYERS, APPEARANCE_OPTIONS, DEFAULT_APPEARANCE, type AppearanceLayer, type AppearanceSettings } from "@/lib/appearance-control";
 import { CYBER_FRAME_EVENT, CYBER_FRAME_OPTIONS, readCyberFrame, saveCyberFrame } from "@/lib/cyber-frame";
 import { refreshServerProjectStatus, type ServerProjectStatus } from "@/lib/server-project-client";
 
@@ -31,15 +31,23 @@ function swatchColor(theme: { primary: string; accent: string; bg: string }) {
 }
 
 export default function AppearanceControlRoom() {
-  const { theme, themes, appearance, backgrounds, selectTheme, selectAppearance, selectAppearanceBundle, connected } = useGlobalThemeRuntime();
+  const { theme, themes, appearance, backgrounds, selectTheme, selectAppearance, selectAppearanceBundle, saveAppearanceBundle, connected, loading } = useGlobalThemeRuntime();
   const [chatFrame, setChatFrame] = useState(() => readCyberFrame() || "f03");
   const [projectStatus, setProjectStatus] = useState<ServerProjectStatus | null>(null);
+  const [draftGlow, setDraftGlow] = useState(() => Number(appearance.glow ?? "0"));
+  const [draftBlur, setDraftBlur] = useState(() => Number(appearance.blur ?? "0"));
+  const [effectSaving, setEffectSaving] = useState(false);
+  const [effectMessage, setEffectMessage] = useState("");
   const frameSurface = `cyber-frame-card cyber-frame-${chatFrame}`;
   const backgroundOptions = useMemo(() => backgrounds.length ? backgrounds.map(item => ({ key: item.backgroundKey, name: item.name, description: item.description })) : APPEARANCE_OPTIONS.background, [backgrounds]);
   const activeOptions = useMemo(() => Object.fromEntries(LAYERS.map(layer => [layer.key, (layer.key === "background" ? backgroundOptions : APPEARANCE_OPTIONS[layer.key]).find(item => item.key === appearance[layer.key])])), [appearance, backgroundOptions]);
   const exportPayload = JSON.stringify({ theme: theme.themeKey, appearance }, null, 2);
-  const activePreset = COSMIC_PRESETS.find(preset => (Object.keys(preset.settings) as AppearanceLayer[]).every(layer => preset.settings[layer] === appearance[layer]));
+  const activePreset = COSMIC_PRESETS.find(preset => APPEARANCE_LAYERS.every(layer => preset.settings[layer] === appearance[layer]));
 
+  useEffect(() => {
+    setDraftGlow(Math.min(1, Math.max(0, Number(appearance.glow) || 0)));
+    setDraftBlur(Math.min(1, Math.max(0, Number(appearance.blur) || 0)));
+  }, [appearance.glow, appearance.blur]);
   useEffect(() => {
     const syncFrame = () => setChatFrame(readCyberFrame() || "f03");
     window.addEventListener(CYBER_FRAME_EVENT, syncFrame);
@@ -67,15 +75,62 @@ export default function AppearanceControlRoom() {
     void navigator.clipboard?.writeText(exportPayload);
   }
 
+  async function saveEffectControls(glow = draftGlow, blur = draftBlur) {
+    setEffectSaving(true);
+    setEffectMessage("");
+    const savedToVault = await saveAppearanceBundle({ ...appearance, glow: glow.toFixed(2), blur: blur.toFixed(2) });
+    setEffectSaving(false);
+    setEffectMessage(savedToVault ? "บันทึกค่ากลางลง ROOM 04 แล้ว" : "บันทึกไว้ในเครื่องแล้ว · ขณะนี้ยังเชื่อม Vault ไม่ได้");
+  }
+
+  async function resetEffectControls() {
+    const glow = Number(DEFAULT_APPEARANCE.glow ?? "0");
+    const blur = Number(DEFAULT_APPEARANCE.blur ?? "0");
+    setDraftGlow(glow);
+    setDraftBlur(blur);
+    await saveEffectControls(glow, blur);
+  }
+
   return <div className="appearance-control-room min-h-full space-y-5 pb-8 text-white">
     <header className={`appearance-hero ${frameSurface} overflow-hidden rounded-3xl border p-5 sm:p-7`}>
       <div className="flex flex-wrap items-start justify-between gap-5">
-        <div className="max-w-3xl"><div className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.28em] text-cyan-200/70"><Layers3 className="h-4 w-4" /> BB STORE · APPEARANCE CONTROL ROOM</div><h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">แต่งหน้าตาเว็บจากห้องเดียว</h1><p className="mt-3 text-sm leading-6 text-white/60">ปรับพื้น, accent, background, card, frame, state และ button แยกกันได้ทันที โดยไม่แตะข้อมูลออเดอร์ และไม่แตะ Mobile Inbox</p></div>
+        <div className="max-w-3xl"><div className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.28em] text-cyan-200/70"><Layers3 className="h-4 w-4" /> BB STORE · APPEARANCE CONTROL ROOM</div><h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">แต่งหน้าตาเว็บจากห้องเดียว</h1><p className="mt-3 text-sm leading-6 text-white/60">ปรับหน้าตาแยกจากข้อมูลและ logic ออเดอร์ · เอฟเฟกต์ชุดนี้ไม่ใช้กับแอปรวมแชท, Mobile Inbox หรือ LINE Chat</p></div>
         <div className="appearance-project-status"><div className="rounded-2xl border border-cyan-300/20 bg-black/20 px-4 py-3 text-right"><span className="block text-[9px] uppercase tracking-[.2em] text-cyan-200/50">SOURCE OF TRUTH</span><strong className="font-mono text-xs text-cyan-100">{connected ? "SUPABASE · ROOM 04" : "LOCAL FALLBACK"}</strong><span className="mt-1 block text-[10px] text-white/40">{theme.name} · {themes.length} themes</span></div><div className="appearance-project-grid">{([ ["order", "ORDER"], ["trackingParcel", "TRACKING / PARCEL"], ["vault", "VAULT"], ["chat", "CHAT"] ] as const).map(([key, label]) => <span key={key} className={projectStatus?.[key] ? "is-online" : "is-offline"}><i />{label}</span>)}</div></div>
       </div>
     </header>
 
     <section className={`appearance-chrome-control ${frameSurface} rounded-2xl border p-4`}><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-cyan-200/60">DESKTOP CHROME VOLUME</p><h2 className="mt-1 text-sm font-semibold">ความโปร่งของแผงเมนูและแผงหัวบน</h2><p className="mt-1 text-[11px] text-white/45">เลื่อนเพื่อให้พื้นหลังเห็นมากขึ้นหรือลดความโปร่ง · ใช้เฉพาะ desktop shell</p></div><strong className="appearance-range-value">{appearance.chrome}%</strong></div><input className="appearance-range mt-4" type="range" min="0" max="68" step="1" value={Number(appearance.chrome)} onChange={event => selectAppearance("chrome", event.target.value)} aria-label="ปรับความโปร่งของแผงเมนูและแผงหัวบน" /><div className="mt-2 flex justify-between text-[10px] text-white/35"><span>เข้ม</span><span>กลาง</span><span>จาง</span></div></section>
+
+    <section className={`appearance-chrome-control ${frameSurface} rounded-2xl border p-4`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[.22em] text-cyan-200/60">GLOW / BLUR · SAVED CONTROLS</p>
+          <h2 className="mt-1 text-sm font-semibold">ปรับความฟุ้งและระยะเบลอ</h2>
+          <p className="mt-1 text-[11px] text-white/45">ช่วง 0–1 · 0 คือปิดเอฟเฟกต์, 1 คือเต็มระดับ · ค่าที่เลื่อนเป็น draft จนกดบันทึก</p>
+        </div>
+        <span className="appearance-range-value">{Math.round(draftGlow * 100)}% / {Math.round(draftBlur * 100)}%</span>
+      </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-2 flex justify-between text-[11px] text-white/65"><span>Glow strength</span><strong className="font-mono text-cyan-100">{draftGlow.toFixed(2)}</strong></span>
+          <input className="appearance-range" type="range" min="0" max="1" step="0.05" value={draftGlow} disabled={loading} onChange={event => { setDraftGlow(Number(event.target.value)); setEffectMessage(""); }} aria-label="ปรับความเข้ม Glow ตั้งแต่ 0 ถึง 1" />
+        </label>
+        <label className="block">
+          <span className="mb-2 flex justify-between text-[11px] text-white/65"><span>Blur radius</span><strong className="font-mono text-cyan-100">{draftBlur.toFixed(2)}</strong></span>
+          <input className="appearance-range" type="range" min="0" max="1" step="0.05" value={draftBlur} disabled={loading} onChange={event => { setDraftBlur(Number(event.target.value)); setEffectMessage(""); }} aria-label="ปรับระยะ Blur ตั้งแต่ 0 ถึง 1" />
+        </label>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <span className="text-[10px] text-white/45">
+          {loading ? "กำลังโหลดค่ากลางจาก ROOM 04…" : draftGlow.toFixed(2) !== (appearance.glow ?? "0.00") || draftBlur.toFixed(2) !== (appearance.blur ?? "0.00") ? "มีค่าที่ยังไม่ได้บันทึก" : "ค่าปัจจุบันบันทึกแล้ว"}
+          {effectMessage ? ` · ${effectMessage}` : ""}
+        </span>
+        <div className="flex gap-2">
+          <Button type="button" variant="outline" disabled={loading || effectSaving} onClick={() => void resetEffectControls()} className="border-white/15 text-white/70"><RotateCcw className="mr-2 h-3.5 w-3.5" />กลับค่าเริ่มต้น</Button>
+          <Button type="button" disabled={loading || effectSaving} onClick={() => void saveEffectControls()} className="bg-cyan-300 text-slate-950 hover:bg-cyan-200"><Save className="mr-2 h-3.5 w-3.5" />{effectSaving ? "กำลังบันทึก…" : "บันทึก"}</Button>
+        </div>
+      </div>
+    </section>
 
     <section className={`appearance-theme-bar ${frameSurface} rounded-2xl border p-4`}><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-cyan-200/60">ACTIVE THEME CATALOG</p><h2 className="mt-1 text-sm font-semibold">ถาดสีจริงจาก app_themes</h2><p className="mt-1 text-[11px] text-white/45">เลือกชุดสีที่มีอยู่แล้วใน ROOM 04 · ไม่สร้างสีใหม่ทับของเดิม</p></div><span className="rounded-full border border-emerald-300/20 bg-emerald-400/[.06] px-3 py-1 text-[10px] text-emerald-200">{connected ? "เชื่อม ROOM 04" : "ใช้ค่าที่จำไว้"}</span></div><div className="appearance-theme-tray mt-3">{themes.map(item => <button type="button" key={item.themeKey} onClick={() => selectTheme(item)} className={`appearance-theme-option ${item.themeKey === theme.themeKey ? "is-active" : ""}`}><span className="appearance-theme-swatch-stack"><span className="appearance-swatch" style={swatchColor(item)} /><i style={{ background: item.bg }} /><i style={{ background: item.surface }} /><i style={{ background: item.primary }} /><i style={{ background: item.accent }} /></span><span className="min-w-0 text-left"><b className="block truncate text-xs">{item.name}</b><small className="block truncate text-[10px] text-white/45">{item.themeKey}</small><em className="block truncate text-[9px] text-white/30">BG · SURFACE · PRIMARY · ACCENT</em></span>{item.themeKey === theme.themeKey ? <Check className="ml-auto h-4 w-4 shrink-0" /> : null}</button>)}</div></section>
 
@@ -85,8 +140,8 @@ export default function AppearanceControlRoom() {
 
     {LAYERS.map(layer => <section key={layer.key} className={`appearance-layer ${frameSurface}`}><div className="appearance-layer-heading"><div><span>{layer.number} / {layer.title}</span><p>{layer.subtitle}</p></div><b>{activeOptions[layer.key]?.name}</b></div><div className="appearance-option-grid">{(layer.key === "background" ? backgroundOptions : APPEARANCE_OPTIONS[layer.key]).map(option => <button type="button" key={option.key} onClick={() => selectAppearance(layer.key, option.key)} className={`appearance-option ${appearance[layer.key] === option.key ? "is-active" : ""}`}><span className="appearance-option-mark" /> <span className="min-w-0 text-left"><strong>{option.name}</strong><small>{option.description}</small></span>{appearance[layer.key] === option.key ? <Check className="ml-auto h-4 w-4 shrink-0" /> : null}</button>)}</div></section>)}
 
-    <section className={`appearance-preview ${frameSurface} rounded-3xl border p-4 sm:p-5`}><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-cyan-200/60">LIVE PREVIEW · NON-DESTRUCTIVE</p><h2 className="mt-1 text-base font-semibold">หน้าตาตัวอย่างจากค่าที่เลือก</h2></div><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={() => { (Object.keys(DEFAULT_APPEARANCE) as AppearanceLayer[]).forEach(layer => selectAppearance(layer, DEFAULT_APPEARANCE[layer])); }} className="border-white/15 text-white/70"><RotateCcw className="mr-2 h-3.5 w-3.5" />คืนค่าเลเยอร์</Button><Button type="button" variant="outline" onClick={copyPreset} className="border-cyan-300/25 text-cyan-100"><Copy className="mr-2 h-3.5 w-3.5" />คัดลอก preset</Button></div></div><div className="appearance-demo mt-4"><div className="appearance-demo-top"><span className="flex items-center gap-2"><Sparkles className="h-4 w-4" /> ORDER CONTROL · LIVE</span><span>{activeOptions.background?.name}</span></div><div className="grid gap-3 md:grid-cols-[1.1fr_.9fr]"><article className={`appearance-demo-card ${frameSurface}`}><div className="flex items-center justify-between"><span className="text-[10px] uppercase tracking-[.18em] text-white/50">ORDER STREAM</span><span className="appearance-demo-status">READY</span></div><strong className="mt-6 block text-2xl">263</strong><span className="text-xs text-white/50">ออเดอร์ทั้งหมด · {activeOptions.card?.name}</span><div className="mt-5 flex flex-wrap gap-2"><button type="button" className="appearance-demo-primary">ยืนยันออเดอร์</button><button type="button" className="appearance-demo-secondary">ดูรายละเอียด</button></div></article><article className={`appearance-demo-card ${frameSurface}`}><div className="flex items-center gap-2 text-xs"><span className="appearance-demo-avatar" style={swatchColor(theme)}><Palette className="h-4 w-4" /></span><span><b className="block">{theme.name}</b><small className="text-white/45">{activeOptions.frame?.name} · {activeOptions.state?.name}</small></span></div><p className="mt-5 text-sm leading-6 text-white/65">พื้นหลังอยู่ระดับหน้า ส่วนการ์ดทำหน้าที่เป็น surface เท่านั้น จึงไม่เกิดแถบสีตัดติด sidebar</p></article></div></div></section>
+    <section className={`appearance-preview ${frameSurface} rounded-3xl border p-4 sm:p-5`}><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-cyan-200/60">LIVE PREVIEW · NON-DESTRUCTIVE</p><h2 className="mt-1 text-base font-semibold">หน้าตาตัวอย่างจากค่าที่เลือก</h2></div><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={() => selectAppearanceBundle(DEFAULT_APPEARANCE)} className="border-white/15 text-white/70"><RotateCcw className="mr-2 h-3.5 w-3.5" />คืนค่าเลเยอร์</Button><Button type="button" variant="outline" onClick={copyPreset} className="border-cyan-300/25 text-cyan-100"><Copy className="mr-2 h-3.5 w-3.5" />คัดลอก preset</Button></div></div><div className="appearance-demo mt-4"><div className="appearance-demo-top"><span className="flex items-center gap-2"><Sparkles className="h-4 w-4" /> ORDER CONTROL · LIVE</span><span>{activeOptions.background?.name}</span></div><div className="grid gap-3 md:grid-cols-[1.1fr_.9fr]"><article className={`appearance-demo-card ${frameSurface}`}><div className="flex items-center justify-between"><span className="text-[10px] uppercase tracking-[.18em] text-white/50">ORDER STREAM</span><span className="appearance-demo-status">READY</span></div><strong className="mt-6 block text-2xl">263</strong><span className="text-xs text-white/50">ออเดอร์ทั้งหมด · {activeOptions.card?.name}</span><div className="mt-5 flex flex-wrap gap-2"><button type="button" className="appearance-demo-primary">ยืนยันออเดอร์</button><button type="button" className="appearance-demo-secondary">ดูรายละเอียด</button></div></article><article className={`appearance-demo-card ${frameSurface}`}><div className="flex items-center gap-2 text-xs"><span className="appearance-demo-avatar" style={swatchColor(theme)}><Palette className="h-4 w-4" /></span><span><b className="block">{theme.name}</b><small className="text-white/45">{activeOptions.frame?.name} · {activeOptions.state?.name}</small></span></div><p className="mt-5 text-sm leading-6 text-white/65">พื้นหลังอยู่ระดับหน้า ส่วนการ์ดทำหน้าที่เป็น surface เท่านั้น จึงไม่เกิดแถบสีตัดติด sidebar</p></article></div></div></section>
 
-    <section className="appearance-footer rounded-2xl border p-4"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs leading-5 text-white/50">ค่าที่เลือกจะจำไว้ทันทีและพยายามบันทึกลง <code className="text-cyan-200">app_customization_selections</code> ของ ROOM 04 · Mobile Inbox ถูกแยกออกจากชุดแต่งนี้</p><div className="flex gap-2"><Link href="/orders"><Button type="button" variant="outline" className="border-white/15 text-white/70">กลับ Order Control</Button></Link><Link href="/secret-gallery"><Button type="button" variant="outline" className="border-cyan-300/25 text-cyan-100"><ExternalLink className="mr-2 h-3.5 w-3.5" />จัดการ catalog</Button></Link></div></div></section>
+    <section className="appearance-footer rounded-2xl border p-4"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs leading-5 text-white/50">appearance ส่วนเดิมจำค่าทันที · Glow/Blur บันทึกแยกลง <code className="text-cyan-200">app_customization_selections</code> ของ ROOM 04 · ไม่รวมแอปรวมแชท, Mobile Inbox และ LINE Chat</p><div className="flex gap-2"><Link href="/orders"><Button type="button" variant="outline" className="border-white/15 text-white/70">กลับ Order Control</Button></Link><Link href="/secret-gallery"><Button type="button" variant="outline" className="border-cyan-300/25 text-cyan-100"><ExternalLink className="mr-2 h-3.5 w-3.5" />จัดการ catalog</Button></Link></div></div></section>
   </div>;
 }

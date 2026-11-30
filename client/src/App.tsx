@@ -85,7 +85,7 @@ function Router() {
 function ApplicationRouter() {
   const [location] = useLocation();
   if (location === "/track") return <ParcelLookup />;
-  return <GlobalThemeRuntime><Router /></GlobalThemeRuntime>;
+  return <GlobalThemeRuntime pathname={location}><Router /></GlobalThemeRuntime>;
 }
 export default function App() {
   return <ErrorBoundary><ThemeProvider defaultTheme="dark"><TooltipProvider><Toaster /><ApplicationRouter /></TooltipProvider></ThemeProvider></ErrorBoundary>;
