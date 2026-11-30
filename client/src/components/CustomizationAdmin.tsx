@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input";
 import { getSupabase } from "@/lib/canonical";
 import { ExternalLink, Play, Plus, RotateCcw, Save, ToggleLeft, ToggleRight, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useGlobalThemeRuntime } from "@/contexts/GlobalThemeRuntime";
 import "@/styles/cyber-frames.css";
 
 type AssetType = "frame" | "theme" | "sound";
@@ -69,6 +70,7 @@ function ThemePreview({ draft, compact = false }: { draft: Row; compact?: boolea
 }
 
 export function CustomizationAdmin({ defaultType = "frame" }: { defaultType?: AssetType }) {
+  const { themes, selectTheme, refreshThemes } = useGlobalThemeRuntime();
   const [type, setType] = useState<AssetType>(defaultType);
   const [rows, setRows] = useState<Row[]>([]);
   const [draft, setDraft] = useState<Row>(() => emptyDraft(defaultType));
@@ -86,6 +88,7 @@ export function CustomizationAdmin({ defaultType = "frame" }: { defaultType?: As
     const result = await api.from(config.table).select("*").order("sort_order", { ascending: true });
     if (result.error) setNotice(`โหลดไม่สำเร็จ: ${result.error.message}`);
     else setRows((result.data ?? []) as Row[]);
+    if (type === "theme") await refreshThemes();
     setBusy(false);
   };
   useEffect(() => { void load(); }, [type]);
@@ -138,18 +141,26 @@ export function CustomizationAdmin({ defaultType = "frame" }: { defaultType?: As
   };
   const startNew = () => { setGraphicFile(null); const next = { ...emptyDraft(type), [config.key]: nextAutoKey(), sort_order: rows.reduce((max, row) => Math.max(max, Number(row.sort_order) || 0), 0) + 1 }; setDraft(next); setBaseline(next); setEditing(true); setNotice(""); };
   const resetDraft = () => { setDraft({ ...baseline }); setNotice("คืนค่าพรีวิวของการ์ดนี้แล้ว · ยังไม่ได้บันทึก"); };
-  const openRealTheme = (row?: Row) => {
+  const openRealTheme = async (row?: Row) => {
+    const preview = window.open("about:blank", "_blank");
+    if (preview) preview.opener = null;
     if (type === "theme" && row?.theme_key) {
-      localStorage.setItem("st-bb-global-theme-key-v1", String(row.theme_key));
-      window.dispatchEvent(new CustomEvent("st-bb-global-theme-change"));
+      const selected = themes.find(item => item.themeKey === String(row.theme_key));
+      if (selected) {
+        const saved = await selectTheme(selected);
+        setNotice(saved ? `ตั้ง ${selected.name} เป็นธีมกลางของทุกห้องแล้ว` : `ตั้ง ${selected.name} บนเครื่องนี้แล้ว · บันทึกค่ากลาง ROOM 04 ไม่สำเร็จ`);
+      } else {
+        setNotice("ไม่พบธีมนี้ในชุดธีมที่เปิดใช้งานของ ROOM 04");
+      }
     }
-    window.open("/orders", "_blank", "noopener,noreferrer");
+    if (preview && !preview.closed) preview.location.replace("/orders");
+    else if (row?.theme_key) setNotice(current => `${current} · หากไม่เปิดแท็บใหม่ ให้เปิด Order Control ด้วยตนเอง`);
   };
-  const resetGlobalTheme = () => {
-    localStorage.removeItem("st-bb-global-theme-key-v1");
-    localStorage.removeItem("st-bb-global-theme-payload-v1");
-    window.dispatchEvent(new CustomEvent("st-bb-global-theme-change"));
-    setNotice("คืนธีมเว็บเป็นค่าเริ่มต้นจาก ROOM 04 แล้ว");
+  const resetGlobalTheme = async () => {
+    const defaultTheme = themes.find(item => /quantum|violet|purple|ultraviolet|plasma/i.test(`${item.themeKey} ${item.name}`)) ?? themes[0];
+    if (!defaultTheme) return setNotice("ยังไม่พบธีมเริ่มต้นจาก ROOM 04");
+    const saved = await selectTheme(defaultTheme);
+    setNotice(saved ? `คืนธีมกลางทุกห้องเป็น ${defaultTheme.name} แล้ว` : `เปลี่ยนเป็น ${defaultTheme.name} บนเครื่องนี้แล้ว · บันทึกค่ากลาง ROOM 04 ไม่สำเร็จ`);
   };
   return <section className={`mt-4 rounded-2xl border border-cyan-300/15 bg-black/20 p-4 ${type === "theme" ? "theme-studio-admin" : ""}`}>
     <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[10px] uppercase tracking-[0.2em] text-cyan-300">ROOM 04 · SETTING CONTROL</p><h3 className="text-sm font-semibold text-white">เพิ่ม/แก้ไข {config.label}</h3></div><div className="flex flex-wrap gap-1">{(Object.keys(TABLES) as AssetType[]).map(item => <Button key={item} type="button" variant="outline" onClick={() => setType(item)} className={`h-8 border-white/10 px-2 text-[10px] ${type === item ? "border-cyan-300/50 bg-cyan-400/15 text-cyan-100" : "text-white/55"}`}>{TABLES[item].label}</Button>)}{type === "theme" ? <Button type="button" variant="outline" onClick={resetGlobalTheme} className="h-8 border-red-300/35 px-2 text-[10px] text-red-200"><RotateCcw className="mr-1 h-3.5 w-3.5" />กลับค่าเริ่มต้น</Button> : null}<Button type="button" onClick={startNew} className="h-8 bg-cyan-500 px-2 text-[10px] text-black"><Plus className="mr-1 h-3.5 w-3.5" />เพิ่มใหม่</Button></div></div>
