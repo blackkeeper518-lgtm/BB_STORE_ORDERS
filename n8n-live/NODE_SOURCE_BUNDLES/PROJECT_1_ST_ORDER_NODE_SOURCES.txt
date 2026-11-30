@@ -284,7 +284,9 @@ for (const tid in threads) {
     let SNIPER_X_TEXT = m.message || "";
     SNIPER_X_TEXT = SNIPER_X_TEXT
       .replace(/\\n/g, "\n")
-      .replace(/\\\s*n/gi, "\n");
+      .replace(/\\\s*n/gi, "\n")
+      // marker โซนแดงเป็นข้อความบอท ไม่ใช่สินค้า ต้องตัดก่อนทุก parser
+      .replace(/\*{2,}\s*โซนแดง/giu, "");
 
     // ประมวลผลต่อ
   }
@@ -294,7 +296,11 @@ for (const tid in threads) {
   for(let i=0; i<rawMsgs.length; i++){
     const m = rawMsgs[i];
     let SNIPER_X_TEXT = m.message || "";
-    SNIPER_X_TEXT = SNIPER_X_TEXT.replace(/\\n/g,'\n').replace(/\\\s*n/gi,'\n');
+    SNIPER_X_TEXT = SNIPER_X_TEXT
+      .replace(/\\n/g,'\n')
+      .replace(/\\\s*n/gi,'\n')
+      // ต้องลบก่อนจับ COD/สินค้า/ที่อยู่; raw message ยังเก็บไว้เป็นหลักฐานภายหลัง
+      .replace(/\*{2,}\s*โซนแดง/giu, "");
 
     // ยอมรับทั้งคำว่า COD หรือ ยอดรวม หรือ ออเดอร์
   const realOrderTimeUtc = normalizeFacebookTime(m.created_time);
@@ -1072,7 +1078,11 @@ const finalAddress = isUsableAddress(addressFromOrderBlock)
 // =================================================================
 
 const rawText = String(m.message ?? "");
-SNIPER_X_TEXT = rawText.replace(/\\n/g, "\n").replace(/\\r/g, "\r");
+SNIPER_X_TEXT = rawText
+  .replace(/\\n/g, "\n")
+  .replace(/\\r/g, "\r")
+  // rawText ใช้เป็นหลักฐานดิบ; SNIPER_X_TEXT ใช้ parse จึงต้องสะอาดตั้งแต่จุดนี้
+  .replace(/\*{2,}\s*โซนแดง/giu, "");
 const cleanOrderMatch = SNIPER_X_TEXT.match(/🚨[\s\S]*?(?:#BB_ORDER✅|✅#BB_ORDER)/u);
 const cleanOrderBlock = cleanOrderMatch ? cleanOrderMatch[0].trim() : SNIPER_X_TEXT;
 // parse เฉพาะก้อนออเดอร์; ข้อความหลัง marker ยังเก็บใน rawText เป็นหลักฐาน แต่ไม่ปนฟิวด์

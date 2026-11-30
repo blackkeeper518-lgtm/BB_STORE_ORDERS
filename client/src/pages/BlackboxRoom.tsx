@@ -21,6 +21,10 @@ function routeValue(row: any) {
   return text(row.bb_express_send_route || row.ST_express_send_route || row.route_reason_emoji || row.source_gate_color, "ไม่ระบุ");
 }
 
+function pairRouteValue(row: any) {
+  return text(row.pair_route || row.pairRoute || row.pair_status, "ไม่ระบุ");
+}
+
 function routeLabel(route: string) {
   const labels: Record<string, string> = {
     "⚪": "ผ่านรอบ",
@@ -107,6 +111,13 @@ function readableField(value: unknown, fallback = "ไม่พบข้อม�
   return text(value, fallback);
 }
 
+function cleanProductDisplay(value: unknown) {
+  return readableField(value, "")
+    .replace(/\*{2,}\s*โซนแดง/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 function addressField(row: any) {
   const packer = packerObject(row);
   return readableField(packer.address || row.full_address || row.final_address_for_bill || row.address_display_packer || row.addressclean || row.finalAddress || [row.short_address, row.district, row.amphoe, row.province, row.zipcode].filter(Boolean).join(" "));
@@ -115,12 +126,15 @@ function addressField(row: any) {
 function productField(row: any) {
   const packer = packerObject(row);
   const candidates = [packer.for_packer_st_display, packer.packer_tag_display, packer.sku, row.orderItems, row.telegram_product_display, row.order_fibo_product, row.sku];
-  const usable = candidates.find(value => value != null && value !== "" && !isBotSummaryText(value));
-  return readableField(usable);
+  const usable = candidates.find(value => {
+    const cleaned = cleanProductDisplay(value);
+    return cleaned && !isBotSummaryText(cleaned);
+  });
+  return cleanProductDisplay(usable);
 }
 
 function isBotSummaryText(value: unknown) {
-  return /ยอดรวม|ถ้าถูกต้อง|พิมพ์\s*["“]?ตกลง|ยืนยัน.*ล็อก|ไม่มีค่าจัดส่ง|รอยืนยันออเดอร์|(?:\*{2,}\s*)?โซนแดง/i.test(readableField(value, ""));
+  return /ยอดรวม|ถ้าถูกต้อง|พิมพ์\s*["“]?ตกลง|ยืนยัน.*ล็อก|ไม่มีค่าจัดส่ง|รอยืนยันออเดอร์/i.test(cleanProductDisplay(value));
 }
 
 function hasPollutedProductFields(row: any) {
@@ -130,7 +144,7 @@ function hasPollutedProductFields(row: any) {
 
 function hasValidOrderBlock(row: any) {
   const source = String(row.original || row.page_latest_message || "").trim();
-  return source.startsWith("🚨") && /#BB_ORDER✅\s*$/.test(source) && /รายการสินค้า|สินค้า/i.test(source);
+  return source.startsWith("🚨") && /(?:#BB_ORDER✅|✅#BB_ORDER)\s*$/.test(source) && /รายการสินค้า|สินค้า/i.test(source);
 }
 
 function chatProductEvidence(row: any) {
@@ -223,6 +237,7 @@ function FlowCount({ label, value, hint, tone }: { label: string; value: number;
 
 function BlackboxSignal({ row }: { row: any }) {
   const route = routeValue(row);
+  const pairRoute = pairRouteValue(row);
   const verdict = orderVerdict(row);
   const VerdictIcon = verdict.icon;
   const group = orderGroupKey(row);
@@ -240,7 +255,7 @@ function BlackboxSignal({ row }: { row: any }) {
   return <article className="blackbox-v2-signal">
     <div className="blackbox-v2-signal-top"><div className="blackbox-v2-status"><span className={`blackbox-v2-status-icon status-${verdict.tone}`}><VerdictIcon className="h-4 w-4" /></span><div><Badge className={`blackbox-v2-badge badge-${verdict.tone}`}>SWITCH 1 · {verdict.label}</Badge><p className="blackbox-v2-signal-id">REJECTED SIGNAL #{String(row.id ?? row.upsert_key ?? "—").slice(0, 16)}</p></div></div><div className="blackbox-v2-route"><span>ROUTE</span><strong>{route}</strong><small>{routeLabel(route)}</small></div></div>
     <div className="blackbox-v2-signal-grid">
-      <div className="blackbox-v2-identity"><p className="blackbox-v2-label">ORDER ID</p><h3>{target || "ไม่ระบุออเดอร์"}</h3><p className="blackbox-v2-person">{text(row.page_name, "ไม่ระบุเพจ")} · {text(row.customer_name || row.facebook_name, "ไม่ระบุชื่อลูกค้า")}</p><p className="blackbox-v2-muted">เบอร์ {text(packer.phone_number || row.phone || row.extracted_phone, "ไม่พบ")} · {shortTime(row.order_time_display)}</p><div className="blackbox-v2-tags"><span>GROUP · {group.slice(0, 24)}</span><span>PACKER_OBJ · {packerComplete ? "COMPLETE" : "INCOMPLETE"}</span>{validOrderBlock ? <b>ORDER BLOCK VALID · 🚨 → #BB_ORDER✅</b> : null}{falseReject ? <b>FALSE REJECT · ข้อมูลครบแต่ถูกคัด</b> : null}{trueReject ? <b>TRUE REJECT · ฟิวด์หลักไม่ครบ</b> : null}{productParserMismatch ? <b>ตรวจพบ · แชทมีสินค้า แต่ฟิวด์ parser ไม่ผ่าน</b> : null}{addressParserMismatch ? <b>ตรวจพบ · address parser รอตรวจ/ข้อความปน</b> : null}{is48h ? <b>RED · ตรวจเลขภายใน 48H</b> : null}</div></div>
+      <div className="blackbox-v2-identity"><p className="blackbox-v2-label">ORDER ID</p><h3>{target || "ไม่ระบุออเดอร์"}</h3><p className="blackbox-v2-person">{text(row.page_name, "ไม่ระบุเพจ")} · {text(row.customer_name || row.facebook_name, "ไม่ระบุชื่อลูกค้า")}</p><p className="blackbox-v2-muted">เบอร์ {text(packer.phone_number || row.phone || row.extracted_phone, "ไม่พบ")} · {shortTime(row.order_time_display)}</p><div className="blackbox-v2-tags"><span>GROUP · {group.slice(0, 24)}</span><span>PAIR_ROUTE · {pairRoute}</span><span>PACKER_OBJ · {packerComplete ? "COMPLETE" : "INCOMPLETE"}</span>{validOrderBlock ? <b>ORDER BLOCK VALID · 🚨 → #BB_ORDER✅</b> : null}{falseReject ? <b>FALSE REJECT · ข้อมูลครบแต่ถูกคัด</b> : null}{trueReject ? <b>TRUE REJECT · ฟิวด์หลักไม่ครบ</b> : null}{productParserMismatch ? <b>ตรวจพบ · แชทมีสินค้า แต่ฟิวด์ parser ไม่ผ่าน</b> : null}{addressParserMismatch ? <b>ตรวจพบ · address parser รอตรวจ/ข้อความปน</b> : null}{is48h ? <b>RED · ตรวจเลขภายใน 48H</b> : null}</div></div>
       <div className="blackbox-v2-reason"><p className="blackbox-v2-label"><AlertTriangle className="mr-1 inline h-3.5 w-3.5" />เหตุผลจาก n8n</p><p>{reasonText(row)}</p><span>{text(row.darkside_completeness_status || row.source_gate_status, "ไม่ระบุสถานะ")}</span></div>
       <div className="blackbox-v2-cod"><p className="blackbox-v2-label">COD / TRACE</p><strong>{money(row.cod_amount ?? row.cod_value ?? row.expected_cod ?? row.final_order_price)}</strong><p>{text(row.chat_message_count, "0")} ข้อความในเส้นทาง</p><p>{Number(row.duplicate_signature_count) > 1 ? `ลายเซ็นซ้ำ ${row.duplicate_signature_count} รายการ` : "ไม่พบลายเซ็นซ้ำ"}</p></div>
     </div>
