@@ -4461,27 +4461,26 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 
 /* BLACKBOX V2 · theme-driven console chrome; only operational states keep fixed semantic colors. */
 .blackbox-v2-room {
-  --bb-v2-line: color-mix(in srgb, var(--global-primary) 34%, var(--global-accent) 18%);
-  --bb-v2-soft-line: color-mix(in srgb, var(--global-primary) 18%, transparent);
+  --bb-v2-line: color-mix(in srgb, var(--global-text) 14%, transparent);
+  --bb-v2-soft-line: color-mix(in srgb, var(--global-text) 8%, transparent);
   --bb-v2-muted: color-mix(in srgb, var(--global-text) 58%, transparent);
   --bb-v2-panel: color-mix(in srgb, var(--global-surface) 86%, var(--global-bg) 14%);
-  background:
-    radial-gradient(ellipse at 4% 0%, color-mix(in srgb, var(--global-primary) 14%, transparent), transparent 34rem),
-    radial-gradient(ellipse at 100% 12%, color-mix(in srgb, var(--global-accent) 10%, transparent), transparent 30rem),
-    var(--global-bg);
+  background: var(--global-bg);
   color: var(--global-text);
 }
 .global-theme-runtime .blackbox-v2-room :is(.blackbox-v2-hero, .blackbox-v2-toolbar, .blackbox-v2-signal, .blackbox-v2-rail) {
   border-color: var(--bb-v2-line) !important;
   background-color: var(--bb-v2-panel) !important;
-  box-shadow: 0 14px 38px color-mix(in srgb, var(--global-bg) 58%, transparent), inset 0 1px color-mix(in srgb, white 5%, transparent);
+  box-shadow: none !important;
   border-radius: var(--global-radius, 16px);
 }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-hero {
-  border-left: 3px solid var(--global-primary) !important;
-  background-image: linear-gradient(115deg, color-mix(in srgb, var(--global-primary) 12%, var(--global-surface)), color-mix(in srgb, var(--global-surface) 88%, var(--global-bg)) 58%, color-mix(in srgb, var(--global-accent) 9%, var(--global-bg)));
+  border-left: 1px solid var(--bb-v2-line) !important;
+  background-image: none !important;
+  clip-path: none;
 }
-.global-theme-runtime .blackbox-v2-room .blackbox-v2-hero::after { background: linear-gradient(90deg, transparent, var(--global-accent)); opacity: .72; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-hero::after { display: none !important; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-live span { box-shadow: none !important; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-kicker,
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-toolbar-copy p,
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-label,
@@ -4491,7 +4490,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   border-color: color-mix(in srgb, var(--global-primary) 62%, transparent);
   color: var(--global-primary);
   background: color-mix(in srgb, var(--global-primary) 12%, var(--global-bg));
-  box-shadow: 0 0 18px color-mix(in srgb, var(--global-primary) 18%, transparent);
+  box-shadow: none;
 }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-heading-row h1,
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-identity h3,
@@ -4504,7 +4503,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-stats { gap: .75rem; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-metric {
   border-color: var(--bb-v2-soft-line);
-  border-top-color: var(--metric-color, var(--global-primary)) !important;
+  border-top: 1px solid var(--bb-v2-soft-line) !important;
   border-radius: calc(var(--global-radius, 16px) * .72);
   background: color-mix(in srgb, var(--global-surface) 78%, var(--global-bg) 22%);
 }
@@ -4513,7 +4512,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .blackbox-v2-metric.tone-signal { --metric-color: #67e8f9; }
 .blackbox-v2-metric.tone-review { --metric-color: #fbbf24; }
 .blackbox-v2-metric.tone-accent { --metric-color: var(--global-accent); }
-.global-theme-runtime .blackbox-v2-room .blackbox-v2-toolbar { border-left: 3px solid var(--global-accent) !important; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-toolbar { border: 0 !important; background: transparent !important; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-search {
   border-color: color-mix(in srgb, var(--global-accent) 42%, transparent) !important;
   border-radius: calc(var(--global-radius, 16px) * .72);
@@ -4521,16 +4520,16 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   background: color-mix(in srgb, var(--global-bg) 78%, var(--global-surface));
   transition: border-color .18s ease, box-shadow .18s ease;
 }
-.global-theme-runtime .blackbox-v2-room .blackbox-v2-search:focus-within { border-color: var(--global-accent) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--global-accent) 16%, transparent); }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-search:focus-within { border-color: var(--bb-v2-line) !important; box-shadow: none !important; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-search input { color: var(--global-text) !important; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-search input::placeholder { color: var(--bb-v2-muted); }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-refresh { border-color: color-mix(in srgb, var(--global-primary) 48%, transparent) !important; color: var(--global-text) !important; background: color-mix(in srgb, var(--global-primary) 13%, var(--global-surface)) !important; border-radius: calc(var(--global-radius, 16px) * .72) !important; }
-.global-theme-runtime .blackbox-v2-room .blackbox-v2-signal { border-left: 3px solid color-mix(in srgb, var(--global-primary) 62%, transparent) !important; background-image: linear-gradient(120deg, color-mix(in srgb, var(--global-primary) 4%, transparent), transparent 44%); transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
-.global-theme-runtime .blackbox-v2-room .blackbox-v2-signal:hover { border-color: var(--global-accent) !important; transform: translateY(-1px); box-shadow: 0 18px 42px color-mix(in srgb, var(--global-bg) 52%, transparent), 0 0 22px color-mix(in srgb, var(--global-primary) 12%, transparent); }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-signal { border-left: 1px solid var(--bb-v2-line) !important; background-image: none !important; transition: border-color .18s ease; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-signal:hover { border-color: var(--bb-v2-line) !important; transform: none; box-shadow: none !important; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-signal-top,
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-signal-actions { border-color: var(--bb-v2-soft-line); }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-reason { border-left-color: var(--bb-v2-line) !important; }
-.global-theme-runtime .blackbox-v2-room .blackbox-v2-rail { border-top: 3px solid var(--global-accent) !important; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-rail { border-top: 1px solid var(--bb-v2-line) !important; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-legend { border-color: var(--bb-v2-soft-line); }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-actions button { border-color: var(--bb-v2-line) !important; border-radius: calc(var(--global-radius, 16px) * .62) !important; color: var(--global-text); background: color-mix(in srgb, var(--global-surface) 76%, transparent); }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-actions button:hover { border-color: var(--global-accent) !important; background: color-mix(in srgb, var(--global-accent) 12%, var(--global-surface)); }
@@ -4543,7 +4542,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count strong { font: 700 1.35rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count p { margin: 0; color: var(--global-text); font: 700 .62rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count small { display: block; margin-top: .2rem; font-size: .62rem; }
-.global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count.flow-red48 { border-color: color-mix(in srgb, #ef4444 48%, var(--bb-v2-line)) !important; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count.flow-red48 { border-color: var(--bb-v2-line) !important; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count.flow-red48 strong,
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count.flow-switch1 strong { color: #f87171; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count.flow-final strong { color: #cbd5e1; }
