@@ -214,7 +214,7 @@ export default function SystemManual() {
           </div>
         </header>
 
-        <section className="mt-8 grid gap-4 md:grid-cols-3">
+        <section className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-2xl border border-cyan-300/15 bg-cyan-300/[0.045] p-5">
             <Database className="h-5 w-5 text-cyan-300" />
             <p className="mt-4 text-xs uppercase tracking-[0.18em] text-cyan-200/55">
@@ -247,6 +247,16 @@ export default function SystemManual() {
               รับข้อมูลเลขพัสดุ ประกอบข้อมูลที่จำเป็น และส่งกลับไปยังแชทของลูกค้า
             </p>
           </div>
+          <div className="rounded-2xl border border-violet-300/15 bg-violet-300/[0.045] p-5">
+            <ShieldCheck className="h-5 w-5 text-violet-300" />
+            <p className="mt-4 text-xs uppercase tracking-[0.18em] text-violet-200/55">
+              Private Vault
+            </p>
+            <p className="mt-1 text-lg font-semibold text-white">ธีม / ภาพ / เสียง</p>
+            <p className="mt-1 text-xs leading-5 text-slate-300/60">
+              เก็บสคริปต์ ภาพ เสียง ธีม และกรอบแชทสำหรับ Order Deck และ Mobile Inbox
+            </p>
+          </div>
         </section>
 
         <section className="mt-8 rounded-[2rem] border border-cyan-300/15 bg-[#0a1220]/85 p-5 shadow-xl shadow-cyan-950/10 sm:p-7">
@@ -254,7 +264,7 @@ export default function SystemManual() {
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-cyan-300/70">ROOM DIRECTORY · 4 SUPABASE BOUNDARIES</p>
               <h2 className="mt-2 text-2xl font-semibold text-white">รายชื่อห้องและโต๊ะประจำสาย</h2>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300/70">แต่ละ Room ใช้บัญชี Supabase และหน้าที่ของตัวเอง ชื่อโต๊ะที่ซ้ำกันจึงต้องอ่านภายใต้ Room ของมัน ห้ามย้าย logic ข้ามสายโดยเดาเอง</p>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300/70"><strong className="text-cyan-100">สำคัญ: ทั้ง 4 Room อยู่คนละ Supabase Project/บัญชีกัน</strong> แต่ละ Room ใช้หน้าที่และ credentials ของตัวเอง ชื่อโต๊ะที่ซ้ำกันจึงต้องอ่านภายใต้ Room ของมัน ห้ามย้าย logic ข้ามสายโดยเดาเอง</p>
             </div>
             <ToneBadge tone="cyan"><Database className="mr-1.5 h-3.5 w-3.5" /> ROOM 01–04</ToneBadge>
           </div>
@@ -265,6 +275,7 @@ export default function SystemManual() {
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-300/10 text-xl">{room.icon}</span>
                   <div className="min-w-0">
                     <p className="font-mono text-sm font-semibold text-white">{room.code} · {room.title}</p>
+                    <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-cyan-300/70">SEPARATE SUPABASE · ไม่ใช่บัญชีเดียวกับ Room อื่น</p>
                     <p className="mt-1 text-xs leading-5 text-slate-300/65">{room.detail}</p>
                   </div>
                 </div>
