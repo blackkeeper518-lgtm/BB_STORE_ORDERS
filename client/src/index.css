@@ -4690,6 +4690,47 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions .mobile-inbox-search { width:100%; max-width:none; margin:3px 0 0; }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions .mobile-inbox-search-toggle { height:34px; }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions > .mobile-inbox-install-button { align-self:flex-end; }
+/* Balanced mobile controls: platform tabs and page/filter cards never overflow. */
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:center;
+  width:100%;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs > button {
+  min-width:0;
+  width:100%;
+  justify-content:center;
+  overflow:hidden;
+  white-space:nowrap;
+  box-shadow:0 0 10px color-mix(in srgb,var(--depth-primary) 12%,transparent), inset 0 0 10px color-mix(in srgb,var(--depth-accent) 5%,transparent);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-filters {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  align-items:stretch;
+  width:100%;
+  gap:6px;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-filters > select,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-filters > button {
+  width:100%;
+  min-width:0;
+  max-width:none;
+  overflow:hidden;
+  padding-inline:4px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  box-shadow:0 0 9px color-mix(in srgb,var(--depth-primary) 10%,transparent), inset 0 0 9px color-mix(in srgb,var(--depth-accent) 5%,transparent);
+}
+@media (max-width:480px) {
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs { gap:5px; padding-inline:10px; }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs > button { padding-inline:6px; }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-filters { gap:4px; padding-inline:10px; }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-filters > select,
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-filters > button { font-size:10px; }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-filter-count { margin-left:2px; padding-inline:3px; }
+}
 @media (max-width:480px) {
   .mobile-inbox-page.mobile-inbox-themed { overflow-x:hidden; }
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header { padding-left:58px; padding-right:10px; }
@@ -4697,6 +4738,4 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions { flex:0 1 178px; width:min(178px,48vw); min-width:0; }
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-search-toggle { gap:5px; padding-inline:8px; }
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-search-toggle span:not(.mobile-inbox-search-active-dot) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs { gap:5px; padding-inline:10px; }
-  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs > button { min-width:0; padding-inline:10px; }
 }
