@@ -538,18 +538,21 @@ export async function setInventoryAvailability(input: { productId: number; sku: 
   return { ...input, stockQty: num(data[0].stock_qty) ?? 0, stockStatus: String(data[0].stock_status ?? ""), adminAvailability: data[0].admin_availability ?? null };
 }
 
+// GENESIS stores the first-node Product Master mapping in `sku`; do not request a `master_sku` column.
 const GENESIS_HISTORY_COLUMNS = [
   "upsert_key", "order_time_display", "order_number", "order_number_display",
   "page_id", "page_name", "threadId", "customer_name", "facebook_name",
   "phone", "extracted_phone", "full_address", "final_address_for_bill",
-  "address_display_packer", "addressclean", "province", "zipcode", "sku", "master_sku",
+  "address_display_packer", "addressclean", "province", "zipcode", "sku",
   "final_product", "final_display_for_packer", "final_order_qty", "extracted_text_qty", "qty_display_th",
-  "product_items_v5", "product_items_matched", "product_items_unmatched", "product_map_items",
+  "orderItems",
+  "product_items_v5",
   "product_map_sku_list", "product_map_master_sku_list", "customer_product_current", "customer_product_previous",
   "customer_change_summary", "customer_change_audit_is_current", "customer_change_audit_group_key",
+  "pre_save_change_group_key", "pre_save_change_selected", "customer_change_admin_footer_text",
   "order_fibo_product", "for_packer_st_display", "manus_for_packer",
   "google_for_packer", "packer_tag_display", "packer_obj", "telegram_product_display",
-  "telegram_message", "original",
+  "telegram_message", "telegram_message_for_send_final", "telegram_change_alert", "original",
   "cod_amount", "expected_cod", "shipping_carrier", "source_table", "telegram_status",
   "telegram_sent", "sent_at", "telegram_sent_at"
 ].join(",");
@@ -626,6 +629,33 @@ export async function readTelegramSentHistory(search = "") {
 
   return { orders, total: orders.length, sourceView: "🌟GENESIS_xXx_HISTORY", fetchedAt: new Date().toISOString() };
 }
+
+export async function readGenesisStockPreviewHistory() {
+  const api = getSupabase();
+  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
+
+  const columns = [
+    "upsert_key", "order_time_display", "order_number", "order_number_display", "sku",
+    "final_product", "final_display_for_packer", "telegram_product_display",
+    "final_order_qty", "extracted_text_qty", "qty_display_th", "orderItems",
+    "product_display_candidates", "customer_change_summary", "customer_product_change_label",
+    "customer_product_previous", "customer_product_current", "customer_quantity_previous", "customer_carrier_change_detected",
+    "pre_save_change_group_key", "pre_save_change_selected",
+    "customer_change_admin_footer_text", "customer_change_audit_group_key", "customer_change_audit_is_current",
+    "manus_for_packer", "packer_obj",
+    "telegram_message", "telegram_message_for_send_final", "telegram_change_alert",
+    "telegram_status", "telegram_sent", "sent_at", "telegram_sent_at",
+  ].join(",");
+  const { data, error } = await api.from("🌟GENESIS_xXx_HISTORY")
+    .select(columns)
+    .order("order_time_display", { ascending: false })
+    .limit(1000);
+  if (error) fail(error);
+
+  const orders = data ?? [];
+  return { orders, total: orders.length, sourceView: "🌟GENESIS_xXx_HISTORY", fetchedAt: new Date().toISOString() };
+}
+
 export async function readDailyParcels(date: string, search = "") {
   const api = getSupabase("parcel");
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบ TRACKING/PARCEL ที่ /secret-gallery" });

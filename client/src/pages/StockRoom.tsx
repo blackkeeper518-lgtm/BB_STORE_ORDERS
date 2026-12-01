@@ -2,8 +2,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { readStockProducts, setInventoryAvailability, type StockProduct } from "@/lib/canonical";
+import { readGenesisStockPreviewHistory, readStockProducts, setInventoryAvailability, type StockProduct } from "@/lib/canonical";
 import { classifyStockAvailability } from "@/lib/stock-availability";
+import { buildGenesisStockPreview } from "@/lib/genesis-stock-preview";
 import { Boxes, Check, RefreshCw, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -47,6 +48,13 @@ export default function StockRoom() {
     queryFn: readStockProducts,
     refetchInterval: 60_000,
   });
+  const genesisHistoryQuery = useQuery({
+    queryKey: ["genesis-stock-preview"],
+    queryFn: readGenesisStockPreviewHistory,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  });
   const [search, setSearch] = useState("");
   const [stockFilter, setStockFilter] = useState<"all" | "out" | "in">("all");
 
@@ -81,9 +89,23 @@ export default function StockRoom() {
     });
   }, [productsQuery.data, search, stockFilter]);
 
+  const genesisPreviewRows = useMemo(
+    () => ((genesisHistoryQuery.data?.orders ?? []) as Array<Record<string, unknown>>).map(buildGenesisStockPreview),
+    [genesisHistoryQuery.data?.orders],
+  );
+  const visibleGenesisPreview = useMemo(() => {
+    const queryText = search.trim().toLocaleLowerCase("th-TH");
+    return genesisPreviewRows
+      .filter((row) => !queryText || `${row.order} ${row.sku} ${row.product} ${row.reason} ${row.qtyDisplayTh} ${row.packerObj} ${row.orderItems} ${row.manusForPacker} ${row.productCurrent} ${row.productPrevious} ${row.changeSummary}`.toLocaleLowerCase("th-TH").includes(queryText))
+      .slice(0, 20);
+  }, [genesisPreviewRows, search]);
+
   const allProducts = productsQuery.data ?? [];
   const inStock = allProducts.filter((item) => classifyStockAvailability(item.stockStatus, item.stockQty, item.adminAvailability) === "in").length;
   const outOfStock = allProducts.filter((item) => classifyStockAvailability(item.stockStatus, item.stockQty, item.adminAvailability) === "out").length;
+  const historyOnlyCount = genesisPreviewRows.filter((row) => row.status === "ARCHIVE_ONLY").length;
+  const waitingForQuantityCount = genesisPreviewRows.filter((row) => row.status === "WAITING_FOR_QUANTITY").length;
+  const reviewCount = genesisPreviewRows.filter((row) => row.status === "REVIEW").length;
 
   return (
     <div className="min-h-[calc(100vh-2rem)] space-y-5 bg-[#09070d] p-2 text-white sm:p-4 lg:p-6">
@@ -102,10 +124,10 @@ export default function StockRoom() {
             <LiveClock />
             <Button
               variant="outline"
-              onClick={() => void productsQuery.refetch()}
+              onClick={() => void Promise.all([productsQuery.refetch(), genesisHistoryQuery.refetch()])}
               className="border-orange-400/20 bg-orange-400/5 text-orange-100"
             >
-              <RefreshCw className={`mr-2 h-4 w-4 ${productsQuery.isFetching ? "animate-spin" : ""}`} />
+              <RefreshCw className={`mr-2 h-4 w-4 ${productsQuery.isFetching || genesisHistoryQuery.isFetching ? "animate-spin" : ""}`} />
               รีเฟรช
             </Button>
           </div>
@@ -123,6 +145,64 @@ export default function StockRoom() {
           <CardContent className="p-4"><p className="text-2xl font-semibold text-rose-300">{outOfStock}</p><p className="text-xs text-orange-100/45">หมด</p></CardContent>
         </Card>
       </div>
+
+      <Card className="rounded-3xl border-cyan-300/15 bg-[#0c1117]">
+        <CardHeader>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle className="text-base text-cyan-50">GENESIS · ประวัติส่ง Telegram สำหรับตรวจสต๊อก</CardTitle>
+              <p className="mt-1 text-xs text-cyan-100/50">อ่านจาก 🌟GENESIS_xXx_HISTORY เท่านั้น · READ ONLY · ยังไม่เขียนหรือตัด stock_qty</p>
+            </div>
+            <div className="flex flex-wrap gap-2 text-[10px]">
+              <Badge className="border-cyan-300/20 bg-cyan-300/10 text-cyan-100">อ่านได้ {genesisPreviewRows.length}</Badge>
+              <Badge className="border-slate-300/20 bg-slate-300/10 text-slate-200">ประวัติเท่านั้น {historyOnlyCount}</Badge>
+              <Badge className="border-amber-300/20 bg-amber-300/10 text-amber-100">รอฟิลด์จำนวน {waitingForQuantityCount}</Badge>
+              <Badge className="border-rose-300/20 bg-rose-300/10 text-rose-100">ต้องตรวจ {reviewCount}</Badge>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {genesisHistoryQuery.isLoading ? <p className="py-4 text-center text-sm text-cyan-100/50">กำลังอ่านประวัติจาก GENESIS…</p> : null}
+          {genesisHistoryQuery.isError ? <p className="rounded-xl border border-rose-400/20 bg-rose-400/5 p-3 text-xs text-rose-200">อ่านประวัติจาก 🌟GENESIS_xXx_HISTORY ไม่สำเร็จ: {genesisHistoryQuery.error instanceof Error ? genesisHistoryQuery.error.message : "ตรวจการเชื่อมต่อและคอลัมน์จริงใน GENESIS"} · ห้องนี้จะไม่สลับไปอ่านโต๊ะอื่น</p> : null}
+          {!genesisHistoryQuery.isLoading && !genesisHistoryQuery.isError && visibleGenesisPreview.length === 0 ? <p className="py-4 text-center text-sm text-cyan-100/45">ไม่พบประวัติ GENESIS ที่ตรงกับคำค้น</p> : null}
+          {visibleGenesisPreview.map((row) => {
+            const statusLabel = row.status === "ARCHIVE_ONLY" ? "ประวัติเท่านั้น · ไม่นับ" : row.status === "WAITING_FOR_QUANTITY" ? "ส่งแล้ว · รอฟิลด์จำนวน" : "ตรวจข้อมูลก่อนนับ";
+            const statusClass = row.status === "ARCHIVE_ONLY" ? "border-slate-300/20 bg-slate-300/10 text-slate-200" : row.status === "WAITING_FOR_QUANTITY" ? "border-amber-300/20 bg-amber-300/10 text-amber-100" : "border-rose-300/20 bg-rose-300/10 text-rose-100";
+            return (
+              <article key={row.key} className="rounded-xl border border-white/[0.07] bg-black/20 p-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono text-xs text-cyan-100">{row.order} <span className="text-white/35">· {row.time || "ไม่ระบุเวลา"}</span></p>
+                    <p className="mt-1 break-words text-sm text-white">{row.sku || "ไม่พบ sku"} <span className="text-white/60">· {row.product}</span></p>
+                  </div>
+                  <Badge className={statusClass}>{statusLabel}</Badge>
+                </div>
+                <div className="mt-2 space-y-1 rounded-lg border border-white/[0.05] bg-white/[0.02] p-2 text-[11px] text-cyan-100/55">
+                  <p className="break-words"><span className="text-white/35">qty_display_th:</span> {row.qtyDisplayTh || "—"}</p>
+                  <p className="break-words"><span className="text-white/35">manus_for_packer (แสดงผล):</span> {row.manusForPacker || "—"}</p>
+                  <p className="break-words"><span className="text-white/35">ตัวเลขดิบอื่น (ยังไม่เลือกใช้):</span> {row.quantityFields}</p>
+                  <div className="mt-2 border-t border-white/[0.05] pt-2">
+                    <p className="mb-1 text-white/35">CHANGE_AUDIT · สินค้าก่อน/หลัง</p>
+                    <p className="break-words text-rose-200/70">ก่อนเปลี่ยน: {row.productPrevious || "—"}</p>
+                    <p className="break-words text-emerald-200/80">ใบที่เลือกจริง: {row.productCurrent || "—"}</p>
+                    <p className="break-words text-white/45">ป้าย: {row.changeLabel || "—"} · จำนวนก่อน: {row.quantityPrevious || "—"} · carrier/change: {row.carrierChangeDetected || "—"}</p>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-white/45">สรุป: {row.changeSummary || "—"}</p>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-white/35">product_display_candidates: {row.productDisplayCandidates || "—"}</p>
+                  </div>
+                  <details className="pt-1">
+                    <summary className="cursor-pointer text-white/55">ดู packer_obj / orderItems แบบเต็ม (read-only)</summary>
+                    <div className="mt-2 space-y-2">
+                      <div><p className="text-white/35">packer_obj:</p><pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words">{row.packerObj || "—"}</pre></div>
+                      <div><p className="text-white/35">orderItems:</p><pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words">{row.orderItems || "—"}</pre></div>
+                    </div>
+                  </details>
+                </div>
+                <p className="mt-1 text-[11px] text-white/45">{row.reason}</p>
+              </article>
+            );
+          })}
+        </CardContent>
+      </Card>
 
       <Card className="rounded-3xl border-orange-500/15 bg-[#100d15]">
         <CardHeader>
