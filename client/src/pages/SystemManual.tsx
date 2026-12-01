@@ -54,6 +54,45 @@ const livePipelines = [
   { icon: "🚚", name: "👑ST_TRACK", detail: "สายส่งเลข ดึงเลขจาก parcels จับคู่กับออเดอร์ และสร้างข้อความแจ้งเลข", tone: "amber" as const },
 ];
 
+const roomDirectory = [
+  {
+    code: "ROOM 01",
+    title: "ORDER / MAIN",
+    icon: "🧾",
+    detail: "ออเดอร์หลัก สินค้า และตารางสนับสนุน",
+    tables: [
+      ["🗝️HERMES_ARCHIVE", "BASE TABLE"], ["🌀SINGULARITY_xXx_EXCHANGE", "BASE TABLE"], ["🌌MULTIVERSE_xXx_NEXUS", "VIEW"],
+      ["🌍GALACTIC_GATEWAY_TOKEN", "BASE TABLE"], ["🌟GENESIS_xXx_HISTORY", "VIEW"], ["💀THANATOS_xXx_DEATH_NOTE", "BASE TABLE"],
+      ["🔸PARADOX_xXx_EXCHANGE", "VIEW"], ["🛒product_master", "BASE TABLE"], ["🛰️PIONEER_xXx_CAPSULE", "VIEW"],
+    ],
+    tone: "cyan" as const,
+  },
+  {
+    code: "ROOM 02",
+    title: "CHAT",
+    icon: "💬",
+    detail: "ประวัติแชท เพจ และ LINE · ใช้ CHAT Supabase credentials ฝั่ง Server",
+    tables: [["Cust_Chat⭐BINARY_xXx_STAR", "BASE TABLE"], ["Pg_Chat⭐BINARY_xXx_STAR", "BASE TABLE"], ["🌈MILKY_WAY_xXx_TOKEN _PAGE", "BASE TABLE"], ["🌓VAGABOND_xXx_DISMISS", "VIEW"], ["🏴‍☠️SIRIUS_xXx_CRASH", "BASE TABLE"]],
+    tone: "pink" as const,
+  },
+  {
+    code: "ROOM 03",
+    title: "TRACKING / PARCEL",
+    icon: "🚚",
+    detail: "บัญชี Supabase เลขพัสดุเดียวกันสำหรับ TRACKING และ PARCEL",
+    tables: [["page_tokens_vault", "BASE TABLE"], ["parcels", "BASE TABLE"], ["thailand_address_master", "BASE TABLE"], ["xXx_🧿RDERCONTROL_xXx", "BASE TABLE"], ["⛩️VOID_xXx_GATEWAYz", "VIEW"], ["📓DEAD_xXx_NOTE", "VIEW"], ["🛒product_master", "BASE TABLE"], ["🦅ROGUE_xXx_SHIPPINGz", "VIEW"]],
+    tone: "amber" as const,
+  },
+  {
+    code: "ROOM 04",
+    title: "PRIVATE VAULT",
+    icon: "🔐",
+    detail: "สคริปต์ ภาพ เสียง ธีม และกรอบแชท",
+    tables: [["app_backgrounds", "BASE TABLE"], ["app_chat_frames", "BASE TABLE"], ["app_customization_selections", "BASE TABLE"], ["app_sounds", "BASE TABLE"], ["app_themes", "BASE TABLE"], ["app_web_backgrounds", "BASE TABLE"], ["app_web_customization_selections", "BASE TABLE"], ["app_web_themes", "BASE TABLE"], ["appearance_options", "BASE TABLE"], ["appearance_settings", "BASE TABLE"], ["chat_product_highlights", "BASE TABLE"], ["order_deck_customer_scripts", "BASE TABLE"], ["sales_script_cards", "BASE TABLE"], ["sound_packs", "BASE TABLE"], ["thailand_address_master", "BASE TABLE"], ["🛒product_master", "BASE TABLE"]],
+    tone: "slate" as const,
+  },
+] as const;
+
 const parcelStages: Array<{
   icon: string;
   title: string;
@@ -169,7 +208,7 @@ export default function SystemManual() {
                 GALACTIC_GATEWAY_TOKEN
               </ToneBadge>
               <ToneBadge tone="pink">
-                <ShieldCheck className="mr-1.5 h-3.5 w-3.5" /> 2 SYSTEM LANES
+                <ShieldCheck className="mr-1.5 h-3.5 w-3.5" /> 4 ROOM BOUNDARIES
               </ToneBadge>
             </div>
           </div>
@@ -207,6 +246,37 @@ export default function SystemManual() {
             <p className="mt-1 text-xs leading-5 text-slate-300/60">
               รับข้อมูลเลขพัสดุ ประกอบข้อมูลที่จำเป็น และส่งกลับไปยังแชทของลูกค้า
             </p>
+          </div>
+        </section>
+
+        <section className="mt-8 rounded-[2rem] border border-cyan-300/15 bg-[#0a1220]/85 p-5 shadow-xl shadow-cyan-950/10 sm:p-7">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-cyan-300/70">ROOM DIRECTORY · 4 SUPABASE BOUNDARIES</p>
+              <h2 className="mt-2 text-2xl font-semibold text-white">รายชื่อห้องและโต๊ะประจำสาย</h2>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300/70">แต่ละ Room ใช้บัญชี Supabase และหน้าที่ของตัวเอง ชื่อโต๊ะที่ซ้ำกันจึงต้องอ่านภายใต้ Room ของมัน ห้ามย้าย logic ข้ามสายโดยเดาเอง</p>
+            </div>
+            <ToneBadge tone="cyan"><Database className="mr-1.5 h-3.5 w-3.5" /> ROOM 01–04</ToneBadge>
+          </div>
+          <div className="mt-6 grid gap-4 lg:grid-cols-2">
+            {roomDirectory.map(room => (
+              <article key={room.code} className="rounded-2xl border border-white/10 bg-black/20 p-4">
+                <div className="flex items-start gap-3">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-300/10 text-xl">{room.icon}</span>
+                  <div className="min-w-0">
+                    <p className="font-mono text-sm font-semibold text-white">{room.code} · {room.title}</p>
+                    <p className="mt-1 text-xs leading-5 text-slate-300/65">{room.detail}</p>
+                  </div>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {room.tables.map(([name, type]) => <span key={name} className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.035] px-2 py-1 font-mono text-[10px] text-slate-200/80"><Table2 className="h-3 w-3 shrink-0 text-cyan-300/65" /><span className="break-all">{name}</span><span className="shrink-0 text-[8px] text-slate-400/55">{type}</span></span>)}
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="mt-5 flex items-start gap-2 rounded-2xl border border-emerald-300/15 bg-emerald-400/[0.04] p-4 text-xs leading-5 text-emerald-100/75">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+            <span><strong className="text-emerald-200">การเชื่อมต่อ:</strong> ข้อมูลเชื่อมต่อและ service-role key ใช้งานจริงบน Server เท่านั้น ค่าบราว์เซอร์เดิมไม่ถูกโหลด ไม่ถูกใช้ และไม่ถูกส่ง</span>
           </div>
         </section>
 
