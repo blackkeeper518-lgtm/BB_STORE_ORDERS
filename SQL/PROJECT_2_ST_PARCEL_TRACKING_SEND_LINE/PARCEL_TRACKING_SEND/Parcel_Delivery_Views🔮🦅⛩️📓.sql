@@ -129,12 +129,17 @@ select
 from public."🔮SHADOW_xXx_RECALL" pcl
 join public."🧿BB_xXx_ORDERCONTROL" ord on ord.upsert_key = pcl.upsert_key
 where nullif(btrim(pcl.tracking_number), '') is not null
-  and upper(btrim(coalesce(ord.facebook_tracking_status, ''))) not in ('SENT', 'DELIVERED', '🔥SENT', '⚡SENT', 'SENT_TO_TELEGRAM', 'SUCCESS', 'COMPLETED')
-  and upper(btrim(coalesce(ord.parcel_status_emoji, ''))) not in ('SENT', 'DELIVERED', '🔥SENT', '⚡SENT', 'SENT_TO_TELEGRAM', 'SUCCESS', 'COMPLETED')
-  and upper(btrim(coalesce(ord.delivery_status, ''))) not in ('SENT', 'DELIVERED', '🔥SENT', '⚡SENT', 'SENT_TO_TELEGRAM', 'SUCCESS', 'COMPLETED')
-  and not (
-    coalesce(ord.page_latest_message, '') ilike '%แจ้งเลขพัสดุจัดส่ง%'
-    or coalesce(ord.page_latest_message, '') ilike '%เลขพัสดุจะเริ่มเช็คสถานะ%'
+  and (
+    nullif(btrim(coalesce(ord.facebook_tracking_message, '')), '') is null
+    or (
+      upper(btrim(coalesce(ord.facebook_tracking_status, ''))) not in ('SENT', 'DELIVERED', '🔥SENT', '⚡SENT', 'SENT_TO_TELEGRAM', 'SUCCESS', 'COMPLETED')
+      and upper(btrim(coalesce(ord.parcel_status_emoji, ''))) not in ('SENT', 'DELIVERED', '🔥SENT', '⚡SENT', 'SENT_TO_TELEGRAM', 'SUCCESS', 'COMPLETED')
+      and upper(btrim(coalesce(ord.delivery_status, ''))) not in ('SENT', 'DELIVERED', '🔥SENT', '⚡SENT', 'SENT_TO_TELEGRAM', 'SUCCESS', 'COMPLETED')
+      and not (
+        coalesce(ord.page_latest_message, '') ilike '%แจ้งเลขพัสดุจัดส่ง%'
+        or coalesce(ord.page_latest_message, '') ilike '%เลขพัสดุจะเริ่มเช็คสถานะ%'
+      )
+    )
   );
 
 -- 3. VOID · ประตูส่งเลขไป Facebook
@@ -278,7 +283,10 @@ left join public."🧿BB_xXx_ORDERCONTROL" ord
   or regexp_replace(coalesce(ord.extracted_phone, ''), '[^0-9]', '', 'g') = regexp_replace(coalesce(parcel.order_phone, ''), '[^0-9]', '', 'g')
 where nullif(btrim(parcel.tracking_number), '') is not null
   and (
+    nullif(btrim(coalesce(ord.facebook_tracking_message, '')), '') is not null
+  )
+  and (
     upper(btrim(coalesce(ord.facebook_tracking_status, ''))) in ('🔥SENT', '⚡SENT', 'SENT', 'SUCCESS', 'COMPLETED', 'DELIVERED')
-    or upper(btrim(coalesce(ord.parcel_status_emoji, ''))) in ('🔥SENT', '⚡SENT', 'SENT', 'SUCCESS', 'COMPLETED', 'DELIVERED')
-    or upper(btrim(coalesce(ord.delivery_status, ''))) in ('🔥SENT', '⚡SENT', 'SENT', 'SUCCESS', 'COMPLETED', 'DELIVERED')
+    or upper(btrim(coalesce(ord.parcel_status_emoji, ''))) in ('SENT', 'DELIVERED', '🔥SENT', '⚡SENT', 'SENT_TO_TELEGRAM', 'SUCCESS', 'COMPLETED')
+    or upper(btrim(coalesce(ord.delivery_status, ''))) in ('SENT', 'DELIVERED', '🔥SENT', '⚡SENT', 'SENT_TO_TELEGRAM', 'SUCCESS', 'COMPLETED')
   );

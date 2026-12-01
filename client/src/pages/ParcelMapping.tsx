@@ -82,19 +82,9 @@ function ageHours(row: ParcelMappingRow) {
     : Math.max(0, (Date.now() - timestamp) / 36e5);
 }
 function isSent(row: ParcelMappingRow) {
-  return [row.parcel_status_emoji, row.parcel_delivery_status, row.facebook_tracking_status]
-    .map(value => clean(value).toUpperCase())
-    .some(value =>
-      [
-        "🔥SENT",
-        "⚡SENT",
-        "SENT",
-        "SUCCESS",
-        "COMPLETED",
-        "DELIVERED",
-        "SENT_TO_TELEGRAM",
-      ].includes(value)
-    ) || Boolean(clean(row.sent_at) || clean(row.parcel_sent_at)) || /📌\s*📣\s*แจ้งเลขพัสดุจัดส่ง/u.test(clean(row.page_latest_message));
+  // A row in DEAD without either tracking message is an incomplete history
+  // record from the repair path, not proof that Facebook received the number.
+  return Boolean(clean(row.tracking_number) && messageToCopy(row));
 }
 function asBool(value: unknown) {
   return value === true || value === "true" || value === 1 || value === "1";
@@ -135,6 +125,12 @@ function rowStatus(row: ParcelMappingRow): QueueFilter {
 }
 function messageToCopy(row: ParcelMappingRow) {
   return clean(row.facebook_tracking_message) || clean(row.drakside_tracking_message);
+}
+function parcelRoomKey(row: ParcelMappingRow) {
+  const pageId = clean(row.page_id);
+  const threadId = clean(row.thread_id || row.threadId);
+  if (pageId && threadId) return `room:${pageId}:${threadId}`;
+  return `person:${clean(row.recipient_id) || clean(row.matched_phone) || clean(row.customer_name || row.recipient_name) || clean(row.tracking_number)}`;
 }
 function statusMeta(status: QueueFilter) {
   return {
@@ -204,6 +200,13 @@ export default function ParcelMapping() {
     () => (queueQuery.data ?? []) as ParcelMappingRow[],
     [queueQuery.data]
   );
+  const sentPeopleCount = useMemo(() => {
+    const sentRooms = new Set<string>();
+    for (const row of rows) {
+      if (clean(row.tracking_number) && messageToCopy(row)) sentRooms.add(parcelRoomKey(row));
+    }
+    return sentRooms.size;
+  }, [rows]);
   const visibleRows = useMemo(() => {
     const term = search.trim().toLowerCase();
     return rows.filter(row => {
@@ -231,10 +234,12 @@ export default function ParcelMapping() {
           item,
           item === "all"
             ? rows.length
-            : rows.filter(row => rowStatus(row) === item).length,
+            : item === "sent"
+              ? sentPeopleCount
+              : rows.filter(row => rowStatus(row) === item).length,
         ])
       ) as Record<QueueFilter, number>,
-    [rows]
+    [rows, sentPeopleCount]
   );
   const orbitLanes: OrbitLane[] = ["waiting", "send", "expired", "sent"];
   function chatRoomIds(row: ParcelMappingRow) {
@@ -419,7 +424,7 @@ export default function ParcelMapping() {
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-4"><div className="grid gap-2 sm:grid-cols-2">
             {sendGateRows.map((row, index) => { const href = chatHref(row); return <article key={`${clean(row.page_name)}-${clean(row.tracking_number)}-${index}`} className="group rounded-2xl border border-emerald-300/15 bg-emerald-300/[.035] p-3 transition hover:-translate-y-0.5 hover:border-emerald-200/50 hover:bg-emerald-300/[.08]">
-              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="truncate text-sm font-semibold text-white">{clean(row.page_name) || "ไม่ระบุเพจ"}</p><p className="mt-1 truncate font-mono text-[9px] text-emerald-200/50">{`${clean(row.page_id) || "NO PAGE ID"} · ${clean(row.thread_id || row.threadId) || "NO THREAD ID"}`}</p></div><span className="shrink-0 rounded-md border border-emerald-300/20 bg-emerald-300/[.08] px-1.5 py-0.5 text-[9px] text-emerald-200">🟢 OPEN</span></div>
+              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="truncate text-sm font-semibold text-white">{clean(row.customer_name || row.recipient_name) || "ไม่ระบุชื่อลูกค้า"}</p><p className="mt-1 truncate text-[9px] text-emerald-200/55">เพจ · {clean(row.page_name) || "ไม่ระบุเพจ"}</p><p className="mt-1 truncate font-mono text-[9px] text-emerald-200/50">{`${clean(row.page_id) || "NO PAGE ID"} · ${clean(row.thread_id || row.threadId) || "NO THREAD ID"}`}</p></div><span className="shrink-0 rounded-md border border-emerald-300/20 bg-emerald-300/[.08] px-1.5 py-0.5 text-[9px] text-emerald-200">🟢 OPEN</span></div>
               <div className="mt-2 grid grid-cols-2 gap-1 text-[10px] text-cyan-100/60"><span>ลูกค้า · {clean(row.recipient_name) || "—"}</span><span>เลข · {clean(row.tracking_number) || "—"}</span><span>SOURCE LANE · {clean(row.source_lane) || "—"}</span></div>
               {href ? <a href={href} onClick={() => { stageChatHandoff(row); setSendGateOpen(false); }} className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-cyan-300/25 bg-cyan-400/[.07] px-2.5 py-2 text-[10px] font-semibold text-cyan-100 transition hover:border-cyan-200/60 hover:bg-cyan-400/[.15]"><MessageCircle className="h-3.5 w-3.5" />เข้าแชทห้องนี้<ArrowUpRight className="h-3.5 w-3.5" /></a> : <p className="mt-3 rounded-lg border border-amber-300/15 bg-amber-300/[.04] px-2 py-1.5 text-[9px] text-amber-100/60">ยังไม่มี page_id + thread_id สำหรับเปิดห้อง</p>}
             </article>; })}

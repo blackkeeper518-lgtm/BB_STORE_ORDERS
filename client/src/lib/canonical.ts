@@ -966,7 +966,25 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
     for (const field of ["tracking_number", "order_number", "order_number_display", "shipping_carrier", "facebook_tracking_message", "drakside_tracking_message", "source_lane", "delivery_status", "tracking_created_at", "tracking_number_created_at", "tracking_time", "tracking_at", "tracking_sent_at", "facebook_tracking_sent_at", "sent_at", "pickup_date"]) {
       if (row[field] != null && String(row[field]).trim()) current[field] = row[field];
     }
-    current._searchTokens = [current._searchTokens, row.phone, row.customer_id, row.recipient_id, row.order_number, row.order_number_display, row.upsert_key, row.chat_link_key].filter(Boolean).join(" ");
+    current._searchTokens = [
+      current._searchTokens,
+      row.phone,
+      row.customer_id,
+      row.recipient_id,
+      row.order_number,
+      row.order_number_display,
+      row.upsert_key,
+      row.chat_link_key,
+      row.tracking_number,
+      row.address_display_packer,
+      row.parcel_address,
+      row.address,
+      row.addressclean,
+      row.finalAddress,
+      row.postal_code,
+      row.shipping_zipcode,
+      row.hasshipping_zipcode,
+    ].filter(Boolean).join(" ");
 
     const hasOrderNumber = Boolean(String(current.order_number_display ?? current.order_number ?? "").trim());
     const orderTimeDisplay = current.order_time_display ?? row.order_time_display;

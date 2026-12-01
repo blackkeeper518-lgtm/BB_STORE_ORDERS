@@ -4626,3 +4626,27 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
     0 0 var(--appearance-glow-radius, 0px) color-mix(in srgb, var(--global-primary) 8%, transparent),
     inset 0 1px color-mix(in srgb, #fff 5%, transparent) !important;
 }
+
+/* BB STORE LED HUD — idle marquee / search radar */
+.mobile-inbox-led-hud { position:relative; margin:8px 14px 7px; padding:8px; overflow:hidden; border:1px solid color-mix(in srgb,var(--depth-primary,var(--mobile-primary)) 34%,transparent); border-radius:12px; background:linear-gradient(135deg,color-mix(in srgb,var(--depth-surface,var(--mobile-surface)) 94%,#05030d),color-mix(in srgb,var(--depth-bg,var(--mobile-bg)) 92%,#0b1530)); box-shadow:inset 0 0 16px rgba(45,190,255,.06),0 0 16px color-mix(in srgb,var(--depth-primary,var(--mobile-primary)) 10%,transparent); }
+.mobile-inbox-led-title { display:flex; align-items:center; gap:7px; min-height:18px; color:var(--depth-primary,var(--mobile-primary)); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; letter-spacing:.16em; text-transform:uppercase; }
+.mobile-inbox-led-title strong { color:#f3f7ff; font-size:11px; letter-spacing:.22em; text-shadow:0 0 9px color-mix(in srgb,var(--depth-primary,var(--mobile-primary)) 55%,transparent); }
+.mobile-inbox-led-lamps { color:#66e8ff; font-size:8px; letter-spacing:1px; animation:bb-led-travel 2.2s linear infinite; white-space:nowrap; }
+.mobile-inbox-led-live { margin-left:auto; color:#ff6cf5; font-size:9px; letter-spacing:.08em; }
+.mobile-inbox-led-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; margin-top:8px; }
+.mobile-inbox-led-grid button,.mobile-inbox-led-results button { min-width:0; border:1px solid color-mix(in srgb,var(--depth-primary,var(--mobile-primary)) 28%,transparent); border-radius:7px; background:rgba(5,11,24,.76); color:#b9f5ff; box-shadow:inset 0 0 8px rgba(37,195,255,.08); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; line-height:25px; text-align:center; }
+.mobile-inbox-led-grid button { animation:bb-led-cell 2.8s ease-in-out infinite; }
+.mobile-inbox-led-grid button:nth-child(2n) { animation-delay:.35s; color:#ff9af5; }
+.mobile-inbox-led-grid button:nth-child(3n) { animation-delay:.7s; color:#aaff8a; }
+.mobile-inbox-led-results { display:grid; gap:5px; margin-top:7px; }
+.mobile-inbox-led-results button { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 8px; line-height:27px; text-align:left; }
+.mobile-inbox-led-results button strong { overflow:hidden; color:#fff; text-overflow:ellipsis; white-space:nowrap; }
+.mobile-inbox-led-results button span { flex:none; color:#91f8ff; font-size:9px; }
+.mobile-inbox-led-empty { padding:7px; color:#8796ab; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; text-align:center; }
+.mobile-inbox-led-hud.is-searching { animation:bb-led-lock 1.15s steps(2,end) 1; }
+.mobile-inbox-themed .mobile-inbox-led-hud { border-color:color-mix(in srgb,var(--depth-accent,var(--mobile-accent)) 42%,transparent); }
+.mobile-inbox-themed .mobile-inbox-compose-row button[aria-label="จ่อเลขพัสดุเข้าช่องแชท"] { color:#9effc2; border-color:rgba(91,255,171,.36); box-shadow:0 0 12px rgba(91,255,171,.15); }
+@keyframes bb-led-travel { 0%,100% { opacity:.42; filter:brightness(.8); transform:translateX(-2px); } 50% { opacity:1; filter:brightness(1.6); transform:translateX(2px); } }
+@keyframes bb-led-cell { 0%,100% { opacity:.7; box-shadow:inset 0 0 8px rgba(37,195,255,.05); } 50% { opacity:1; box-shadow:inset 0 0 10px rgba(37,195,255,.22),0 0 7px rgba(37,195,255,.12); } }
+@keyframes bb-led-lock { 0%,100% { border-color:rgba(111,232,255,.34); box-shadow:0 0 0 rgba(111,232,255,0); } 18%,36%,54% { border-color:#b7fff4; box-shadow:0 0 18px rgba(111,232,255,.68),inset 0 0 16px rgba(111,232,255,.2); } }
+@media (max-width:420px) { .mobile-inbox-led-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .mobile-inbox-led-title strong { font-size:10px; letter-spacing:.15em; } .mobile-inbox-led-lamps { font-size:7px; } }
