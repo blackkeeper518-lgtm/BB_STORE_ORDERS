@@ -4675,6 +4675,10 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-search-toggle span:not(.mobile-inbox-search-active-dot) { font:700 10px/1 'IBM Plex Mono', monospace; letter-spacing:.08em; text-shadow:0 0 8px color-mix(in srgb, var(--depth-primary) 52%, transparent); }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-search-toggle.is-active { border-color:var(--depth-accent); color:var(--depth-accent); box-shadow:0 0 18px color-mix(in srgb, var(--depth-accent) 24%, transparent), inset 0 0 12px color-mix(in srgb, var(--depth-accent) 10%, transparent); }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-bottom-nav { border-top:1px solid color-mix(in srgb, var(--depth-accent) 60%, transparent); border-bottom:1px solid color-mix(in srgb, var(--depth-primary) 35%, transparent); box-shadow:0 -10px 30px rgba(0,0,0,.32), 0 0 16px color-mix(in srgb, var(--depth-accent) 17%, transparent), inset 0 1px 0 var(--depth-accent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-bottom-nav button:nth-child(2) { color:color-mix(in srgb, var(--depth-primary) 72%, white 10%); text-shadow:0 0 9px color-mix(in srgb, var(--depth-primary) 68%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-bottom-nav button:nth-child(2) svg { filter:drop-shadow(0 0 5px var(--depth-primary)) drop-shadow(0 0 10px color-mix(in srgb, var(--depth-primary) 58%, transparent)); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-bottom-nav button:nth-child(3) { color:color-mix(in srgb, var(--depth-accent) 72%, white 10%); text-shadow:0 0 9px color-mix(in srgb, var(--depth-accent) 68%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-bottom-nav button:nth-child(3) svg { filter:drop-shadow(0 0 5px var(--depth-accent)) drop-shadow(0 0 10px color-mix(in srgb, var(--depth-accent) 58%, transparent)); }
 @media (max-width:767px) {
   .mobile-inbox-search-slot { margin:0 14px 3px; }
   .mobile-inbox-search-slot .mobile-inbox-search { margin:4px 0 7px; }
