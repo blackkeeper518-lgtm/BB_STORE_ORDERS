@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { extractChatImageUrls, getActiveCamp, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, readCanonicalOrders, reconcileOptimisticMessages } from "@/lib/canonical";
+import { extractChatImageUrls, getActiveCamp, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, readCanonicalOrders, readStockProducts, reconcileOptimisticMessages, type StockProduct } from "@/lib/canonical";
 import { uploadChatImageToVault } from "@/lib/chat-image-upload";
 import { getLatestBBChatCustomerMessage, getSelectedOrderMessageText, isImportableLatestCustomerMessage } from "@/lib/order-deck-context";
 import { applySharedDeckHighlights, selectFeaturedDeckImageProducts } from "@/lib/order-deck-product-index";
@@ -76,6 +76,7 @@ export default function MobileInbox() {
   const [framePickerOpen, setFramePickerOpen] = useState(false);
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
   const [orderUnreadCount, setOrderUnreadCount] = useState(0);
+  const [stockTickerProducts, setStockTickerProducts] = useState<StockProduct[]>([]);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [notificationSoundEnabled, setNotificationSoundEnabled] = useState(() => isChatNotificationSoundEnabled());
   const [chatNotificationItems, setChatNotificationItems] = useState<ChatNotification[]>([]);
@@ -302,6 +303,20 @@ export default function MobileInbox() {
     };
     void loadOrders();
     const timer = window.setInterval(() => void loadOrders(), 30000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, []);
+  useEffect(() => {
+    let cancelled = false;
+    const loadStockTicker = async () => {
+      try {
+        const products = await readStockProducts();
+        if (!cancelled) setStockTickerProducts(products.filter(product => product.sku || product.label).slice(0, 80));
+      } catch {
+        // The ticker is best effort; the inbox remains usable when stock is unavailable.
+      }
+    };
+    void loadStockTicker();
+    const timer = window.setInterval(() => void loadStockTicker(), 15_000);
     return () => { cancelled = true; window.clearInterval(timer); };
   }, []);
   const availablePages = useMemo(() => {
@@ -659,7 +674,7 @@ export default function MobileInbox() {
     <section className="mobile-inbox-list-panel">
       <section className={`mobile-inbox-led-hud${search.trim() ? " is-searching" : ""}`} key={search.trim() || "idle"} aria-live="polite">
         <div className="mobile-inbox-led-title"><span className="mobile-inbox-led-lamps" aria-hidden="true">● ● ● ● ● ●</span><strong>{search.trim() ? "ORDER RADAR // LOCK" : "BB STORE"}</strong><span className="mobile-inbox-led-live">{search.trim() ? `${filteredThreads.length} MATCH` : "LIVE"}</span></div>
-        {search.trim() ? <div className="mobile-inbox-led-results">{filteredThreads.slice(0, 3).map(thread => <button type="button" key={thread.key} onClick={() => selectRoom(thread)}><strong>{thread.customerName || "ลูกค้า"}</strong><span>{thread.tracking_number || thread.latestOrderNumber || thread.customerPhone || "เปิดห้อง"}</span></button>)}{!filteredThreads.length ? <span className="mobile-inbox-led-empty">ไม่พบสัญญาณในตาราง</span> : null}</div> : <div className="mobile-inbox-led-grid"><button type="button" onClick={() => { setSearchOpen(true); requestAnimationFrame(() => searchInputRef.current?.focus()); }}>ชื่อ</button><button type="button" onClick={() => { setSearchOpen(true); requestAnimationFrame(() => searchInputRef.current?.focus()); }}>เบอร์</button><button type="button" onClick={() => { setSearchOpen(true); requestAnimationFrame(() => searchInputRef.current?.focus()); }}>ORD</button><button type="button" onClick={() => { setSearchOpen(true); requestAnimationFrame(() => searchInputRef.current?.focus()); }}>พัสดุ</button><button type="button" onClick={() => { setSearchOpen(true); requestAnimationFrame(() => searchInputRef.current?.focus()); }}>ปณ.</button><button type="button" onClick={() => { setSearchOpen(true); requestAnimationFrame(() => searchInputRef.current?.focus()); }}>บ้าน</button></div>}
+        {search.trim() ? <div className="mobile-inbox-led-results">{filteredThreads.slice(0, 3).map(thread => <button type="button" key={thread.key} onClick={() => selectRoom(thread)}><strong>{thread.customerName || "ลูกค้า"}</strong><span>{thread.tracking_number || thread.latestOrderNumber || thread.customerPhone || "เปิดห้อง"}</span></button>)}{!filteredThreads.length ? <span className="mobile-inbox-led-empty">ไม่พบสัญญาณในตาราง</span> : null}</div> : <div className="mobile-inbox-stock-ticker" aria-label="สต๊อกสินค้าแบบเรียลไทม์"><span className="mobile-inbox-stock-ticker-label">LED DOT MATRIX · STOCK LIVE · อัปเดตทุก 15 วิ</span><div className="mobile-inbox-stock-ticker-track">{stockTickerProducts.length ? [...stockTickerProducts, ...stockTickerProducts].map((product, index) => <span key={`${product.id}-${index}`}><b>{product.emoji || "📦"} {product.sku || product.label}</b><em>เหลือ {product.stockQty} ชิ้น</em></span>) : <span><b>📡 กำลังเชื่อมต่อคลังสินค้า</b><em>รอข้อมูลล่าสุด</em></span>}</div></div>}
       </section>
       {searchOpen ? <div className={`mobile-inbox-search cyber-frame-card cyber-frame-${cyberFrameRooms[selectedKey || ""] || cyberFrame}`}><Search /><Input ref={searchInputRef} autoFocus value={search} onChange={event => setSearch(event.target.value)} placeholder="ค้นหาชื่อ / เบอร์ / ORD / พัสดุ / ปณ. / บ้าน…" aria-label="ค้นหาชื่อ เบอร์ เลขออเดอร์ เลขพัสดุ รหัสไปรษณีย์ หรือที่อยู่" /><button type="button" className="mobile-inbox-search-close" onClick={() => { setSearch(""); setSearchOpen(false); }} aria-label="ซ่อนช่องค้นหา"><X /></button></div> : <div className="mobile-inbox-search-collapsed"><button type="button" className={`mobile-inbox-search-toggle${search.trim() ? " is-active" : ""}`} onClick={() => setSearchOpen(true)} aria-label="เปิดค้นหา" title="ค้นหา" aria-expanded="false"><Search />{search.trim() ? <span className="mobile-inbox-search-active-dot" aria-hidden="true" /> : null}</button></div>}
       <div className="mobile-inbox-filters"><select aria-label="เลือกเพจ" value={pageFilter} onChange={event => setPageFilter(event.target.value)}><option value="all">ทุกเพจ</option>{availablePages.map(([pageId, pageName]) => <option key={pageId} value={pageId}>{pageName}</option>)}</select>{([ ["all", "ทั้งหมด"], ["ordered", "ออเดอร์"], ["tracking", "เลขพัสดุ"], ["unread", `ยังไม่อ่าน ${visibleUnreadRoomCount}`] ] as const).map(([value, label]) => <button key={value} type="button" className={filter === value ? "is-active" : ""} onClick={() => setFilter(value)}>{label}{value === "ordered" ? <span className="mobile-inbox-filter-count" aria-label={`${closedOrderCount} ออเดอร์ปิดยอด`}>{closedOrderCount}</span> : value === "tracking" ? <span className="mobile-inbox-filter-count" aria-label={`${trackingSentPeopleCount} คนส่งเลขแล้ว`}>{trackingSentPeopleCount}</span> : null}</button>)}</div>
