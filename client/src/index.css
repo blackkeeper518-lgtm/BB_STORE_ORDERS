@@ -4656,3 +4656,37 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 @keyframes bb-led-lock { 0%,100% { border-color:rgba(111,232,255,.34); box-shadow:0 0 0 rgba(111,232,255,0); } 18%,36%,54% { border-color:#b7fff4; box-shadow:0 0 18px rgba(111,232,255,.68),inset 0 0 16px rgba(111,232,255,.2); } }
 @media (max-width:420px) { .mobile-inbox-led-title strong { font-size:10px; letter-spacing:.15em; } .mobile-inbox-led-lamps { font-size:7px; } }
 @media (prefers-reduced-motion:reduce) { .mobile-inbox-stock-ticker-track { animation:none; overflow-x:auto; } }
+
+/* MOBILE INBOX · aggressive neon rails + intelligent search control */
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header {
+  border-top: 1px solid color-mix(in srgb, var(--depth-accent) 70%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--depth-primary) 12%, transparent), 0 8px 24px rgba(0,0,0,.28), inset 0 -1px 0 var(--depth-primary), inset 0 1px 0 color-mix(in srgb, var(--depth-accent) 62%, transparent);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs {
+  border-top: 1px solid color-mix(in srgb, var(--depth-accent) 48%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--depth-primary) 46%, transparent);
+  box-shadow: 0 0 13px color-mix(in srgb, var(--depth-accent) 14%, transparent), inset 0 1px 0 color-mix(in srgb, var(--depth-accent) 38%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--depth-primary) 35%, transparent);
+}
+.mobile-inbox-search-slot { margin: 0 15px 4px; }
+.mobile-inbox-search-heading { display:block; overflow:hidden; padding:5px 3px 0; color:color-mix(in srgb, var(--depth-primary) 78%, white 8%); font:700 9px/1.2 'IBM Plex Mono', monospace; letter-spacing:.08em; text-overflow:ellipsis; white-space:nowrap; text-shadow:0 0 8px color-mix(in srgb, var(--depth-primary) 55%, transparent); }
+.mobile-inbox-search-slot .mobile-inbox-search { margin:5px 0 8px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-search-collapsed { height:38px; justify-content:stretch; margin:5px 15px 6px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-search-toggle { display:flex; width:100%; align-items:center; justify-content:flex-start; gap:8px; padding:0 12px; border-color:color-mix(in srgb, var(--depth-primary) 52%, transparent); color:var(--depth-primary); box-shadow:0 0 14px color-mix(in srgb, var(--depth-primary) 22%, transparent), inset 0 0 12px color-mix(in srgb, var(--depth-accent) 8%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-search-toggle span:not(.mobile-inbox-search-active-dot) { font:700 10px/1 'IBM Plex Mono', monospace; letter-spacing:.08em; text-shadow:0 0 8px color-mix(in srgb, var(--depth-primary) 52%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-search-toggle.is-active { border-color:var(--depth-accent); color:var(--depth-accent); box-shadow:0 0 18px color-mix(in srgb, var(--depth-accent) 24%, transparent), inset 0 0 12px color-mix(in srgb, var(--depth-accent) 10%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-bottom-nav { border-top:1px solid color-mix(in srgb, var(--depth-accent) 60%, transparent); border-bottom:1px solid color-mix(in srgb, var(--depth-primary) 35%, transparent); box-shadow:0 -10px 30px rgba(0,0,0,.32), 0 0 16px color-mix(in srgb, var(--depth-accent) 17%, transparent), inset 0 1px 0 var(--depth-accent); }
+@media (max-width:767px) {
+  .mobile-inbox-search-slot { margin:0 14px 3px; }
+  .mobile-inbox-search-slot .mobile-inbox-search { margin:4px 0 7px; }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-search-collapsed { margin:4px 14px 5px; }
+}
+
+/* Keep the smart search under the bell inside the header, before Facebook/LINE tabs. */
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions { flex-direction:column; align-items:stretch; gap:5px; width:min(220px, calc(100vw - 110px)); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions > .mobile-inbox-bell-button { align-self:flex-end; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions > .mobile-inbox-search-slot { width:100%; margin:0; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions > .mobile-inbox-search-collapsed { width:100%; height:34px; margin:0; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions .mobile-inbox-search-heading { padding:2px 2px 0; font-size:8px; letter-spacing:.04em; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions .mobile-inbox-search { width:100%; max-width:none; margin:3px 0 0; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions .mobile-inbox-search-toggle { height:34px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions > .mobile-inbox-install-button { align-self:flex-end; }
