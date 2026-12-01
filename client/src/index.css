@@ -4651,18 +4651,8 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-led-hud.is-searching { animation:bb-led-lock 1.15s steps(2,end) 1; }
 .mobile-inbox-themed .mobile-inbox-led-hud { border-color:color-mix(in srgb,var(--depth-accent,var(--mobile-accent)) 42%,transparent); }
 .mobile-inbox-themed .mobile-inbox-compose-row button[aria-label="จ่อเลขพัสดุเข้าช่องแชท"] { color:#9effc2; border-color:rgba(91,255,171,.36); box-shadow:0 0 12px rgba(91,255,171,.15); }
-.mobile-inbox-room-directory { margin:0 14px 8px; border:1px solid color-mix(in srgb,var(--depth-primary,var(--mobile-primary)) 24%,transparent); border-radius:10px; background:color-mix(in srgb,var(--depth-surface,var(--mobile-surface)) 82%,#02060b); box-shadow:inset 0 0 16px rgba(50,210,255,.035); }
-.mobile-inbox-room-directory-head { display:flex; align-items:center; justify-content:space-between; gap:8px; border-bottom:1px solid rgba(116,235,255,.12); padding:7px 9px 6px; color:#86efff; font:700 9px/1 'IBM Plex Mono',ui-monospace,monospace; letter-spacing:.14em; }
-.mobile-inbox-room-directory-head small { color:rgba(185,241,255,.42); font-size:8px; letter-spacing:.08em; }
-.mobile-inbox-room-directory-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; padding:6px; }
-.mobile-inbox-room-card { display:flex; min-width:0; align-items:center; gap:7px; border:1px solid rgba(121,224,255,.12); border-radius:7px; padding:7px; background:rgba(2,12,23,.42); }
-.mobile-inbox-room-icon { display:grid; flex:none; width:25px; height:25px; place-items:center; border-radius:6px; background:rgba(93,233,255,.08); font-size:13px; }
-.mobile-inbox-room-card div { min-width:0; }
-.mobile-inbox-room-card strong,.mobile-inbox-room-card small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.mobile-inbox-room-card strong { color:#e6fbff; font:700 9px/1.2 'IBM Plex Mono',ui-monospace,monospace; letter-spacing:.02em; }
-.mobile-inbox-room-card small { margin-top:3px; color:rgba(187,225,239,.54); font-size:9px; line-height:1.2; }
 @keyframes bb-led-travel { 0%,100% { opacity:.42; filter:brightness(.8); transform:translateX(-2px); } 50% { opacity:1; filter:brightness(1.6); transform:translateX(2px); } }
 @keyframes bb-stock-marquee { from { transform:translateX(0); } to { transform:translateX(-50%); } }
 @keyframes bb-led-lock { 0%,100% { border-color:rgba(111,232,255,.34); box-shadow:0 0 0 rgba(111,232,255,0); } 18%,36%,54% { border-color:#b7fff4; box-shadow:0 0 18px rgba(111,232,255,.68),inset 0 0 16px rgba(111,232,255,.2); } }
-@media (max-width:420px) { .mobile-inbox-led-title strong { font-size:10px; letter-spacing:.15em; } .mobile-inbox-led-lamps { font-size:7px; } .mobile-inbox-room-directory-list { grid-template-columns:1fr; } }
+@media (max-width:420px) { .mobile-inbox-led-title strong { font-size:10px; letter-spacing:.15em; } .mobile-inbox-led-lamps { font-size:7px; } }
 @media (prefers-reduced-motion:reduce) { .mobile-inbox-stock-ticker-track { animation:none; overflow-x:auto; } }

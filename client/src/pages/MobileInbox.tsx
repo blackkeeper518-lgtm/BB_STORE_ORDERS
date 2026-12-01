@@ -24,12 +24,6 @@ import "@/styles/cyber-frames.css";
 import LineChat from "@/pages/LineChat";
 
 const SELECTED_ROOM_KEY = "bb-orders-mobile-inbox-selected-v1";
-const MOBILE_ROOM_DIRECTORY = [
-  { code: "ROOM 01", title: "ORDER / MAIN", description: "ออเดอร์หลัก · สินค้า · ตารางสนับสนุน", icon: "🧾" },
-  { code: "ROOM 02", title: "CHAT", description: "ประวัติแชท · เพจ · LINE", icon: "💬" },
-  { code: "ROOM 03", title: "TRACKING / PARCEL", description: "เลขพัสดุ · parcels · จับคู่กับออเดอร์", icon: "🚚" },
-  { code: "ROOM 04", title: "PRIVATE VAULT", description: "สคริปต์ · ภาพ · เสียง · ธีม · กรอบแชท", icon: "🔐" },
-] as const;
 
 type Thread = ReturnType<typeof mapChatRowsToThreads>[number];
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
@@ -681,10 +675,6 @@ export default function MobileInbox() {
       <section className={`mobile-inbox-led-hud${search.trim() ? " is-searching" : ""}`} key={search.trim() || "idle"} aria-live="polite">
         <div className="mobile-inbox-led-title"><span className="mobile-inbox-led-lamps" aria-hidden="true">● ● ● ● ● ●</span><strong>{search.trim() ? "ORDER RADAR // LOCK" : "BB STORE"}</strong><span className="mobile-inbox-led-live">{search.trim() ? `${filteredThreads.length} MATCH` : "LIVE"}</span></div>
         {search.trim() ? <div className="mobile-inbox-led-results">{filteredThreads.slice(0, 3).map(thread => <button type="button" key={thread.key} onClick={() => selectRoom(thread)}><strong>{thread.customerName || "ลูกค้า"}</strong><span>{thread.tracking_number || thread.latestOrderNumber || thread.customerPhone || "เปิดห้อง"}</span></button>)}{!filteredThreads.length ? <span className="mobile-inbox-led-empty">ไม่พบสัญญาณในตาราง</span> : null}</div> : <div className="mobile-inbox-stock-ticker" aria-label="สต๊อกสินค้าแบบเรียลไทม์"><span className="mobile-inbox-stock-ticker-label">LED DOT MATRIX · STOCK LIVE · อัปเดตทุก 15 วิ</span><div className="mobile-inbox-stock-ticker-track">{stockTickerProducts.length ? [...stockTickerProducts, ...stockTickerProducts].map((product, index) => <span key={`${product.id}-${index}`}><b>{product.emoji || "📦"} {product.sku || product.label}</b><em>เหลือ {product.stockQty} ชิ้น</em></span>) : <span><b>📡 กำลังเชื่อมต่อคลังสินค้า</b><em>รอข้อมูลล่าสุด</em></span>}</div></div>}
-      </section>
-      <section className="mobile-inbox-room-directory" aria-label="รายชื่อห้องของระบบ">
-        <div className="mobile-inbox-room-directory-head"><span>ROOM DIRECTORY</span><small>4 LANES · 4 SUPABASE ROOMS</small></div>
-        <div className="mobile-inbox-room-directory-list">{MOBILE_ROOM_DIRECTORY.map(room => <div className="mobile-inbox-room-card" key={room.code}><span className="mobile-inbox-room-icon" aria-hidden="true">{room.icon}</span><div><strong>{room.code} · {room.title}</strong><small>{room.description}</small></div></div>)}</div>
       </section>
       {searchOpen ? <div className={`mobile-inbox-search cyber-frame-card cyber-frame-${cyberFrameRooms[selectedKey || ""] || cyberFrame}`}><Search /><Input ref={searchInputRef} autoFocus value={search} onChange={event => setSearch(event.target.value)} placeholder="ค้นหาชื่อ / เบอร์ / ORD / พัสดุ / ปณ. / บ้าน…" aria-label="ค้นหาชื่อ เบอร์ เลขออเดอร์ เลขพัสดุ รหัสไปรษณีย์ หรือที่อยู่" /><button type="button" className="mobile-inbox-search-close" onClick={() => { setSearch(""); setSearchOpen(false); }} aria-label="ซ่อนช่องค้นหา"><X /></button></div> : <div className="mobile-inbox-search-collapsed"><button type="button" className={`mobile-inbox-search-toggle${search.trim() ? " is-active" : ""}`} onClick={() => setSearchOpen(true)} aria-label="เปิดค้นหา" title="ค้นหา" aria-expanded="false"><Search />{search.trim() ? <span className="mobile-inbox-search-active-dot" aria-hidden="true" /> : null}</button></div>}
       <div className="mobile-inbox-filters"><select aria-label="เลือกเพจ" value={pageFilter} onChange={event => setPageFilter(event.target.value)}><option value="all">ทุกเพจ</option>{availablePages.map(([pageId, pageName]) => <option key={pageId} value={pageId}>{pageName}</option>)}</select>{([ ["all", "ทั้งหมด"], ["ordered", "ออเดอร์"], ["tracking", "เลขพัสดุ"], ["unread", `ยังไม่อ่าน ${visibleUnreadRoomCount}`] ] as const).map(([value, label]) => <button key={value} type="button" className={filter === value ? "is-active" : ""} onClick={() => setFilter(value)}>{label}{value === "ordered" ? <span className="mobile-inbox-filter-count" aria-label={`${closedOrderCount} ออเดอร์ปิดยอด`}>{closedOrderCount}</span> : value === "tracking" ? <span className="mobile-inbox-filter-count" aria-label={`${trackingSentPeopleCount} คนส่งเลขแล้ว`}>{trackingSentPeopleCount}</span> : null}</button>)}</div>
