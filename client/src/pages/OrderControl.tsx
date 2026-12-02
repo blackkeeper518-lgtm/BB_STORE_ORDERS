@@ -9,7 +9,7 @@ import OrderEditWorkbench from "@/components/OrderEditWorkbench";
 import { getActiveCamp, mapChatRowsToThreads, orderTimeSortKey, readBbAlertRoom, readBlackboxRoom, readCanonicalOrders, readParcelByTrackingNumber, readParcelMappingQueue, readTelegramDeliveryOrders } from "@/lib/canonical";
 import { isCurrentBangkokBusinessDay } from "@/lib/business-day";
 import { buildMetaInboxPageUrl, parseMetaChatLinkKey } from "@/lib/meta-inbox";
-import { getOrderWarnings } from "@/lib/orderWarnings";
+import { getOrderIntegrityWarnings, getOrderWarnings } from "@/lib/orderWarnings";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Check, CheckCircle2, Clock3, Database, Download, ExternalLink, MessageCircle, Pencil, RefreshCw, Search, Send, ShoppingCart, WalletCards, XCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -207,7 +207,10 @@ export default function OrderControl() {
   const pageNames = useMemo(() => Array.from(new Set(rawOrders.map((row) => String(row.page_name ?? "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "th")), [rawOrders]);
   const orders = useMemo(() => pageFilter === "ทั้งหมด" ? rawOrders : rawOrders.filter((row) => String(row.page_name ?? "").trim() === pageFilter), [pageFilter, rawOrders]);
   const selectedOrder = orders.find((row) => row.upsert_key === selectedKey) ?? orders[0] ?? null;
-  const orderWarningsByKey = useMemo(() => new Map(orders.map((row) => [row.upsert_key, getOrderWarnings(row)])), [orders]);
+  const orderWarningsByKey = useMemo(() => {
+    const integrityWarnings = getOrderIntegrityWarnings(orders);
+    return new Map(orders.map((row) => [row.upsert_key, [...getOrderWarnings(row), ...(integrityWarnings.get(row.upsert_key) ?? [])]]));
+  }, [orders]);
   const selectedOrderWarnings = selectedOrder ? orderWarningsByKey.get(selectedOrder.upsert_key) ?? getOrderWarnings(selectedOrder) : [];
   const orderWarningRows = Array.from(orderWarningsByKey.values()).filter((warnings) => warnings.length > 0);
   const blockedWarningCount = orderWarningRows.reduce((count, warnings) => count + warnings.filter((warning) => warning.severity === "BLOCK").length, 0);
@@ -474,7 +477,7 @@ export default function OrderControl() {
               </div>
               <section className={`rounded-2xl border p-3 sm:p-4 ${selectedOrderWarnings.some((warning) => warning.severity === "BLOCK") ? "border-rose-300/45 bg-rose-950/20" : selectedOrderWarnings.length ? "border-amber-300/35 bg-amber-950/15" : "border-emerald-300/25 bg-emerald-950/10"}`} aria-live="polite">
                 <div className="flex flex-wrap items-center justify-between gap-2"><h3 className={`text-xs font-bold uppercase tracking-[.18em] ${selectedOrderWarnings.some((warning) => warning.severity === "BLOCK") ? "text-rose-100" : selectedOrderWarnings.length ? "text-amber-100" : "text-emerald-100"}`}>{selectedOrderWarnings.length ? "คำเตือนก่อนจัด/ส่ง" : "ตรวจเบื้องต้น · ไม่พบคำเตือน"}</h3><span className="text-[9px] text-slate-400">{selectedOrderWarnings.filter((warning) => warning.severity === "BLOCK").length} งดส่ง · {selectedOrderWarnings.filter((warning) => warning.severity === "REVIEW").length} ตรวจเพิ่ม</span></div>
-                {selectedOrderWarnings.length > 0 ? <ul className="mt-2 space-y-1.5">{selectedOrderWarnings.map((warning) => <li key={warning.code} className={`flex items-start gap-2 text-xs leading-5 ${warning.severity === "BLOCK" ? "text-rose-100" : "text-amber-100"}`}><span className="shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-bold">{warning.severity === "BLOCK" ? "งดส่ง" : "ตรวจ"}</span><span>{warning.message}</span></li>)}</ul> : <p className="mt-2 text-xs text-emerald-100/75">คำเตือนมาจาก n8n; หน้านี้แสดงผลอย่างเดียว ไม่แก้สถานะ</p>}
+                {selectedOrderWarnings.length > 0 ? <ul className="mt-2 space-y-1.5">{selectedOrderWarnings.map((warning) => <li key={warning.code} className={`flex items-start gap-2 text-xs leading-5 ${warning.severity === "BLOCK" ? "text-rose-100" : "text-amber-100"}`}><span className="shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-bold">{warning.severity === "BLOCK" ? "งดส่ง" : "ตรวจ"}</span><span>{warning.message}</span></li>)}</ul> : <p className="mt-2 text-xs text-emerald-100/75">รวมผลตรวจจากข้อมูลต้นทางและความครบถ้วนของที่อยู่ · หน้านี้อ่านอย่างเดียว ไม่แก้สถานะ</p>}
               </section>
               {/* SUMMARY + SOURCE · สรุปตรวจเร็วแยกจากก้อนออเดอร์แท้ */}
               <div className="grid min-w-0 gap-3 2xl:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
