@@ -883,6 +883,9 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
       facebook_name: row.facebook_name || null, manus_for_packer: row.manus_for_packer || null,
       parcel_status_emoji: row.parcel_status_emoji || null,
       delivery_status: row.delivery_status || null,
+      tracking_ready: row.tracking_ready === true,
+      tracking_source: row.tracking_source || null,
+      tracking_validated_at: row.tracking_validated_at || null,
       orderTodayActive: false,
       trackingAgeMs: null,
       _trackingSourceTimeMs: null,
@@ -924,8 +927,13 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
       ["order_number_display", "order_number_display"], ["currentThreadTotalBills", "currentThreadTotalBills"], ["order_time", "order_time"], ["order_time_display", "order_time_display"],
       ["cod_amount", "cod_amount"], ["facebook_name", "facebook_name"], ["manus_for_packer", "manus_for_packer"],
       ["parcel_status_emoji", "parcel_status_emoji"], ["phone", "phone"],
+      ["tracking_ready", "tracking_ready"], ["tracking_source", "tracking_source"], ["tracking_validated_at", "tracking_validated_at"],
     ]) {
       const value = row[source];
+      if (source === "tracking_ready") {
+        if (value === true) current.tracking_ready = true;
+        continue;
+      }
       if (value != null && String(value).trim()) current[target] = value;
     }
     current.messageCount += 1;
@@ -980,7 +988,7 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
       row.order_number_display,
       row.upsert_key,
       row.chat_link_key,
-      row.tracking_number,
+      row.tracking_number, row.tracking_ready, row.tracking_source, row.tracking_validated_at,
       row.address_display_packer,
       row.parcel_address,
       row.address,
@@ -1021,7 +1029,7 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
       ...(trackingIsOlderThanOrder ? { trackingAgeMs: null } : {}),
     customerPhone: thread.phone || thread.customerPhone || null,
     latestOrderNumber: thread.order_number_display || thread.order_number || "",
-    searchText: [thread.customerName, thread.customerPhone, thread.customerId, thread.chatLinkKey, thread.upsert_key, thread.order_number, thread.order_number_display, _searchTokens, thread.preview].filter(Boolean).join(" "),
+      searchText: [thread.customerName, thread.customerPhone, thread.customerId, thread.chatLinkKey, thread.upsert_key, thread.order_number, thread.order_number_display, thread.tracking_number, thread.tracking_ready ? "เลขพัสดุถูกต้องแล้ว tracking ready" : "", _searchTokens, thread.preview].filter(Boolean).join(" "),
     };
   }).sort((a, b) => (chatDateMs(b.latestAt) ?? 0) - (chatDateMs(a.latestAt) ?? 0));
 }
