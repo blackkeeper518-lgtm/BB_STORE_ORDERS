@@ -4893,6 +4893,40 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   filter:drop-shadow(0 0 5px var(--depth-primary)) drop-shadow(0 0 10px color-mix(in srgb, var(--depth-primary) 58%, transparent));
 }
 
+/* Platform/search dock: one baseline, one measured control height, separated rails. */
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs:has(.mobile-inbox-tab-search) {
+  align-items:center;
+  border-top-color:transparent;
+  box-shadow:inset 0 -1px 0 color-mix(in srgb, var(--depth-primary) 48%, transparent);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs:has(.mobile-inbox-tab-search) > button,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs:has(.mobile-inbox-tab-search) > .mobile-inbox-tab-search,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs:has(.mobile-inbox-tab-search) .mobile-inbox-search-slot,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs:has(.mobile-inbox-tab-search) .mobile-inbox-search-collapsed,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs:has(.mobile-inbox-tab-search) .mobile-inbox-search {
+  height:42px;
+  min-height:42px;
+  align-self:center;
+  margin-top:0;
+  box-sizing:border-box;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs:has(.mobile-inbox-tab-search) > button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  line-height:1;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs:has(.mobile-inbox-tab-search) .mobile-inbox-search-slot,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs:has(.mobile-inbox-tab-search) .mobile-inbox-search-collapsed {
+  display:flex;
+  align-items:center;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs:has(.mobile-inbox-tab-search) .mobile-inbox-search {
+  margin:0;
+  line-height:1;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs:has(.mobile-inbox-tab-search) .mobile-inbox-search input { line-height:1.2; }
+
 
 /* Mobile Inbox custom panels: balanced cyber app controls. */
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-custom-panel {
