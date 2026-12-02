@@ -307,6 +307,18 @@ export async function lookupPublicParcelByPhone(phone: string) {
   }));
   return data.length ? { success: true, data } : { success: false, reason: "ไม่พบข้อมูลพัสดุ" };
 }
+export async function searchMobileParcels(term: string) {
+  const raw = String(term ?? "").trim();
+  const phone = normalizeLookupPhone(raw);
+  if (/^0\d{9}$/.test(phone)) {
+    const result = await lookupParcelByPhone(phone) as Record<string, unknown>;
+    return Array.isArray(result.data) ? result.data : [];
+  }
+  const tracking = raw.toUpperCase();
+  if (!/^TH[A-Z0-9-]{6,40}$/.test(tracking)) return [];
+  const query = new URLSearchParams({ select: "tracking_number,pickup_date,phone_number,recipient_name,address,cod_amount,delivery_status,sent_at", tracking_number: `eq.${tracking}`, limit: "20" });
+  return supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("parcels")}?${query.toString()}`, "parcel");
+}
 type ParcelLookupRecord = { pickup_date?: unknown; tracking_number?: unknown; consignee?: unknown; cod_amount?: unknown; delivery_status?: unknown; facebook_tracking_status?: unknown; parcel_status_emoji?: unknown; sent_at?: unknown; facebook_tracking_sent_at?: unknown };
 function parcelDateMs(value: unknown): number | null {
   const raw = String(value ?? "").trim();
@@ -373,6 +385,14 @@ async function enrichChatRowsWithParcelLookup(rows: Array<Record<string, unknown
   });
 }
 const FOUR_SIGNAL_TABLE = "xXx_🧿RDERCONTROL_xXx";
+export async function fetchMobileOrderSignals() {
+  const query = new URLSearchParams({
+    select: "chat_link_key,order_time_display,order_number,order_number_display,phone,tracking_number,drakside_tracking_message,pickup_date,delivery_status,sent_at,customer_name,facebook_name,page_name",
+    order: "order_time_display.desc",
+    limit: "10000",
+  });
+  return supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(FOUR_SIGNAL_TABLE)}?${query.toString()}`, "tracking");
+}
 async function enrichChatRowsWithFourSignal(rows: Array<Record<string, unknown>>) {
   try {
     const query = new URLSearchParams({ select: "chat_link_key,original,order_time_display,order_number,order_number_display,phone,threadId,page_id,tracking_number,drakside_tracking_message,facebook_tracking_message,pickup_date,delivery_status,sent_at,shipping_carrier", order: "order_time_display.desc", limit: "10000" });
