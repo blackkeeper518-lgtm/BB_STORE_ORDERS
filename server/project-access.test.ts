@@ -102,6 +102,7 @@ describe("server-side Supabase project routing", () => {
     ], "01/12/69 18:00:00");
     expect(result?.tracking_number).toBe("NEW-002");
     expect(selectValidParcelForOrder([{ tracking_number: "OLD-001", pickup_date: "2026-12-01 08:00:00" }], "01/12/69 18:00:00")).toBeNull();
+    expect(selectValidParcelForOrder([{ tracking_number: "SENT-003", pickup_date: "2026-12-01 19:00:00", facebook_tracking_status: "🔥SENT" }], "01/12/69 18:00:00")).toBeNull();
   });
 });
 

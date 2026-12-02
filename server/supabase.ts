@@ -307,7 +307,7 @@ export async function lookupPublicParcelByPhone(phone: string) {
   }));
   return data.length ? { success: true, data } : { success: false, reason: "ไม่พบข้อมูลพัสดุ" };
 }
-type ParcelLookupRecord = { pickup_date?: unknown; tracking_number?: unknown; consignee?: unknown; cod_amount?: unknown };
+type ParcelLookupRecord = { pickup_date?: unknown; tracking_number?: unknown; consignee?: unknown; cod_amount?: unknown; delivery_status?: unknown; facebook_tracking_status?: unknown; parcel_status_emoji?: unknown; sent_at?: unknown; facebook_tracking_sent_at?: unknown };
 function parcelDateMs(value: unknown): number | null {
   const raw = String(value ?? "").trim();
   if (!raw) return null;
@@ -328,8 +328,13 @@ export function selectValidParcelForOrder(records: ParcelLookupRecord[], orderTi
   const orderMs = parcelDateMs(orderTimeDisplay);
   if (orderMs === null) return null;
   return records
-    .map(record => ({ record, pickupMs: parcelDateMs(record.pickup_date), tracking: String(record.tracking_number ?? "").trim() }))
-    .filter(candidate => Boolean(candidate.tracking) && candidate.pickupMs !== null && candidate.pickupMs >= orderMs)
+    .map(record => ({
+      record,
+      pickupMs: parcelDateMs(record.pickup_date),
+      tracking: String(record.tracking_number ?? "").trim(),
+      sent: Boolean(String(record.sent_at ?? record.facebook_tracking_sent_at ?? "").trim()) || [record.delivery_status, record.facebook_tracking_status, record.parcel_status_emoji].some(value => ["SENT", "DELIVERED", "SUCCESS", "COMPLETED", "SENT_TO_TELEGRAM"].includes(String(value ?? "").trim().toUpperCase().replace(/^[^A-Z0-9]+/, ""))),
+    }))
+    .filter(candidate => Boolean(candidate.tracking) && !candidate.sent && candidate.pickupMs !== null && candidate.pickupMs >= orderMs)
     .sort((a, b) => (b.pickupMs ?? 0) - (a.pickupMs ?? 0))[0]?.record ?? null;
 }
 async function enrichChatRowsWithParcelLookup(rows: Array<Record<string, unknown>>) {
