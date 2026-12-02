@@ -4823,3 +4823,47 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 @media (prefers-reduced-motion:reduce) {
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tab-search .mobile-inbox-search { animation:none; }
 }
+
+/* Closed search dock: a bell-sized neon button keeps the platform tabs sharp. */
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs:has(.mobile-inbox-tab-search) {
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) 42px;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tab-search .mobile-inbox-search-collapsed {
+  display:grid;
+  width:42px;
+  height:42px;
+  margin:0;
+  place-items:center;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tab-search .mobile-inbox-search-toggle {
+  width:42px;
+  height:42px;
+  padding:0;
+  border:1px solid color-mix(in srgb, var(--depth-primary) 68%, transparent);
+  border-radius:13px 5px 13px 5px;
+  background:linear-gradient(145deg, color-mix(in srgb, var(--depth-primary) 18%, var(--depth-surface)), color-mix(in srgb, var(--depth-accent) 12%, var(--depth-bg)));
+  color:var(--depth-primary);
+  box-shadow:0 0 18px color-mix(in srgb, var(--depth-primary) 28%, transparent), inset 0 0 14px color-mix(in srgb, var(--depth-accent) 10%, transparent);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tab-search .mobile-inbox-search-toggle svg {
+  width:20px;
+  height:20px;
+  filter:drop-shadow(0 0 5px var(--depth-primary)) drop-shadow(0 0 10px color-mix(in srgb, var(--depth-primary) 58%, transparent));
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tab-search .mobile-inbox-search-toggle span:not(.mobile-inbox-search-active-dot) { display:none; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tab-search .mobile-inbox-search-toggle:hover,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tab-search .mobile-inbox-search-toggle:focus-visible,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tab-search .mobile-inbox-search-toggle.is-active {
+  border-color:var(--depth-accent);
+  color:var(--depth-accent);
+  box-shadow:0 0 20px color-mix(in srgb, var(--depth-accent) 42%, transparent), inset 0 0 15px color-mix(in srgb, var(--depth-accent) 12%, transparent);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tab-search .mobile-inbox-search-toggle:hover svg,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tab-search .mobile-inbox-search-toggle:focus-visible svg,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tab-search .mobile-inbox-search-toggle.is-active svg {
+  filter:drop-shadow(0 0 5px var(--depth-accent)) drop-shadow(0 0 11px color-mix(in srgb, var(--depth-accent) 64%, transparent));
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs.is-searching:has(.mobile-inbox-tab-search) {
+  grid-template-columns:minmax(0,.72fr) minmax(0,.72fr) minmax(0,2.56fr);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs.is-searching .mobile-inbox-tab-search .mobile-inbox-search-collapsed { width:100%; }
