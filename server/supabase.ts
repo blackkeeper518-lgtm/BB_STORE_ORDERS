@@ -307,6 +307,66 @@ export async function lookupPublicParcelByPhone(phone: string) {
   }));
   return data.length ? { success: true, data } : { success: false, reason: "ไม่พบข้อมูลพัสดุ" };
 }
+type ParcelLookupRecord = { pickup_date?: unknown; tracking_number?: unknown; consignee?: unknown; cod_amount?: unknown };
+function parcelDateMs(value: unknown): number | null {
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+  const isoLike = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)/);
+  if (isoLike) return Date.parse(`${isoLike[1]}-${isoLike[2].padStart(2, "0")}-${isoLike[3].padStart(2, "0")}T${isoLike[4].padStart(2, "0")}:${isoLike[5]}:${isoLike[6] ?? "00"}+07:00`);
+  const thai = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)/);
+  if (thai) {
+    let year = Number(thai[3]);
+    if (year < 100) year += 1957;
+    else if (year > 2400) year -= 543;
+    return Date.parse(`${year}-${thai[2].padStart(2, "0")}-${thai[1].padStart(2, "0")}T${thai[4].padStart(2, "0")}:${thai[5]}:${thai[6] ?? "00"}+07:00`);
+  }
+  const parsed = Date.parse(raw);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+function normalizeLookupPhone(value: unknown) { return String(value ?? "").replace(/\D/g, ""); }
+export function selectValidParcelForOrder(records: ParcelLookupRecord[], orderTimeDisplay: unknown) {
+  const orderMs = parcelDateMs(orderTimeDisplay);
+  if (orderMs === null) return null;
+  return records
+    .map(record => ({ record, pickupMs: parcelDateMs(record.pickup_date), tracking: String(record.tracking_number ?? "").trim() }))
+    .filter(candidate => Boolean(candidate.tracking) && candidate.pickupMs !== null && candidate.pickupMs >= orderMs)
+    .sort((a, b) => (b.pickupMs ?? 0) - (a.pickupMs ?? 0))[0]?.record ?? null;
+}
+async function enrichChatRowsWithParcelLookup(rows: Array<Record<string, unknown>>) {
+  const phones = Array.from(new Set(rows.map(row => normalizeLookupPhone(row.phone ?? row.extracted_phone)).filter(phone => /^0\d{9}$/.test(phone))));
+  if (!phones.length) return rows;
+  const results = new Map<string, ParcelLookupRecord[]>();
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < phones.length) {
+      const phone = phones[cursor++];
+      try {
+        const raw = await lookupParcelByPhone(phone) as Record<string, unknown>;
+        const data = Array.isArray(raw?.data) ? raw.data.filter((item): item is ParcelLookupRecord => Boolean(item) && typeof item === "object") : [];
+        results.set(phone, data);
+      } catch {
+        // Keep chat available when the parcel lane is temporarily unavailable.
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(8, phones.length) }, () => worker()));
+  const validatedAt = new Date().toISOString();
+  return rows.map(row => {
+    const phone = normalizeLookupPhone(row.phone ?? row.extracted_phone);
+    const candidate = selectValidParcelForOrder(results.get(phone) ?? [], row.order_time_display);
+    if (!candidate) return row;
+    return {
+      ...row,
+      tracking_number: String(candidate.tracking_number ?? "").trim(),
+      pickup_date: String(candidate.pickup_date ?? "").trim() || null,
+      parcel_consignee: candidate.consignee ?? null,
+      parcel_cod_amount: candidate.cod_amount ?? null,
+      tracking_ready: true,
+      tracking_source: "parcels.phone_rpc",
+      tracking_validated_at: validatedAt,
+    };
+  });
+}
 export function getChatSupabaseConfig(credentials?: ChatSupabaseCredentials) {
   return config("chat");
 }
@@ -401,7 +461,8 @@ export async function assertChatPageEnabled(pageId: string, credentials?: ChatSu
 }
 export async function fetchChatThreadRows(credentials?: ChatSupabaseCredentials, surface: "web" | "mobile" = "web") {
   const [rows, activeIds] = await Promise.all([fetchChatRows({}, credentials), getActiveChatPageIds(credentials, surface)]);
-  return activeIds ? rows.filter(row => activeIds.has(String(row.page_id ?? "").trim())) : rows;
+  const activeRows = activeIds ? rows.filter(row => activeIds.has(String(row.page_id ?? "").trim())) : rows;
+  return surface === "mobile" ? enrichChatRowsWithParcelLookup(activeRows) : activeRows;
 }
 export async function fetchChatNotificationRows(afterRowId: string | null, credentials?: ChatSupabaseCredentials) {
   const relation = encodeURIComponent(CHAT_CUSTOMER_TABLE);

@@ -2693,6 +2693,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-thread-source .mobile-inbox-platform-badge,.mobile-inbox-thread-page-separator { flex:none; }
 .mobile-inbox-thread-page-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .mobile-inbox-thread-tags > .mobile-inbox-order-neon-badge,.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-thread-tags > .mobile-inbox-order-neon-badge { margin:0; padding:2px 8px; border:1px solid rgba(16,185,129,.5); border-radius:999px; background:rgba(16,185,129,.15); color:#34D399; font-size:10px; font-weight:700; line-height:1.35; letter-spacing:0; box-shadow:none; animation:none; }
+.mobile-inbox-thread-tags > .mobile-inbox-tracking-neon-badge { margin:0; padding:2px 8px; border:1px solid rgba(34,211,238,.55); border-radius:999px; background:rgba(34,211,238,.13); color:#67e8f9; font-size:10px; font-weight:800; line-height:1.35; letter-spacing:0; box-shadow:0 0 8px rgba(34,211,238,.22); }
 @media (max-width:480px) {
   .mobile-inbox-filters { gap:5px; padding-inline:10px; }
   .mobile-inbox-filters button { padding:7px 9px 9px; }

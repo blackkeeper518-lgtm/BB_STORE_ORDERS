@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { canStaffExecuteProjectQuery, canStaffUploadVaultStorage, executeProjectQuery, executeVaultStorage, getServerProjectStatus, lookupParcelByPhone } from "./supabase";
+import { canStaffExecuteProjectQuery, canStaffUploadVaultStorage, executeProjectQuery, executeVaultStorage, getServerProjectStatus, lookupParcelByPhone, selectValidParcelForOrder } from "./supabase";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -93,6 +93,15 @@ describe("server-side Supabase project routing", () => {
     expect(requestUrl).toBe("https://parcel-project.supabase.co/rest/v1/rpc/get_parcel_by_phone_v2");
     expect((requestInit?.headers as Record<string, string>).Authorization).toBe("Bearer parcel-server-key");
     expect(requestInit?.body).toBe(JSON.stringify({ search_phone: "0812345678" }));
+  });
+
+  it("only exposes a parcel after pickup_date reaches the canonical order_time_display", () => {
+    const result = selectValidParcelForOrder([
+      { tracking_number: "OLD-001", pickup_date: "2026-12-01 08:00:00" },
+      { tracking_number: "NEW-002", pickup_date: "2026-12-01 18:36:34" },
+    ], "01/12/69 18:00:00");
+    expect(result?.tracking_number).toBe("NEW-002");
+    expect(selectValidParcelForOrder([{ tracking_number: "OLD-001", pickup_date: "2026-12-01 08:00:00" }], "01/12/69 18:00:00")).toBeNull();
   });
 });
 
