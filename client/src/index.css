@@ -4940,6 +4940,47 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions > .mobile-inbox-install-button,
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions > .mobile-inbox-bell-button { flex:0 0 auto; }
 
+/* Keep filter labels and their counters on one stable baseline. */
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-filters > button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-filter-count {
+  flex:0 0 auto;
+  min-width:20px;
+  height:20px;
+  margin:0;
+  padding:0 4px;
+  line-height:1;
+  white-space:nowrap;
+}
+
+/* Bell and search use the same compact neon control language as FB/LINE. */
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-bell-button,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tab-search .mobile-inbox-search-toggle {
+  box-sizing:border-box;
+  border:1px solid color-mix(in srgb, var(--depth-primary) 42%, transparent);
+  border-radius:8px 3px 8px 3px;
+  background:color-mix(in srgb, var(--depth-surface) 90%, transparent);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-bell-button {
+  box-shadow:0 0 10px color-mix(in srgb, var(--depth-primary) 16%, transparent), inset 0 0 9px color-mix(in srgb, var(--depth-accent) 6%, transparent);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs:has(.mobile-inbox-tab-search) {
+  gap:6px;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs.is-searching .mobile-inbox-tab-search {
+  justify-self:end;
+  width:100%;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs.is-searching .mobile-inbox-tab-search .mobile-inbox-search-slot,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs.is-searching .mobile-inbox-tab-search .mobile-inbox-search {
+  width:100%;
+  margin-left:auto;
+}
+
 
 /* Mobile Inbox custom panels: balanced cyber app controls. */
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-custom-panel {
