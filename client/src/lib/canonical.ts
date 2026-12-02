@@ -885,6 +885,7 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
       delivery_status: row.delivery_status || null,
       orderTodayActive: false,
       trackingAgeMs: null,
+      _trackingSourceTimeMs: null,
     };
     if (isChatRowNewer(row, current._latestSortAtMs, current._latestSortRowId)) {
       current._latestSortAtMs = chatDateMs(row._occurred);
@@ -949,9 +950,26 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
     }
     const timelineSpeakerLabel = row._speaker === "page" ? "[เพจ]" : row._speaker === "system" ? "[ระบบ]" : "[ลูกค้า]";
     current.chatTimeline.push(`${timelineSpeakerLabel} ${row._text || (row._hasAttachment ? "[ไฟล์แนบ]" : "")}`);
-    // Tracking fields are supplied directly on either room-side table; keep the newest non-empty value.
-    for (const field of ["tracking_number", "order_number", "order_number_display", "shipping_carrier", "facebook_tracking_message", "drakside_tracking_message", "source_lane", "delivery_status", "tracking_created_at", "tracking_number_created_at", "tracking_time", "tracking_at", "tracking_sent_at", "facebook_tracking_sent_at", "sent_at", "pickup_date"]) {
-      if (row[field] != null && String(row[field]).trim()) current[field] = row[field];
+    // Tracking fields must move as one bundle. A room can contain several old
+    // orders; copying fields independently lets an old number/message leak into
+    // the current order. order_time_display is the primary clock for choosing
+    // the newest parcel candidate, with tracking timestamps as a fallback.
+    const trackingNumber = String(row.tracking_number ?? "").trim();
+    if (trackingNumber) {
+      const trackingSourceTime = [
+        row.order_time_display, row.tracking_created_at, row.tracking_number_created_at,
+        row.tracking_time, row.tracking_at, row.tracking_sent_at,
+        row.facebook_tracking_sent_at, row.sent_at, row.pickup_date, row._occurred,
+      ].map(chatDateMs).find((value): value is number => value !== null) ?? null;
+      const currentTrackingTime = current._trackingSourceTimeMs as number | null;
+      const isNewerTracking = currentTrackingTime === null
+        || (trackingSourceTime !== null && trackingSourceTime >= currentTrackingTime);
+      if (isNewerTracking) {
+        for (const field of ["tracking_number", "facebook_tracking_message", "drakside_tracking_message", "tracking_created_at", "tracking_number_created_at", "tracking_time", "tracking_at", "tracking_sent_at", "facebook_tracking_sent_at", "sent_at", "pickup_date", "delivery_status", "shipping_carrier", "source_lane"]) {
+          current[field] = row[field] ?? null;
+        }
+        current._trackingSourceTimeMs = trackingSourceTime;
+      }
     }
     current._searchTokens = [
       current._searchTokens,
@@ -989,12 +1007,23 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
 
     map.set(key, current);
   }
-  return Array.from(map.values()).filter(thread => customerThreadKeys.has(thread.key)).map(({ _customerNamePriority, _searchTokens, _latestSortAtMs, _latestSortRowId, _latestCustomerAtMs, _latestCustomerRowId, _latestPageAtMs, _latestPageRowId, ...thread }) => ({
-    ...thread,
+  return Array.from(map.values()).filter(thread => customerThreadKeys.has(thread.key)).map(({ _customerNamePriority, _searchTokens, _latestSortAtMs, _latestSortRowId, _latestCustomerAtMs, _latestCustomerRowId, _latestPageAtMs, _latestPageRowId, _trackingSourceTimeMs, ...thread }) => {
+    // If the newest order in this room is newer than the parcel candidate, do
+    // not expose the old parcel to the compose button. It is safer to require a
+    // fresh mapping than to risk staging/sending a previous customer's number.
+    const latestOrderTimeMs = chatDateMs(thread.order_time_display);
+    const trackingIsOlderThanOrder = latestOrderTimeMs !== null && _trackingSourceTimeMs !== null && _trackingSourceTimeMs < latestOrderTimeMs;
+    if (trackingIsOlderThanOrder) {
+      for (const field of ["tracking_number", "facebook_tracking_message", "drakside_tracking_message", "tracking_created_at", "tracking_number_created_at", "tracking_time", "tracking_at", "tracking_sent_at", "facebook_tracking_sent_at", "sent_at", "pickup_date"]) delete thread[field];
+    }
+    return {
+      ...thread,
+      ...(trackingIsOlderThanOrder ? { trackingAgeMs: null } : {}),
     customerPhone: thread.phone || thread.customerPhone || null,
     latestOrderNumber: thread.order_number_display || thread.order_number || "",
     searchText: [thread.customerName, thread.customerPhone, thread.customerId, thread.chatLinkKey, thread.upsert_key, thread.order_number, thread.order_number_display, _searchTokens, thread.preview].filter(Boolean).join(" "),
-  })).sort((a, b) => (chatDateMs(b.latestAt) ?? 0) - (chatDateMs(a.latestAt) ?? 0));
+    };
+  }).sort((a, b) => (chatDateMs(b.latestAt) ?? 0) - (chatDateMs(a.latestAt) ?? 0));
 }
 export async function readChatThreads(surface: "web" | "mobile" = "web") {
   const sourceRows = await projectApi.chat.threads.query({ surface });

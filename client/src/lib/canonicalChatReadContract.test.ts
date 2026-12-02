@@ -234,6 +234,37 @@ describe("ChatHub read contract v5", () => {
     expect(thread.parcel_status_emoji).toBe("🔴");
   });
 
+  it("does not expose an old parcel when the room has a newer order", () => {
+    const [thread] = mapChatRowsToThreads([{
+      page_id: "page-1", thread_id: "thread-1", speaker: "page", message_text: "เลขเก่า",
+      occurred_at: "2026-11-13T08:00:00.000Z", order_time_display: "13/11/69 15:00:00",
+      tracking_number: "TH-OLD-001", facebook_tracking_message: "เลขพัสดุเก่า TH-OLD-001",
+    }, {
+      page_id: "page-1", thread_id: "thread-1", speaker: "customer", message_text: "สั่งออเดอร์ใหม่",
+      occurred_at: "2026-11-14T08:00:00.000Z", order_time_display: "14/11/69 15:00:00",
+      order_number_display: "ORD-NEW-001",
+    }]);
+
+    expect(thread.order_number_display).toBe("ORD-NEW-001");
+    expect(thread.tracking_number).toBeUndefined();
+    expect(thread.facebook_tracking_message).toBeUndefined();
+  });
+
+  it("keeps the newest parcel bundle together even when rows arrive out of order", () => {
+    const [thread] = mapChatRowsToThreads([{
+      page_id: "page-1", thread_id: "thread-1", speaker: "page", message_text: "เลขใหม่",
+      occurred_at: "2026-11-14T08:00:00.000Z", order_time_display: "14/11/69 15:00:00",
+      tracking_number: "TH-NEW-002", facebook_tracking_message: "ข้อความแต่งหล่อ TH-NEW-002",
+    }, {
+      page_id: "page-1", thread_id: "thread-1", speaker: "customer", message_text: "ข้อความเก่า",
+      occurred_at: "2026-11-13T08:00:00.000Z", order_time_display: "13/11/69 15:00:00",
+      tracking_number: "TH-OLD-001", facebook_tracking_message: "ข้อความเก่า TH-OLD-001",
+    }]);
+
+    expect(thread.tracking_number).toBe("TH-NEW-002");
+    expect(thread.facebook_tracking_message).toContain("TH-NEW-002");
+  });
+
   it("sorts rooms by the latest speaker-specific Thai message time and counts customer messages", () => {
     const threads = mapChatRowsToThreads([
       {
