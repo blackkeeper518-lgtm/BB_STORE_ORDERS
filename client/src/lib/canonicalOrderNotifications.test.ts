@@ -51,7 +51,7 @@ describe("canonical order notification reads", () => {
     expect(result.orders.map((row) => row.upsert_key)).toEqual(["newer", "older"]);
     expect(testState.calls).toEqual([
       { table: "🗝️HERMES_ARCHIVE" },
-      { select: "upsert_key,order_number_display,order_number,final_display_for_packer,final_product,order_fibo_product,telegram_product_display,order_time_display,order_time,order_time_bkk_iso" },
+      { select: "upsert_key,order_number_display,order_number,final_display_for_packer,final_product,order_fibo_product,telegram_product_display,order_time_display,order_time" },
       { limit: 1000 },
     ]);
   });
@@ -66,7 +66,7 @@ describe("canonical order notification reads", () => {
 
     expect(result.orders).toHaveLength(1);
     expect(testState.calls.filter((call) => call.select).map((call) => call.select)).toEqual([
-      "upsert_key,order_number_display,order_number,final_display_for_packer,final_product,order_fibo_product,telegram_product_display,order_time_display,order_time,order_time_bkk_iso",
+      "upsert_key,order_number_display,order_number,final_display_for_packer,final_product,order_fibo_product,telegram_product_display,order_time_display,order_time",
       "*",
     ]);
     expect(testState.calls.filter((call) => call.limit).map((call) => call.limit)).toEqual([1000, 1000]);

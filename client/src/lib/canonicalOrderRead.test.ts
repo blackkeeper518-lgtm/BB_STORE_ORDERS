@@ -40,19 +40,17 @@ beforeEach(() => {
 });
 
 describe("canonical order reads", () => {
-  it("orders the capped HERMES read by the ISO timestamp derived from display time, then sorts by display time", async () => {
+  it("orders the capped HERMES read by order_time_display, then sorts by display time", async () => {
     testState.rows = [
       {
         upsert_key: "older",
         order_number: "ORD-OLD",
         order_time_display: "21/11/69 23:43:15",
-        order_time_bkk_iso: "2026-11-22T06:43:15.000Z",
       },
       {
         upsert_key: "newer",
         order_number: "ORD-NEW",
         order_time_display: "23/11/69 03:07:37",
-        order_time_bkk_iso: "2026-11-23T10:07:37.000Z",
       },
     ];
 
@@ -62,7 +60,7 @@ describe("canonical order reads", () => {
     expect(testState.calls).toEqual([
       { table: "🗝️HERMES_ARCHIVE" },
       { select: "*" },
-      { order: { column: "order_time_bkk_iso", options: { ascending: false, nullsFirst: false } } },
+      { order: { column: "order_time_display", options: { ascending: false, nullsFirst: false } } },
       { limit: 1000 },
     ]);
   });

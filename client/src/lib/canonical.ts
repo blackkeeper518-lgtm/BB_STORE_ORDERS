@@ -166,14 +166,6 @@ function chatDateMs(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function displayDateKey(value: unknown): string {
-  const match = String(value ?? "").trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
-  if (!match) return "";
-  let year = Number(match[3]);
-  if (year < 100) year = 1957 + year;
-  else if (year > 2400) year -= 543;
-  return `${year}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`;
-}
 function isoDateKey(value: string | null): string {
   if (!value) return "";
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(value));
@@ -254,7 +246,6 @@ const HERMES_WEB_ORDER_COLUMNS = [
   "is_vip",
   "vip_tag",
   "order_time_ms_reference",
-  "order_time_bkk_iso",
   "order_time_thai_date",
   "order_time_thai_clock",
   "order_time_thai_label",
@@ -345,7 +336,7 @@ function asBoolean(value: unknown): boolean {
   return ["true", "t", "1", "yes", "ใช่"].includes(String(value ?? "").trim().toLowerCase());
 }
 
-export async function readCanonicalOrders(search = "", since: string | null = null, until: string | null = null) {
+export async function readCanonicalOrders(search = "") {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
 
@@ -356,19 +347,16 @@ export async function readCanonicalOrders(search = "", since: string | null = nu
     .select("*")
     // n8n derives this ISO key only from order_time_display; sort before the cap,
     // while the browser still applies the cutoff and final order using order_time_display.
-    .order("order_time_bkk_iso", { ascending: false, nullsFirst: false })
+    .order("order_time_display", { ascending: false, nullsFirst: false })
     .limit(ORDER_OPERATIONAL_LIMIT);
   if (ordersResult.error) fail(ordersResult.error);
 
   const query = search.trim().toLowerCase();
-  const fromKey = isoDateKey(since);
-  const untilKey = isoDateKey(until);
   const orders = (ordersResult.data ?? []).filter((row: any) => {
       if (query && !JSON.stringify(row).toLowerCase().includes(query)) return false;
-      const dateKey = displayDateKey(row.order_time_display);
-      return (!fromKey || (dateKey && dateKey >= fromKey)) && (!untilKey || (dateKey && dateKey <= untilKey));
+      return true; // n8n คัดชุดออเดอร์สดมาแล้ว เว็บไม่กรองวันที่ซ้ำ
     }).sort((a: any, b: any) => orderTimeSortKey(b.order_time_display) - orderTimeSortKey(a.order_time_display)) as unknown as CanonicalOrder[];
-  return { orders, itemError: null, sourceTable: "🗝️HERMES_ARCHIVE", fetchedAt: new Date().toISOString(), since };
+  return { orders, itemError: null, sourceTable: "🗝️HERMES_ARCHIVE", fetchedAt: new Date().toISOString(), since: null };
 }
 
 const ORDER_NOTIFICATION_COLUMNS = [
@@ -381,7 +369,6 @@ const ORDER_NOTIFICATION_COLUMNS = [
   "telegram_product_display",
   "order_time_display",
   "order_time",
-  "order_time_bkk_iso",
 ].join(",");
 
 function isOrderProjectionSchemaError(error: unknown) {
@@ -538,18 +525,21 @@ export async function setInventoryAvailability(input: { productId: number; sku: 
   return { ...input, stockQty: num(data[0].stock_qty) ?? 0, stockStatus: String(data[0].stock_status ?? ""), adminAvailability: data[0].admin_availability ?? null };
 }
 
+// GENESIS stores the first-node Product Master mapping in `sku`; do not request a `master_sku` column.
 const GENESIS_HISTORY_COLUMNS = [
   "upsert_key", "order_time_display", "order_number", "order_number_display",
   "page_id", "page_name", "threadId", "customer_name", "facebook_name",
   "phone", "extracted_phone", "full_address", "final_address_for_bill",
-  "address_display_packer", "addressclean", "province", "zipcode", "sku", "master_sku",
+  "address_display_packer", "addressclean", "province", "zipcode", "sku",
   "final_product", "final_display_for_packer", "final_order_qty", "extracted_text_qty", "qty_display_th",
-  "product_items_v5", "product_items_matched", "product_items_unmatched", "product_map_items",
+  "orderItems",
+  "product_items_v5",
   "product_map_sku_list", "product_map_master_sku_list", "customer_product_current", "customer_product_previous",
   "customer_change_summary", "customer_change_audit_is_current", "customer_change_audit_group_key",
+  "pre_save_change_group_key", "pre_save_change_selected", "customer_change_admin_footer_text",
   "order_fibo_product", "for_packer_st_display", "manus_for_packer",
   "google_for_packer", "packer_tag_display", "packer_obj", "telegram_product_display",
-  "telegram_message", "original",
+  "telegram_message", "telegram_message_for_send_final", "telegram_change_alert", "original",
   "cod_amount", "expected_cod", "shipping_carrier", "source_table", "telegram_status",
   "telegram_sent", "sent_at", "telegram_sent_at"
 ].join(",");
@@ -626,6 +616,33 @@ export async function readTelegramSentHistory(search = "") {
 
   return { orders, total: orders.length, sourceView: "🌟GENESIS_xXx_HISTORY", fetchedAt: new Date().toISOString() };
 }
+
+export async function readGenesisStockPreviewHistory() {
+  const api = getSupabase();
+  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
+
+  const columns = [
+    "upsert_key", "order_time_display", "order_number", "order_number_display", "sku",
+    "final_product", "final_display_for_packer", "telegram_product_display",
+    "final_order_qty", "extracted_text_qty", "qty_display_th", "orderItems",
+    "product_display_candidates", "customer_change_summary", "customer_product_change_label",
+    "customer_product_previous", "customer_product_current", "customer_quantity_previous", "customer_carrier_change_detected",
+    "pre_save_change_group_key", "pre_save_change_selected",
+    "customer_change_admin_footer_text", "customer_change_audit_group_key", "customer_change_audit_is_current",
+    "manus_for_packer", "packer_obj",
+    "telegram_message", "telegram_message_for_send_final", "telegram_change_alert",
+    "telegram_status", "telegram_sent", "sent_at", "telegram_sent_at",
+  ].join(",");
+  const { data, error } = await api.from("🌟GENESIS_xXx_HISTORY")
+    .select(columns)
+    .order("order_time_display", { ascending: false })
+    .limit(1000);
+  if (error) fail(error);
+
+  const orders = data ?? [];
+  return { orders, total: orders.length, sourceView: "🌟GENESIS_xXx_HISTORY", fetchedAt: new Date().toISOString() };
+}
+
 export async function readDailyParcels(date: string, search = "") {
   const api = getSupabase("parcel");
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบ TRACKING/PARCEL ที่ /secret-gallery" });
@@ -936,7 +953,25 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
     for (const field of ["tracking_number", "order_number", "order_number_display", "shipping_carrier", "facebook_tracking_message", "drakside_tracking_message", "source_lane", "delivery_status", "tracking_created_at", "tracking_number_created_at", "tracking_time", "tracking_at", "tracking_sent_at", "facebook_tracking_sent_at", "sent_at", "pickup_date"]) {
       if (row[field] != null && String(row[field]).trim()) current[field] = row[field];
     }
-    current._searchTokens = [current._searchTokens, row.phone, row.customer_id, row.recipient_id, row.order_number, row.order_number_display, row.upsert_key, row.chat_link_key].filter(Boolean).join(" ");
+    current._searchTokens = [
+      current._searchTokens,
+      row.phone,
+      row.customer_id,
+      row.recipient_id,
+      row.order_number,
+      row.order_number_display,
+      row.upsert_key,
+      row.chat_link_key,
+      row.tracking_number,
+      row.address_display_packer,
+      row.parcel_address,
+      row.address,
+      row.addressclean,
+      row.finalAddress,
+      row.postal_code,
+      row.shipping_zipcode,
+      row.hasshipping_zipcode,
+    ].filter(Boolean).join(" ");
 
     const hasOrderNumber = Boolean(String(current.order_number_display ?? current.order_number ?? "").trim());
     const orderTimeDisplay = current.order_time_display ?? row.order_time_display;

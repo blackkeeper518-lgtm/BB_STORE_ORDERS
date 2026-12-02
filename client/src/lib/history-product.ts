@@ -1,6 +1,5 @@
 export type HistoryProductItem = {
   sku: string;
-  masterSku: string;
   name: string;
   quantity: number | null;
   display: string;
@@ -34,36 +33,36 @@ function list(value: unknown): unknown[] {
   return parsed == null || parsed === "" ? [] : [parsed];
 }
 
-function itemFrom(value: unknown, fallbackMasterSku = ""): HistoryProductItem | null {
+function itemFrom(value: unknown, fallbackSku = ""): HistoryProductItem | null {
   const parsed = parseValue(value);
   if (typeof parsed === "string") {
     const display = parsed.trim();
-    return display ? { sku: "", masterSku: fallbackMasterSku, name: display, quantity: null, display } : null;
+    return display ? { sku: fallbackSku, name: display, quantity: null, display } : null;
   }
   if (!parsed || typeof parsed !== "object") return null;
   const row = parsed as Record<string, unknown>;
-  const masterSku = text(row.master_sku ?? row.masterSku ?? row.product_map_master_sku ?? fallbackMasterSku);
-  const sku = text(row.sku ?? row.product_sku ?? row.product_map_sku ?? masterSku);
+  const sku = text(row.sku ?? row.product_sku ?? row.product_map_sku ?? fallbackSku);
   const name = text(row.name ?? row.product_name ?? row.th_name ?? row.name_standard ?? row.display ?? row.product);
   const qty = quantity(row.quantity ?? row.qty ?? row.order_qty ?? row.final_order_qty ?? row.extracted_text_qty);
-  const display = text(row.display_for_packer ?? row.final_display_for_packer ?? row.display ?? row.product_display) || [masterSku || sku, name].filter(Boolean).join(" ");
-  if (!display && !sku && !masterSku) return null;
-  return { sku, masterSku, name, quantity: qty, display: display || sku || masterSku };
+  const display = text(row.display_for_packer ?? row.final_display_for_packer ?? row.display ?? row.product_display) || [sku, name].filter(Boolean).join(" ");
+  if (!display && !sku) return null;
+  return { sku, name, quantity: qty, display: display || sku };
 }
 
 export function parseHistoryProducts(row: Record<string, unknown>): HistoryProductItem[] {
-  const masterSkus = list(row.product_map_master_sku_list).map(text).filter(Boolean);
-  const structured = [...list(row.product_items_v5), ...list(row.product_items_matched), ...list(row.product_map_items)]
-    .map((value, index) => itemFrom(value, masterSkus[index] ?? ""))
+  const mappedSkus = list(row.product_map_master_sku_list).map(text).filter(Boolean);
+  const structured = list(row.product_items_v5)
+    .map((value, index) => itemFrom(value, mappedSkus[index] ?? ""))
     .filter((item): item is HistoryProductItem => Boolean(item));
   const unique = new Map<string, HistoryProductItem>();
-  structured.forEach((item) => unique.set(`${item.masterSku}|${item.sku}|${item.display}|${item.quantity ?? ""}`, item));
+  structured.forEach((item) => unique.set(`${item.sku}|${item.display}|${item.quantity ?? ""}`, item));
   if (unique.size) return [...unique.values()];
 
   const fallbackDisplay = text(row.final_display_for_packer) || text(row.final_product) || text(row.telegram_product_display) || text(row.order_fibo_product) || text(row.sku);
   if (!fallbackDisplay) return [];
   const qty = quantity(row.final_order_qty ?? row.extracted_text_qty ?? row.qty_display_th);
-  return [{ sku: text(row.sku), masterSku: masterSkus[0] ?? text(row.master_sku), name: fallbackDisplay, quantity: qty, display: fallbackDisplay }];
+  const sku = text(row.sku) || mappedSkus[0] || "";
+  return [{ sku, name: fallbackDisplay, quantity: qty, display: fallbackDisplay }];
 }
 
 export function historyProductDisplay(row: Record<string, unknown>): string {

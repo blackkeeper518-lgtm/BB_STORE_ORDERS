@@ -78,8 +78,8 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .cosmic-stage::after { content:""; position:fixed; z-index:-1; inset:0; pointer-events:none; background:linear-gradient(115deg,transparent 0 42%,rgba(94,236,255,.035) 47%,transparent 52%),radial-gradient(ellipse at 50% 105%,rgba(184,70,255,.13),transparent 46%); }
 .chat-cosmos-shell { background-image:radial-gradient(circle at 8% 12%,rgba(65,224,255,.22),transparent 25rem),radial-gradient(circle at 92% 10%,rgba(255,42,197,.20),transparent 25rem),radial-gradient(ellipse at 50% 112%,rgba(74,222,128,.11),transparent 34rem); }
 .chat-cosmos-timeline { isolation:isolate; background:radial-gradient(circle at 82% 8%,rgba(16,185,129,.15),transparent 28%),radial-gradient(circle at 12% 74%,rgba(168,85,247,.16),transparent 30%),radial-gradient(ellipse at 50% 112%,rgba(34,211,238,.08),transparent 42%),linear-gradient(135deg,#070b14,#0d0918 56%,#090b12); }
-.chat-cosmos-timeline::before { content:""; position:absolute; z-index:-1; inset:0; pointer-events:none; opacity:.62; background-image:radial-gradient(circle,rgba(255,255,255,.92) 0 1px,transparent 1.5px),radial-gradient(circle,rgba(92,232,255,.75) 0 1px,transparent 1.7px); background-position:18px 26px,96px 118px; background-size:137px 151px,211px 193px; animation:chat-star-drift 24s linear infinite; }
-.chat-cosmos-timeline::after { content:""; position:absolute; z-index:-1; top:18%; right:-12%; width:230px; height:2px; pointer-events:none; border-radius:999px; background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),#68efff,rgba(255,100,220,.8),transparent); box-shadow:0 0 8px #68efff,0 0 22px rgba(255,87,211,.7); transform:rotate(-24deg); animation:chat-meteor 7s ease-in-out infinite; }
+.chat-cosmos-timeline::before { content:""; position:absolute; z-index:-1; inset:0; pointer-events:none; opacity:.16; background-image:radial-gradient(circle,rgba(255,255,255,.72) 0 1px,transparent 1.5px),radial-gradient(circle,rgba(92,232,255,.48) 0 1px,transparent 1.7px); background-position:18px 26px,96px 118px; background-size:137px 151px,211px 193px; animation:chat-star-drift 24s linear infinite; }
+.chat-cosmos-timeline::after { content:""; position:absolute; z-index:-1; top:18%; right:-12%; width:230px; height:2px; pointer-events:none; border-radius:999px; background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),rgba(104,239,255,.72),rgba(255,100,220,.45),transparent); box-shadow:0 0 4px rgba(104,239,255,.3),0 0 8px rgba(255,87,211,.18); transform:rotate(-24deg); animation:chat-meteor 7s ease-in-out infinite; }
 .chat-cosmos-composer { position:relative; isolation:isolate; }
 .chat-cosmos-composer::before { content:""; position:absolute; z-index:-1; inset:0; pointer-events:none; background:linear-gradient(90deg,transparent,rgba(75,231,255,.16),rgba(255,86,211,.18),transparent); background-size:220% 100%; animation:chat-running-light 5s linear infinite; }
 .chat-cosmos-tools { min-width:0; }
@@ -1965,14 +1965,11 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .global-theme-runtime {
   --global-shadow: 0 0 var(--global-glow) color-mix(in srgb, var(--global-primary) 24%, transparent);
   min-height: 100%;
-  color: var(--global-text);
-  font-family: var(--global-font-body), system-ui, sans-serif;
-  background-color: var(--global-bg);
-  background-image: var(--global-graphic), radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--global-primary) 18%, transparent), transparent 35%), radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--global-accent) 14%, transparent), transparent 38%);
-  background-size: cover, auto, auto;
-  background-attachment: fixed;
+  color: inherit;
+  font-family: inherit;
+  background: transparent;
 }
-.global-theme-runtime .singto-cyber-edge { min-height: 100%; background: transparent !important; color: var(--global-text); }
+.global-theme-runtime .singto-cyber-edge { min-height: 100%; background: transparent !important; color: inherit; }
 .global-theme-runtime [data-slot="sidebar-inner"],
 .global-theme-runtime [data-slot="sidebar-container"] { background-color: color-mix(in srgb, var(--global-surface) 92%, #000 8%) !important; color: var(--global-text) !important; border-color: color-mix(in srgb, var(--global-primary) 28%, transparent) !important; }
 .global-theme-runtime [data-slot="sidebar-inset"] { background: color-mix(in srgb, var(--global-bg) 88%, transparent) !important; }
@@ -1980,26 +1977,22 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .global-theme-runtime .global-theme-picker select { max-width: 9rem; border: 0; outline: 0; background: transparent; color: var(--global-text); font: 600 10px var(--global-font-body), system-ui, sans-serif; }
 .global-theme-runtime .global-theme-picker option { background: var(--global-surface); color: var(--global-text); }
 .global-theme-runtime .global-theme-picker small { color: var(--global-accent); font-size: 8px; }
-.global-theme-runtime .text-white, .global-theme-runtime .text-orange-50, .global-theme-runtime .text-orange-100 { color: var(--global-text) !important; }
-.global-theme-runtime h1, .global-theme-runtime h2, .global-theme-runtime h3, .global-theme-runtime h4 { font-family: var(--global-font-heading), var(--global-font-body), system-ui, sans-serif; }
 @media (max-width: 767px) { .global-theme-runtime .global-theme-picker { max-width: 46vw; } .global-theme-runtime .global-theme-picker span, .global-theme-runtime .global-theme-picker small { display: none; } .global-theme-runtime .global-theme-picker select { max-width: 7rem; } }
 
 /* Global Theme Runtime · shared by ST and BB through ROOM 04 app_themes */
-.global-theme-runtime { --global-shadow: 0 0 var(--global-glow) color-mix(in srgb, var(--global-primary) 24%, transparent); min-height: 100%; color: var(--global-text); font-family: var(--global-font-body), system-ui, sans-serif; background-color: var(--global-bg); background-image: var(--global-graphic), radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--global-primary) 18%, transparent), transparent 35%), radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--global-accent) 14%, transparent), transparent 38%); background-size: cover, auto, auto; background-attachment: fixed; }
-.global-theme-runtime .singto-cyber-edge { min-height: 100%; background: transparent !important; color: var(--global-text); }
+.global-theme-runtime { --global-shadow: 0 0 var(--global-glow) color-mix(in srgb, var(--global-primary) 24%, transparent); min-height: 100%; color: inherit; font-family: inherit; background: transparent; }
+.global-theme-runtime .singto-cyber-edge { min-height: 100%; background: transparent !important; color: inherit; }
 .global-theme-runtime [data-slot="sidebar-inner"], .global-theme-runtime [data-slot="sidebar-container"] { background-color: color-mix(in srgb, var(--global-surface) 92%, #000 8%) !important; color: var(--global-text) !important; border-color: color-mix(in srgb, var(--global-primary) 28%, transparent) !important; }
 .global-theme-runtime [data-slot="sidebar-inset"] { background: color-mix(in srgb, var(--global-bg) 88%, transparent) !important; }
 .global-theme-runtime .global-theme-picker { display: inline-flex; align-items: center; gap: .4rem; min-height: 2rem; padding: .25rem .5rem; border: 1px solid color-mix(in srgb, var(--global-primary) 35%, transparent); border-radius: var(--global-radius); background: color-mix(in srgb, var(--global-surface) 78%, transparent); color: var(--global-text-muted); font: 600 9px var(--global-font-heading), system-ui, sans-serif; letter-spacing: .08em; box-shadow: var(--global-shadow); }
 .global-theme-runtime .global-theme-picker select { max-width: 9rem; border: 0; outline: 0; background: transparent; color: var(--global-text); font: 600 10px var(--global-font-body), system-ui, sans-serif; }
 .global-theme-runtime .global-theme-picker option { background: var(--global-surface); color: var(--global-text); }
 .global-theme-runtime .global-theme-picker small { color: var(--global-accent); font-size: 8px; }
-.global-theme-runtime .text-white, .global-theme-runtime .text-orange-50, .global-theme-runtime .text-orange-100 { color: var(--global-text) !important; }
-.global-theme-runtime h1, .global-theme-runtime h2, .global-theme-runtime h3, .global-theme-runtime h4 { font-family: var(--global-font-heading), var(--global-font-body), system-ui, sans-serif; }
 @media (max-width: 767px) { .global-theme-runtime .global-theme-picker { max-width: 46vw; } .global-theme-runtime .global-theme-picker span, .global-theme-runtime .global-theme-picker small { display: none; } .global-theme-runtime .global-theme-picker select { max-width: 7rem; } }
 
 /* Theme Runtime priority layer: the legacy Order Control skin uses !important. */
 .global-theme-runtime .order-control-room,
-.global-theme-runtime .order-control-room.order-control-room { background-color: var(--global-bg) !important; background-image: var(--global-graphic), radial-gradient(ellipse at 16% 0%, color-mix(in srgb, var(--global-primary) 18%, transparent), transparent 34rem), radial-gradient(ellipse at 88% 7%, color-mix(in srgb, var(--global-accent) 12%, transparent), transparent 31rem) !important; color: var(--global-text) !important; }
+.global-theme-runtime .order-control-room.order-control-room { background-color: transparent !important; background-image: none !important; color: inherit; }
 .global-theme-runtime .order-control-room .blackbox-hero { background: linear-gradient(115deg, color-mix(in srgb, var(--global-bg) 92%, #000), color-mix(in srgb, var(--global-surface) 90%, #000) 58%, color-mix(in srgb, var(--global-bg) 94%, #000)) !important; border-color: color-mix(in srgb, var(--global-primary) 48%, transparent) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--global-primary) 14%, transparent), 0 0 34px color-mix(in srgb, var(--global-primary) 20%, transparent), inset 0 0 34px color-mix(in srgb, var(--global-accent) 6%, transparent) !important; }
 .global-theme-runtime .order-control-room .central-clock { background: linear-gradient(145deg, color-mix(in srgb, var(--global-surface) 96%, #000), color-mix(in srgb, var(--global-bg) 92%, #000)) !important; border-color: color-mix(in srgb, var(--global-accent) 52%, transparent) !important; color: var(--global-text) !important; box-shadow: 0 0 24px color-mix(in srgb, var(--global-accent) 16%, transparent), inset 0 0 26px color-mix(in srgb, var(--global-primary) 8%, transparent) !important; }
 .global-theme-runtime .order-control-room .signal-metric { background: linear-gradient(145deg, color-mix(in srgb, var(--global-surface) 94%, #000), color-mix(in srgb, var(--global-bg) 94%, #000)) !important; border-color: color-mix(in srgb, var(--global-primary) 32%, transparent) !important; }
@@ -2026,12 +2019,8 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 /* VISUAL BOOST · vivid runtime skin, inspired by Mobile Inbox / SUPHABASS DARKSIDE.
    This is intentionally last so the legacy fixed cyberpunk skin cannot mute ROOM 04 colors. */
 .global-theme-runtime .order-control-room {
-  background-color: var(--global-bg) !important;
-  background-image: var(--global-graphic),
-    radial-gradient(ellipse at 9% 0%, color-mix(in srgb, var(--global-primary) 30%, transparent), transparent 31rem),
-    radial-gradient(ellipse at 95% 12%, color-mix(in srgb, var(--global-accent) 25%, transparent), transparent 28rem),
-    linear-gradient(120deg, color-mix(in srgb, var(--global-bg) 88%, #000), var(--global-bg)) !important;
-  background-blend-mode: screen, normal, normal, normal;
+  background-color: transparent !important;
+  background-image: none !important;
 }
 .global-theme-runtime .order-control-room .blackbox-hero {
   background: linear-gradient(112deg,
@@ -2273,9 +2262,14 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 }
 
 /* CHAT ROOM RUNTIME PASS · visual shell only; message and channel logic remain untouched */
+.global-theme-runtime [data-slot="sidebar-inset"] {
+  background-color: transparent !important;
+  background-image: none !important;
+}
 .global-theme-runtime .chat-cosmos-shell {
-  background-color: var(--global-bg) !important;
-  background-image: radial-gradient(ellipse at 8% 8%, color-mix(in srgb, var(--global-primary) 18%, transparent), transparent 38%), radial-gradient(ellipse at 92% 10%, color-mix(in srgb, var(--global-accent) 15%, transparent), transparent 40%), linear-gradient(135deg, var(--global-bg), color-mix(in srgb, var(--global-surface) 55%, var(--global-bg))) !important;
+  /* Let the native cosmic stage/body show through; theme colours still style panels below. */
+  background-color: transparent !important;
+  background-image: none !important;
   color: var(--global-text) !important;
 }
 .global-theme-runtime .chat-cosmos-shell .neon-sign {
@@ -2305,7 +2299,11 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .global-theme-runtime .chat-cosmos-shell input::placeholder,
 .global-theme-runtime .chat-cosmos-shell textarea::placeholder { color: var(--global-text-muted) !important; opacity: .8; }
 .global-theme-runtime .chat-cosmos-shell .chat-cosmos-timeline {
-  background: radial-gradient(circle at 82% 8%, color-mix(in srgb, var(--global-accent) 12%, transparent), transparent 30%), radial-gradient(circle at 12% 74%, color-mix(in srgb, var(--global-primary) 12%, transparent), transparent 32%), linear-gradient(135deg, color-mix(in srgb, var(--global-bg) 96%, #000), var(--global-bg)) !important;
+  background: linear-gradient(135deg, rgba(5,8,15,.40), rgba(8,10,17,.40)) !important;
+}
+.global-theme-runtime .chat-cosmos-shell .chat-conversation-panel {
+  background: rgba(11,16,27,.44) !important;
+  box-shadow: 0 8px 20px rgba(0,0,0,.14) !important;
 }
 .global-theme-runtime .chat-cosmos-shell .chat-cosmos-composer {
   background: linear-gradient(180deg, color-mix(in srgb, var(--global-surface) 92%, var(--global-primary)), color-mix(in srgb, var(--global-bg) 96%, var(--global-accent))) !important;
@@ -2335,7 +2333,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .global-theme-runtime .chat-cosmos-shell .chat-message-bubble--page .text-cyan-100 { color: var(--global-text) !important; }
 
 /* ST GLOBAL THEME PASS · remaining rooms share the ROOM 04 runtime without changing data logic */
-.global-theme-runtime .st-runtime-room { color: var(--global-text) !important; background-color: var(--global-bg) !important; background-image: var(--global-graphic), radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--global-primary) 14%, transparent), transparent 34rem), radial-gradient(ellipse at 92% 8%, color-mix(in srgb, var(--global-accent) 12%, transparent), transparent 30rem) !important; font-family: var(--global-font-body), system-ui, sans-serif; }
+.global-theme-runtime .st-runtime-room { color: var(--global-text) !important; background-color: transparent !important; font-family: var(--global-font-body), system-ui, sans-serif; }
 .global-theme-runtime .order-history-runtime-room { background-color: transparent !important; background-image: none !important; }
 .global-theme-runtime .st-runtime-room h1,.global-theme-runtime .st-runtime-room h2,.global-theme-runtime .st-runtime-room h3,.global-theme-runtime .st-runtime-room strong { font-family: var(--global-font-heading), var(--global-font-body), system-ui, sans-serif; }
 .global-theme-runtime .st-runtime-room input,.global-theme-runtime .st-runtime-room textarea,.global-theme-runtime .st-runtime-room button,.global-theme-runtime .st-runtime-room select { font-family: var(--global-font-body), system-ui, sans-serif; }
@@ -2425,7 +2423,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 }
 /* LINE OA */
 .global-theme-runtime .line-runtime-room .line-mobile-search,.global-theme-runtime .line-runtime-room .line-mobile-room-header,.global-theme-runtime .line-runtime-room > header,.global-theme-runtime .line-runtime-room aside,.global-theme-runtime .line-runtime-room > section > section { border-color: color-mix(in srgb, var(--global-primary) 40%, transparent) !important; background: linear-gradient(145deg, color-mix(in srgb, var(--global-surface) 95%, var(--global-primary)), color-mix(in srgb, var(--global-bg) 94%, var(--global-accent))) !important; box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent), 0 14px 36px rgba(0,0,0,.24), 0 0 22px color-mix(in srgb, var(--global-primary) 10%, transparent) !important; }
-.global-theme-runtime .line-runtime-room .line-mobile-timeline,.global-theme-runtime .line-runtime-room > section > section > div.flex-1 { background: radial-gradient(circle at 82% 8%, color-mix(in srgb, var(--global-accent) 13%, transparent), transparent 34%), radial-gradient(circle at 12% 78%, color-mix(in srgb, var(--global-primary) 13%, transparent), transparent 34%), linear-gradient(135deg, var(--global-bg), color-mix(in srgb, var(--global-surface) 55%, var(--global-bg))) !important; }
+.global-theme-runtime .line-runtime-room .line-mobile-timeline,.global-theme-runtime .line-runtime-room > section > section > div.flex-1 { background: transparent !important; }
 .global-theme-runtime .line-runtime-room .line-mobile-thread,.global-theme-runtime .line-runtime-room .room-list-card { border-color: color-mix(in srgb, var(--global-primary) 25%, transparent) !important; color: var(--global-text) !important; }
 .global-theme-runtime .line-runtime-room .line-mobile-thread:hover,.global-theme-runtime .line-runtime-room .room-list-card:hover,.global-theme-runtime .line-runtime-room .room-list-card--selected { background: linear-gradient(105deg, color-mix(in srgb, var(--global-primary) 18%, var(--global-surface)), color-mix(in srgb, var(--global-accent) 10%, var(--global-surface))) !important; border-color: color-mix(in srgb, var(--global-accent) 64%, transparent) !important; }
 .global-theme-runtime .line-runtime-room .line-mobile-composer,.global-theme-runtime .line-runtime-room form { border-color: color-mix(in srgb, var(--global-primary) 34%, transparent) !important; background: linear-gradient(180deg, color-mix(in srgb, var(--global-surface) 92%, var(--global-primary)), var(--global-bg)) !important; }
@@ -2556,9 +2554,24 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .room-list-card .chat-customer-list-label { color: #f7f1ff; letter-spacing: .01em; }
 .room-list-card .room-card-page { display: inline-flex; max-width: 42%; align-items: center; gap: 4px; border: 1px solid rgba(72,240,255,.18); border-radius: 999px; background: rgba(72,240,255,.06); padding: 2px 7px; color: rgba(196,248,255,.78); font-size: 9px; }
 .room-list-card .room-card-preview { color: rgba(216,228,244,.58); }
+.room-list-card .room-card-page-trigger { cursor: pointer; font: inherit; line-height: 1.25; text-align: left; }
 .room-list-card .room-card-signal { border: 1px solid rgba(255,75,186,.2); border-radius: 999px; background: rgba(255,75,186,.08); padding: 2px 6px; color: rgba(255,201,235,.82); font-size: 9px; }
 .room-list-card .room-card-signal--order { border-color: rgba(97,255,180,.28); background: rgba(97,255,180,.08); color: #caffdf; }
 .room-list-card .room-card-meta { min-width: 0; align-items: center; }
+.global-theme-runtime .chat-cosmos-shell .room-list-card .room-card-page {
+  max-width: 100%;
+  flex: 0 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  border-color: color-mix(in srgb, var(--global-primary) 52%, transparent) !important;
+  background: color-mix(in srgb, var(--global-surface) 76%, transparent) !important;
+  color: color-mix(in srgb, var(--global-text-primary) 72%, var(--global-primary) 28%) !important;
+  box-shadow: 0 0 3px color-mix(in srgb, var(--global-primary) 10%, transparent) !important;
+}
+.global-theme-runtime .chat-cosmos-shell .room-list-card .room-card-page:hover {
+  border-color: color-mix(in srgb, var(--global-accent) 72%, transparent) !important;
+  background: color-mix(in srgb, var(--global-surface) 84%, var(--global-accent) 16%) !important;
+}
 @media (prefers-reduced-motion: reduce) { .room-list-card:hover { transform: none; } }
 
 /* ST GLOBAL THEME PASS · Daily Order Summary */
@@ -4879,3 +4892,44 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   stroke-width:2.25;
   filter:drop-shadow(0 0 5px var(--depth-primary)) drop-shadow(0 0 10px color-mix(in srgb, var(--depth-primary) 58%, transparent));
 }
+
+
+/* Mobile Inbox custom panels: balanced cyber app controls. */
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-custom-panel {
+  width: min(94vw, 560px);
+  max-height: min(78svh, 680px);
+  padding: clamp(12px, 3vw, 18px);
+  border-color: color-mix(in srgb, var(--depth-accent, var(--mobile-accent)) 54%, transparent);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--depth-surface, var(--mobile-surface)) 96%, #05030d), color-mix(in srgb, var(--depth-bg, var(--mobile-bg)) 94%, #071321));
+  box-shadow: 0 24px 80px rgba(0,0,0,.72), 0 0 24px color-mix(in srgb, var(--depth-primary, var(--mobile-primary)) 18%, transparent);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-theme-panel-head { position: sticky; top: -1px; z-index: 4; min-height: 42px; margin: -2px -2px 12px; padding: 4px 2px 10px; border-bottom: 1px solid color-mix(in srgb, var(--depth-primary, var(--mobile-primary)) 24%, transparent); background: color-mix(in srgb, var(--depth-bg, var(--mobile-bg)) 92%, transparent); backdrop-filter: blur(12px); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-theme-panel-head > div { min-width: 0; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-theme-panel-head strong { color: var(--depth-text, var(--mobile-text)); letter-spacing: .04em; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-theme-panel-head small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-frame-grid,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: clamp(7px, 1.8vw, 10px); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-frame-preview,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-theme-swatch { min-width: 0; min-height: 82px; width: 100%; overflow: hidden; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-frame-preview.is-active,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-theme-swatch.is-active { border-color: var(--depth-accent, var(--mobile-accent)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--depth-accent, var(--mobile-accent)) 35%, transparent), 0 0 18px color-mix(in srgb, var(--depth-accent, var(--mobile-accent)) 25%, transparent); }
+@media (max-width: 420px) {
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-custom-panel { width: calc(100vw - 20px); }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-frame-grid,
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-theme-grid { gap: 6px; }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-frame-preview { min-height: 76px; padding-inline: 9px !important; }
+}
+
+/* LED STOCK / RADAR follows the active mobile theme palette. */
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-lamps { color: var(--depth-primary); text-shadow: 0 0 7px var(--depth-primary); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-live { color: var(--depth-accent); text-shadow: 0 0 8px color-mix(in srgb, var(--depth-accent) 60%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-ticker { border-color: color-mix(in srgb, var(--depth-primary) 62%, transparent); background: color-mix(in srgb, var(--depth-bg) 88%, var(--depth-surface)); box-shadow: 0 0 0 2px rgba(0,0,0,.7), 0 0 18px color-mix(in srgb, var(--depth-primary) 28%, transparent), inset 0 0 22px color-mix(in srgb, var(--depth-accent) 14%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-ticker::before { background-image: radial-gradient(circle, color-mix(in srgb, var(--depth-primary) 46%, transparent) 0 1px, transparent 1.2px); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-ticker::after { background: repeating-linear-gradient(0deg, transparent 0 4px, color-mix(in srgb, var(--depth-accent) 12%, transparent) 5px); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-ticker-label { color: var(--depth-primary); text-shadow: 0 0 7px color-mix(in srgb, var(--depth-primary) 88%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-ticker-track > span { color: color-mix(in srgb, var(--depth-primary) 72%, white); text-shadow: 0 0 4px var(--depth-primary), 0 0 10px color-mix(in srgb, var(--depth-primary) 70%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-ticker-track > span + span { border-left-color: color-mix(in srgb, var(--depth-accent) 52%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-ticker-track b { color: color-mix(in srgb, var(--depth-primary) 78%, white); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-ticker-track em { color: var(--depth-accent); text-shadow: 0 0 5px var(--depth-accent), 0 0 10px color-mix(in srgb, var(--depth-accent) 68%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-results button { border-color: color-mix(in srgb, var(--depth-primary) 40%, transparent); color: color-mix(in srgb, var(--depth-primary) 72%, white); box-shadow: inset 0 0 8px color-mix(in srgb, var(--depth-primary) 12%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-results button span { color: var(--depth-accent); }

@@ -5,7 +5,7 @@
   "lang": "th",
   "id": "/mobile-inbox",
   "start_url": "/mobile-inbox",
-  "scope": "/",
+  "scope": "/mobile-inbox",
   "display": "standalone",
   "display_override": ["standalone"],
   "orientation": "portrait",

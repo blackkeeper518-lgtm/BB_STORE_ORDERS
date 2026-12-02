@@ -90,7 +90,12 @@ export const CYBER_FRAME_ROOM_SELECTION_KEY = "nightops-cyber-frame-room-selecti
 
 export function readCyberFrame(): string {
   if (typeof window === "undefined") return "";
-  return localStorage.getItem(CYBER_FRAME_SELECTION_KEY) || "";
+  const direct = localStorage.getItem(CYBER_FRAME_SELECTION_KEY);
+  if (direct) return direct;
+  try {
+    const rooms = JSON.parse(localStorage.getItem(CYBER_FRAME_ROOM_SELECTION_KEY) || "{}");
+    return typeof rooms?.__default__ === "string" ? rooms.__default__ : "";
+  } catch { return ""; }
 }
 
 export function saveCyberFrame(id: string) {

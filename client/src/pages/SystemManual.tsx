@@ -54,6 +54,59 @@ const livePipelines = [
   { icon: "🚚", name: "👑ST_TRACK", detail: "สายส่งเลข ดึงเลขจาก parcels จับคู่กับออเดอร์ และสร้างข้อความแจ้งเลข", tone: "amber" as const },
 ];
 
+const roomDirectory = [
+  {
+    code: "ROOM 01",
+    title: "ORDER / MAIN",
+    icon: "🧾",
+    detail: "ออเดอร์หลัก สินค้า และตารางสนับสนุน",
+    guide: {
+      does: [
+        "รับและแสดงเฉพาะชุดออเดอร์สดที่ n8n คัดและประกอบมาแล้ว",
+        "ใช้ upsert_key เป็นคีย์กลาง และ order_time_display เป็นเวลาเดียวของระบบ",
+        "เรียงออเดอร์ แสดง COD แสดงสถานะ SENT และคำนวณ KPI รอบ 14:00",
+        "เก็บข้อมูลสินค้า ที่อยู่ ลูกค้า และข้อมูลสำหรับแต่งบิล Telegram ให้ครบตามชุดที่ยืนยัน",
+      ],
+      mustNot: [
+        "ห้ามกรองวันที่ซ้ำ เพราะ n8n คัดชุดออเดอร์สดมาแล้ว",
+        "ห้ามคัดออเดอร์ ส่ง Telegram หรือสร้างสถานะใหม่แทน n8n",
+        "ห้ามนำเลขพัสดุจาก ROOM 03 มาปนเป็นข้อมูลหลักของ ROOM 01",
+        "ห้ามใช้ order_time_bkk_iso หรือย้ายไปใช้ packer_obj จนกว่าจะมี adapter ที่ยืนยันแล้ว",
+      ],
+    },
+    tables: [
+      ["🗝️HERMES_ARCHIVE", "BASE TABLE"], ["🌀SINGULARITY_xXx_EXCHANGE", "BASE TABLE"], ["🌌MULTIVERSE_xXx_NEXUS", "VIEW"],
+      ["🌍GALACTIC_GATEWAY_TOKEN", "BASE TABLE"], ["🌟GENESIS_xXx_HISTORY", "VIEW"], ["💀THANATOS_xXx_DEATH_NOTE", "BASE TABLE"],
+      ["🔸PARADOX_xXx_EXCHANGE", "VIEW"], ["🛒product_master", "BASE TABLE"], ["🛰️PIONEER_xXx_CAPSULE", "VIEW"],
+    ],
+    tone: "cyan" as const,
+  },
+  {
+    code: "ROOM 02",
+    title: "CHAT",
+    icon: "💬",
+    detail: "ประวัติแชท เพจ และ LINE · ใช้ CHAT Supabase credentials ฝั่ง Server",
+    tables: [["Cust_Chat⭐BINARY_xXx_STAR", "BASE TABLE"], ["Pg_Chat⭐BINARY_xXx_STAR", "BASE TABLE"], ["🌈MILKY_WAY_xXx_TOKEN _PAGE", "BASE TABLE"], ["🌓VAGABOND_xXx_DISMISS", "VIEW"], ["🏴‍☠️SIRIUS_xXx_CRASH", "BASE TABLE"]],
+    tone: "pink" as const,
+  },
+  {
+    code: "ROOM 03",
+    title: "TRACKING / PARCEL",
+    icon: "🚚",
+    detail: "บัญชี Supabase เลขพัสดุเดียวกันสำหรับ TRACKING และ PARCEL",
+    tables: [["page_tokens_vault", "BASE TABLE"], ["parcels", "BASE TABLE"], ["thailand_address_master", "BASE TABLE"], ["xXx_🧿RDERCONTROL_xXx", "BASE TABLE"], ["⛩️VOID_xXx_GATEWAYz", "VIEW"], ["📓DEAD_xXx_NOTE", "VIEW"], ["🛒product_master", "BASE TABLE"], ["🦅ROGUE_xXx_SHIPPINGz", "VIEW"]],
+    tone: "amber" as const,
+  },
+  {
+    code: "ROOM 04",
+    title: "PRIVATE VAULT",
+    icon: "🔐",
+    detail: "สคริปต์ ภาพ เสียง ธีม และกรอบแชท",
+    tables: [["app_backgrounds", "BASE TABLE"], ["app_chat_frames", "BASE TABLE"], ["app_customization_selections", "BASE TABLE"], ["app_sounds", "BASE TABLE"], ["app_themes", "BASE TABLE"], ["app_web_backgrounds", "BASE TABLE"], ["app_web_customization_selections", "BASE TABLE"], ["app_web_themes", "BASE TABLE"], ["appearance_options", "BASE TABLE"], ["appearance_settings", "BASE TABLE"], ["chat_product_highlights", "BASE TABLE"], ["order_deck_customer_scripts", "BASE TABLE"], ["sales_script_cards", "BASE TABLE"], ["sound_packs", "BASE TABLE"], ["thailand_address_master", "BASE TABLE"], ["🛒product_master", "BASE TABLE"]],
+    tone: "slate" as const,
+  },
+] as const;
+
 const parcelStages: Array<{
   icon: string;
   title: string;
@@ -169,13 +222,13 @@ export default function SystemManual() {
                 GALACTIC_GATEWAY_TOKEN
               </ToneBadge>
               <ToneBadge tone="pink">
-                <ShieldCheck className="mr-1.5 h-3.5 w-3.5" /> 2 SYSTEM LANES
+                <ShieldCheck className="mr-1.5 h-3.5 w-3.5" /> 4 ROOM BOUNDARIES
               </ToneBadge>
             </div>
           </div>
         </header>
 
-        <section className="mt-8 grid gap-4 md:grid-cols-3">
+        <section className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-2xl border border-cyan-300/15 bg-cyan-300/[0.045] p-5">
             <Database className="h-5 w-5 text-cyan-300" />
             <p className="mt-4 text-xs uppercase tracking-[0.18em] text-cyan-200/55">
@@ -207,6 +260,58 @@ export default function SystemManual() {
             <p className="mt-1 text-xs leading-5 text-slate-300/60">
               รับข้อมูลเลขพัสดุ ประกอบข้อมูลที่จำเป็น และส่งกลับไปยังแชทของลูกค้า
             </p>
+          </div>
+          <div className="rounded-2xl border border-violet-300/15 bg-violet-300/[0.045] p-5">
+            <ShieldCheck className="h-5 w-5 text-violet-300" />
+            <p className="mt-4 text-xs uppercase tracking-[0.18em] text-violet-200/55">
+              Private Vault
+            </p>
+            <p className="mt-1 text-lg font-semibold text-white">ธีม / ภาพ / เสียง</p>
+            <p className="mt-1 text-xs leading-5 text-slate-300/60">
+              เก็บสคริปต์ ภาพ เสียง ธีม และกรอบแชทสำหรับ Order Deck และ Mobile Inbox
+            </p>
+          </div>
+        </section>
+
+        <section className="mt-8 rounded-[2rem] border border-cyan-300/15 bg-[#0a1220]/85 p-5 shadow-xl shadow-cyan-950/10 sm:p-7">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-cyan-300/70">ROOM DIRECTORY · 4 SUPABASE BOUNDARIES</p>
+              <h2 className="mt-2 text-2xl font-semibold text-white">รายชื่อห้องและโต๊ะประจำสาย</h2>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300/70"><strong className="text-cyan-100">สำคัญ: ทั้ง 4 Room อยู่คนละ Supabase Project/บัญชีกัน</strong> แต่ละ Room ใช้หน้าที่และ credentials ของตัวเอง ชื่อโต๊ะที่ซ้ำกันจึงต้องอ่านภายใต้ Room ของมัน ห้ามย้าย logic ข้ามสายโดยเดาเอง</p>
+            </div>
+            <ToneBadge tone="cyan"><Database className="mr-1.5 h-3.5 w-3.5" /> ROOM 01–04</ToneBadge>
+          </div>
+          <div className="mt-6 grid gap-4 lg:grid-cols-2">
+            {roomDirectory.map(room => (
+              <article key={room.code} className="rounded-2xl border border-white/10 bg-black/20 p-4">
+                <div className="flex items-start gap-3">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-300/10 text-xl">{room.icon}</span>
+                  <div className="min-w-0">
+                    <p className="font-mono text-sm font-semibold text-white">{room.code} · {room.title}</p>
+                    <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-cyan-300/70">SEPARATE SUPABASE · ไม่ใช่บัญชีเดียวกับ Room อื่น</p>
+                    <p className="mt-1 text-xs leading-5 text-slate-300/65">{room.detail}</p>
+                  </div>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {room.tables.map(([name, type]) => <span key={name} className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.035] px-2 py-1 font-mono text-[10px] text-slate-200/80"><Table2 className="h-3 w-3 shrink-0 text-cyan-300/65" /><span className="break-all">{name}</span><span className="shrink-0 text-[8px] text-slate-400/55">{type}</span></span>)}
+                </div>
+                {room.code === "ROOM 01" && room.guide ? <div className="mt-4 grid gap-3 border-t border-cyan-300/10 pt-4 sm:grid-cols-2">
+                  <div className="rounded-xl border border-emerald-300/15 bg-emerald-400/[0.04] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200">ROOM 01 · ทำอะไร</p>
+                    <ul className="mt-2 space-y-1 text-[11px] leading-5 text-emerald-100/75">{room.guide.does.map(item => <li key={item}>✓ {item}</li>)}</ul>
+                  </div>
+                  <div className="rounded-xl border border-rose-300/15 bg-rose-400/[0.04] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-rose-200">ROOM 01 · ห้ามทำ</p>
+                    <ul className="mt-2 space-y-1 text-[11px] leading-5 text-rose-100/75">{room.guide.mustNot.map(item => <li key={item}>× {item}</li>)}</ul>
+                  </div>
+                </div> : null}
+              </article>
+            ))}
+          </div>
+          <div className="mt-5 flex items-start gap-2 rounded-2xl border border-emerald-300/15 bg-emerald-400/[0.04] p-4 text-xs leading-5 text-emerald-100/75">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+            <span><strong className="text-emerald-200">การเชื่อมต่อ:</strong> ข้อมูลเชื่อมต่อและ service-role key ใช้งานจริงบน Server เท่านั้น ค่าบราว์เซอร์เดิมไม่ถูกโหลด ไม่ถูกใช้ และไม่ถูกส่ง</span>
           </div>
         </section>
 

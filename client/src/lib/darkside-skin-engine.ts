@@ -20,6 +20,8 @@ export type SkinConfig = {
   textPrimary: string;
   textSecondary: string;
   border: string;
+  borderStyle: "gradient" | "neon" | "rail" | "hud" | "minimal";
+  buttonStyle: "solid" | "outline" | "gradient";
   radius: number;
   blur: number;
   glow: number;
@@ -50,7 +52,16 @@ export function normalizeSkinRow(row: SkinRow, index = 0, related?: { frame?: Sk
   const colors = { ...asRecord(config.colors), ...asRecord(row.colors) };
   const frame = { ...asRecord(config.frame), ...asRecord(row.frame), ...asRecord(related?.frame?.config) };
   const audio = { ...asRecord(config.audio), ...asRecord(row.audio), ...asRecord(related?.sound?.config) };
-  const value = (...parts: (string | Record<string, unknown>)[]) => { const key = parts.find(part => typeof part === "string") as string | undefined; return parts.filter((part): part is Record<string, unknown> => typeof part === "object").map(source => key ? source[key] : undefined).find(item => item !== undefined); };
+  const value = (...parts: (string | Record<string, unknown>)[]) => {
+    const keys = parts.filter((part): part is string => typeof part === "string");
+    const sources = parts.filter((part): part is Record<string, unknown> => typeof part === "object");
+    for (const source of sources) {
+      for (const key of keys) {
+        if (source[key] !== undefined) return source[key];
+      }
+    }
+    return undefined;
+  };
   const fallbackKey = `theme-${String(index + 1).padStart(3, "0")}`;
   return {
     themeKey: str(value("theme_key", legacy, config), fallbackKey), name: str(value("name", legacy, config), `DARKSIDE ${index + 1}`),
@@ -66,6 +77,8 @@ export function normalizeSkinRow(row: SkinRow, index = 0, related?: { frame?: Sk
     textPrimary: str(value("text_primary", "textPrimary", "text_primary_color", colors, legacy, config), fallbackColors.textPrimary),
     textSecondary: str(value("text_secondary", "textSecondary", "text_secondary_color", colors, legacy, config), fallbackColors.textSecondary),
     border: str(value("border", "border_color", "border_style_color", colors, legacy, config), fallbackColors.border),
+    borderStyle: ["gradient", "neon", "rail", "hud", "minimal"].includes(String(value("border_style", legacy, config))) ? String(value("border_style", legacy, config)) as SkinConfig["borderStyle"] : "gradient",
+    buttonStyle: ["solid", "outline", "gradient"].includes(String(value("button_style", legacy, config))) ? String(value("button_style", legacy, config)) as SkinConfig["buttonStyle"] : "solid",
     radius: num(value("radius", "border_radius", legacy, frame, config), 16), blur: num(value("blur", "backdrop_blur", legacy, frame, config), 16), glow: num(value("glow", "glow_strength", legacy, frame, config), 18),
     motion: bool(value("motion_enabled", "motion", legacy, config), true), fontBody: str(value("font_body", legacy, config), "Space Grotesk"), fontHeading: str(value("font_heading", legacy, config), "IBM Plex Mono"),
     graphicUrl: str(value("graphic_url", "background_url", legacy, config), ""),
@@ -94,10 +107,38 @@ export function injectSkin(skin: SkinConfig) {
   const root = document.documentElement;
   const text = contrastText(skin.bg);
   const muted = colorLuminance(skin.bg) > .42 ? "#26313b" : skin.textSecondary;
-  const vars: Record<string, string> = { "--skin-bg": skin.bg, "--skin-surface": skin.surface, "--skin-surface-alt": skin.surfaceAlt, "--skin-primary": skin.primary, "--skin-accent": skin.accent, "--skin-text": text, "--skin-text-primary": skin.textPrimary || text, "--skin-text-secondary": muted, "--skin-border": skin.border, "--skin-radius": `${skin.radius}px`, "--skin-blur": `${skin.blur}px`, "--skin-glow": `${skin.glow}px`, "--skin-font-body": skin.fontBody, "--skin-font-heading": skin.fontHeading };
+  const radius = `${skin.radius}px`;
+  const glow = `${skin.glow}px`;
+  const graphic = skin.graphicUrl ? `url("${skin.graphicUrl.replace(/"/g, "\\\"")}")` : "none";
+  const vars: Record<string, string> = {
+    // Keep the existing preview variables for the gallery.
+    "--skin-bg": skin.bg, "--skin-surface": skin.surface, "--skin-surface-alt": skin.surfaceAlt,
+    "--skin-primary": skin.primary, "--skin-accent": skin.accent, "--skin-text": text,
+    "--skin-text-primary": skin.textPrimary || text, "--skin-text-secondary": muted, "--skin-border": skin.border,
+    "--skin-radius": radius, "--skin-blur": `${skin.blur}px`, "--skin-glow": glow,
+    "--skin-font-body": skin.fontBody, "--skin-font-heading": skin.fontHeading,
+    // Exactly the same source colors MobileInbox reads from app_themes.
+    "--mobile-bg": skin.bg, "--mobile-surface": skin.surface, "--mobile-primary": skin.primary,
+    "--mobile-accent": skin.accent, "--mobile-radius": radius, "--mobile-glow": glow,
+    // Variables used by the dashboard's global CSS layer.
+    "--global-bg": skin.bg, "--global-surface": skin.surface, "--global-primary": skin.primary,
+    "--global-accent": skin.accent, "--global-text": text, "--global-text-primary": skin.textPrimary || text, "--global-text-muted": muted,
+    "--global-text-secondary": skin.textSecondary || muted, "--global-border": skin.border, "--global-radius": radius,
+    "--global-glow": glow, "--global-motion": skin.motion ? "1" : "0", "--global-border-style": skin.borderStyle,
+    "--global-button-style": skin.buttonStyle,
+    "--global-font-body": skin.fontBody, "--global-font-heading": skin.fontHeading, "--global-graphic": graphic,
+    // Older shadcn/Tailwind tokens also point to the same source of truth.
+    "--background": skin.bg, "--foreground": text, "--card": skin.surface, "--card-foreground": text,
+    "--primary": skin.primary, "--primary-foreground": contrastText(skin.primary), "--secondary": skin.surfaceAlt,
+    "--secondary-foreground": text, "--muted": skin.surfaceAlt, "--muted-foreground": muted,
+    "--accent": skin.accent, "--accent-foreground": contrastText(skin.accent), "--border": skin.border,
+    "--input": skin.border, "--ring": skin.primary, "--radius": radius,
+  };
   Object.entries(vars).forEach(([key, value]) => root.style.setProperty(key, value));
   root.dataset.skin = skin.themeKey; root.dataset.skinMaterial = skin.material; root.dataset.skinFrame = skin.frame; root.dataset.skinMotion = skin.motion && skin.borderMotion !== "none" ? skin.borderMotion : "none"; root.dataset.skinContrast = colorLuminance(skin.bg) > .42 ? "light" : "dark";
-  document.body.style.backgroundColor = skin.bg; document.body.style.color = text;
+  // Keep the deep-space canvas visible behind room-specific graphics. Theme colours
+  // remain available through CSS variables and continue to style panels/cards.
+  document.body.style.removeProperty("background-color"); document.body.style.removeProperty("color");
 }
 
 class TacticalAudioEngine {

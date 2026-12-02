@@ -29,6 +29,9 @@ import MobileInbox from "./pages/MobileInbox";
 import LineChat from "./pages/LineChat";
 import WarpDriveRoom from "./pages/WarpDriveRoom";
 import SkinPackPreview from "./pages/SkinPackPreview";
+import WarpDriveRoom from "./pages/WarpDriveRoom";
+import VisualScopeTest from "./pages/VisualScopeTest";
+import AppearanceControlRoom from "./pages/AppearanceControlRoom";
 import { GlobalThemeRuntime } from "./contexts/GlobalThemeRuntime";
 import { useEffect } from "react";
 
@@ -48,6 +51,9 @@ function Router() {
     <Route path="/secret-gallery/connect"><SecretGallery /></Route>
     <Route path="/secret-gallery/images"><SecretGallery /></Route>
     <Route path="/secret-gallery"><SecretGallery /></Route>
+    <Route path="/visual-scope-test"><VisualScopeTest /></Route>
+    <Route path="/appearance-control"><Shell><AppearanceControlRoom /></Shell></Route>
+    <Route path="/control-room"><Redirect to="/appearance-control" /></Route>
     <Route path="/mobile-inbox"><MobileInbox /></Route>
     <Route path="/skin-pack-preview"><SkinPackPreview /></Route>
     <Route path="/shipping/import"><Shell><ParcelImport /></Shell></Route>
@@ -80,7 +86,7 @@ function Router() {
 function ApplicationRouter() {
   const [location] = useLocation();
   if (location === "/track") return <ParcelLookup />;
-  return <GlobalThemeRuntime><Router /></GlobalThemeRuntime>;
+  return <GlobalThemeRuntime pathname={location}><Router /></GlobalThemeRuntime>;
 }
 export default function App() {
   return <ErrorBoundary><ThemeProvider defaultTheme="dark"><TooltipProvider><Toaster /><ApplicationRouter /></TooltipProvider></ThemeProvider></ErrorBoundary>;
