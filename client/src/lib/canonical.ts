@@ -15,7 +15,7 @@ import { isCurrentBangkokBusinessDay, isTimestampInCurrentBangkokBusinessDay } f
 import { detectOrderSignal } from "../../../server/order-summary";
 
 export type Camp = "ST";
-export type SupabaseProject = "main" | "tracking" | "parcel" | "vault";
+export type SupabaseProject = "main" | "tracking" | "parcel" | "vault" | "chat";
 const DEPLOYMENT_CAMP: Camp = "ST";
 export type SupabaseConfig = { url: string; anonKey: string; orderTable?: string };
 export function getActiveCamp(): Camp { return DEPLOYMENT_CAMP; }
@@ -23,7 +23,7 @@ export function setActiveCamp(_camp: Camp) {}
 export function getSupabaseConfig(camp: Camp = getActiveCamp(), project: SupabaseProject = "main"): SupabaseConfig | null {
   void camp;
   const status = getCachedServerProjectStatus();
-  const configured = project === "vault" ? status?.vault : project === "tracking" || project === "parcel" ? status?.trackingParcel : status?.order;
+  const configured = project === "vault" ? status?.vault : project === "chat" ? status?.chat : project === "tracking" || project === "parcel" ? status?.trackingParcel : status?.order;
   return configured ? { url: "server-only", anonKey: "server-only", orderTable: project === "main" ? defaultOrderView(getActiveCamp()) : undefined } : null;
 }
 export function saveSupabaseConfig(config: SupabaseConfig, camp: Camp = getActiveCamp(), project: SupabaseProject = "main") {
@@ -1085,10 +1085,10 @@ export function reconcileOptimisticMessages(optimistic: any[], persisted: any[])
 }
 export type CloseJobCase = { id: string; page_id: string; page_name: string; conversation_key: string; customer_id: string; customer_name: string; speaker_type: string; occurred_at: string; customer_message_text: string; page_message_text: string; message_text: string; facebook_tracking_message: string; drakside_tracking_message: string; case_type: string; area: string; branch: string; carrier_employee: string; tracking_number: string; order_number: string; order_number_display: string; upsert_key: string; chat_link_key: string };
 export async function readCloseJobCases(limit = 10000): Promise<CloseJobCase[]> {
-  const api = getSupabase();
+  const api = getSupabase("chat");
   if (!api) return [];
   const { data, error } = await api.from("🌓VAGABOND_xXx_DISMISS")
-    .select("*")
+    .select("id,case_id,page_id,page_name,conversation_key,customer_id,customer_name,speaker_type,occurred_at,customer_message_text,page_message_text,message_text,facebook_tracking_message,drakside_tracking_message,case_type,area,branch,carrier_employee,tracking_number,order_number,order_number_display,upsert_key,chat_link_key")
     .order("occurred_at", { ascending: false })
     .limit(Math.max(1, Math.min(limit, 10000)));
   if (error) fail(error);
