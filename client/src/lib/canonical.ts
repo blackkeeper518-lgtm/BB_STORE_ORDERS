@@ -7,7 +7,7 @@
 // หน้าเว็บอ่าน projection ที่ตรงกับ schema ปัจจุบันและใช้ upsert_key เป็นคีย์
 // คีย์หลัก: upsert_key · เวลาหลัก: order_time_display
 // ที่อยู่สำรอง: address_display_packer
-// สถานะส่งใช้ delivery_state · ห้ามลบหลักฐาน · ห้ามเอา ST logic มาปน
+// สถานะส่งอ่านตรงจาก delivery_status ของแถวหลัก · ห้ามลบหลักฐาน · ห้ามเอา ST logic มาปน
 // ⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘
 
 import { cacheServerProjectStatus, clearLegacyBrowserSupabaseSettings, createServerSupabaseClient, getCachedServerProjectStatus, projectApi, type ServerProjectStatus } from "@/lib/server-project-client";
@@ -179,7 +179,6 @@ const HERMES_WEB_ORDER_COLUMNS = [
   "ST_express_send_route",
   "currentThreadTotalBills",
   "duplicate_count_th",
-  "balloonNotice",
   "sniperAuthorClass",
   "facebook_name",
   "threadId",
@@ -294,11 +293,7 @@ const HERMES_WEB_ORDER_COLUMNS = [
   "address_fibo_selected_clean",
   "send_eligible",
   "telegram_bill_send_eligible",
-  "telegram_status",
-  "delivery_state",
   "delivery_status",
-  "telegram_sent",
-  "telegram_sent_at",
   "sent_at",
   "life_status",
   "status_color",
@@ -323,7 +318,7 @@ const TELEGRAM_WEB_ORDER_COLUMNS = [
   "telegram_product_display", "final_display_for_packer", "order_fibo_product", "for_packer_st_display", "manus_for_packer", "google_for_packer", "packer_tag_display", "packer_obj",
   "address_fibo_selected_clean", "address_display_packer", "full_address", "province", "zipcode", "phone", "extracted_phone",
   "cod_amount", "customer_name", "facebook_name", "page_name", "shipping_carrier", "sku",
-  "delivery_state", "delivery_status", "telegram_status", "telegram_sent", "sent_at", "telegram_sent_at",
+  "delivery_status", "sent_at",
   "telegram_message_web", "telegram_change_alert_web", "telegram_message", "telegram_change_alert",
   "raw_text", "original"
 ].join(",");
@@ -344,7 +339,7 @@ export async function readCanonicalOrders(search = "") {
   // Read the live HERMES row shape instead of naming retired columns one by one.
   // This keeps order control and notification polling compatible with schema pruning.
   const ordersResult = await api.from("🗝️HERMES_ARCHIVE")
-    .select("*")
+    .select(HERMES_WEB_ORDER_COLUMNS)
     // n8n derives this ISO key only from order_time_display; sort before the cap,
     // while the browser still applies the cutoff and final order using order_time_display.
     .order("order_time_display", { ascending: false, nullsFirst: false })

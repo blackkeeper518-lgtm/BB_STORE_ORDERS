@@ -756,6 +756,9 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 }
 .order-control-room .order-safety-radar-marquee span { display: inline-block; padding-right: 3rem; animation: order-radar-marquee 18s linear infinite; }
 .order-control-room .order-safety-radar > div:not(.order-safety-radar-grid):not(.order-safety-radar-marquee) { position: relative; z-index: 1; }
+.order-control-room .room-context-marquee { border-color: rgba(103, 232, 249, .20) !important; color: rgba(123, 231, 238, .74) !important; background: radial-gradient(ellipse at 8% 0%, rgba(117, 80, 236, .15), transparent 48%), linear-gradient(110deg, rgba(8, 13, 24, .98), rgba(12, 9, 26, .97) 57%, rgba(7, 14, 23, .98)) !important; box-shadow: inset 0 -1px 0 rgba(103, 232, 249, .10), 0 0 0 1px rgba(103, 232, 249, .06), 0 0 18px rgba(104, 91, 235, .12) !important; }
+.order-control-room .room-context-marquee::before { opacity: .52; background-image: linear-gradient(rgba(103, 232, 249, .11) 1px, transparent 1px), linear-gradient(90deg, rgba(103, 232, 249, .11) 1px, transparent 1px), radial-gradient(circle at 14% 50%, rgba(103, 232, 249, .25), transparent 34%) !important; background-size: 22px 22px, 22px 22px, auto !important; mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, .72) 52%, transparent 100%); }
+.order-control-room .room-context-marquee::after { background: linear-gradient(105deg, transparent 42%, rgba(116, 239, 255, .18) 49%, rgba(178, 126, 255, .08) 52%, transparent 59%) !important; }
 @keyframes order-radar-grid-drift { from { background-position: 0 0, 0 0, 0 0; } to { background-position: 22px 0, 22px 0, 40px 0; } }
 @keyframes order-radar-scan { 0%, 20% { transform: translateX(-35%); opacity: 0; } 45% { opacity: 1; } 75%, 100% { transform: translateX(35%); opacity: 0; } }
 @keyframes order-radar-marquee { from { transform: translateX(0); } to { transform: translateX(-100%); } }
