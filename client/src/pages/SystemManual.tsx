@@ -60,6 +60,20 @@ const roomDirectory = [
     title: "ORDER / MAIN",
     icon: "🧾",
     detail: "ออเดอร์หลัก สินค้า และตารางสนับสนุน",
+    guide: {
+      does: [
+        "รับและแสดงเฉพาะชุดออเดอร์สดที่ n8n คัดและประกอบมาแล้ว",
+        "ใช้ upsert_key เป็นคีย์กลาง และ order_time_display เป็นเวลาเดียวของระบบ",
+        "เรียงออเดอร์ แสดง COD แสดงสถานะ SENT และคำนวณ KPI รอบ 14:00",
+        "เก็บข้อมูลสินค้า ที่อยู่ ลูกค้า และข้อมูลสำหรับแต่งบิล Telegram ให้ครบตามชุดที่ยืนยัน",
+      ],
+      mustNot: [
+        "ห้ามกรองวันที่ซ้ำ เพราะ n8n คัดชุดออเดอร์สดมาแล้ว",
+        "ห้ามคัดออเดอร์ ส่ง Telegram หรือสร้างสถานะใหม่แทน n8n",
+        "ห้ามนำเลขพัสดุจาก ROOM 03 มาปนเป็นข้อมูลหลักของ ROOM 01",
+        "ห้ามใช้ order_time_bkk_iso หรือย้ายไปใช้ packer_obj จนกว่าจะมี adapter ที่ยืนยันแล้ว",
+      ],
+    },
     tables: [
       ["🗝️HERMES_ARCHIVE", "BASE TABLE"], ["🌀SINGULARITY_xXx_EXCHANGE", "BASE TABLE"], ["🌌MULTIVERSE_xXx_NEXUS", "VIEW"],
       ["🌍GALACTIC_GATEWAY_TOKEN", "BASE TABLE"], ["🌟GENESIS_xXx_HISTORY", "VIEW"], ["💀THANATOS_xXx_DEATH_NOTE", "BASE TABLE"],
@@ -282,6 +296,16 @@ export default function SystemManual() {
                 <div className="mt-4 flex flex-wrap gap-2">
                   {room.tables.map(([name, type]) => <span key={name} className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.035] px-2 py-1 font-mono text-[10px] text-slate-200/80"><Table2 className="h-3 w-3 shrink-0 text-cyan-300/65" /><span className="break-all">{name}</span><span className="shrink-0 text-[8px] text-slate-400/55">{type}</span></span>)}
                 </div>
+                {room.code === "ROOM 01" && room.guide ? <div className="mt-4 grid gap-3 border-t border-cyan-300/10 pt-4 sm:grid-cols-2">
+                  <div className="rounded-xl border border-emerald-300/15 bg-emerald-400/[0.04] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200">ROOM 01 · ทำอะไร</p>
+                    <ul className="mt-2 space-y-1 text-[11px] leading-5 text-emerald-100/75">{room.guide.does.map(item => <li key={item}>✓ {item}</li>)}</ul>
+                  </div>
+                  <div className="rounded-xl border border-rose-300/15 bg-rose-400/[0.04] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-rose-200">ROOM 01 · ห้ามทำ</p>
+                    <ul className="mt-2 space-y-1 text-[11px] leading-5 text-rose-100/75">{room.guide.mustNot.map(item => <li key={item}>× {item}</li>)}</ul>
+                  </div>
+                </div> : null}
               </article>
             ))}
           </div>

@@ -141,8 +141,6 @@ function businessInboxUrl(row: Record<string, any>) {
 export default function OrderControl() {
   const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
   const [querySearch, setQuerySearch] = useState(search);
-  const [fromDate, setFromDate] = useState("");
-  const [untilDate, setUntilDate] = useState("");
   const [pageFilter, setPageFilter] = useState("ทั้งหมด");
   const [selectedKey, setSelectedKey] = useState("");
   const [clock, setClock] = useState(() => new Date());
@@ -158,8 +156,8 @@ export default function OrderControl() {
   const trackingInput = splitTrackingInput(search);
   const trackingSearchReady = search.trim().length >= 3;
   const query = useQuery({
-    queryKey: ["canonical-orders", querySearch, fromDate, untilDate],
-    queryFn: () => readCanonicalOrders(querySearch, fromDate || null, untilDate || null),
+    queryKey: ["canonical-orders", querySearch],
+    queryFn: () => readCanonicalOrders(querySearch),
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   });
@@ -314,20 +312,18 @@ export default function OrderControl() {
               <Search aria-hidden="true" className="order-search-input-icon h-4 w-4" />
               <Input id="order-universal-search" value={search} onChange={(event) => { setSearch(event.target.value); if (event.target.value.trim()) setSearchPanelOpen(true); }} placeholder="เบอร์โทรศัพท์ · ชื่อลูกค้า · เลขออเดอร์ · SKU · chat_link_key · เลขพัสดุ" className="order-search-input h-12 w-full rounded-xl border text-sm text-white placeholder:text-slate-500" />
             </div>
-            <p className="order-search-helper mt-2 text-[10px] leading-4">ค้น HERMES · Chat · Parcel · Telegram ด้วยเบอร์โทร เลขออเดอร์ หรือ chat_link_key · วันที่/เพจใช้กรองรายการออเดอร์</p>
+            <p className="order-search-helper mt-2 text-[10px] leading-4">ค้น HERMES · Chat · Parcel · Telegram ด้วยเบอร์โทร เลขออเดอร์ หรือ chat_link_key · ออเดอร์ใน HERMES เป็นชุดสดที่ n8n คัดมาแล้ว</p>
           </div>
           {searchPanelOpen ? <div id="order-search-filters" className="grid grid-rows-[1fr] border-t border-cyan-300/15 transition-all duration-300">
             <div className="min-h-0 p-3 sm:p-4">
               <div className="order-filter-bar mb-3 rounded-2xl border border-cyan-300/15 bg-black/25 p-3">
                 <div className="order-filter-fields flex flex-wrap items-end gap-2">
-                  <label className="filter-field filter-field-date"><span>ตั้งแต่</span><input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} /></label>
-                  <label className="filter-field filter-field-date"><span>ถึง</span><input type="date" value={untilDate} onChange={(event) => setUntilDate(event.target.value)} /></label>
                   <label className="filter-field filter-field-page"><span>เพจ</span><select value={pageFilter} onChange={(event) => setPageFilter(event.target.value)}><option value="ทั้งหมด">ทุกเพจ</option>{pageNames.map((page) => <option key={page} value={page}>{page}</option>)}</select></label>
                 </div>
                 <div className="order-filter-actions mt-3 flex flex-wrap justify-end gap-2 border-t border-white/[0.06] pt-3">
                   <Button type="button" variant="outline" onClick={() => { void query.refetch(); if (searchPanelOpen && trackingSearchReady) { void trackingQueueQuery.refetch(); void chatThreadsQuery.refetch(); void telegramQueueQuery.refetch(); void telegramSentQuery.refetch(); } if (searchPanelOpen && trackingInput.pure) void directParcelQuery.refetch(); }} disabled={isRefreshing} className="order-refresh-action"><RefreshCw className={`mr-2 h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`} />{isRefreshing ? "กำลังอัปเดต" : "อัปเดตข้อมูล"}</Button>
                   <Button type="button" variant="outline" onClick={() => exportOrdersCsv(orders)} className="border-cyan-300/30 bg-cyan-400/5 text-cyan-100 hover:bg-cyan-400/15"><Download className="mr-2 h-4 w-4" />เอ็กซ์พอร์ต {orders.length} รายการ</Button>
-                  <Button type="button" variant="outline" onClick={() => { setSearch(""); setFromDate(""); setUntilDate(""); setPageFilter("ทั้งหมด"); }} className="border-violet-300/25 bg-violet-400/5 text-violet-100 hover:bg-violet-400/15">ล้างตัวเลือก</Button>
+                  <Button type="button" variant="outline" onClick={() => { setSearch(""); setPageFilter("ทั้งหมด"); }} className="border-violet-300/25 bg-violet-400/5 text-violet-100 hover:bg-violet-400/15">ล้างตัวเลือก</Button>
                 </div>
               </div>
               <div className="order-search-result-summary mb-3 flex flex-col justify-between gap-2 rounded-xl border border-cyan-300/10 bg-black/20 px-3 py-2 sm:flex-row sm:items-center">

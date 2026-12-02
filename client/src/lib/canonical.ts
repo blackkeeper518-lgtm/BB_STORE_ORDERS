@@ -166,14 +166,6 @@ function chatDateMs(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function displayDateKey(value: unknown): string {
-  const match = String(value ?? "").trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
-  if (!match) return "";
-  let year = Number(match[3]);
-  if (year < 100) year = 1957 + year;
-  else if (year > 2400) year -= 543;
-  return `${year}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`;
-}
 function isoDateKey(value: string | null): string {
   if (!value) return "";
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(value));
@@ -344,7 +336,7 @@ function asBoolean(value: unknown): boolean {
   return ["true", "t", "1", "yes", "ใช่"].includes(String(value ?? "").trim().toLowerCase());
 }
 
-export async function readCanonicalOrders(search = "", since: string | null = null, until: string | null = null) {
+export async function readCanonicalOrders(search = "") {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
 
@@ -360,14 +352,11 @@ export async function readCanonicalOrders(search = "", since: string | null = nu
   if (ordersResult.error) fail(ordersResult.error);
 
   const query = search.trim().toLowerCase();
-  const fromKey = isoDateKey(since);
-  const untilKey = isoDateKey(until);
   const orders = (ordersResult.data ?? []).filter((row: any) => {
       if (query && !JSON.stringify(row).toLowerCase().includes(query)) return false;
-      const dateKey = displayDateKey(row.order_time_display);
-      return (!fromKey || (dateKey && dateKey >= fromKey)) && (!untilKey || (dateKey && dateKey <= untilKey));
+      return true; // n8n คัดชุดออเดอร์สดมาแล้ว เว็บไม่กรองวันที่ซ้ำ
     }).sort((a: any, b: any) => orderTimeSortKey(b.order_time_display) - orderTimeSortKey(a.order_time_display)) as unknown as CanonicalOrder[];
-  return { orders, itemError: null, sourceTable: "🗝️HERMES_ARCHIVE", fetchedAt: new Date().toISOString(), since };
+  return { orders, itemError: null, sourceTable: "🗝️HERMES_ARCHIVE", fetchedAt: new Date().toISOString(), since: null };
 }
 
 const ORDER_NOTIFICATION_COLUMNS = [
