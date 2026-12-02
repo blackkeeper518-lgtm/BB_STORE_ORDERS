@@ -4892,3 +4892,44 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   stroke-width:2.25;
   filter:drop-shadow(0 0 5px var(--depth-primary)) drop-shadow(0 0 10px color-mix(in srgb, var(--depth-primary) 58%, transparent));
 }
+
+
+/* Mobile Inbox custom panels: balanced cyber app controls. */
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-custom-panel {
+  width: min(94vw, 560px);
+  max-height: min(78svh, 680px);
+  padding: clamp(12px, 3vw, 18px);
+  border-color: color-mix(in srgb, var(--depth-accent, var(--mobile-accent)) 54%, transparent);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--depth-surface, var(--mobile-surface)) 96%, #05030d), color-mix(in srgb, var(--depth-bg, var(--mobile-bg)) 94%, #071321));
+  box-shadow: 0 24px 80px rgba(0,0,0,.72), 0 0 24px color-mix(in srgb, var(--depth-primary, var(--mobile-primary)) 18%, transparent);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-theme-panel-head { position: sticky; top: -1px; z-index: 4; min-height: 42px; margin: -2px -2px 12px; padding: 4px 2px 10px; border-bottom: 1px solid color-mix(in srgb, var(--depth-primary, var(--mobile-primary)) 24%, transparent); background: color-mix(in srgb, var(--depth-bg, var(--mobile-bg)) 92%, transparent); backdrop-filter: blur(12px); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-theme-panel-head > div { min-width: 0; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-theme-panel-head strong { color: var(--depth-text, var(--mobile-text)); letter-spacing: .04em; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-theme-panel-head small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-frame-grid,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: clamp(7px, 1.8vw, 10px); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-frame-preview,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-theme-swatch { min-width: 0; min-height: 82px; width: 100%; overflow: hidden; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-frame-preview.is-active,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-theme-swatch.is-active { border-color: var(--depth-accent, var(--mobile-accent)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--depth-accent, var(--mobile-accent)) 35%, transparent), 0 0 18px color-mix(in srgb, var(--depth-accent, var(--mobile-accent)) 25%, transparent); }
+@media (max-width: 420px) {
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-custom-panel { width: calc(100vw - 20px); }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-frame-grid,
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-theme-grid { gap: 6px; }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-frame-preview { min-height: 76px; padding-inline: 9px !important; }
+}
+
+/* LED STOCK / RADAR follows the active mobile theme palette. */
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-lamps { color: var(--depth-primary); text-shadow: 0 0 7px var(--depth-primary); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-live { color: var(--depth-accent); text-shadow: 0 0 8px color-mix(in srgb, var(--depth-accent) 60%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-ticker { border-color: color-mix(in srgb, var(--depth-primary) 62%, transparent); background: color-mix(in srgb, var(--depth-bg) 88%, var(--depth-surface)); box-shadow: 0 0 0 2px rgba(0,0,0,.7), 0 0 18px color-mix(in srgb, var(--depth-primary) 28%, transparent), inset 0 0 22px color-mix(in srgb, var(--depth-accent) 14%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-ticker::before { background-image: radial-gradient(circle, color-mix(in srgb, var(--depth-primary) 46%, transparent) 0 1px, transparent 1.2px); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-ticker::after { background: repeating-linear-gradient(0deg, transparent 0 4px, color-mix(in srgb, var(--depth-accent) 12%, transparent) 5px); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-ticker-label { color: var(--depth-primary); text-shadow: 0 0 7px color-mix(in srgb, var(--depth-primary) 88%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-ticker-track > span { color: color-mix(in srgb, var(--depth-primary) 72%, white); text-shadow: 0 0 4px var(--depth-primary), 0 0 10px color-mix(in srgb, var(--depth-primary) 70%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-ticker-track > span + span { border-left-color: color-mix(in srgb, var(--depth-accent) 52%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-ticker-track b { color: color-mix(in srgb, var(--depth-primary) 78%, white); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-ticker-track em { color: var(--depth-accent); text-shadow: 0 0 5px var(--depth-accent), 0 0 10px color-mix(in srgb, var(--depth-accent) 68%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-results button { border-color: color-mix(in srgb, var(--depth-primary) 40%, transparent); color: color-mix(in srgb, var(--depth-primary) 72%, white); box-shadow: inset 0 0 8px color-mix(in srgb, var(--depth-primary) 12%, transparent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-results button span { color: var(--depth-accent); }
