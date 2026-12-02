@@ -68,13 +68,15 @@ export function GlobalThemeRuntime({ children, pathname = "/" }: { children: Rea
       if (!backgroundResult.error) setBackgrounds((backgroundResult.data ?? []).map((row, index) => fromBackgroundRow(row as Record<string, unknown>, index)));
       const selection = await api.from("app_customization_selections").select("asset_key").eq("app_key", APPEARANCE_APP_KEY).eq("scope_key", APPEARANCE_SCOPE_KEY).eq("asset_type", "theme").eq("is_active", true).maybeSingle();
       const selectedFromRoom = String(selection.data?.asset_key || "");
-      if (selection.error) {
-        setActiveKey(current => next.some(item => item.themeKey === current) ? current : purpleNeon.themeKey);
-      } else {
-        const sharedThemeKey = next.some(item => item.themeKey === selectedFromRoom) ? selectedFromRoom : purpleNeon.themeKey;
-        setActiveKey(sharedThemeKey);
-        try { localStorage.setItem(GLOBAL_THEME_KEY, sharedThemeKey); } catch { /* database remains authoritative */ }
-      }
+      // Keep the browser's explicit choice across refreshes. The ROOM 04 row is
+      // only a fallback; an empty/stale row must not reset the local theme.
+      let localThemeKey = "";
+      try { localThemeKey = localStorage.getItem(GLOBAL_THEME_KEY) || ""; } catch { /* use room fallback */ }
+      const localTheme = next.some(item => item.themeKey === localThemeKey) ? localThemeKey : "";
+      const roomTheme = next.some(item => item.themeKey === selectedFromRoom) ? selectedFromRoom : "";
+      const restoredThemeKey = localTheme || roomTheme || purpleNeon.themeKey;
+      setActiveKey(restoredThemeKey);
+      try { localStorage.setItem(GLOBAL_THEME_KEY, restoredThemeKey); } catch { /* runtime still has the restored value */ }
       const backgroundSelection = await api.from("app_customization_selections").select("asset_key").eq("app_key", APPEARANCE_APP_KEY).eq("scope_key", APPEARANCE_SCOPE_KEY).eq("asset_type", "background").eq("is_active", true).maybeSingle();
       const selectedBackground = String(backgroundSelection.data?.asset_key || "");
       const otherSelection = await api.from("app_customization_selections").select("asset_key").eq("app_key", APPEARANCE_APP_KEY).eq("scope_key", APPEARANCE_SCOPE_KEY).eq("asset_type", "other").eq("is_active", true).maybeSingle();
