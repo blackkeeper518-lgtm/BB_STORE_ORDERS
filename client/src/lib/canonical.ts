@@ -254,7 +254,6 @@ const HERMES_WEB_ORDER_COLUMNS = [
   "is_vip",
   "vip_tag",
   "order_time_ms_reference",
-  "order_time_bkk_iso",
   "order_time_thai_date",
   "order_time_thai_clock",
   "order_time_thai_label",
@@ -356,7 +355,7 @@ export async function readCanonicalOrders(search = "", since: string | null = nu
     .select("*")
     // n8n derives this ISO key only from order_time_display; sort before the cap,
     // while the browser still applies the cutoff and final order using order_time_display.
-    .order("order_time_bkk_iso", { ascending: false, nullsFirst: false })
+    .order("order_time_display", { ascending: false, nullsFirst: false })
     .limit(ORDER_OPERATIONAL_LIMIT);
   if (ordersResult.error) fail(ordersResult.error);
 
@@ -381,7 +380,6 @@ const ORDER_NOTIFICATION_COLUMNS = [
   "telegram_product_display",
   "order_time_display",
   "order_time",
-  "order_time_bkk_iso",
 ].join(",");
 
 function isOrderProjectionSchemaError(error: unknown) {

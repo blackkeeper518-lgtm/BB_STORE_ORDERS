@@ -112,14 +112,14 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
           const orderNumber = String(row.order_number_display || row.order_number || key);
           const title = `ออเดอร์ใหม่ ${orderNumber}`;
           const detail = String(row.final_display_for_packer || row.final_product || row.order_fibo_product || row.telegram_product_display || "ยังไม่มีรายละเอียดสินค้า");
-          const time = row.order_time_display || row.order_time || row.order_time_bkk_iso || null;
+          const time = row.order_time_display || row.order_time || null;
           return { key, title, detail, time, seen: !unseenKeys.has(key) };
         }).filter((item) => item.key);
         if (!cancelled) {
           setNotifications(next);
           setUnreadThreads(Array.from(unseenKeys).map((key) => {
             const row = rows.find((item) => String(item.upsert_key || item.order_number_display || item.order_number || "") === key);
-            return { key, latestAt: row?.order_time_display || row?.order_time || row?.order_time_bkk_iso || null, customerName: `ออเดอร์ใหม่ ${row?.order_number_display || row?.order_number || key}` };
+            return { key, latestAt: row?.order_time_display || row?.order_time || null, customerName: `ออเดอร์ใหม่ ${row?.order_number_display || row?.order_number || key}` };
           }));
           if ((!lastSeen || !hasBaseline) && rowKeys[0]) localStorage.setItem(storageKey, rowKeys[0]);
         }
