@@ -4927,6 +4927,19 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-tabs:has(.mobile-inbox-tab-search) .mobile-inbox-search input { line-height:1.2; }
 
+/* Header actions: update/install stays left; the notification bell is locked right. */
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions {
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:flex-end;
+  gap:6px;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions > .mobile-inbox-install-button { order:1; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions > .mobile-inbox-bell-button { order:2; margin-left:auto; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions > .mobile-inbox-install-button,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions > .mobile-inbox-bell-button { flex:0 0 auto; }
+
 
 /* Mobile Inbox custom panels: balanced cyber app controls. */
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-custom-panel {
