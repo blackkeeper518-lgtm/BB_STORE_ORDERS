@@ -40,6 +40,35 @@ describe("ChatHub read contract v5", () => {
     expect(requests.every(({ init }) => (init?.headers as Record<string, string>).Authorization === "Bearer test-chat-service-role-key")).toBe(true);
   });
 
+  it("uses ROOM 03 tracking_number and drakside message directly for MobileInbox", async () => {
+    vi.stubEnv("CHAT_SUPABASE_URL", "https://zxmczmgmtbnammtljdls.supabase.co");
+    vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-chat-service-role-key");
+    vi.stubEnv("TRACKING_SUPABASE_URL", "https://tracking-room.supabase.co");
+    vi.stubEnv("TRACKING_SUPABASE_SERVICE_ROLE_KEY", "test-tracking-service-role-key");
+    const requests: string[] = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input);
+      requests.push(url);
+      if (url.includes(encodeURIComponent("xXx_🧿RDERCONTROL_xXx"))) {
+        return new Response(JSON.stringify([{
+          chat_link_key: "link-four",
+          order_time_display: "26/11/69 10:00:00",
+          order_number_display: "ORD-FOUR-001",
+          tracking_number: "TH-FOUR-001",
+          drakside_tracking_message: "ข้อความดาร์กไซด์ TH-FOUR-001",
+          pickup_date: "2026-11-26 11:00:00",
+        }]), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      if (url.includes(encodeURIComponent(CHAT_PAGE_TOKEN_TABLE))) return new Response("[{}]", { status: 200, headers: { "content-type": "application/json" } });
+      if (url.includes(encodeURIComponent(CHAT_CUSTOMER_TABLE))) return new Response(JSON.stringify([{ page_id: "page-four", thread_id: "thread-four", chat_link_key: "link-four", message_id: "c-four", message_text: "สวัสดี", occurred_at: "2026-11-26T03:00:00.000Z" }]), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+    });
+
+    const rows = await fetchChatThreadRows(undefined, "mobile");
+    expect(rows[0]).toMatchObject({ tracking_number: "TH-FOUR-001", drakside_tracking_message: "ข้อความดาร์กไซด์ TH-FOUR-001", tracking_ready: true, tracking_source: "xXx_🧿RDERCONTROL_xXx.tracking_number" });
+    expect(requests.find(url => url.includes(encodeURIComponent("xXx_🧿RDERCONTROL_xXx")))).toContain("drakside_tracking_message");
+  });
+
   it("cannot redirect Chat reads with a legacy credential argument", async () => {
     vi.stubEnv("CHAT_SUPABASE_URL", "https://server-chat.supabase.co");
     vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "server-chat-key");
