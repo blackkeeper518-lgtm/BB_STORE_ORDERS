@@ -5046,3 +5046,28 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card dt { color:#83aeb8; font-size:9px; }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card dd { margin:2px 0 0; overflow:hidden; color:#efffff; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card > small { display:block; margin-top:9px; color:#ffa5c9; font-size:9px; }
+
+/* Parcel search result card · decorative-only neon treatment */
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card {
+  position:relative; isolation:isolate; overflow:hidden; border:1px solid rgba(255,255,255,.10);
+  background:linear-gradient(145deg,rgba(12,16,35,.97),rgba(28,12,48,.95));
+  box-shadow:0 8px 24px rgba(0,0,0,.28),inset 0 0 18px rgba(95,150,255,.06);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card::before {
+  content:""; position:absolute; z-index:-1; inset:-1px; padding:1px; border-radius:inherit;
+  background:conic-gradient(from 0deg,transparent 0deg,#55e9ff 45deg,#ff5acb 115deg,transparent 175deg,transparent 220deg,#9d6cff 285deg,#55e9ff 340deg,transparent 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor; mask-composite:exclude;
+  animation:mobile-inbox-parcel-edge-run 3.8s linear infinite;
+  pointer-events:none;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card > * { position:relative; z-index:1; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-tracking { display:flex; align-items:center; gap:7px; margin:8px 0; min-width:0; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card > .mobile-inbox-parcel-tracking b { display:block; min-width:0; flex:1; margin:0; overflow:hidden; color:#f7fbff; font:700 16px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; text-overflow:ellipsis; white-space:nowrap; text-shadow:0 0 10px rgba(85,233,255,.3); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-tracking button { display:grid; place-items:center; width:27px; height:27px; flex:none; border:1px solid rgba(125,231,238,.42); border-radius:7px; background:rgba(85,233,255,.10); color:#9df5ff; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-tracking button:hover { border-color:#ff76d5; background:rgba(255,90,203,.16); color:#fff; box-shadow:0 0 12px rgba(255,90,203,.28); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-tracking button svg { width:14px; height:14px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card .mobile-inbox-parcel-status { grid-column:1 / -1; border:1px solid rgba(255,90,203,.24); background:rgba(255,90,203,.08); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card .mobile-inbox-parcel-status dd { color:#ffb7e5; }
+@keyframes mobile-inbox-parcel-edge-run { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card::before { animation:none; } }
