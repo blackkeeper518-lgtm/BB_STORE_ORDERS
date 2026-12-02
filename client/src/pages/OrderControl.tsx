@@ -6,11 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import OrderEditWorkbench from "@/components/OrderEditWorkbench";
-import { getActiveCamp, mapChatRowsToThreads, orderTimeSortKey, readBbAlertRoom, readBlackboxRoom, readCanonicalOrders, readParcelByTrackingNumber, readParcelMappingQueue, readTelegramDeliveryOrders } from "@/lib/canonical";
+import { getActiveCamp, mapChatRowsToThreads, orderTimeSortKey, readBbAlertRoom, readBlackboxRoom, readCanonicalOrders, readCloseJobCases, readParcelByTrackingNumber, readParcelMappingQueue, readStockProducts, readTelegramDeliveryOrders } from "@/lib/canonical";
 import { isCurrentBangkokBusinessDay } from "@/lib/business-day";
 import { buildMetaInboxPageUrl, parseMetaChatLinkKey } from "@/lib/meta-inbox";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, Check, CheckCircle2, Clock3, Database, Download, ExternalLink, MessageCircle, Pencil, RefreshCw, Search, Send, ShoppingCart, WalletCards } from "lucide-react";
+import { CalendarDays, Check, Clock3, Database, Download, ExternalLink, MessageCircle, Pencil, RefreshCw, Search, Send, ShoppingCart, WalletCards } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
@@ -82,6 +82,11 @@ function isToday(row: CanonicalOrderRow) {
 
 function isSent(row: CanonicalOrderRow) {
   return String(row.delivery_status ?? "").trim().toUpperCase().replace(/^🔥\s*/, "") === "SENT";
+}
+
+function hasExplicitStockAlert(item: Record<string, any>) {
+  const status = `${String(item.stockStatus ?? "")} ${String(item.stockNotice ?? "")}`;
+  return /ใกล้หมด|เหลือน้อย|low[\s_-]*stock|out[\s_-]*of[\s_-]*stock|หมด|ไม่มีของ/i.test(status);
 }
 
 function telegramChatId(row: Record<string, any>) {
@@ -187,6 +192,24 @@ export default function OrderControl() {
     enabled: searchPanelOpen && trackingSearchReady && querySearch === search,
     staleTime: 15_000,
   });
+  const cancelQuery = useQuery({
+    queryKey: ["order-control-cancel-cases"],
+    queryFn: () => readCloseJobCases(300),
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  });
+  const parcelSentQuery = useQuery({
+    queryKey: ["order-control-parcel-sent", getActiveCamp()],
+    queryFn: () => readParcelMappingQueue("sent", 5000),
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  });
+  const stockQuery = useQuery({
+    queryKey: ["order-control-stock"],
+    queryFn: readStockProducts,
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  });
   // ⫘ ORDER SORT · ใช้ CENTRAL ORDER CLOCK เรียงล่าสุดไว้บนสุดเสมอ
   const rawOrders = useMemo(() => [...((query.data?.orders ?? []) as CanonicalOrderRow[])].sort((a, b) => orderTimeSortKey(b.order_time_display) - orderTimeSortKey(a.order_time_display)), [query.data?.orders]);
   const pageNames = useMemo(() => Array.from(new Set(rawOrders.map((row) => String(row.page_name ?? "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "th")), [rawOrders]);
@@ -218,9 +241,10 @@ export default function OrderControl() {
   ].slice(0, 12);
   const isRefreshing = search !== querySearch || query.isFetching || trackingQueueQuery.isFetching || directParcelQuery.isFetching || chatThreadsQuery.isFetching || telegramQueueQuery.isFetching || telegramSentQuery.isFetching;
   const todayOrders = orders.filter(isToday);
-  const sentOrders = orders.filter(isSent);
-  const totalCod = orders.reduce((sum, row) => sum + numeric(row.cod_amount), 0);
   const todayCod = todayOrders.reduce((sum, row) => sum + numeric(row.cod_amount), 0);
+  const canceledToday = (cancelQuery.data ?? []).filter((row) => String(row.case_type ?? "").startsWith("ยกเลิก") && isCurrentBangkokBusinessDay(row.occurred_at)).length;
+  const parcelSentCount = (parcelSentQuery.data ?? []).filter((row: any) => String(row.tracking_number ?? "").trim()).length;
+  const lowStockCount = (stockQuery.data ?? []).filter(hasExplicitStockAlert).length;
 
   useEffect(() => {
     const openSearch = () => setSearchPanelOpen(true);
@@ -399,13 +423,15 @@ export default function OrderControl() {
         </Link>
       </div>
 
-      {/* ⫘ SUMMARY CARDS · การ์ดสรุปยอดด้านบน: แก้สี/ขนาดที่ component Metric ด้านล่าง */}
+      {/* ⫘ SUMMARY CARDS · ใช้ source จริงของแต่ละ Room; ค่าไม่มี ledger ห้ามเดา */}
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-        <Metric icon={ShoppingCart} label="ออเดอร์ทั้งหมด" value={orders.length} suffix="รายการ" tone="fuchsia" />
         <Metric icon={CalendarDays} label="ออเดอร์วันนี้" value={todayOrders.length} suffix="รายการ · รอบ 14:00" tone="violet" />
-        <Metric icon={WalletCards} label="ยอด COD ทั้งหมด" value={money(totalCod)} tone="cyan" />
+        <Metric icon={ShoppingCart} label="ขายไปแล้ววันนี้" value="—" suffix="ยังไม่เชื่อม stock ledger" tone="fuchsia" />
         <Metric icon={WalletCards} label="ยอด COD วันนี้" value={money(todayCod)} suffix="รอบ 14:00" tone="amber" />
-        <Metric icon={CheckCircle2} label="ส่ง Telegram แล้ว" value={sentOrders.length} suffix="รายการ" tone="green" />
+        <Metric icon={Clock3} label="ยกเลิกวันนี้" value={cancelQuery.isError ? "—" : canceledToday} suffix="จาก ROOM 02" tone="rose" />
+        <Metric icon={Send} label="ลูกค้ารับเลขพัสดุแล้ว" value={parcelSentQuery.isError ? "—" : parcelSentCount} suffix="จาก DEAD" tone="green" />
+        <Metric icon={ShoppingCart} label="สต๊อกใกล้หมด" value={stockQuery.isError ? "—" : lowStockCount} suffix="จาก ROOM 04" tone="sky" />
+        <Metric icon={WalletCards} label="COD สะสม" value="—" suffix="ยังไม่เชื่อม ledger" tone="cyan" />
       </section>
 
       <section className="order-safety-radar flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3" aria-live="polite">
