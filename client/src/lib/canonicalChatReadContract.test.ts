@@ -573,4 +573,14 @@ describe("ChatHub read contract v5", () => {
 
     expect(thread.orderSignalCountToday).toBe(0);
   });
+  it("counts a ROOM 03 FOUR SIGNAL original once per chat room without parsing chat messages", () => {
+    const threads = mapChatRowsToThreads([
+      { _source_table: CHAT_CUSTOMER_TABLE, page_id: "page-four", thread_id: "thread-four", message_id: "c1", message_text: "สวัสดี", occurred_at: "2026-11-26T03:00:00.000Z", four_signal_ready: true, four_signal_original: "ก้อนออเดอร์จาก FOUR", four_signal_order_time_display: "26/11/69 10:00:00" },
+      { _source_table: CHAT_PAGE_TABLE, page_id: "page-four", thread_id: "thread-four", message_id: "p1", page_message_text: "ตอบกลับ", occurred_at: "2026-11-26T03:01:00.000Z", four_signal_ready: true, four_signal_original: "ก้อนออเดอร์จาก FOUR", four_signal_order_time_display: "26/11/69 10:00:00" },
+      { _source_table: CHAT_CUSTOMER_TABLE, page_id: "page-old-four", thread_id: "thread-old-four", message_id: "old1", message_text: "ข้อความเก่า", occurred_at: "2026-11-26T03:02:00.000Z", four_signal_ready: true, four_signal_original: "ก้อนออเดอร์เก่า", four_signal_order_time_display: "25/11/69 13:59:00" },
+    ], new Date("2026-11-26T03:00:00.000Z"));
+    expect(threads).toHaveLength(2);
+    expect(threads.find(thread => thread.key === "page-four:thread-four")).toMatchObject({ four_signal_ready: true, orderSignalCountToday: 1, orderSignalFormatsToday: { closed: true } });
+    expect(threads.find(thread => thread.key === "page-old-four:thread-old-four")).toMatchObject({ four_signal_ready: true, orderSignalCountToday: 0, orderSignalFormatsToday: { closed: false } });
+  });
 });
