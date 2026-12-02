@@ -284,9 +284,6 @@ export default function OrderControl() {
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="live-chip"><span className="live-dot" /> LIVE ORDER STREAM</span>
             <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300/70">HERMES ARCHIVE · SECURE LINK</span>
-            <Link href="/system-manual" className="order-manual-bridge" aria-label="เปิดคู่มือระบบและแผนผังข้อมูล">
-              <Database className="h-3.5 w-3.5" /> คู่มือระบบ <ExternalLink className="h-3 w-3 opacity-70" />
-            </Link>
           </div>
         </div>
         <div className="central-clock hero-clock relative z-10"><span className="central-clock-label">ORDER_TIME_DISPLAY · BANGKOK</span><strong>{clock.toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</strong><span className="central-clock-date">{clock.toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span><small>ศูนย์เวลาออเดอร์จาก n8n · ไม่ใช้เวลาระบบ</small></div>
@@ -415,7 +412,15 @@ export default function OrderControl() {
         </SheetContent>
       </Sheet>
 
-      <div className="signal-ticker rounded-xl"><span>✦ HERMES ARCHIVE // ORDER SIGNAL // COD VERIFIED // PRODUCT MAP ONLINE // TELEGRAM ROUTE READY // </span></div>
+      <div className="room-context-bar rounded-xl" aria-label="บริบทของ ROOM 01 · ORDER">
+        <strong className="room-context-label">ROOM 01 · ORDER</strong>
+        <div className="room-context-marquee" aria-label="หน้าที่ของ ROOM 01 · ORDER">
+          <span>ศูนย์ควบคุมออเดอร์จาก n8n · เห็นต้นทาง สถานะ และเวลาจริงในจอเดียว · HERMES ARCHIVE // COD VERIFIED // PRODUCT MAP ONLINE · </span>
+        </div>
+        <Link href="/system-manual#room-01" className="room-context-guide" aria-label="เปิดคู่มือ ROOM 01 · ORDER">
+          <Database className="h-3.5 w-3.5" /> คู่มือห้องนี้ <ExternalLink className="h-3 w-3 opacity-70" />
+        </Link>
+      </div>
 
       {/* ⫘ SUMMARY CARDS · การ์ดสรุปยอดด้านบน: แก้สี/ขนาดที่ component Metric ด้านล่าง */}
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">

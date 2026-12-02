@@ -284,7 +284,7 @@ export default function SystemManual() {
           </div>
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             {roomDirectory.map(room => (
-              <article key={room.code} className="rounded-2xl border border-white/10 bg-black/20 p-4">
+              <article key={room.code} id={room.code === "ROOM 01" ? "room-01" : undefined} className="rounded-2xl border border-white/10 bg-black/20 p-4">
                 <div className="flex items-start gap-3">
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-300/10 text-xl">{room.icon}</span>
                   <div className="min-w-0">
