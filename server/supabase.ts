@@ -380,10 +380,9 @@ async function enrichChatRowsWithFourSignal(rows: Array<Record<string, unknown>>
     const byChatLink = new Map<string, Record<string, unknown>>();
     const byPhone = new Map<string, Record<string, unknown>>();
     for (const signal of signals) {
-      const original = String(signal.original ?? "").trim();
-      if (!original || ["NULL", "DATA_MISSING"].includes(original.toUpperCase())) continue;
       const chatLinkKey = String(signal.chat_link_key ?? "").trim();
       const phone = normalizeLookupPhone(signal.phone);
+      if (!chatLinkKey && !phone) continue;
       if (chatLinkKey && !byChatLink.has(chatLinkKey)) byChatLink.set(chatLinkKey, signal);
       if (phone && !byPhone.has(phone)) byPhone.set(phone, signal);
     }
@@ -393,7 +392,7 @@ async function enrichChatRowsWithFourSignal(rows: Array<Record<string, unknown>>
       return {
         ...row,
         four_signal_ready: true,
-        four_signal_original: String(signal.original ?? "").slice(0, 12000),
+        four_signal_original: String(signal.original ?? "").trim().slice(0, 12000) || null,
         four_signal_source: FOUR_SIGNAL_TABLE,
         four_signal_order_time_display: signal.order_time_display ?? null,
         order_number_display: row.order_number_display || signal.order_number_display || signal.order_number || null,
