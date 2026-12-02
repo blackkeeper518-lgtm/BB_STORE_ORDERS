@@ -144,13 +144,14 @@ function ToneBadge({
   tone = "cyan",
 }: {
   children: React.ReactNode;
-  tone?: "cyan" | "amber" | "slate" | "pink";
+  tone?: "cyan" | "amber" | "slate" | "pink" | "green";
 }) {
   const tones = {
     cyan: "border-cyan-300/25 bg-cyan-400/10 text-cyan-100",
     amber: "border-amber-300/25 bg-amber-400/10 text-amber-100",
     slate: "border-slate-300/20 bg-slate-400/10 text-slate-100",
     pink: "border-fuchsia-300/25 bg-fuchsia-400/10 text-fuchsia-100",
+    green: "border-emerald-300/25 bg-emerald-400/10 text-emerald-100",
   };
   return (
     <span
@@ -270,6 +271,72 @@ export default function SystemManual() {
             <p className="mt-1 text-xs leading-5 text-slate-300/60">
               เก็บสคริปต์ ภาพ เสียง ธีม และกรอบแชทสำหรับ Order Deck และ Mobile Inbox
             </p>
+          </div>
+        </section>
+
+        <section id="room-01-operations" className="mt-8 scroll-mt-6 rounded-[2rem] border border-cyan-300/20 bg-[#0b1220]/90 p-5 shadow-xl shadow-cyan-950/10 sm:p-7">
+          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
+            <div className="max-w-3xl">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-cyan-300/70">ROOM 01 · ORDER CONTROL</p>
+              <h2 className="mt-2 text-2xl font-semibold text-white sm:text-3xl">คู่มือศูนย์ควบคุมออเดอร์</h2>
+              <p className="mt-3 text-sm leading-6 text-slate-300/75">ห้องนี้คืออะไร อ่านข้อมูลจากไหน และห้ามไปยุ่งกับอะไร — ROOM 01 รับชุดออเดอร์ที่ n8n คัดและประกอบแล้ว เพื่ออ่าน ตรวจสอบ และแสดงผลในหน้า Order Control</p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <ToneBadge tone="cyan"><RadioTower className="mr-1.5 h-3.5 w-3.5" /> SOURCE · n8n</ToneBadge>
+              <ToneBadge tone="green"><ShieldCheck className="mr-1.5 h-3.5 w-3.5" /> READ ONLY DEFAULT</ToneBadge>
+            </div>
+          </div>
+
+          <div className="mt-6 grid gap-4 lg:grid-cols-3">
+            <div className="rounded-2xl border border-cyan-300/15 bg-cyan-400/[0.04] p-4">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-200">1 · ภารกิจของห้อง</p>
+              <ul className="mt-3 space-y-1.5 text-[11px] leading-5 text-cyan-50/75">
+                <li>✓ แสดงรายการออเดอร์สดที่ n8n คัดแล้ว</li>
+                <li>✓ แสดงลูกค้า เบอร์ ที่อยู่ สินค้า และ COD</li>
+                <li>✓ แสดงสถานะ SENT และเวลาจาก Order contract</li>
+                <li>✓ ค้นหา ตรวจสอบ และคัดลอกข้อมูลไปใช้งาน</li>
+              </ul>
+            </div>
+            <div className="rounded-2xl border border-violet-300/15 bg-violet-400/[0.04] p-4">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-200">2 · Data Flow</p>
+              <p className="mt-3 font-mono text-[11px] leading-6 text-violet-50/80">n8n<br />↓<br />Order Supabase Project<br />↓<br />canonical data layer<br />↓<br />OrderControl.tsx</p>
+            </div>
+            <div className="rounded-2xl border border-rose-300/15 bg-rose-400/[0.04] p-4">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-rose-200">3 · ห้ามทำ</p>
+              <ul className="mt-3 space-y-1.5 text-[11px] leading-5 text-rose-50/75">
+                <li>× ห้ามคัดออเดอร์ซ้ำแทน n8n</li>
+                <li>× ห้ามสร้างสถานะหรือส่ง Telegram เอง</li>
+                <li>× ห้ามนำเลขพัสดุจาก ROOM 03 มาปน</li>
+                <li>× ห้ามตัด stock จากหน้าเว็บ</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <div className="rounded-2xl border border-emerald-300/15 bg-emerald-400/[0.035] p-4">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200">ฟิลด์ที่หน้า Order Control ใช้</p>
+              <div className="mt-3 flex flex-wrap gap-2 text-[10px] text-emerald-50/80">
+                {['upsert_key', 'order_number', 'order_time_display', 'customer_name', 'phone', 'final_address_for_bill', 'final_display_for_packer', 'cod_amount', 'delivery_status', 'sent_at'].map(field => <code key={field} className="rounded-lg border border-emerald-300/15 bg-black/20 px-2 py-1">{field}</code>)}
+              </div>
+              <p className="mt-3 text-[11px] leading-5 text-emerald-100/65"><code>order_time_display</code> คือเวลาแสดงผลหลักของหน้าเว็บ และ <code>upsert_key</code> คือคีย์กลางของแถวออเดอร์</p>
+            </div>
+            <div className="rounded-2xl border border-amber-300/15 bg-amber-400/[0.035] p-4">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-200">กฎการต่อเติม</p>
+              <ul className="mt-3 grid gap-1.5 text-[11px] leading-5 text-amber-50/75 sm:grid-cols-2">
+                <li>• ไม่เปลี่ยนชื่อ table เดิม</li>
+                <li>• ไม่ย้าย logic ข้าม Room</li>
+                <li>• ไม่สร้าง abstraction ใหญ่</li>
+                <li>• ไม่ทำ migration ถ้าไม่จำเป็น</li>
+                <li>• ไม่เขียน query หลักใหม่</li>
+                <li>• อ่านเฉพาะ field ที่ใช้จริง</li>
+                <li>• เพิ่ม helper เล็ก ๆ เท่านั้น</li>
+                <li>• ตรวจ schema ก่อนแก้ทุกครั้ง</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-4 rounded-2xl border border-white/10 bg-black/20 p-4 text-[11px] leading-5 text-slate-300/75">
+            <strong className="text-cyan-100">Environment contract:</strong> ROOM 01 ใช้ Order Supabase Project ผ่าน connection ฝั่ง server (`ORDER_SUPABASE_URL` และ `ORDER_SUPABASE_SERVICE_ROLE_KEY`) เท่านั้น ห้ามนำ credentials จาก ROOM 02, 03 หรือ 04 มาแทน และห้ามใส่ service-role key ใน browser
           </div>
         </section>
 
