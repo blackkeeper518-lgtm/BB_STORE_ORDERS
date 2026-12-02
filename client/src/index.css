@@ -5022,3 +5022,15 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-ticker-track em { color: var(--depth-accent); text-shadow: 0 0 5px var(--depth-accent), 0 0 10px color-mix(in srgb, var(--depth-accent) 68%, transparent); }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-results button { border-color: color-mix(in srgb, var(--depth-primary) 40%, transparent); color: color-mix(in srgb, var(--depth-primary) 72%, white); box-shadow: inset 0 0 8px color-mix(in srgb, var(--depth-primary) 12%, transparent); }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-results button span { color: var(--depth-accent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-parcel-hit { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 8px; border:1px solid color-mix(in srgb,var(--depth-accent) 38%,transparent); border-radius:7px; background:rgba(16,20,36,.82); color:#ffd889; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; line-height:27px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-parcel-hit span { color:var(--depth-accent); font-size:9px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-cards { display:grid; gap:10px; padding:0 13px 12px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card { padding:13px; border:1px solid color-mix(in srgb,var(--depth-accent) 52%,transparent); border-radius:14px; background:linear-gradient(135deg,rgba(12,22,42,.96),rgba(31,16,45,.94)); color:#dffcff; box-shadow:0 0 18px color-mix(in srgb,var(--depth-accent) 14%,transparent),inset 0 0 14px rgba(46,201,255,.05); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card header { display:flex; align-items:center; justify-content:space-between; gap:8px; color:#ffd889; font-size:11px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card header span { color:#a6c9d0; font-size:9px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card > b { display:block; margin:8px 0; color:#fff; font:700 16px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin:0; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card dl div { min-width:0; padding:7px 8px; border-radius:8px; background:rgba(4,10,24,.48); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card dt { color:#83aeb8; font-size:9px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card dd { margin:2px 0 0; overflow:hidden; color:#efffff; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card > small { display:block; margin-top:9px; color:#ffa5c9; font-size:9px; }
