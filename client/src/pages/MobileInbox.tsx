@@ -50,7 +50,10 @@ export default function MobileInbox() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(() => typeof window === "undefined" ? null : localStorage.getItem(SELECTED_ROOM_KEY));
   const [pageFilter, setPageFilter] = useState("all");
-  const [platform, setPlatform] = useState<"facebook" | "line">("facebook");
+  const [platform, setPlatform] = useState<"facebook" | "line">(() => {
+    if (typeof window === "undefined") return "facebook";
+    return new URLSearchParams(window.location.search).get("platform") === "line" ? "line" : "facebook";
+  });
   const [filter, setFilter] = useState<"all" | "ordered" | "tracking" | "unread">("all");
   const [openRoom, setOpenRoom] = useState(false);
   const [replyText, setReplyText] = useState("");
