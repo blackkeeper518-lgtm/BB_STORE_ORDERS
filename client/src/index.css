@@ -4102,6 +4102,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   line-height: 1.4;
   opacity: .72;
   text-transform: uppercase;
+  text-shadow: 0 0 5px color-mix(in srgb, var(--global-primary) 42%, transparent), 0 0 12px color-mix(in srgb, var(--global-accent) 18%, transparent);
 }
 .global-theme-runtime [data-state="collapsed"] .sidebar-room-heading { display: none; }
 .global-theme-runtime .ops-console-topbar {
