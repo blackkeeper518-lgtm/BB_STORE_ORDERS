@@ -201,6 +201,29 @@ function cleanAlias(raw){
   return String(raw).replace(/\|+/g," ").replace(/_{2,}/g," ").replace(/`+/g,"").replace(/<code>|<\/code>/gi,"").replace(/\s{2,}/g," ").trim(); 
 }
 
+function normalizeSerializedMessage(value) {
+  let current = value;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (Array.isArray(current)) {
+      return current.map(part => String(part ?? "")).filter(Boolean).join("\n");
+    }
+    if (typeof current !== "string") return String(current ?? "");
+    const trimmed = current.trim();
+    if (!trimmed) return "";
+    if (!/^(?:\[|\{)/u.test(trimmed)) return current;
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed === current) return current;
+      current = parsed;
+    } catch {
+      return current;
+    }
+  }
+  return Array.isArray(current)
+    ? current.map(part => String(part ?? "")).filter(Boolean).join("\n")
+    : String(current ?? "");
+}
+
 function extractMessages(obj, pageIdFromParent=""){  
   let messages = [];  
   if(Array.isArray(obj)){  
@@ -263,7 +286,7 @@ for (const tid in threads) {
   for (let i = 0; i < rawMsgs.length; i++) {
     const m = rawMsgs[i];
 
-    let SNIPER_X_TEXT = m.message || "";
+    let SNIPER_X_TEXT = normalizeSerializedMessage(m.message || "");
     SNIPER_X_TEXT = SNIPER_X_TEXT
       .replace(/\\n/g, "\n")
       .replace(/\\\s*n/gi, "\n");
@@ -275,7 +298,7 @@ for (const tid in threads) {
   
   for(let i=0; i<rawMsgs.length; i++){
     const m = rawMsgs[i];
-    let SNIPER_X_TEXT = m.message || ""; 
+    let SNIPER_X_TEXT = normalizeSerializedMessage(m.message || ""); 
     SNIPER_X_TEXT = SNIPER_X_TEXT.replace(/\\n/g,'\n').replace(/\\\s*n/gi,'\n');
     
     // ยอมรับทั้งคำว่า COD หรือ ยอดรวม หรือ ออเดอร์
@@ -492,10 +515,9 @@ function getChatStatus(lastInteractionTime) {
       // คนพิมพ์เองมีสัญญาณเดียว: บรรทัดแรกขึ้น COD/Cod และตามด้วยยอดเงิน
       const isHumanKiller = /^COD\s*[0-9][0-9,.]*/iu.test(firstBillLineText);
 
-      // marker ท้ายบิลใช้ตัดข้อความส่วนเกินออกจากสินค้าเท่านั้น
-      // ไม่ใช้ marker นี้เป็นเหตุให้บิลผ่าน hard gate โดยอัตโนมัติ
-      // รวมพลังชี้ขาดรวบยอด (เจอธง หรือ แอดมินคีย์ COD บรรทัดแรก = ชี้ขาดทันที)
-      const isAbsoluteKiller = isKillerFlag || isHumanKiller;
+      // marker ท้ายบิลเป็นสัญญาณแอดมินคน และต้องแยกออกจากสินค้า
+      // รวมพลังชี้ขาดรวบยอด (เจอธง, COD บรรทัดแรก หรือ marker แอดมินคน)
+      const isAbsoluteKiller = isKillerFlag || isHumanKiller || isHumanAdminTailMarker;
 
       // ============================================================
       // 🔥 [ด่านชี้ขาดความปลอดภัยสูงสุดตามสั่ง - ดีดขยะทิ้ง 100%] 🔥
@@ -536,10 +558,10 @@ function getChatStatus(lastInteractionTime) {
         // เจอใบเมเปิ้ล ชี้ชัดว่าเป็นคีย์ลัดร่างเทพของจารย์
         sniperAuthorClass = "🍁DECK_TRUSTED";
         authorNameTH = "🍁 DECK สรุปแล้ว";
-      } else if (isHumanKiller) {
-        // คนพิมพ์เองต้องมี COD + ยอดเงินเป็นบรรทัดแรกของบิล
+      } else if (isHumanKiller || isHumanAdminTailMarker) {
+        // คนพิมพ์เองมีได้ทั้ง COD บรรทัดแรก หรือ marker ปิดบิลท้ายข้อความ
         sniperAuthorClass = "👤HUMAN_ADMIN";
-        authorNameTH = "👤 แอดมินคน · COD";
+        authorNameTH = isHumanAdminTailMarker ? "👤 แอดมินคน · ปิดบิล" : "👤 แอดมินคน · COD";
       } else if (readyFlag !== "") {
         // 🤖 = บอททั่วไป ต้องตรวจข้อมูลจริง ไม่ใช่แอดมินคน
         sniperAuthorClass = "🤖GENERAL_BOT_AUDIT";
