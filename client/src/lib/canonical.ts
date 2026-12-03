@@ -414,7 +414,7 @@ export type StockProduct = { id: number; sku: string; label: string; thName: str
 export async function readStockProducts(): Promise<StockProduct[]> {
   const api = getStockRoomClient();
   // ROOM 04 holds the admin-facing stock view; physical quantity stays in stock_qty.
-  const { data: products, error } = await api.from("🛒product_master")
+  const { data: products, error } = await api.from("🛒product_master_01")
     .select("id,master_sku,th_name,name_standard,master_display_for_packer,display_for_packer,emoji,category,unit_price,stock_qty,stock_status,admin_availability,stock_notice")
     .order("master_sku");
   if (error) fail(error);
@@ -442,7 +442,7 @@ export async function readStockProducts(): Promise<StockProduct[]> {
 export async function setInventoryAvailability(input: { productId: number; sku: string; available: boolean | null }) {
   const api = getStockRoomClient();
   const adminAvailability = input.available == null ? null : input.available ? "IN_STOCK" : "OUT_OF_STOCK";
-  const { data, error } = await api.from("🛒product_master")
+  const { data, error } = await api.from("🛒product_master_01")
     .update({ admin_availability: adminAvailability })
     .eq("id", input.productId)
     .eq("master_sku", input.sku)
