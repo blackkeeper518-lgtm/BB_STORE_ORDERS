@@ -256,7 +256,7 @@ export default function BlackboxRoom() {
     current.rows.push(row);
     groups.set(key, current);
     return groups;
-  }, new Map())].filter(([, group]) => group.count > 1);
+  }, new Map())];
   const activeGroupKey = selectedGroup && groupSummary.some(([key]) => key === selectedGroup) ? selectedGroup : (groupSummary[0]?.[0] ?? null);
   const activeGroup = groupSummary.find(([key]) => key === activeGroupKey)?.[1];
 
