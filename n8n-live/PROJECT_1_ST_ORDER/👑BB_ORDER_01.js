@@ -492,19 +492,10 @@ function getChatStatus(lastInteractionTime) {
       // คนพิมพ์เองมีสัญญาณเดียว: บรรทัดแรกขึ้น COD/Cod และตามด้วยยอดเงิน
       const isHumanKiller = /^COD\s*[0-9][0-9,.]*/iu.test(firstBillLineText);
 
-      // แอดมินคนที่ปิดบิลแล้วอาจใช้ marker ท้ายบิลแทน COD บรรทัดแรก
-      // รูปแบบที่พบจริง: "* * *แกะคอต* โซนแดง" หรือ "***โซนแดง"
-      // อ่านเฉพาะบรรทัดสุดท้ายของบิล ไม่สร้างข้อมูลใหม่จากข้อความกลางแชท
-      const lastBillLine = SNIPER_X_TEXT
-        .split(/\r?\n/u)
-        .map(line => String(line || '').trim())
-        .filter(Boolean)
-        .slice(-1)[0] || '';
-      const compactLastBillLine = lastBillLine.replace(/\s+/gu, '');
-      const isHumanAdminTailMarker = /^\*{2,}(?:แกะคอต\*)?โซนแดง$/iu.test(compactLastBillLine);
-
+      // marker ท้ายบิลใช้ตัดข้อความส่วนเกินออกจากสินค้าเท่านั้น
+      // ไม่ใช้ marker นี้เป็นเหตุให้บิลผ่าน hard gate โดยอัตโนมัติ
       // รวมพลังชี้ขาดรวบยอด (เจอธง หรือ แอดมินคีย์ COD บรรทัดแรก = ชี้ขาดทันที)
-      const isAbsoluteKiller = isKillerFlag || isHumanKiller || isHumanAdminTailMarker;
+      const isAbsoluteKiller = isKillerFlag || isHumanKiller;
 
       // ============================================================
       // 🔥 [ด่านชี้ขาดความปลอดภัยสูงสุดตามสั่ง - ดีดขยะทิ้ง 100%] 🔥
@@ -545,10 +536,10 @@ function getChatStatus(lastInteractionTime) {
         // เจอใบเมเปิ้ล ชี้ชัดว่าเป็นคีย์ลัดร่างเทพของจารย์
         sniperAuthorClass = "🍁DECK_TRUSTED";
         authorNameTH = "🍁 DECK สรุปแล้ว";
-      } else if (isHumanKiller || isHumanAdminTailMarker) {
-        // คนพิมพ์เองมีได้ทั้ง COD บรรทัดแรก หรือ marker ปิดบิลท้ายข้อความ
+      } else if (isHumanKiller) {
+        // คนพิมพ์เองต้องมี COD + ยอดเงินเป็นบรรทัดแรกของบิล
         sniperAuthorClass = "👤HUMAN_ADMIN";
-        authorNameTH = isHumanAdminTailMarker ? "👤 แอดมินคน · ปิดบิล" : "👤 แอดมินคน · COD";
+        authorNameTH = "👤 แอดมินคน · COD";
       } else if (readyFlag !== "") {
         // 🤖 = บอททั่วไป ต้องตรวจข้อมูลจริง ไม่ใช่แอดมินคน
         sniperAuthorClass = "🤖GENERAL_BOT_AUDIT";
