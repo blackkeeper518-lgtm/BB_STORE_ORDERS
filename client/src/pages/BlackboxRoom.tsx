@@ -131,9 +131,23 @@ function evidenceText(row: any) {
   ].filter(Boolean).join("\n\n");
 }
 
+function chatTimelineEntries(value: unknown): any[] {
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 function chatHistoryText(row: any) {
-  if (Array.isArray(row.chat_timeline)) {
-    const timeline = row.chat_timeline
+  const timelineEntries = chatTimelineEntries(row.chat_timeline);
+  if (timelineEntries.length) {
+    const timeline = timelineEntries
       .map((entry: any) => {
         if (entry && typeof entry === "object") {
           const speaker = text(entry.speaker || entry.actor || entry.direction, "แชท");
