@@ -18,7 +18,9 @@ function money(value: unknown) {
 }
 
 function routeValue(row: any) {
-  return text(row.bb_express_send_route || row.ST_express_send_route || row.route_reason_emoji || row.source_gate_color, "ไม่ระบุ");
+  // Route is dynamic output from n8n node 1. Read the contract field first;
+  // legacy aliases are only a compatibility fallback for older rows.
+  return text(row.express_send_route || row.bb_express_send_route || row.ST_express_send_route || row.route_reason_emoji || row.source_gate_color, "ไม่ระบุ");
 }
 
 function pairRouteValue(row: any) {
