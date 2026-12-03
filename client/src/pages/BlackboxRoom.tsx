@@ -29,8 +29,8 @@ function pairSummary(row: any) {
   const pairRoute = pairRouteValue(row);
   const size = Number(row.pair_group_size ?? row.pairGroupSize ?? row.currentThreadTotalBills ?? 0);
   const position = text(row.pair_position || row.pairPosition, "");
-  if (/SINGLE/i.test(pairRoute) || size === 1) return "ใบเดียว";
-  if (/PAIRED/i.test(pairRoute) || size > 1) return `คู่ · ${size > 1 ? `${size} ใบ` : "รอตำแหน่ง"}${position ? ` · ใบที่ ${position}` : ""}`;
+  if (/SINGLE/i.test(pairRoute) || size === 1) return "💔 ใบเดียว";
+  if (/PAIRED/i.test(pairRoute) || size > 1) return `💞 มีกลุ่ม · ${size > 1 ? `${size} ใบ` : "รอตำแหน่ง"}${position ? ` · ใบที่ ${position}` : ""}`;
   return "ไม่ระบุคู่";
 }
 
@@ -51,12 +51,11 @@ function hasRouteConflict(row: any) {
 
 function routeLabel(route: string) {
   const labels: Record<string, string> = {
-    "⚪": "ผ่านรอบ",
-    "⚫": "ต้องตรวจ",
-    "⬛": "ต้องตรวจ",
-    "🔴": "ห้ามส่งซ้ำ",
-    "🟥": "แดง 48 ชม.",
-    "👻": "ตกรอบ",
+    "⚫": "ดำจากสวิชแรก",
+    "⬛": "ดำที่แพ้ในกลุ่ม T_id",
+    "🟥": "ขอเลขไม่เกิน 48 ชม.",
+    "💔": "ใบเดียว",
+    "💞": "มีกลุ่ม",
   };
   return labels[route] || route;
 }
@@ -236,7 +235,7 @@ export default function BlackboxRoom() {
           <Metric icon={<AlertTriangle />} label="🟡 ต้องตรวจ" value={reviewCount} hint="เปิดดูรายละเอียด" tone="review" />
           <Metric icon={<Sparkles />} label="🟣 มีเหตุผล" value={reasonCount} hint="มีข้อความกำกับ" tone="accent" />
         </div>
-        <div className="blackbox-v2-flow"><FlowCount label="⚫ ห้องดำ" value={routeCounts.switch1 || 0} hint="ต้องตรวจ" tone="switch1" /><FlowCount label="⬛ ตรวจซ้ำ" value={routeCounts.final || 0} hint="อยู่ในรอบท้าย" tone="final" /><FlowCount label="🟥 เกิน 48 ชม." value={routeCounts.red48 || 0} hint="ต้องดูเลขพัสดุ" tone="red48" /><FlowCount label="💞 กลุ่มคู่" value={replayGroupCount} hint="มีหลายใบในกลุ่ม" tone="group" /></div>
+        <div className="blackbox-v2-flow"><FlowCount label="⚫ ดำสวิชแรก" value={routeCounts.switch1 || 0} hint="แพ้ด่านแรก" tone="switch1" /><FlowCount label="⬛ แพ้ในกลุ่ม" value={routeCounts.final || 0} hint="แพ้ใน T_id" tone="final" /><FlowCount label="🟥 ขอเลข" value={routeCounts.red48 || 0} hint="ไม่เกิน 48 ชม." tone="red48" /><FlowCount label="💞 มีกลุ่ม" value={replayGroupCount} hint="หลายใบใน T_id" tone="group" /></div>
       </header>
 
       <div className="room-context-bar rounded-xl" aria-label="บริบทของ BLACKBOX · DEATH NOTE">
@@ -260,7 +259,7 @@ export default function BlackboxRoom() {
         <aside className="blackbox-v2-rail">
           <div className="blackbox-v2-rail-head"><div><p>💬 รายชื่อกลุ่ม</p><h2>ออเดอร์ที่อยู่กลุ่มเดียวกัน</h2></div><Waypoints className="h-5 w-5" /></div>
           {groupSummary.length ? <div className="blackbox-v2-group-list">{groupSummary.map(([key, group]) => <div className="blackbox-v2-group order-list-card" key={key}><div className="flex items-center justify-between gap-2"><strong>{group.name}</strong><span className="rounded-full border border-cyan-300/25 px-2 py-0.5 text-[10px] text-cyan-100">{group.count} ใบ</span></div><div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-300"><span className="font-mono">{key.slice(0, 28)}</span>{[...group.routes].map(route => <b key={route} className="rounded-full border border-white/15 px-1.5 py-0.5 font-normal">{route}</b>)}</div></div>)}</div> : <p className="blackbox-v2-empty py-8">ยังไม่มีกลุ่ม</p>}
-          <div className="blackbox-v2-legend"><div><span className="legend-dot dot-danger" />⚫ ต้องตรวจ</div><div><span className="legend-dot dot-signal" />🟢 ข้อมูลครบ</div><div><span className="legend-dot dot-review" />🟡 ข้อมูลยังไม่ครบ</div></div>
+          <div className="blackbox-v2-legend"><div><span className="legend-dot dot-danger" />⚫ ดำสวิชแรก</div><div><span className="legend-dot dot-signal" />⬛ แพ้ในกลุ่ม T_id</div><div><span className="legend-dot dot-review" />💔 ใบเดียว · ห้ามตกหล่น</div></div>
           <div className="blackbox-v2-note"><Bot className="h-4 w-4" /><span>รายชื่อและจำนวนอ่านตรงจาก n8n</span></div>
           <div className="blackbox-v2-rail-foot"><Zap className="h-4 w-4" /><span>หน้าอัปเดตเองทุก 30 วินาที</span></div>
         </aside>
