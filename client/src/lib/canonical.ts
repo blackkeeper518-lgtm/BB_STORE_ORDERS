@@ -176,6 +176,17 @@ function asBoolean(value: unknown): boolean {
   return ["true", "t", "1", "yes", "ใช่"].includes(String(value ?? "").trim().toLowerCase());
 }
 
+// stock_notice is generated upstream from live stock/order data. The browser may
+// display it, but must never overwrite the dynamic source-of-truth value.
+function writableOrderPatch(patch: Record<string, unknown>): Record<string, unknown> {
+  const next = { ...patch };
+  delete next.stock_notice;
+  if (!Object.keys(next).length) {
+    fail({ message: "stock_notice เป็นข้อมูลอ่านอย่างเดียวจากระบบต้นทาง เว็บไม่สามารถเขียนทับได้" });
+  }
+  return next;
+}
+
 // ROOM 01 web projection: only fields rendered, sorted, copied, exported, or
 // used by the order edit/send workflow.
 const ROOM_01_ORDER_COLUMNS = [
@@ -350,7 +361,7 @@ export async function readBlackboxRoom(search = "") {
 export async function updateBbOrder(upsertKey: string | number, patch: Record<string, unknown>) {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
-  const { data, error } = await api.from(defaultOrderView()).update(patch).eq("upsert_key", String(upsertKey)).select("upsert_key");
+  const { data, error } = await api.from(defaultOrderView()).update(writableOrderPatch(patch)).eq("upsert_key", String(upsertKey)).select("upsert_key");
   if (error) fail(error);
   if (!data?.length) fail({ message: `ไม่พบออเดอร์ upsert_key=${upsertKey} หรือสิทธิ์ RLS ไม่อนุญาตให้อัปเดต` });
   if (data.length > 1) fail({ message: `พบออเดอร์ซ้ำ ${data.length} แถวด้วย upsert_key=${upsertKey}` });
@@ -359,7 +370,7 @@ export async function updateBbOrder(upsertKey: string | number, patch: Record<st
 export async function updateBbOrderByKey(upsertKey: string, patch: Record<string, unknown>, sourceTable: "🗝️HERMES_ARCHIVE" | "🌀SINGULARITY_xXx_EXCHANGE" = "🗝️HERMES_ARCHIVE") {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
-  const { data, error } = await api.from(sourceTable).update(patch).eq("upsert_key", upsertKey).select("upsert_key");
+  const { data, error } = await api.from(sourceTable).update(writableOrderPatch(patch)).eq("upsert_key", upsertKey).select("upsert_key");
   if (error) fail(error);
   if (!data?.length) fail({ message: `ไม่พบออเดอร์ upsert_key=${upsertKey} หรือสิทธิ์ RLS ไม่อนุญาตให้อัปเดต` });
   if (data.length > 1) fail({ message: `พบ upsert_key ซ้ำ ${data.length} แถว ต้องตรวจข้อมูลก่อนแก้ไข` });
