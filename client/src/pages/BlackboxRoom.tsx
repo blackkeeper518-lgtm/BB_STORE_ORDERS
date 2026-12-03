@@ -228,6 +228,8 @@ function hasCoreOrderFields(row: any) {
   return Boolean(phone && !/^DATA_MISSING$/i.test(phone) && address && !/^DATA_MISSING$/i.test(address) && !/^🔴?\s*รอเช็ค/i.test(address) && Number(row.cod_amount ?? row.expected_cod ?? 0) > 0);
 }
 
+const BLACKBOX_AUTO_REFRESH_MS = 6 * 60 * 1000;
+
 export default function BlackboxRoom() {
   const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
@@ -236,7 +238,7 @@ export default function BlackboxRoom() {
     const timer = window.setInterval(() => setClock(new Date()), 1000);
     return () => window.clearInterval(timer);
   }, []);
-  const query = useQuery({ queryKey: ["blackbox-room", search], queryFn: () => readBlackboxRoom(search), refetchInterval: 30_000 });
+  const query = useQuery({ queryKey: ["blackbox-room", search], queryFn: () => readBlackboxRoom(search), refetchInterval: BLACKBOX_AUTO_REFRESH_MS });
   // Death Note may retain historical rows from before the route override.
   // Blackbox must only expose the five dark/review routes; ⚪/unknown rows stay out.
   const rows = (query.data ?? []).filter(isBlackboxRoute);
@@ -269,7 +271,7 @@ export default function BlackboxRoom() {
           <p className="orbit-kicker flex items-center gap-2 text-cyan-200/80"><Database className="h-3.5 w-3.5 text-cyan-300" /> ⚫ ห้องดำ · ออเดอร์ต้องตรวจ</p>
           <h1 className="cyber-title mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">⚫ ห้องดำ <span className="text-cyan-300">✦</span> BLACKBOX</h1>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-300/75">ดูออเดอร์ที่ต้องตรวจ · อ่านชื่อ เบอร์ COD ที่อยู่ และสินค้าได้ในใบเดียว</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2"><span className="live-chip"><span className="live-dot" /> LIVE · อัปเดตทุก 30 วิ</span><span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300/70">ข้อมูลจาก n8n · อ่านอย่างเดียว</span></div>
+          <div className="mt-3 flex flex-wrap items-center gap-2"><span className="live-chip"><span className="live-dot" /> LIVE · อัปเดตทุก 6 นาที</span><span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300/70">ข้อมูลจาก n8n · อ่านอย่างเดียว</span></div>
         </div>
         <div className="central-clock hero-clock relative z-10"><span className="central-clock-label">เวลารายการ · กรุงเทพฯ</span><strong>{clock.toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</strong><span className="central-clock-date">{clock.toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span><small>เวลาอ้างอิงจากข้อมูลออเดอร์</small></div>
         <div className="blackbox-v2-heading-row relative z-10 w-full">
@@ -321,7 +323,7 @@ export default function BlackboxRoom() {
           </> : <p className="blackbox-v2-empty py-8">ยังไม่มีกลุ่ม</p>}
           <div className="blackbox-v2-legend"><div><span className="legend-dot dot-danger" />⚫ ดำสวิชแรก</div><div><span className="legend-dot dot-signal" />⬛ แพ้ในกลุ่ม T_id</div><div><span className="legend-dot dot-review" />💔 ใบเดียว · ห้ามตกหล่น</div></div>
           <div className="blackbox-v2-note"><Bot className="h-4 w-4" /><span>รายชื่อและจำนวนอ่านตรงจาก n8n</span></div>
-          <div className="blackbox-v2-rail-foot"><Zap className="h-4 w-4" /><span>หน้าอัปเดตเองทุก 30 วินาที</span></div>
+          <div className="blackbox-v2-rail-foot"><Zap className="h-4 w-4" /><span>หน้าอัปเดตเองทุก 6 นาที · กดสแกนเพื่อรีเฟรชทันที</span></div>
         </aside>
       </section>
     </div>
