@@ -387,11 +387,11 @@ async function enrichChatRowsWithParcelLookup(rows: Array<Record<string, unknown
 const FOUR_SIGNAL_TABLE = "xXx_🧿RDERCONTROL_xXx";
 export async function fetchMobileOrderSignals() {
   const query = new URLSearchParams({
-    select: "chat_link_key,order_time_display,order_number,order_number_display,phone,tracking_number,drakside_tracking_message,pickup_date,delivery_status,sent_at,customer_name,facebook_name,page_name",
-    order: "order_time_display.desc",
+    select: "upsert_key,chat_link_key,order_time_display,order_number,order_number_display,phone,telegram_status,telegram_sent_at,delivery_status,sent_at,customer_name,facebook_name,page_name",
+    order: "telegram_sent_at.desc.nullslast,order_time_display.desc",
     limit: "10000",
   });
-  return supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(FOUR_SIGNAL_TABLE)}?${query.toString()}`, "tracking");
+  return supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("🗝️HERMES_ARCHIVE")}?${query.toString()}`, "main");
 }
 async function enrichChatRowsWithFourSignal(rows: Array<Record<string, unknown>>) {
   try {
