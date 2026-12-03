@@ -1008,6 +1008,8 @@ const rows = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 const divider = s => /^[━╌═⫘─└───────────────┘\s]{3,}$/u.test(s) || /^[◦⊱✿✧･ﾟ*🌸]+$/u.test(s);
 const isCarrierOnlyLine = s =>
   /^\s*\*+\s*(?:เคอรี่|kerry|kex|ป\s*ณ\.?|ไปรษณีย์(?:ไทย)?|แฟลช|flash(?:\s*express)?|j\s*&\s*t|เจแอนด์ที)\s*\*+\s*$/iu.test(String(s || '').trim());
+const isHumanAdminTailMarkerLine = s =>
+  /^\*{2,}(?:แกะคอต\*)?โซนแดง$/iu.test(String(s || '').replace(/\s+/gu, '').trim());
 // แบบที่ 2 (ของจาร์ย)
 const marker = /(?:📦\s*)?(?:ราย\s*การสินค้า|Box\s*ราย\s*การสินค้า)\s*[:：]?/iu;
 const markerIndex = rows.findIndex(s => marker.test(s));
@@ -1069,6 +1071,7 @@ if (!isBotRecap && markerIndex >= 0) {
     if (
       divider(line) ||
       isCarrierOnlyLine(line) ||
+      isHumanAdminTailMarkerLine(line) ||
       /^(?:✨\s*)?รวม\s*\d/iu.test(line) ||
       /^(?:🚚\s*ขนส่ง|#|LINE\s*[:：@])/iu.test(line) ||
       /(?:ขอบพระคุณ|ขอบคุณ|รายการออเดอร์|lin\.ee\/)/iu.test(line)
@@ -1078,7 +1081,7 @@ if (!isBotRecap && markerIndex >= 0) {
   }
 } else if (!isBotRecap && orderSourceType === "OTHER") {
   const lastLine = [...rows].reverse().find(s =>
-    !divider(s) && !isCarrierOnlyLine(s) && !/^#/u.test(s) && !/ORDER_MYSTORY/iu.test(s)
+    !divider(s) && !isCarrierOnlyLine(s) && !isHumanAdminTailMarkerLine(s) && !/^#/u.test(s) && !/ORDER_MYSTORY/iu.test(s)
   );
   if (lastLine) productLines.push(lastLine);
 }
