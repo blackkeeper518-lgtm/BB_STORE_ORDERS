@@ -216,7 +216,7 @@ export default function BlackboxRoom() {
   }, new Map())].filter(([, group]) => group.count > 1).slice(0, 6);
 
   return (
-    <div className="cosmic-stage order-control-room order-visual-scope min-h-full space-y-3 p-2 text-white sm:p-3 lg:p-4">
+    <div className="cosmic-stage order-control-room order-visual-scope blackbox-v2-room min-h-full space-y-3 p-2 text-white sm:p-3 lg:p-4">
       <span className="cosmic-corner tl" /><span className="cosmic-corner br" />
       <header className="blackbox-hero cyber-glow relative flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-2xl border border-fuchsia-400/20 p-4 sm:p-5">
         <div className="hero-scanline" />
@@ -294,7 +294,7 @@ function BlackboxSignal({ row }: { row: any }) {
   const target = String(row.order_number || row.upsert_key || row.id || "");
   const search = encodeURIComponent(target);
   const evidence = evidenceText(row);
-  return <article className="blackbox-v2-signal">
+  return <article className="blackbox-v2-signal order-list-card">
     <div className="blackbox-v2-signal-top"><div className="blackbox-v2-status"><span className={`blackbox-v2-status-icon status-${verdict.tone}`}><VerdictIcon className="h-4 w-4" /></span><div><Badge className={`blackbox-v2-badge badge-${verdict.tone}`}>SWITCH 1 · {verdict.label}</Badge><p className="blackbox-v2-signal-id">REJECTED SIGNAL #{String(row.id ?? row.upsert_key ?? "—").slice(0, 16)}</p></div></div><div className="blackbox-v2-route"><span>ROUTE</span><strong>{route}</strong><small>{routeLabel(route)}</small></div></div>
     <div className="blackbox-v2-signal-grid">
       <div className="blackbox-v2-identity"><p className="blackbox-v2-label">ORDER ID</p><h3>{target || "ไม่ระบุออเดอร์"}</h3><p className="blackbox-v2-person">{text(row.page_name, "ไม่ระบุเพจ")} · {text(row.customer_name || row.facebook_name, "ไม่ระบุชื่อลูกค้า")}</p><p className="blackbox-v2-muted">เบอร์ {text(packer.phone_number || row.phone || row.extracted_phone, "ไม่พบ")} · {shortTime(row.order_time_display)}</p><div className="blackbox-v2-tags"><span>GROUP · {group.slice(0, 24)}</span><span className="blackbox-v2-pair-chip">{pairRoute} · {pairSummary(row)}</span><span>SENT · {sentSummary(row)}</span><span>TARGET · {targetRoomValue(row)}</span><span>PACKER_OBJ · {packerComplete ? "COMPLETE" : "INCOMPLETE"}</span>{hasRouteConflict(row) ? <b className="blackbox-v2-conflict">TARGET CONFLICT · อ่าน route จาก n8n เป็นหลัก</b> : null}{validOrderBlock ? <b>ORDER BLOCK VALID · 🚨 → #BB_ORDER✅</b> : null}{falseReject ? <b>FALSE REJECT · ข้อมูลครบแต่ถูกคัด</b> : null}{trueReject ? <b>TRUE REJECT · ฟิวด์หลักไม่ครบ</b> : null}{productParserMismatch ? <b>ตรวจพบ · แชทมีสินค้า แต่ฟิวด์ parser ไม่ผ่าน</b> : null}{addressParserMismatch ? <b>ตรวจพบ · address parser รอตรวจ/ข้อความปน</b> : null}{is48h ? <b>RED · ตรวจเลขภายใน 48H</b> : null}</div></div>
