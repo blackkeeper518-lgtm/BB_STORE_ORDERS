@@ -80,6 +80,10 @@ function orderGroupKey(row: any) {
   return text(row.T_id || row.t_id || row.thread_id || row.threadId || row.chat_link_key || `${row.page_id || "page"}:${row.facebook_name || row.customer_name || row.recipient_id || row.id}`, "unknown");
 }
 
+function orderDomId(row: any) {
+  return `blackbox-order-${String(row.id || row.upsert_key || row.order_number || "row").replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+}
+
 function packerObject(row: any) {
   if (row.packer_obj && typeof row.packer_obj === "object") return row.packer_obj;
   if (typeof row.packer_obj === "string") {
@@ -226,6 +230,7 @@ function hasCoreOrderFields(row: any) {
 
 export default function BlackboxRoom() {
   const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
+  const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const [clock, setClock] = useState(() => new Date());
   useEffect(() => {
     const timer = window.setInterval(() => setClock(new Date()), 1000);
@@ -243,14 +248,17 @@ export default function BlackboxRoom() {
   const replayGroups = new Map<string, number>();
   rows.forEach((row: any) => replayGroups.set(orderGroupKey(row), (replayGroups.get(orderGroupKey(row)) || 0) + 1));
   const replayGroupCount = [...replayGroups.values()].filter(count => count > 1).length;
-  const groupSummary = [...rows.reduce((groups: Map<string, { count: number; routes: Set<string>; name: string }>, row: any) => {
+  const groupSummary = [...rows.reduce((groups: Map<string, { count: number; routes: Set<string>; name: string; rows: any[] }>, row: any) => {
     const key = orderGroupKey(row);
-    const current = groups.get(key) || { count: 0, routes: new Set<string>(), name: text(row.facebook_name || row.customer_name || row.T_id || row.t_id, "ไม่ระบุกลุ่ม") };
+    const current = groups.get(key) || { count: 0, routes: new Set<string>(), name: text(row.facebook_name || row.customer_name || row.T_id || row.t_id, "ไม่ระบุกลุ่ม"), rows: [] };
     current.count += 1;
     current.routes.add(routeValue(row));
+    current.rows.push(row);
     groups.set(key, current);
     return groups;
-  }, new Map())].filter(([, group]) => group.count > 1).slice(0, 6);
+  }, new Map())].filter(([, group]) => group.count > 1);
+  const activeGroupKey = selectedGroup && groupSummary.some(([key]) => key === selectedGroup) ? selectedGroup : (groupSummary[0]?.[0] ?? null);
+  const activeGroup = groupSummary.find(([key]) => key === activeGroupKey)?.[1];
 
   return (
     <div className="cosmic-stage order-control-room order-visual-scope blackbox-v2-room min-h-full space-y-3 p-2 text-white sm:p-3 lg:p-4">
@@ -297,7 +305,20 @@ export default function BlackboxRoom() {
         </div>
         <aside className="blackbox-v2-rail">
           <div className="blackbox-v2-rail-head"><div><p>💬 รายชื่อกลุ่ม</p><h2>ออเดอร์ที่อยู่กลุ่มเดียวกัน</h2></div><Waypoints className="h-5 w-5" /></div>
-          {groupSummary.length ? <div className="blackbox-v2-group-list">{groupSummary.map(([key, group]) => <div className="blackbox-v2-group order-list-card" key={key}><div className="flex items-center justify-between gap-2"><strong>{group.name}</strong><span className="rounded-full border border-cyan-300/25 px-2 py-0.5 text-[10px] text-cyan-100">{group.count} ใบ</span></div><div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-300"><span className="font-mono">{key.slice(0, 28)}</span>{[...group.routes].map(route => <b key={route} className="rounded-full border border-white/15 px-1.5 py-0.5 font-normal">{route}</b>)}</div></div>)}</div> : <p className="blackbox-v2-empty py-8">ยังไม่มีกลุ่ม</p>}
+          {groupSummary.length ? <>
+            <div className="blackbox-v2-group-list">
+              {groupSummary.map(([key, group]) => <button type="button" className={`blackbox-v2-group order-list-card ${activeGroupKey === key ? "is-active" : ""}`} key={key} onClick={() => setSelectedGroup(key)}>
+                <div className="flex items-center justify-between gap-2"><strong>{group.name}</strong><span className="rounded-full border border-cyan-300/25 px-2 py-0.5 text-[10px] text-cyan-100">{group.count} ใบ</span></div>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-300"><span className="font-mono">{key.slice(0, 28)}</span>{[...group.routes].map(route => <b key={route} className="rounded-full border border-white/15 px-1.5 py-0.5 font-normal">{route}</b>)}</div>
+              </button>)}
+            </div>
+            {activeGroup ? <div className="blackbox-v2-group-orders">
+              <div className="blackbox-v2-group-orders-head"><span>กลุ่มที่เลือก</span><strong>{activeGroup.name}</strong><small>{activeGroup.count} ใบ</small></div>
+              {activeGroup.rows.map((row: any, index: number) => <button type="button" className="blackbox-v2-group-order" key={`${row.id}-${index}`} onClick={() => document.getElementById(orderDomId(row))?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+                <span className="blackbox-v2-group-order-route">{routeValue(row)}</span><span className="blackbox-v2-group-order-main"><strong>{text(row.order_number || row.upsert_key || row.id, "ไม่ระบุออเดอร์")}</strong><small>{text(row.customer_name || row.facebook_name, "ไม่ระบุชื่อ")} · {money(row.cod_amount ?? row.cod_value ?? row.expected_cod ?? row.final_order_price)}</small></span><span className="blackbox-v2-group-order-arrow">↗</span>
+              </button>)}
+            </div> : null}
+          </> : <p className="blackbox-v2-empty py-8">ยังไม่มีกลุ่ม</p>}
           <div className="blackbox-v2-legend"><div><span className="legend-dot dot-danger" />⚫ ดำสวิชแรก</div><div><span className="legend-dot dot-signal" />⬛ แพ้ในกลุ่ม T_id</div><div><span className="legend-dot dot-review" />💔 ใบเดียว · ห้ามตกหล่น</div></div>
           <div className="blackbox-v2-note"><Bot className="h-4 w-4" /><span>รายชื่อและจำนวนอ่านตรงจาก n8n</span></div>
           <div className="blackbox-v2-rail-foot"><Zap className="h-4 w-4" /><span>หน้าอัปเดตเองทุก 30 วินาที</span></div>
@@ -321,7 +342,7 @@ function BlackboxSignal({ row }: { row: any }) {
   const packer = packerObject(row);
   const target = String(row.order_number || row.upsert_key || row.id || "");
   const chatHistory = chatHistoryText(row);
-  return <article className="blackbox-v2-signal order-list-card">
+  return <article id={orderDomId(row)} className="blackbox-v2-signal order-list-card">
     <div className="blackbox-v2-signal-top"><div className="blackbox-v2-status"><span className="blackbox-v2-status-icon status-review"><AlertTriangle className="h-4 w-4" /></span><div><Badge className="blackbox-v2-badge badge-review">ต้องตรวจ</Badge><p className="blackbox-v2-signal-id">{routeLabel(route)}</p></div></div><div className="blackbox-v2-route"><span>ROUTE</span><strong>{route}</strong></div></div>
     <div className="blackbox-v2-card-split">
       <div className="blackbox-v2-card-main">

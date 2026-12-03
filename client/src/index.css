@@ -4589,9 +4589,25 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-groups-head small { font-size: .62rem; letter-spacing: 0; font-weight: 400; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-group-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; margin-top: .6rem; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-group { min-width: 0; padding: .7rem .75rem; border: 1px solid var(--bb-v2-line); border-radius: calc(var(--global-radius, 16px) * .72); background: var(--bb-v2-card-wash), color-mix(in srgb, var(--global-surface) 88%, var(--global-bg) 12%); background-clip: padding-box; }
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-group { width: 100%; color: inherit; text-align: left; cursor: pointer; transition: border-color .18s ease, background .18s ease, transform .18s ease; }
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-group:hover,
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-group.is-active { border-color: color-mix(in srgb, var(--global-primary) 58%, var(--bb-v2-line)); background: color-mix(in srgb, var(--global-primary) 10%, var(--global-surface)); }
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-group.is-active { box-shadow: inset 3px 0 var(--global-primary); transform: translateX(2px); }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-group strong { font: 700 .78rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-group p { overflow: hidden; margin: .35rem 0 0; font-size: .68rem; text-overflow: ellipsis; white-space: nowrap; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-group small { display: block; overflow: hidden; margin-top: .3rem; font: .58rem/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; text-overflow: ellipsis; white-space: nowrap; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-orders { display: grid; gap: .45rem; margin-top: .8rem; padding-top: .75rem; border-top: 1px solid var(--bb-v2-soft-line); }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-orders-head { display: grid; grid-template-columns: 1fr auto; gap: .2rem .5rem; align-items: baseline; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-orders-head span { grid-column: 1 / -1; color: var(--global-primary); font: 700 .58rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-orders-head strong { min-width: 0; overflow: hidden; color: var(--global-text); font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-orders-head small { color: var(--bb-v2-muted); font-size: .62rem; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-order { display: flex; align-items: center; min-width: 0; gap: .45rem; padding: .5rem; border: 1px solid var(--bb-v2-soft-line); border-radius: calc(var(--global-radius, 16px) * .45); background: color-mix(in srgb, var(--global-bg) 46%, transparent); color: var(--global-text); text-align: left; cursor: pointer; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-order:hover { border-color: var(--global-primary); background: color-mix(in srgb, var(--global-primary) 8%, var(--global-surface)); }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-order-route { flex: 0 0 1.25rem; color: var(--global-primary); font-size: .95rem; text-align: center; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-order-main { display: grid; min-width: 0; gap: .18rem; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-order-main strong { overflow: hidden; color: var(--global-text); font: 700 .64rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; text-overflow: ellipsis; white-space: nowrap; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-order-main small { overflow: hidden; color: var(--bb-v2-muted); font-size: .58rem; text-overflow: ellipsis; white-space: nowrap; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-order-arrow { margin-left: auto; color: var(--global-accent); font-size: .8rem; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-audit-fields { display: grid; grid-template-columns: .8fr 1.5fr 1.5fr; gap: .6rem; margin-top: .8rem; padding-top: .75rem; border-top: 1px solid var(--bb-v2-soft-line); }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-audit-fields > div { min-width: 0; padding: .7rem .75rem; border: 1px solid var(--bb-v2-line); border-radius: calc(var(--global-radius, 16px) * .72); background: var(--bb-v2-card-wash), color-mix(in srgb, var(--global-surface) 82%, var(--global-bg) 18%); background-clip: padding-box; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-audit-fields strong { display: block; overflow-wrap: anywhere; font-size: .72rem; font-weight: 500; line-height: 1.55; }
