@@ -123,7 +123,7 @@ function hasChatAttachment(row: any) {
 export type CanonicalOrder = Record<string, any> & { upsert_key: string; order_time_display: string };
 const ORDER_SOURCE_TABLE_BY_CAMP: Record<Camp, string> = { ST: "🧿BB_xXx_ORDERCONTROL" };
 // Order screens load at most 1,000 rows per explicit refresh.
-const ORDER_OPERATIONAL_LIMIT = 1000;
+const ORDER_OPERATIONAL_LIMIT = 250;
 function defaultOrderView(camp: Camp) { return ORDER_SOURCE_TABLE_BY_CAMP[camp]; }
 function currentOrderWindowStart() { const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()); const values = Object.fromEntries(parts.filter(part => part.type !== "literal").map(part => [part.type, Number(part.value)])); return new Date(Date.UTC(values.year, values.month - 1, values.day - 1, 7, 0, 0)).toISOString(); }
 function displayOrderSortKey(value: unknown): number {
@@ -368,20 +368,12 @@ const ORDER_NOTIFICATION_COLUMNS = [
   "order_time",
 ].join(",");
 
-function isOrderProjectionSchemaError(error: unknown) {
-  const message = String((error as any)?.message ?? error ?? "");
-  return /PGRST204|42703|schema cache|column.+(?:does not exist|not found)/i.test(message);
-}
-
 export async function readCanonicalOrderNotifications() {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
 
-  let result = await api.from("🗝️HERMES_ARCHIVE").select(ORDER_NOTIFICATION_COLUMNS).limit(ORDER_OPERATIONAL_LIMIT);
-  // HERMES schemas can be pruned; retain the previous wildcard read when an optional field is absent.
-  if (result.error && isOrderProjectionSchemaError(result.error)) {
-    result = await api.from("🗝️HERMES_ARCHIVE").select("*").limit(ORDER_OPERATIONAL_LIMIT);
-  }
+  // A projection/schema mismatch must fail closed; never fall back to select=* on HERMES.
+  const result = await api.from("🗝️HERMES_ARCHIVE").select(ORDER_NOTIFICATION_COLUMNS).limit(ORDER_OPERATIONAL_LIMIT);
   if (result.error) fail(result.error);
 
   const orders = (result.data ?? []).sort((a: any, b: any) => orderTimeSortKey(b.order_time_display) - orderTimeSortKey(a.order_time_display)) as CanonicalOrder[];

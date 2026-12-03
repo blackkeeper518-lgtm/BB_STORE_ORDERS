@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { extractChatImageUrls, getActiveCamp, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, readCanonicalOrders, readStockProducts, reconcileOptimisticMessages, type StockProduct } from "@/lib/canonical";
+import { extractChatImageUrls, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, readStockProducts, reconcileOptimisticMessages, type StockProduct } from "@/lib/canonical";
 import { uploadChatImageToVault } from "@/lib/chat-image-upload";
 import { getLatestBBChatCustomerMessage, getSelectedOrderMessageText, isImportableLatestCustomerMessage } from "@/lib/order-deck-context";
 import { applySharedDeckHighlights, selectFeaturedDeckImageProducts } from "@/lib/order-deck-product-index";
@@ -87,7 +87,7 @@ export default function MobileInbox() {
   const [selectedSoundKey, setSelectedSoundKey] = useState(() => { try { return typeof window === "undefined" ? "" : JSON.parse(window.localStorage.getItem("nightops-chat-sound-v1") || "{}").soundKey || ""; } catch { return ""; } });
   const [framePickerOpen, setFramePickerOpen] = useState(false);
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
-  const [orderUnreadCount, setOrderUnreadCount] = useState(0);
+  const orderUnreadCount = 0;
   const [stockTickerProducts, setStockTickerProducts] = useState<StockProduct[]>([]);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [notificationSoundEnabled, setNotificationSoundEnabled] = useState(() => isChatNotificationSoundEnabled());
@@ -310,25 +310,7 @@ export default function MobileInbox() {
     const timer = window.setInterval(() => void poll(), 8000);
     return () => { cancelled = true; window.clearInterval(timer); };
   }, [hasConfig, pageFilter, pollNotifications]);
-  useEffect(() => {
-    let cancelled = false;
-    const loadOrders = async () => {
-      try {
-        const result = await readCanonicalOrders("");
-        const rows = (result.orders ?? []) as Array<Record<string, unknown>>;
-        const key = `drakside-last-order-${getActiveCamp()}`;
-        const lastSeen = localStorage.getItem(key) || "";
-        const keys = rows.map(row => String(row.upsert_key || row.order_number || row.id || "")).filter(Boolean);
-        const index = lastSeen ? keys.indexOf(lastSeen) : -1;
-        if (!cancelled) setOrderUnreadCount(!lastSeen || index < 0 ? 0 : index);
-        // A deleted/rotated legacy key must become the new baseline, not a fake unread order.
-        if ((!lastSeen || index < 0) && keys[0]) localStorage.setItem(key, keys[0]);
-      } catch { /* order badge is best effort */ }
-    };
-    void loadOrders();
-    const timer = window.setInterval(() => void loadOrders(), 30000);
-    return () => { cancelled = true; window.clearInterval(timer); };
-  }, []);
+  // ROOM 02 ไม่อ่าน HERMES เพื่อทำตัวนับออเดอร์; ลดการอ่านข้าม Room และ polling ซ้ำ
   useEffect(() => {
     let cancelled = false;
     const loadStockTicker = async () => {

@@ -38,7 +38,7 @@ beforeEach(() => {
 });
 
 describe("canonical order notification reads", () => {
-  it("requests only notification fields while keeping the previous 1,000-row coverage and latest-first display order", async () => {
+  it("requests only notification fields with a bounded operational read", async () => {
     testState.responses.push({
       data: [
         { upsert_key: "older", order_number: "ORD-OLD", order_time_display: "22/11/2026 17:00:00" },
@@ -52,23 +52,17 @@ describe("canonical order notification reads", () => {
     expect(testState.calls).toEqual([
       { table: "🗝️HERMES_ARCHIVE" },
       { select: "upsert_key,order_number_display,order_number,final_display_for_packer,final_product,order_fibo_product,telegram_product_display,order_time_display,order_time" },
-      { limit: 1000 },
+      { limit: 250 },
     ]);
   });
 
-  it("falls back to the previous wildcard read when HERMES schema pruning removes a projected column", async () => {
-    testState.responses.push(
-      { data: null, error: { message: "Could not find the 'order_number_display' column in the schema cache" } },
-      { data: [{ upsert_key: "row-1", order_number: "ORD-1", order_time_display: "23/11/2026 16:00:00" }] },
-    );
+  it("fails closed on a projection error instead of reading the whole HERMES row", async () => {
+    testState.responses.push({ data: null, error: { message: "Could not find the 'order_number_display' column in the schema cache" } });
 
-    const result = await readCanonicalOrderNotifications();
-
-    expect(result.orders).toHaveLength(1);
+    await expect(readCanonicalOrderNotifications()).rejects.toThrow("Could not find");
     expect(testState.calls.filter((call) => call.select).map((call) => call.select)).toEqual([
       "upsert_key,order_number_display,order_number,final_display_for_packer,final_product,order_fibo_product,telegram_product_display,order_time_display,order_time",
-      "*",
     ]);
-    expect(testState.calls.filter((call) => call.limit).map((call) => call.limit)).toEqual([1000, 1000]);
+    expect(testState.calls.filter((call) => call.limit).map((call) => call.limit)).toEqual([250]);
   });
 });
