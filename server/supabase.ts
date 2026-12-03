@@ -722,7 +722,10 @@ export async function fetchParcelMappingQueue(input: { status: "all" | "sent"; l
   const sentQuery = `select=*&limit=${input.limit}`;
   const active = input.status === "sent" ? [] : await supabaseGet<Array<Record<string, unknown>>>(`${activeView}?${activeQuery}`, "parcel");
   const sent = input.status === "sent" ? await supabaseGet<Array<Record<string, unknown>>>(`${sentView}?${sentQuery}`, "parcel") : [];
-  return [...active, ...sent].slice(0, input.limit);
+  // One order owns one tracking number per day. Do not dedupe by chat,
+  // tracking, or order number here: the room must show every row returned by
+  // the canonical views, including separate daily orders from the same chat.
+  return [...sent, ...active].slice(0, input.limit);
 }
 export async function purgeOldParcels() {
   const deleted = await supabasePost<number>("rpc/ST_purge_old_parcels_3day", {}, "parcel");

@@ -1002,14 +1002,13 @@ export async function readParcelMappingQueue(status: "all" | "sent" = "all", lim
   if ("error" in activeData && activeData.error) fail(activeData.error);
   const sent = status === "all" || status === "sent" ? await api.from("📓DEAD_xXx_NOTE").select("*").limit(safeLimit) : { data: [], error: null };
   if (sent.error) fail(sent.error);
-  // DEAD is the authoritative sent history. If the same parcel briefly exists
-  // in both views while the source status is propagating, keep DEAD first so
-  // the web never hides a sent row behind the waiting-queue copy.
+  // DEAD is read first so sent history remains visually distinct, but do not
+  // dedupe: one chat can legitimately have separate daily orders and one
+  // tracking number belongs to one order/day in this contract.
   const rows = [
     ...(sent.data ?? []).map((row: any) => ({ ...row, parcel_queue_source: "DEAD" })),
     ...( "data" in activeData ? (activeData.data ?? []) : [] ).map((row: any) => ({ ...row, parcel_queue_source: "ROGUE" })),
   ];
-  const seen = new Set<string>();
   return rows.map((row: any) => {
     const messageId = String(row.message_id ?? "").trim();
     const recipientId = String(row.recipient_id ?? "").trim();
@@ -1018,12 +1017,6 @@ export async function readParcelMappingQueue(status: "all" | "sent" = "all", lim
       chat_key: messageId && recipientId ? `${messageId}:${recipientId}` : null,
       chat_key_valid: Boolean(messageId && recipientId),
     };
-  }).filter((row: any) => {
-    // ห้องแชทใช้คีย์คู่เท่านั้น; fallback นี้มีไว้แค่กันแถว parcel ที่ไม่มีข้อมูลแชทหายจากหน้าคิว
-    const key = row.chat_key || `parcel:${String(row.id ?? row.tracking_number ?? row.order_number ?? "")}`;
-    if (!key || seen.has(key)) return false;
-    seen.add(key);
-    return true;
   }).slice(0, safeLimit);
 }
 

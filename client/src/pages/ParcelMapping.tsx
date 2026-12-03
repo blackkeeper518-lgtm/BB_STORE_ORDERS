@@ -78,6 +78,14 @@ function parseDate(value: unknown) {
   const timestamp = Date.parse(clean(value));
   return Number.isFinite(timestamp) ? timestamp : null;
 }
+function hasFacebookSentEvidence(row: ParcelMappingRow) {
+  const status = clean(row.facebook_tracking_status).toUpperCase();
+  const parcelStatus = clean(row.parcel_status_emoji).toUpperCase();
+  const message = messageToCopy(row);
+  return status.includes("⚡SENT")
+    || parcelStatus.includes("⚡SENT")
+    || /^\s*📌📣/.test(message);
+}
 function ageHours(row: ParcelMappingRow) {
   const timestamp = parseDate(row.pickup_date);
   return timestamp == null
@@ -85,9 +93,10 @@ function ageHours(row: ParcelMappingRow) {
     : Math.max(0, (Date.now() - timestamp) / 36e5);
 }
 function isSent(row: ParcelMappingRow) {
-  // A row in DEAD without either tracking message is an incomplete history
-  // record from the repair path, not proof that Facebook received the number.
-  return Boolean(clean(row.tracking_number) && messageToCopy(row));
+  // The status/header is the contract. Do not infer sent merely from a
+  // tracking number and a copied message; that leaves yesterday's repaired
+  // rows stuck in the queue.
+  return hasFacebookSentEvidence(row);
 }
 function asBool(value: unknown) {
   return value === true || value === "true" || value === 1 || value === "1";
@@ -100,11 +109,10 @@ function parcelStatusEmoji(row: ParcelMappingRow) {
 }
 function orbitLane(row: ParcelMappingRow): OrbitLane {
   const status = parcelStatusEmoji(row);
-  if (status.includes("🔥")) return "sent";
+  if (isSent(row)) return "sent";
   if (status.includes("🔴")) return "expired";
   if (status.includes("🟡")) return "send";
   if (status.includes("🟢")) return "waiting";
-  if (isSent(row)) return "sent";
   if (!clean(row.customer_message_time_th || row.customer_latest_message)) return "waiting";
   if (clean(row.send_facebook_route).toUpperCase() === "BLOCK_FB_EXPIRED" || (row.can_send_standard != null && !asBool(row.can_send_standard))) return "expired";
   return "send";
@@ -119,11 +127,10 @@ function orbitMeta(lane: OrbitLane) {
 }
 function rowStatus(row: ParcelMappingRow): QueueFilter {
   const status = parcelStatusEmoji(row);
-  if (status.includes("🔥")) return "sent";
+  if (isSent(row)) return "sent";
   if (status.includes("🔴")) return "over48";
   if (status.includes("🟡")) return "over24";
   if (status.includes("🟢")) return "ready";
-  if (isSent(row)) return "sent";
   const age = ageHours(row);
   if (age != null && age >= 48) return "over48";
   if (age != null && age >= 24) return "over24";
@@ -209,7 +216,7 @@ export default function ParcelMapping() {
   const sentPeopleCount = useMemo(() => {
     const sentRooms = new Set<string>();
     for (const row of rows) {
-      if (clean(row.tracking_number) && messageToCopy(row)) sentRooms.add(parcelRoomKey(row));
+      if (isSent(row)) sentRooms.add(parcelRoomKey(row));
     }
     return sentRooms.size;
   }, [rows]);
