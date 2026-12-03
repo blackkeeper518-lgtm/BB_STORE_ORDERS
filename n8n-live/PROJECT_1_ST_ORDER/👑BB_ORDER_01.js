@@ -224,6 +224,14 @@ function normalizeSerializedMessage(value) {
     : String(current ?? "");
 }
 
+const ignoredMessageContainerKeys = new Set([
+  'chat_timeline',
+  'chatTimeline',
+  'timeline',
+  'history',
+  'chat_history',
+]);
+
 function extractMessages(obj, pageIdFromParent=""){  
   let messages = [];  
   if(Array.isArray(obj)){  
@@ -238,7 +246,10 @@ function extractMessages(obj, pageIdFromParent=""){
       const pageP = obj.participants.data.find(p=>p.id?.length>10);  
       if(pageP) currentPageId = pageP.id;  
     }  
-    for(const key in obj){ messages = messages.concat(extractMessages(obj[key], currentPageId)); }  
+    for(const key in obj){
+      if (ignoredMessageContainerKeys.has(key)) continue;
+      messages = messages.concat(extractMessages(obj[key], currentPageId));
+    }
   }  
   return messages;  
 }
