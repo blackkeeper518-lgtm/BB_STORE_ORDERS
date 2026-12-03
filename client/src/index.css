@@ -5140,7 +5140,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 @keyframes mobile-inbox-search-blink { 0%,100% { opacity:.68; box-shadow:0 0 4px color-mix(in srgb,var(--depth-accent) 16%,transparent); } 50% { opacity:1; box-shadow:0 0 15px color-mix(in srgb,var(--depth-accent) 52%,transparent),inset 0 0 10px color-mix(in srgb,var(--depth-primary) 16%,transparent); } }
 @keyframes mobile-inbox-search-hud { 0%,100% { filter:brightness(.94); } 50% { filter:brightness(1.08); } }
 @media (prefers-reduced-motion:reduce) { .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-results, .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-room-hit, .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-parcel-hit { animation:none; } }
-.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-cards { display:grid; gap:10px; padding:0 13px 12px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-cards { display:grid; gap:10px; padding:0 15px 12px; }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card { padding:13px; border:1px solid color-mix(in srgb,var(--depth-accent) 52%,transparent); border-radius:14px; background:linear-gradient(135deg,rgba(12,22,42,.96),rgba(31,16,45,.94)); color:#dffcff; box-shadow:0 0 18px color-mix(in srgb,var(--depth-accent) 14%,transparent),inset 0 0 14px rgba(46,201,255,.05); }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card header { display:flex; align-items:center; justify-content:space-between; gap:8px; color:#ffd889; font-size:11px; }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card header span { color:#a6c9d0; font-size:9px; }
