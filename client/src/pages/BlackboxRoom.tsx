@@ -221,33 +221,33 @@ export default function BlackboxRoom() {
       <header className="blackbox-hero cyber-glow relative flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-2xl border border-fuchsia-400/20 p-4 sm:p-5">
         <div className="hero-scanline" />
         <div className="relative z-10 max-w-3xl">
-          <p className="orbit-kicker flex items-center gap-2 text-cyan-200/80"><Database className="h-3.5 w-3.5 text-cyan-300" /> ห้องดำจาก n8n ·</p>
-          <h1 className="cyber-title mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">BLACKBOX <span className="text-cyan-300">✦</span> DEATH NOTE</h1>
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-300/75">รายการที่ถูกคัดออกจาก Switch แรก · แสดงหลักฐานจริงจาก n8n ไม่ตัดสินแทน workflow</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2"><span className="live-chip"><span className="live-dot" /> LIVE BLACKBOX STREAM</span><span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300/70">THANATOS · SECURE LINK</span></div>
+          <p className="orbit-kicker flex items-center gap-2 text-cyan-200/80"><Database className="h-3.5 w-3.5 text-cyan-300" /> ⚫ ห้องดำ · ออเดอร์ต้องตรวจ</p>
+          <h1 className="cyber-title mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">⚫ ห้องดำ <span className="text-cyan-300">✦</span> BLACKBOX</h1>
+          <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-300/75">ดูออเดอร์ที่ต้องตรวจ · อ่านชื่อ เบอร์ COD ที่อยู่ และสินค้าได้ในใบเดียว</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2"><span className="live-chip"><span className="live-dot" /> LIVE · อัปเดตทุก 30 วิ</span><span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300/70">ข้อมูลจาก n8n · อ่านอย่างเดียว</span></div>
         </div>
-        <div className="central-clock hero-clock relative z-10"><span className="central-clock-label">BLACKBOX_TIME · BANGKOK</span><strong>{clock.toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</strong><span className="central-clock-date">{clock.toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span><small>ศูนย์เวลาตรวจจาก n8n · ไม่ใช้เวลาระบบ</small></div>
+        <div className="central-clock hero-clock relative z-10"><span className="central-clock-label">เวลารายการ · กรุงเทพฯ</span><strong>{clock.toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</strong><span className="central-clock-date">{clock.toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span><small>เวลาอ้างอิงจากข้อมูลออเดอร์</small></div>
         <div className="blackbox-v2-heading-row relative z-10 w-full">
           <Button type="button" variant="outline" onClick={() => query.refetch()} className="blackbox-v2-refresh"><RefreshCw className={query.isFetching ? "mr-2 h-4 w-4 animate-spin" : "mr-2 h-4 w-4"} />สแกนข้อมูลใหม่</Button>
         </div>
         <div className="blackbox-v2-stats">
-          <Metric icon={<Skull />} label="ถูกคัดออก" value={rows.length} hint="ผลจาก Switch 1" tone="danger" />
-          <Metric icon={<Fingerprint />} label="มีสัญญาณ" value={signalCount} hint="ข้อมูลที่เริ่มตรวจต่อได้" tone="signal" />
-          <Metric icon={<AlertTriangle />} label="ต้องตรวจ" value={reviewCount} hint="ยังมีจุดให้เปิดหลักฐาน" tone="review" />
-          <Metric icon={<Sparkles />} label="มีเหตุผล route" value={reasonCount} hint="เหตุผลที่อ่านจาก n8n ได้" tone="accent" />
+          <Metric icon={<Skull />} label="⚫ ทั้งหมด" value={rows.length} hint="ออเดอร์ในห้องดำ" tone="danger" />
+          <Metric icon={<Fingerprint />} label="🟢 ข้อมูลครบ" value={signalCount} hint="อ่านต่อได้" tone="signal" />
+          <Metric icon={<AlertTriangle />} label="🟡 ต้องตรวจ" value={reviewCount} hint="เปิดดูรายละเอียด" tone="review" />
+          <Metric icon={<Sparkles />} label="🟣 มีเหตุผล" value={reasonCount} hint="มีข้อความกำกับ" tone="accent" />
         </div>
-        <div className="blackbox-v2-flow"><FlowCount label="⚫ SWITCH 1" value={routeCounts.switch1 || 0} hint="คัดออกตั้งแต่ด่านแรก" tone="switch1" /><FlowCount label="⬛ SWITCH สุดท้าย" value={routeCounts.final || 0} hint="คัดออกช่วงท้าย" tone="final" /><FlowCount label="🟥 RED 48H" value={routeCounts.red48 || 0} hint="บอทสรุปไม่ผ่านมาตรฐาน" tone="red48" /><FlowCount label="กลุ่มบอททวน" value={replayGroupCount} hint="T_id / ห้องเดียวกันหลายใบ" tone="group" /></div>
+        <div className="blackbox-v2-flow"><FlowCount label="⚫ ห้องดำ" value={routeCounts.switch1 || 0} hint="ต้องตรวจ" tone="switch1" /><FlowCount label="⬛ ตรวจซ้ำ" value={routeCounts.final || 0} hint="อยู่ในรอบท้าย" tone="final" /><FlowCount label="🟥 เกิน 48 ชม." value={routeCounts.red48 || 0} hint="ต้องดูเลขพัสดุ" tone="red48" /><FlowCount label="💞 กลุ่มคู่" value={replayGroupCount} hint="มีหลายใบในกลุ่ม" tone="group" /></div>
         {groupSummary.length ? <div className="blackbox-v2-groups"><div className="blackbox-v2-groups-head"><span>BOT REPLAY GROUPS</span><small>ไม่ใช่ออเดอร์ซ้ำ · แสดงกลุ่มจาก T_id / identity ที่ n8n ส่งมา</small></div><div className="blackbox-v2-group-grid">{groupSummary.map(([key, group]) => <div className="blackbox-v2-group" key={key}><strong>{group.count} ใบ</strong><p>{group.name}</p><small>{key.slice(0, 28)} · {[...group.routes].join(" ")}</small></div>)}</div></div> : null}
       </header>
 
       <div className="room-context-bar rounded-xl" aria-label="บริบทของ BLACKBOX · DEATH NOTE">
-        <strong className="room-context-label">BLACKBOX · DEATH NOTE</strong>
-        <div className="room-context-marquee" aria-label="หน้าที่ของ BLACKBOX · DEATH NOTE"><span>ผลจาก Switch 1 · อ่าน route, pair, SENT และฟิวด์จริงจาก n8n · SOURCE TRUTH // THANATOS LOG · </span></div>
-        <span className="room-context-guide"><Skull className="h-3.5 w-3.5" /> หลักฐานห้องดำ <Zap className="h-3 w-3 opacity-70" /></span>
+        <strong className="room-context-label">⚫ ห้องดำ</strong>
+        <div className="room-context-marquee" aria-label="หน้าที่ของ BLACKBOX · DEATH NOTE"><span>ออเดอร์ที่ต้องตรวจ · ดูที่อยู่จริง สินค้าจริง COD และสถานะในใบเดียว · </span></div>
+        <span className="room-context-guide"><Skull className="h-3.5 w-3.5" /> อ่านข้อมูลออเดอร์ <Zap className="h-3 w-3 opacity-70" /></span>
       </div>
 
       <div className="blackbox-v2-toolbar">
-        <div className="blackbox-v2-toolbar-copy"><p>THANATOS LOG / SWITCH OUTPUT</p><span>{rows.length.toLocaleString("th-TH")} รายการในห้องดำ · {duplicateCount} รายการมีลายเซ็นซ้ำ · ไม่รวมใบหลักในห้องปลายทาง</span></div>
+        <div className="blackbox-v2-toolbar-copy"><p>⚫ รายการออเดอร์ห้องดำ</p><span>{rows.length.toLocaleString("th-TH")} รายการในห้องดำ · {duplicateCount} รายการมีลายเซ็นซ้ำ · ไม่รวมใบหลักในห้องปลายทาง</span></div>
         <label className="blackbox-v2-search"><Search className="h-4 w-4" /><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="ค้นหาเพจ / ชื่อ / Order / COD" /><button type="button" onClick={() => setSearch("")} aria-label="ล้างคำค้น" className={search ? "blackbox-v2-clear" : "blackbox-v2-clear hidden"}><XCircle className="h-4 w-4" /></button></label>
       </div>
 
@@ -259,10 +259,10 @@ export default function BlackboxRoom() {
           {rows.map((row: any, index: number) => <BlackboxSignal key={`${row.id}-${row.upsert_key}-${index}`} row={row} />)}
         </div>
         <aside className="blackbox-v2-rail">
-          <div className="blackbox-v2-rail-head"><div><p>SWITCH 1 / OUTPUT MAP</p><h2>อ่านห้องนี้อย่างไร</h2></div><Waypoints className="h-5 w-5" /></div>
-          <div className="blackbox-v2-legend"><div><span className="legend-dot dot-danger" />ถูกคัดออกจาก Switch 1</div><div><span className="legend-dot dot-signal" />ข้อมูลพร้อมเปิดตรวจ</div><div><span className="legend-dot dot-review" />ข้อมูลยังไม่ครบ</div></div>
-          <div className="blackbox-v2-note"><Bot className="h-4 w-4" /><span>เหตุผล, route และข้อความต้นทางเป็นผลจาก n8n โดยตรง เว็บไม่สร้างสถานะหรือคัดรายการซ้ำ</span></div>
-          <div className="blackbox-v2-rail-foot"><Zap className="h-4 w-4" /><span>อัปเดตอัตโนมัติทุก 30 วินาที</span></div>
+          <div className="blackbox-v2-rail-head"><div><p>⚫ ห้องดำ</p><h2>ดูใบนี้อย่างไร</h2></div><Waypoints className="h-5 w-5" /></div>
+          <div className="blackbox-v2-legend"><div><span className="legend-dot dot-danger" />⚫ ต้องตรวจ</div><div><span className="legend-dot dot-signal" />🟢 ข้อมูลครบ</div><div><span className="legend-dot dot-review" />🟡 ข้อมูลยังไม่ครบ</div></div>
+          <div className="blackbox-v2-note"><Bot className="h-4 w-4" /><span>อ่านข้อมูลจาก n8n โดยตรง · หน้าเว็บไม่คัดออเดอร์แทนระบบ</span></div>
+          <div className="blackbox-v2-rail-foot"><Zap className="h-4 w-4" /><span>หน้าอัปเดตเองทุก 30 วินาที</span></div>
         </aside>
       </section>
     </div>
