@@ -23,9 +23,19 @@ function routeValue(row: any) {
 }
 
 const BLACKBOX_ROUTES = new Set(["⚫", "⬛", "🟥", "💔", "💞"]);
+type BlackboxFilter = "ALL" | "🟢" | "🟡" | "💔" | "💞" | "⚫" | "⬛" | "🟥";
 
 function isBlackboxRoute(row: any) {
   return BLACKBOX_ROUTES.has(routeValue(row));
+}
+
+function matchesBlackboxFilter(row: any, filter: BlackboxFilter) {
+  if (filter === "ALL") return true;
+  if (filter === "🟢") return orderVerdict(row).tone === "signal";
+  if (filter === "🟡") return orderVerdict(row).tone === "review";
+  if (filter === "💔") return pairSummary(row).startsWith("💔");
+  if (filter === "💞") return pairSummary(row).startsWith("💞");
+  return routeValue(row) === filter;
 }
 
 function pairRouteValue(row: any) {
@@ -233,6 +243,7 @@ const BLACKBOX_AUTO_REFRESH_MS = 30 * 60 * 1000;
 export default function BlackboxRoom() {
   const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
+  const [activeFilter, setActiveFilter] = useState<BlackboxFilter>("ALL");
   const [clock, setClock] = useState(() => new Date());
   useEffect(() => {
     const timer = window.setInterval(() => setClock(new Date()), 1000);
@@ -242,15 +253,16 @@ export default function BlackboxRoom() {
   // Death Note may retain historical rows from before the route override.
   // Blackbox must only expose the five dark/review routes; ⚪/unknown rows stay out.
   const rows = (query.data ?? []).filter(isBlackboxRoute);
+  const filteredRows = rows.filter((row: any) => matchesBlackboxFilter(row, activeFilter));
   const signalCount = rows.filter((row: any) => orderVerdict(row).tone !== "review").length;
   const reviewCount = rows.length - signalCount;
-  const reasonCount = rows.filter((row: any) => reasonText(row) !== "ไม่พบเหตุผลจาก n8n").length;
+  const singleCount = rows.filter((row: any) => pairSummary(row).startsWith("💔")).length;
   const duplicateCount = rows.filter((row: any) => Number(row.duplicate_signature_count) > 1).length;
   const routeCounts = rows.reduce((counts: Record<string, number>, row: any) => { const bucket = routeBucket(row); counts[bucket] = (counts[bucket] || 0) + 1; return counts; }, {});
   const replayGroups = new Map<string, number>();
   rows.forEach((row: any) => replayGroups.set(orderGroupKey(row), (replayGroups.get(orderGroupKey(row)) || 0) + 1));
   const replayGroupCount = [...replayGroups.values()].filter(count => count > 1).length;
-  const groupSummary = [...rows.reduce((groups: Map<string, { count: number; routes: Set<string>; name: string; rows: any[] }>, row: any) => {
+  const groupSummary = [...filteredRows.reduce((groups: Map<string, { count: number; routes: Set<string>; name: string; rows: any[] }>, row: any) => {
     const key = orderGroupKey(row);
     const current = groups.get(key) || { count: 0, routes: new Set<string>(), name: text(row.facebook_name || row.customer_name || row.T_id || row.t_id, "ไม่ระบุกลุ่ม"), rows: [] };
     current.count += 1;
@@ -286,15 +298,15 @@ export default function BlackboxRoom() {
       </div>
 
       <div className="blackbox-v2-stats">
-        <Metric icon={<Skull />} label="⚫ ทั้งหมด" value={rows.length} hint="ออเดอร์ในห้องดำ" tone="danger" />
-        <Metric icon={<Fingerprint />} label="🟢 ข้อมูลครบ" value={signalCount} hint="อ่านต่อได้" tone="signal" />
-        <Metric icon={<AlertTriangle />} label="🟡 ต้องตรวจ" value={reviewCount} hint="เปิดดูรายละเอียด" tone="review" />
-        <Metric icon={<Sparkles />} label="🟣 มีเหตุผล" value={reasonCount} hint="มีข้อความกำกับ" tone="accent" />
+        <Metric icon={<Skull />} label="⚫ ทั้งหมด" value={rows.length} hint="ออเดอร์ในห้องดำ" tone="danger" active={activeFilter === "ALL"} onClick={() => setActiveFilter("ALL")} />
+        <Metric icon={<Fingerprint />} label="🟢 ข้อมูลครบ" value={signalCount} hint="กดเพื่อกรอง" tone="signal" active={activeFilter === "🟢"} onClick={() => setActiveFilter("🟢")} />
+        <Metric icon={<AlertTriangle />} label="🟡 ต้องตรวจ" value={reviewCount} hint="กดเพื่อกรอง" tone="review" active={activeFilter === "🟡"} onClick={() => setActiveFilter("🟡")} />
+        <Metric icon={<Sparkles />} label="💔 ใบเดียว" value={singleCount} hint="กดเพื่อกรอง" tone="accent" active={activeFilter === "💔"} onClick={() => setActiveFilter("💔")} />
       </div>
-      <div className="blackbox-v2-flow"><FlowCount label="⚫ ดำสวิชแรก" value={routeCounts.switch1 || 0} hint="แพ้ด่านแรก" tone="switch1" /><FlowCount label="⬛ แพ้ในกลุ่ม" value={routeCounts.final || 0} hint="แพ้ใน T_id" tone="final" /><FlowCount label="🟥 ขอเลข" value={routeCounts.red48 || 0} hint="ไม่เกิน 48 ชม." tone="red48" /><FlowCount label="💞 มีกลุ่ม" value={replayGroupCount} hint="หลายใบใน T_id" tone="group" /></div>
+      <div className="blackbox-v2-flow"><FlowCount label="⚫ ดำสวิชแรก" value={routeCounts.switch1 || 0} hint="กดเพื่อกรอง" tone="switch1" active={activeFilter === "⚫"} onClick={() => setActiveFilter("⚫")} /><FlowCount label="⬛ แพ้ในกลุ่ม" value={routeCounts.final || 0} hint="กดเพื่อกรอง" tone="final" active={activeFilter === "⬛"} onClick={() => setActiveFilter("⬛")} /><FlowCount label="🟥 ขอเลข" value={routeCounts.red48 || 0} hint="กดเพื่อกรอง" tone="red48" active={activeFilter === "🟥"} onClick={() => setActiveFilter("🟥")} /><FlowCount label="💞 มีกลุ่ม" value={replayGroupCount} hint="กดเพื่อกรอง" tone="group" active={activeFilter === "💞"} onClick={() => setActiveFilter("💞")} /></div>
 
       <div className="blackbox-v2-toolbar">
-        <div className="blackbox-v2-toolbar-copy"><p>⚫ รายการออเดอร์ห้องดำ</p><span>{rows.length.toLocaleString("th-TH")} รายการในห้องดำ · {duplicateCount} รายการมีลายเซ็นซ้ำ · ไม่รวมใบหลักในห้องปลายทาง</span></div>
+        <div className="blackbox-v2-toolbar-copy"><p>⚫ รายการออเดอร์ห้องดำ</p><span>แสดง {filteredRows.length.toLocaleString("th-TH")} / {rows.length.toLocaleString("th-TH")} รายการ · {duplicateCount} รายการมีลายเซ็นซ้ำ · ไม่รวมใบหลักในห้องปลายทาง</span></div>
         <label className="blackbox-v2-search"><Search className="h-4 w-4" /><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="ค้นหาเพจ / ชื่อ / Order / COD" /><button type="button" onClick={() => setSearch("")} aria-label="ล้างคำค้น" className={search ? "blackbox-v2-clear" : "blackbox-v2-clear hidden"}><XCircle className="h-4 w-4" /></button></label>
       </div>
 
@@ -302,8 +314,8 @@ export default function BlackboxRoom() {
       <section className="blackbox-v2-layout">
         <div className="blackbox-v2-feed">
           {query.isLoading ? <div className="blackbox-v2-empty"><RefreshCw className="mb-3 h-7 w-7 animate-spin" /><p>กำลังอ่านสัญญาณจาก n8n…</p></div> : null}
-          {!query.isLoading && !rows.length ? <div className="blackbox-v2-empty"><FileSearch className="mb-3 h-8 w-8" /><p>ยังไม่พบรายการในห้องดำ</p><span>ลองค้นหาด้วยคำอื่น หรือรอรอบข้อมูลถัดไป</span></div> : null}
-          {rows.map((row: any, index: number) => <BlackboxSignal key={`${row.id}-${row.upsert_key}-${index}`} row={row} />)}
+          {!query.isLoading && !filteredRows.length ? <div className="blackbox-v2-empty"><FileSearch className="mb-3 h-8 w-8" /><p>ไม่พบรายการตามตัวกรองนี้</p><span>กดป้าย KPI หรืออีโมจิอื่นเพื่อเปลี่ยนมุมมอง</span></div> : null}
+          {filteredRows.map((row: any, index: number) => <BlackboxSignal key={`${row.id}-${row.upsert_key}-${index}`} row={row} />)}
         </div>
         <aside className="blackbox-v2-rail">
           <div className="blackbox-v2-rail-head"><div><p>💬 รายชื่อกลุ่ม</p><h2>ออเดอร์ที่อยู่กลุ่มเดียวกัน</h2></div><Waypoints className="h-5 w-5" /></div>
@@ -330,12 +342,12 @@ export default function BlackboxRoom() {
   );
 }
 
-function Metric({ icon, label, value, hint, tone }: { icon: React.ReactNode; label: string; value: number; hint: string; tone: string }) {
-  return <div className={`blackbox-v2-metric tone-${tone}`}><span className="blackbox-v2-metric-icon">{icon}</span><div><p>{label}</p><strong>{value.toLocaleString("th-TH")}</strong><small>{hint}</small></div></div>;
+function Metric({ icon, label, value, hint, tone, active, onClick }: { icon: React.ReactNode; label: string; value: number; hint: string; tone: string; active?: boolean; onClick?: () => void }) {
+  return <button type="button" onClick={onClick} className={`blackbox-v2-metric tone-${tone} ${active ? "is-active" : ""}`} aria-pressed={active}>{icon ? <span className="blackbox-v2-metric-icon">{icon}</span> : null}<div><p>{label}</p><strong>{value.toLocaleString("th-TH")}</strong><small>{hint}</small></div></button>;
 }
 
-function FlowCount({ label, value, hint, tone }: { label: string; value: number; hint: string; tone: string }) {
-  return <div className={`blackbox-v2-flow-count flow-${tone}`}><strong>{value.toLocaleString("th-TH")}</strong><div><p>{label}</p><small>{hint}</small></div></div>;
+function FlowCount({ label, value, hint, tone, active, onClick }: { label: string; value: number; hint: string; tone: string; active?: boolean; onClick?: () => void }) {
+  return <button type="button" onClick={onClick} className={`blackbox-v2-flow-count flow-${tone} ${active ? "is-active" : ""}`} aria-pressed={active}><strong>{value.toLocaleString("th-TH")}</strong><div><p>{label}</p><small>{hint}</small></div></button>;
 }
 
 function BlackboxSignal({ row }: { row: any }) {

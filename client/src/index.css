@@ -4556,6 +4556,14 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   background: linear-gradient(135deg, color-mix(in srgb, var(--global-primary) 18%, var(--global-surface)), color-mix(in srgb, var(--global-surface) 92%, var(--global-bg)) 70%, color-mix(in srgb, var(--global-accent) 10%, var(--global-bg)));
   background-clip: padding-box;
 }
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-metric,
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-flow-count { width: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease; }
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-metric:hover,
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-flow-count:hover,
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-metric.is-active,
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-flow-count.is-active { border-color: color-mix(in srgb, var(--metric-color, var(--global-primary)) 70%, var(--global-primary)) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--metric-color, var(--global-primary)) 34%, transparent), 0 0 18px color-mix(in srgb, var(--metric-color, var(--global-primary)) 14%, transparent); }
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-metric.is-active,
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-flow-count.is-active { transform: translateY(-1px); }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-metric-icon { background: color-mix(in srgb, var(--metric-color, var(--global-primary)) 12%, transparent); }
 .blackbox-v2-metric.tone-danger { --metric-color: #f87171; }
 .blackbox-v2-metric.tone-signal { --metric-color: #67e8f9; }
