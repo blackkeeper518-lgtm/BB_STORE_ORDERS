@@ -294,7 +294,7 @@ export default function SystemManual() {
             <div className="max-w-3xl">
               <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-cyan-300/70">ROOM 01 · ORDER CONTROL</p>
               <h2 className="mt-2 text-2xl font-semibold text-white sm:text-3xl">คู่มือศูนย์ควบคุมออเดอร์</h2>
-              <p className="mt-3 text-sm leading-6 text-slate-300/75">ห้องนี้คืออะไร อ่านข้อมูลจากไหน และห้ามไปยุ่งกับอะไร — ROOM 01 รับชุดออเดอร์ที่ n8n คัดและประกอบแล้ว เพื่ออ่าน ตรวจสอบ และแสดงผลในหน้า Order Control</p>
+              <p className="mt-3 text-sm leading-6 text-slate-300/75">ห้องนี้คืออะไร อ่านข้อมูลจากไหน และห้ามไปยุ่งกับอะไร — ROOM 01 รับชุดออเดอร์ของรอบส่งปัจจุบันที่ n8n คัดและประกอบแล้ว เพื่ออ่าน ตรวจสอบ และแสดงผลในหน้า Order Control; ออเดอร์เก่าให้ค้นจากตารางเมื่อจำเป็น</p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
               <ToneBadge tone="cyan"><RadioTower className="mr-1.5 h-3.5 w-3.5" /> SOURCE · n8n</ToneBadge>
@@ -308,7 +308,7 @@ export default function SystemManual() {
               <ul className="mt-3 space-y-1.5 text-[11px] leading-5 text-cyan-50/75">
                 <li>✓ แสดงรายการออเดอร์สดที่ n8n คัดแล้ว</li>
                 <li>✓ แสดงลูกค้า เบอร์ ที่อยู่ สินค้า และ COD</li>
-                <li>✓ แสดงสถานะ SENT และเวลาจาก Order contract</li>
+                <li>✓ แสดงเวลาและ KPI ของรอบส่งปัจจุบัน</li>
                 <li>✓ ค้นหา ตรวจสอบ และคัดลอกข้อมูลไปใช้งาน</li>
               </ul>
             </div>
@@ -331,9 +331,9 @@ export default function SystemManual() {
             <div className="rounded-2xl border border-emerald-300/15 bg-emerald-400/[0.035] p-4">
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200">ฟิลด์ที่หน้า Order Control ใช้</p>
               <div className="mt-3 flex flex-wrap gap-2 text-[10px] text-emerald-50/80">
-                {['upsert_key', 'order_number', 'order_time_display', 'customer_name', 'phone', 'final_address_for_bill', 'final_display_for_packer', 'cod_amount', 'delivery_status', 'sent_at'].map(field => <code key={field} className="rounded-lg border border-emerald-300/15 bg-black/20 px-2 py-1">{field}</code>)}
+                {['upsert_key', 'order_number', 'order_time_display', 'customer_name', 'phone', 'final_address_for_bill', 'final_display_for_packer', 'cod_amount', 'delivery_status', 'original'].map(field => <code key={field} className="rounded-lg border border-emerald-300/15 bg-black/20 px-2 py-1">{field}</code>)}
               </div>
-              <p className="mt-3 text-[11px] leading-5 text-emerald-100/65"><code>order_time_display</code> คือเวลาแสดงผลหลักของหน้าเว็บ และ <code>upsert_key</code> คือคีย์กลางของแถวออเดอร์</p>
+              <p className="mt-3 text-[11px] leading-5 text-emerald-100/65"><code>order_time_display</code> คือเวลาแสดงผลหลัก, <code>upsert_key</code> คือคีย์กลาง และ <code>original</code> คือก้อนข้อมูลจริงสำหรับเปรียบเทียบ</p>
             </div>
             <div className="rounded-2xl border border-amber-300/15 bg-amber-400/[0.035] p-4">
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-200">กฎการต่อเติม</p>
