@@ -80,10 +80,8 @@ function parseDate(value: unknown) {
 }
 function hasFacebookSentEvidence(row: ParcelMappingRow) {
   const status = clean(row.facebook_tracking_status).toUpperCase();
-  const parcelStatus = clean(row.parcel_status_emoji).toUpperCase();
   const message = messageToCopy(row);
   return status.includes("⚡SENT")
-    || parcelStatus.includes("⚡SENT")
     || /^\s*📌📣/.test(message);
 }
 function ageHours(row: ParcelMappingRow) {
@@ -105,7 +103,9 @@ function isMobileDevice() {
   return typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 }
 function parcelStatusEmoji(row: ParcelMappingRow) {
-  return clean(row.parcel_status_emoji);
+  // The live signal is carried by facebook_tracking_status (🟢/🟡/🔴/⚡SENT).
+  // parcel_status_emoji remains a compatibility fallback for older rows.
+  return clean(row.facebook_tracking_status) || clean(row.parcel_status_emoji);
 }
 function orbitLane(row: ParcelMappingRow): OrbitLane {
   const status = parcelStatusEmoji(row);
