@@ -294,8 +294,7 @@ const BLACKBOX_ROOM_COLUMNS = [
   "for_packer_st_display", "sku", "google_for_packer", "manus_for_packer", "packer_obj",
   "darksideBillDataComplete", "bill_data_complete", "darkside_completeness_status",
   "darkside_missing_reasons", "bill_data_reason", "route_reason_label", "duplicate_count_th",
-  "pair_route", "pair_position", "pair_group_size", "tracking_request_48h", "tracking_request_48h_event",
-  "node2_tracking_request_48h", "target_room", "delivery_status", "sent_at", "telegram_status", "telegram_sent_at"
+  "pair_route", "pair_position", "pair_group_size", "target_room", "delivery_status", "sent_at", "telegram_status", "telegram_sent_at"
 ].join(",");
 
 export async function readBlackboxRoom(search = "") {

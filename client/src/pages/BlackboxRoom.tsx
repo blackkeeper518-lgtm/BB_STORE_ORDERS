@@ -22,8 +22,8 @@ function routeValue(row: any) {
   return text(row.express_send_route, "ไม่ระบุ");
 }
 
-const BLACKBOX_ROUTES = new Set(["⚫", "⬛", "🟥", "💔", "💞"]);
-type BlackboxFilter = "ALL" | "🟢" | "🟡" | "💔" | "💞" | "⚫" | "⬛" | "🟥";
+const BLACKBOX_ROUTES = new Set(["⚫", "⬛", "💔", "💞"]);
+type BlackboxFilter = "ALL" | "🟢" | "🟡" | "💔" | "💞" | "⚫" | "⬛" | "🔥SENT";
 
 function isBlackboxRoute(row: any) {
   return BLACKBOX_ROUTES.has(routeValue(row));
@@ -35,6 +35,7 @@ function matchesBlackboxFilter(row: any, filter: BlackboxFilter) {
   if (filter === "🟡") return orderVerdict(row).tone === "review";
   if (filter === "💔") return pairSummary(row).startsWith("💔");
   if (filter === "💞") return pairSummary(row).startsWith("💞");
+  if (filter === "🔥SENT") return isTelegramSent(row);
   return routeValue(row) === filter;
 }
 
@@ -52,8 +53,19 @@ function pairSummary(row: any) {
 }
 
 function sentSummary(row: any) {
-  const status = String(row.delivery_status || row.sent_status || row.telegram_status || "").trim().toUpperCase().replace(/^🔥\s*/, "");
-  return status === "SENT" || row.sent_at || row.telegram_sent_at ? `SENT${row.sent_at || row.telegram_sent_at ? ` · ${row.sent_at || row.telegram_sent_at}` : ""}` : "ยังไม่ SENT";
+  const status = String(row.telegram_status || "").trim().toUpperCase().replace(/^🔥\s*/, "");
+  return isTelegramSent(row) ? `🔥 SENT${row.telegram_sent_at ? ` · ${row.telegram_sent_at}` : ""}` : status ? `⏳ ${status}` : "⏳ ยังไม่ส่ง";
+}
+
+function isTelegramSent(row: any) {
+  const status = String(row.telegram_status || "").trim().toUpperCase().replace(/^🔥\s*/, "");
+  return ["SENT", "DELIVERED", "SENT_TO_TELEGRAM"].includes(status) || Boolean(String(row.telegram_sent_at ?? "").trim());
+}
+
+function telegramCardStatus(row: any) {
+  return isTelegramSent(row)
+    ? { label: "🔥 ส่งแล้ว", tone: "sent" }
+    : { label: "⏳ ยังไม่ส่ง", tone: "pending" };
 }
 
 function targetRoomValue(row: any) {
@@ -70,7 +82,6 @@ function routeLabel(route: string) {
   const labels: Record<string, string> = {
     "⚫": "ดำจากสวิชแรก",
     "⬛": "ดำที่แพ้ในกลุ่ม T_id",
-    "🟥": "ขอเลขไม่เกิน 48 ชม.",
     "💔": "ใบเดียว",
     "💞": "มีกลุ่ม",
   };
@@ -79,8 +90,6 @@ function routeLabel(route: string) {
 
 function routeBucket(row: any) {
   const route = routeValue(row);
-  const tracking48 = row.tracking_request_48h || row.tracking_request_48h_event || row.node2_tracking_request_48h;
-  if (/🟥|48.?H|48.?ชม/i.test(`${route} ${String(tracking48 ?? "")}`)) return "red48";
   if (route === "⬛") return "final";
   if (route === "⚫") return "switch1";
   return "other";
@@ -259,9 +268,18 @@ export default function BlackboxRoom() {
   const singleCount = rows.filter((row: any) => pairSummary(row).startsWith("💔")).length;
   const duplicateCount = rows.filter((row: any) => Number(row.duplicate_signature_count) > 1).length;
   const routeCounts = rows.reduce((counts: Record<string, number>, row: any) => { const bucket = routeBucket(row); counts[bucket] = (counts[bucket] || 0) + 1; return counts; }, {});
+  const telegramSentCount = rows.filter(isTelegramSent).length;
   const replayGroups = new Map<string, number>();
   rows.forEach((row: any) => replayGroups.set(orderGroupKey(row), (replayGroups.get(orderGroupKey(row)) || 0) + 1));
   const replayGroupCount = [...replayGroups.values()].filter(count => count > 1).length;
+  const groupDelivery = new Map<string, { total: number; sent: number }>();
+  rows.forEach((row: any) => {
+    const key = orderGroupKey(row);
+    const current = groupDelivery.get(key) || { total: 0, sent: 0 };
+    current.total += 1;
+    if (isTelegramSent(row)) current.sent += 1;
+    groupDelivery.set(key, current);
+  });
   const groupSummary = [...filteredRows.reduce((groups: Map<string, { count: number; routes: Set<string>; name: string; rows: any[] }>, row: any) => {
     const key = orderGroupKey(row);
     const current = groups.get(key) || { count: 0, routes: new Set<string>(), name: text(row.facebook_name || row.customer_name || row.T_id || row.t_id, "ไม่ระบุกลุ่ม"), rows: [] };
@@ -273,6 +291,11 @@ export default function BlackboxRoom() {
   }, new Map())];
   const activeGroupKey = selectedGroup && groupSummary.some(([key]) => key === selectedGroup) ? selectedGroup : (groupSummary[0]?.[0] ?? null);
   const activeGroup = groupSummary.find(([key]) => key === activeGroupKey)?.[1];
+
+  function applyFilter(filter: BlackboxFilter) {
+    setActiveFilter(filter);
+    void query.refetch();
+  }
 
   return (
     <div className="cosmic-stage order-control-room order-visual-scope blackbox-v2-room min-h-full space-y-3 p-2 text-white sm:p-3 lg:p-4">
@@ -287,7 +310,6 @@ export default function BlackboxRoom() {
         </div>
         <div className="central-clock hero-clock relative z-10"><span className="central-clock-label">เวลารายการ · กรุงเทพฯ</span><strong>{clock.toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</strong><span className="central-clock-date">{clock.toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span><small>เวลาอ้างอิงจากข้อมูลออเดอร์</small></div>
         <div className="blackbox-v2-heading-row relative z-10 w-full">
-          <Button type="button" variant="outline" onClick={() => query.refetch()} className="blackbox-v2-refresh"><RefreshCw className={query.isFetching ? "mr-2 h-4 w-4 animate-spin" : "mr-2 h-4 w-4"} />สแกนข้อมูลใหม่</Button>
         </div>
       </header>
 
@@ -298,12 +320,12 @@ export default function BlackboxRoom() {
       </div>
 
       <div className="blackbox-v2-stats">
-        <Metric icon={<Skull />} label="⚫ ทั้งหมด" value={rows.length} hint="ออเดอร์ในห้องดำ" tone="danger" active={activeFilter === "ALL"} onClick={() => setActiveFilter("ALL")} />
-        <Metric icon={<Fingerprint />} label="🟢 ข้อมูลครบ" value={signalCount} hint="กดเพื่อกรอง" tone="signal" active={activeFilter === "🟢"} onClick={() => setActiveFilter("🟢")} />
-        <Metric icon={<AlertTriangle />} label="🟡 ต้องตรวจ" value={reviewCount} hint="กดเพื่อกรอง" tone="review" active={activeFilter === "🟡"} onClick={() => setActiveFilter("🟡")} />
-        <Metric icon={<Sparkles />} label="💔 ใบเดียว" value={singleCount} hint="กดเพื่อกรอง" tone="accent" active={activeFilter === "💔"} onClick={() => setActiveFilter("💔")} />
+        <Metric icon={<Skull />} label="⚫ ทั้งหมด" value={rows.length} hint="กดเพื่อกรอง · รีเฟรช" tone="danger" active={activeFilter === "ALL"} onClick={() => applyFilter("ALL")} />
+        <Metric icon={<Fingerprint />} label="🟢 ข้อมูลครบ" value={signalCount} hint="กดเพื่อกรอง · รีเฟรช" tone="signal" active={activeFilter === "🟢"} onClick={() => applyFilter("🟢")} />
+        <Metric icon={<AlertTriangle />} label="🟡 ต้องตรวจ" value={reviewCount} hint="กดเพื่อกรอง · รีเฟรช" tone="review" active={activeFilter === "🟡"} onClick={() => applyFilter("🟡")} />
+        <Metric icon={<Sparkles />} label="💔 ใบเดียว" value={singleCount} hint="กดเพื่อกรอง · รีเฟรช" tone="accent" active={activeFilter === "💔"} onClick={() => applyFilter("💔")} />
       </div>
-      <div className="blackbox-v2-flow"><FlowCount label="⚫ ดำสวิชแรก" value={routeCounts.switch1 || 0} hint="กดเพื่อกรอง" tone="switch1" active={activeFilter === "⚫"} onClick={() => setActiveFilter("⚫")} /><FlowCount label="⬛ แพ้ในกลุ่ม" value={routeCounts.final || 0} hint="กดเพื่อกรอง" tone="final" active={activeFilter === "⬛"} onClick={() => setActiveFilter("⬛")} /><FlowCount label="🟥 ขอเลข" value={routeCounts.red48 || 0} hint="กดเพื่อกรอง" tone="red48" active={activeFilter === "🟥"} onClick={() => setActiveFilter("🟥")} /><FlowCount label="💞 มีกลุ่ม" value={replayGroupCount} hint="กดเพื่อกรอง" tone="group" active={activeFilter === "💞"} onClick={() => setActiveFilter("💞")} /></div>
+      <div className="blackbox-v2-flow"><FlowCount label="⚫ ดำสวิชแรก" value={routeCounts.switch1 || 0} hint="กดเพื่อกรอง · รีเฟรช" tone="switch1" active={activeFilter === "⚫"} onClick={() => applyFilter("⚫")} /><FlowCount label="⬛ แพ้ในกลุ่ม" value={routeCounts.final || 0} hint="กดเพื่อกรอง · รีเฟรช" tone="final" active={activeFilter === "⬛"} onClick={() => applyFilter("⬛")} /><FlowCount label="🔥 Telegram SENT" value={telegramSentCount} hint="กดเพื่อกรอง · รีเฟรช" tone="sent" active={activeFilter === "🔥SENT"} onClick={() => applyFilter("🔥SENT")} /><FlowCount label="💞 มีกลุ่ม" value={replayGroupCount} hint="กดเพื่อกรอง · รีเฟรช" tone="group" active={activeFilter === "💞"} onClick={() => applyFilter("💞")} /></div>
 
       <div className="blackbox-v2-toolbar">
         <div className="blackbox-v2-toolbar-copy"><p>⚫ รายการออเดอร์ห้องดำ</p><span>แสดง {filteredRows.length.toLocaleString("th-TH")} / {rows.length.toLocaleString("th-TH")} รายการ · {duplicateCount} รายการมีลายเซ็นซ้ำ · ไม่รวมใบหลักในห้องปลายทาง</span></div>
@@ -315,7 +337,7 @@ export default function BlackboxRoom() {
         <div className="blackbox-v2-feed">
           {query.isLoading ? <div className="blackbox-v2-empty"><RefreshCw className="mb-3 h-7 w-7 animate-spin" /><p>กำลังอ่านสัญญาณจาก n8n…</p></div> : null}
           {!query.isLoading && !filteredRows.length ? <div className="blackbox-v2-empty"><FileSearch className="mb-3 h-8 w-8" /><p>ไม่พบรายการตามตัวกรองนี้</p><span>กดป้าย KPI หรืออีโมจิอื่นเพื่อเปลี่ยนมุมมอง</span></div> : null}
-          {filteredRows.map((row: any, index: number) => <BlackboxSignal key={`${row.id}-${row.upsert_key}-${index}`} row={row} />)}
+          {filteredRows.map((row: any, index: number) => <BlackboxSignal key={`${row.id}-${row.upsert_key}-${index}`} row={row} groupDelivery={groupDelivery} />)}
         </div>
         <aside className="blackbox-v2-rail">
           <div className="blackbox-v2-rail-head"><div><p>💬 รายชื่อกลุ่ม</p><h2>ออเดอร์ที่อยู่กลุ่มเดียวกัน</h2></div><Waypoints className="h-5 w-5" /></div>
@@ -335,7 +357,7 @@ export default function BlackboxRoom() {
           </> : <p className="blackbox-v2-empty py-8">ยังไม่มีกลุ่ม</p>}
           <div className="blackbox-v2-legend"><div><span className="legend-dot dot-danger" />⚫ ดำสวิชแรก</div><div><span className="legend-dot dot-signal" />⬛ แพ้ในกลุ่ม T_id</div><div><span className="legend-dot dot-review" />💔 ใบเดียว · ห้ามตกหล่น</div></div>
           <div className="blackbox-v2-note"><Bot className="h-4 w-4" /><span>รายชื่อและจำนวนอ่านตรงจาก n8n</span></div>
-          <div className="blackbox-v2-rail-foot"><Zap className="h-4 w-4" /><span>หน้าอัปเดตเองทุก 30 นาที · กดสแกนเพื่อรีเฟรชทันที</span></div>
+          <div className="blackbox-v2-rail-foot"><Zap className="h-4 w-4" /><span>หน้าอัปเดตเองทุก 30 นาที · กดปุ่มสถานะเพื่อรีเฟรชทันที</span></div>
         </aside>
       </section>
     </div>
@@ -350,17 +372,22 @@ function FlowCount({ label, value, hint, tone, active, onClick }: { label: strin
   return <button type="button" onClick={onClick} className={`blackbox-v2-flow-count flow-${tone} ${active ? "is-active" : ""}`} aria-pressed={active}><strong>{value.toLocaleString("th-TH")}</strong><div><p>{label}</p><small>{hint}</small></div></button>;
 }
 
-function BlackboxSignal({ row }: { row: any }) {
+function BlackboxSignal({ row, groupDelivery }: { row: any; groupDelivery: Map<string, { total: number; sent: number }> }) {
   const route = routeValue(row);
   const group = orderGroupKey(row);
   const packer = packerObject(row);
   const target = String(row.order_number || row.upsert_key || row.id || "");
   const chatHistory = chatHistoryText(row);
+  const cardStatus = telegramCardStatus(row);
+  const groupStatus = groupDelivery.get(group);
+  const pairStatus = pairSummary(row).startsWith("💞") && groupStatus
+    ? groupStatus.sent === groupStatus.total ? "🔥 คู่ส่งครบ" : groupStatus.sent ? `⚠️ คู่ส่งแล้ว ${groupStatus.sent}/${groupStatus.total}` : "⏳ คู่ยังไม่ส่ง"
+    : "";
   return <article id={orderDomId(row)} className="blackbox-v2-signal order-list-card">
-    <div className="blackbox-v2-signal-top"><div className="blackbox-v2-status"><span className="blackbox-v2-status-icon status-review"><AlertTriangle className="h-4 w-4" /></span><div><Badge className="blackbox-v2-badge badge-review">ต้องตรวจ</Badge><p className="blackbox-v2-signal-id">{routeLabel(route)}</p></div></div><div className="blackbox-v2-route"><span>ROUTE</span><strong>{route}</strong></div></div>
+    <div className="blackbox-v2-signal-top"><div className="blackbox-v2-status"><span className="blackbox-v2-status-icon status-review"><AlertTriangle className="h-4 w-4" /></span><div><Badge className="blackbox-v2-badge badge-review">ต้องตรวจ</Badge><p className="blackbox-v2-signal-id">{route === "🟥" ? "Telegram status" : routeLabel(route)}</p></div></div><div className="blackbox-v2-route"><span>ROUTE</span><strong>{route === "🟥" ? text(row.telegram_status, "—") : route}</strong></div></div>
     <div className="blackbox-v2-card-split">
       <div className="blackbox-v2-card-main">
-        <div className="blackbox-v2-identity"><p className="blackbox-v2-label">ORDER ID</p><h3>{target || "ไม่ระบุออเดอร์"}</h3><p className="blackbox-v2-person">{text(row.page_name, "ไม่ระบุเพจ")} · {text(row.customer_name || row.facebook_name, "ไม่ระบุชื่อลูกค้า")}</p><p className="blackbox-v2-muted">เบอร์ {text(packer.phone_number || row.phone || row.extracted_phone, "ไม่พบ")} · {shortTime(row.order_time_display)}</p><div className="blackbox-v2-tags"><span>กลุ่ม · {group.slice(0, 24)}</span><span className="blackbox-v2-pair-chip">{pairSummary(row)}</span><span>SENT · {sentSummary(row)}</span></div></div>
+        <div className="blackbox-v2-identity"><p className="blackbox-v2-label">ORDER ID</p><h3>{target || "ไม่ระบุออเดอร์"}</h3><p className="blackbox-v2-person">{text(row.page_name, "ไม่ระบุเพจ")} · {text(row.customer_name || row.facebook_name, "ไม่ระบุชื่อลูกค้า")}</p><p className="blackbox-v2-muted">เบอร์ {text(packer.phone_number || row.phone || row.extracted_phone, "ไม่พบ")} · {shortTime(row.order_time_display)}</p><div className="blackbox-v2-tags"><span>กลุ่ม · {group.slice(0, 24)}</span><span className="blackbox-v2-pair-chip">{pairSummary(row)}</span><span className={`blackbox-v2-telegram-status status-${cardStatus.tone}`}>{cardStatus.label} · {sentSummary(row)}</span>{pairStatus ? <span className="blackbox-v2-pair-status">{pairStatus}</span> : null}</div></div>
         <div className="blackbox-v2-reason blackbox-v2-why"><p className="blackbox-v2-label"><AlertTriangle className="mr-1 inline h-3.5 w-3.5" />มาที่ห้องดำเพราะ</p><p>{reasonText(row)}</p></div>
         <div className="blackbox-v2-compact-data"><div><p className="blackbox-v2-label">COD</p><strong>{money(row.cod_amount ?? row.cod_value ?? row.expected_cod ?? row.final_order_price)}</strong></div><div><p className="blackbox-v2-label">เบอร์โทร</p><strong>{readableField(row.phone || row.extracted_phone || packer.phone_number)}</strong></div></div>
         <div className="blackbox-v2-audit-fields"><div><p className="blackbox-v2-label">ที่อยู่</p><strong>{addressField(row)}</strong></div><div><p className="blackbox-v2-label">สินค้า</p><strong>{productField(row)}</strong></div></div>

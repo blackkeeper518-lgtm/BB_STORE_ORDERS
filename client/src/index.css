@@ -4585,7 +4585,11 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-signal:hover { border-color: var(--bb-v2-line) !important; transform: none; box-shadow: none !important; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-signal-top,
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-signal-actions { border-color: var(--bb-v2-soft-line); }
-.global-theme-runtime .blackbox-v2-room .blackbox-v2-reason { border-left-color: var(--bb-v2-line) !important; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-card-main { padding-left: .85rem; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-reason { margin-top: .65rem; padding: .65rem .75rem; border: 1px solid color-mix(in srgb, var(--global-primary) 32%, var(--bb-v2-line)) !important; border-left: 3px solid var(--global-primary) !important; border-radius: calc(var(--global-radius, 16px) * .58); background: linear-gradient(90deg, color-mix(in srgb, var(--global-primary) 14%, transparent), color-mix(in srgb, var(--global-accent) 7%, transparent) 55%, transparent); box-shadow: 0 0 20px color-mix(in srgb, var(--global-primary) 13%, transparent); }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-telegram-status.status-sent { border-color: color-mix(in srgb, #34d399 62%, var(--bb-v2-line)); color: #a7f3d0; background: color-mix(in srgb, #34d399 10%, transparent); }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-telegram-status.status-pending { border-color: color-mix(in srgb, #fbbf24 58%, var(--bb-v2-line)); color: #fde68a; background: color-mix(in srgb, #fbbf24 9%, transparent); }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-pair-status { border-color: color-mix(in srgb, #c084fc 58%, var(--bb-v2-line)); color: #e9d5ff; background: color-mix(in srgb, #c084fc 9%, transparent); }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-rail { border-top: 1px solid var(--bb-v2-line) !important; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-legend { border-color: var(--bb-v2-soft-line); }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-actions button { border-color: var(--bb-v2-line) !important; border-radius: calc(var(--global-radius, 16px) * .62) !important; color: var(--global-text); background: color-mix(in srgb, var(--global-surface) 76%, transparent); }
@@ -4604,6 +4608,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count.flow-red48 strong,
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count.flow-switch1 strong { color: #f87171; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count.flow-final strong { color: #cbd5e1; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count.flow-sent strong { color: #6ee7b7; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count.flow-group strong { color: var(--global-accent); }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-tags { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .65rem; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-tags span,
@@ -4658,7 +4663,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-card-main {
   min-width: 0;
-  padding: .75rem .85rem .1rem 0;
+  padding: .75rem .85rem .1rem .85rem;
 }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-chat-history {
   min-width: 0;
