@@ -39,9 +39,9 @@ export default function OrderHistory() {
       <div className="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full bg-fuchsia-500/10 blur-3xl" />
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.24em] text-cyan-200"><Archive className="h-4 w-4" /> GENESIS · SENT ARCHIVE <Sparkles className="h-3.5 w-3.5 text-fuchsia-300" /></div>
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.24em] text-cyan-200"><Archive className="h-4 w-4" /> ROOM 01 · SENT HISTORY <Sparkles className="h-3.5 w-3.5 text-fuchsia-300" /></div>
           <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">คลังบิลส่งแล้ว</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-violet-100/65">อ่านจาก 🌟GENESIS_xXx_HISTORY เท่านั้น · ใช้ order_time_display เป็นเวลาออเดอร์ · สีส้มอยู่ PARADOX</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-violet-100/65">อ่านจาก ROOM 01 canonical view · ใช้ order_time_display เป็นเวลาออเดอร์</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Input aria-label="เลือกวันที่ออเดอร์" type="date" value={date} onChange={(event) => setDate(event.target.value)} className="w-40 border-cyan-300/25 bg-[#09091a]/80 text-white [color-scheme:dark]" />
@@ -63,15 +63,15 @@ export default function OrderHistory() {
     </div>
 
     {query.isError ? <Card className="rounded-2xl border-rose-400/30 bg-rose-950/20"><CardContent className="p-5 text-sm text-rose-100">
-      <p className="font-semibold">อ่านประวัติจาก GENESIS ไม่สำเร็จ</p>
-      <p className="mt-1 break-words text-rose-100/70">{query.error instanceof Error ? query.error.message : "ตรวจการเชื่อมต่อ Supabase และวิว 🌟GENESIS_xXx_HISTORY"}</p>
+      <p className="font-semibold">อ่านประวัติ ROOM 01 ไม่สำเร็จ</p>
+      <p className="mt-1 break-words text-rose-100/70">{query.error instanceof Error ? query.error.message : "ตรวจการเชื่อมต่อ Supabase และ ROOM 01 canonical view"}</p>
       <p className="mt-2 text-xs text-rose-100/55">ห้องนี้ไม่สลับไปอ่านโต๊ะอื่นอัตโนมัติ</p>
     </CardContent></Card> : null}
 
     <Card className="genesis-sent-card relative overflow-hidden rounded-3xl border-violet-300/15 bg-[#0b0a1b]/95 shadow-[0_0_18px_rgba(34,211,238,.07)]">
       <CardHeader className="border-b border-violet-300/10 bg-gradient-to-r from-violet-500/[0.08] to-cyan-400/[0.04]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <CardTitle className="text-base text-violet-50">🔥 SENT · GENESIS</CardTitle>
+          <CardTitle className="text-base text-violet-50">🔥 SENT · ROOM 01</CardTitle>
           <span className="text-xs text-cyan-100/55">เรียงด้วย order_time_display · โหลดสูงสุด 1,000 บิลต่อวัน</span>
         </div>
       </CardHeader>
@@ -94,7 +94,7 @@ export default function OrderHistory() {
             </tbody>
           </table>
         </div>
-        {query.isLoading ? <p className="p-8 text-center text-sm text-cyan-100/55">กำลังอ่านประวัติจาก GENESIS…</p> : null}
+        {query.isLoading ? <p className="p-8 text-center text-sm text-cyan-100/55">กำลังอ่านประวัติจาก ROOM 01…</p> : null}
         {!query.isLoading && !query.isError && !orders.length ? <p className="p-8 text-center text-sm text-violet-100/55">ไม่พบออเดอร์ส่งแล้วในวันที่เลือก</p> : null}
       </CardContent>
     </Card>

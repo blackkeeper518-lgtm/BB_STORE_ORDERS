@@ -14,24 +14,19 @@ import { cacheServerProjectStatus, clearLegacyBrowserSupabaseSettings, createSer
 import { isCurrentBangkokBusinessDay, isTimestampInCurrentBangkokBusinessDay } from "@/lib/business-day";
 import { detectOrderSignal } from "../../../server/order-summary";
 
-export type Camp = "ST";
 export type SupabaseProject = "main" | "tracking" | "parcel" | "vault" | "chat";
-const DEPLOYMENT_CAMP: Camp = "ST";
 export type SupabaseConfig = { url: string; anonKey: string; orderTable?: string };
-export function getActiveCamp(): Camp { return DEPLOYMENT_CAMP; }
-export function setActiveCamp(_camp: Camp) {}
-export function getSupabaseConfig(camp: Camp = getActiveCamp(), project: SupabaseProject = "main"): SupabaseConfig | null {
-  void camp;
+export function getSupabaseConfig(project: SupabaseProject = "main"): SupabaseConfig | null {
   const status = getCachedServerProjectStatus();
   const configured = project === "vault" ? status?.vault : project === "chat" ? status?.chat : project === "tracking" || project === "parcel" ? status?.trackingParcel : status?.order;
-  return configured ? { url: "server-only", anonKey: "server-only", orderTable: project === "main" ? defaultOrderView(getActiveCamp()) : undefined } : null;
+  return configured ? { url: "server-only", anonKey: "server-only", orderTable: project === "main" ? defaultOrderView() : undefined } : null;
 }
-export function saveSupabaseConfig(config: SupabaseConfig, camp: Camp = getActiveCamp(), project: SupabaseProject = "main") {
-  void config; void camp; void project;
+export function saveSupabaseConfig(config: SupabaseConfig, project: SupabaseProject = "main") {
+  void config; void project;
   throw new Error("การเชื่อมต่อ Supabase ต้องตั้งค่าเฉพาะบน Server ไม่สามารถบันทึก credential ใน browser ได้");
 }
-export function clearSupabaseConfig(camp: Camp = getActiveCamp(), project: SupabaseProject = "main") {
-  void camp; void project;
+export function clearSupabaseConfig(project: SupabaseProject = "main") {
+  void project;
   clearLegacyBrowserSupabaseSettings();
 }
 export function getSupabase(project: SupabaseProject = "main") {
@@ -121,10 +116,9 @@ function hasChatAttachment(row: any) {
   return Boolean(row?.has_attachment || chatAttachmentPayload(row) !== "[]");
 }
 export type CanonicalOrder = Record<string, any> & { upsert_key: string; order_time_display: string };
-const ORDER_SOURCE_TABLE_BY_CAMP: Record<Camp, string> = { ST: "🧿BB_xXx_ORDERCONTROL" };
 // Order screens load at most 1,000 rows per explicit refresh.
 const ORDER_OPERATIONAL_LIMIT = 250;
-function defaultOrderView(camp: Camp) { return ORDER_SOURCE_TABLE_BY_CAMP[camp]; }
+function defaultOrderView() { return "🗝️HERMES_ARCHIVE"; }
 function currentOrderWindowStart() { const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()); const values = Object.fromEntries(parts.filter(part => part.type !== "literal").map(part => [part.type, Number(part.value)])); return new Date(Date.UTC(values.year, values.month - 1, values.day - 1, 7, 0, 0)).toISOString(); }
 function displayOrderSortKey(value: unknown): number {
   const match = String(value ?? "").trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s+(\d{1,2}):(\d{2})/);
@@ -174,157 +168,6 @@ function isoDateKey(value: string | null): string {
 }
 // Projection aligned to FOUR_SEND_BILL_BUILDER and the applied HERMES schema.
 // Keep only known columns; upsert_key is the row key (the table has no id column).
-const HERMES_WEB_ORDER_COLUMNS = [
-  "upsert_key",
-  "express_send_route",
-  "currentThreadTotalBills",
-  "duplicate_count_th",
-  "sniperAuthorClass",
-  "facebook_name",
-  "threadId",
-  "time_th",
-  "customer_id",
-  "tracking_request_same_thai_date",
-  "tracking_request_route_hint",
-  "order_date",
-  "order_time",
-  "order_time_display",
-  "day_of_week",
-  "order_time_source",
-  "page_id",
-  "page_name",
-  "order_number",
-  "cod_amount",
-  "customer_name",
-  "phone",
-  "extracted_phone",
-  "phone_type",
-  "phone_status",
-  "phone_candidates",
-  "rejected_phone_candidates",
-  "address_display_packer",
-  "addressclean",
-  "finalAddress",
-  "short_address",
-  "district",
-  "amphoe",
-  "province",
-  "zipcode",
-  "order_source_type",
-  "chat_timeline",
-  "cod_check_status",
-  "shipping_carrier",
-  "assigned_agent",
-  "assigned_hashtag",
-  "original",
-  "orderItems",
-  "for_packer_st_display",
-  "sku",
-  "google_for_packer",
-  "manus_for_packer",
-  "final_order_qty",
-  "extracted_text_qty",
-  "qty_display_th",
-  "darksideBillDataComplete",
-  "darkside_completeness_status",
-  "darkside_missing_reasons",
-  "bill_data_reason",
-  "bill_signal_source",
-  "bill_quantity_is_blocker",
-  "route_reason_emoji",
-  "route_reason_color",
-  "route_reason_label",
-  "packer_obj",
-  "extracted_text_price",
-  "is_salty_gold",
-  "fibo_score",
-  "fibo_tier",
-  "fibo_badge",
-  "mathematically_price",
-  "final_order_price",
-  "is_vip",
-  "vip_tag",
-  "order_time_ms_reference",
-  "order_time_thai_date",
-  "order_time_thai_clock",
-  "order_time_thai_label",
-  "order_time_contract_locked",
-  "tracking_request_48h",
-  "tracking_request_48h_event",
-  "node2_tracking_request_detected",
-  "node2_tracking_request_48h",
-  "node2_tracking_request_event",
-  "node2_tracking_request_route_hint",
-  "product_items_v5",
-  "product_map_sku_list",
-  "product_map_master_sku_list",
-  "order_fibo_product",
-  "packer_tag_display",
-  "final_product",
-  "final_display_for_packer",
-  "telegram_product_display",
-  "telegram_message_web",
-  "telegram_change_alert_web",
-  "telegram_message",
-  "customer_change_diff_json",
-  "customer_change_admin_footer",
-  "customer_change_admin_footer_text",
-  "customer_change_audit_group_key",
-  "customer_change_audit_is_current",
-  "customer_change_current_time",
-  "customer_change_current_upsert_key",
-  "customer_change_previous_time",
-  "customer_change_previous_upsert_key",
-  "pre_save_change_group_key",
-  "pre_save_change_selected",
-  "customer_address_current",
-  "customer_address_previous",
-  "customer_name_current",
-  "customer_name_previous",
-  "customer_phone_current",
-  "customer_phone_previous",
-  "customer_product_current",
-  "customer_product_previous",
-  "source_table",
-  "stock_notice",
-  "order_number_display",
-  "full_address",
-  "final_address_for_bill",
-  "address_fibo_selected_clean",
-  "send_eligible",
-  "telegram_bill_send_eligible",
-  "delivery_status",
-  "sent_at",
-  "telegram_status",
-  "telegram_sent_at",
-  "life_status",
-  "status_color",
-  "routing_tag",
-  "product_mapping_status",
-  "customer_change_summary",
-  "raw_text",
-  "recipient_id",
-  "expected_cod",
-  "telegram_bill_header"
-].join(",");
-
-// HERMES_ARCHIVE stores the three aliased view fields with their original names.
-const HERMES_DIRECT_ORDER_COLUMNS = HERMES_WEB_ORDER_COLUMNS
-  .replace(/order_time_display/g, "order_time_display");
-
-// Only fields used by TelegramDeliveryRoom; avoid returning all 330 view columns.
-const TELEGRAM_WEB_ORDER_COLUMNS = [
-  // PIONEER and ANDROMEDA share the operational order number, but ANDROMEDA
-  // does not expose the optional order_number_display column.
-  "upsert_key", "source_table", "order_time_display", "order_number",
-  "telegram_product_display", "final_display_for_packer", "order_fibo_product", "for_packer_st_display", "manus_for_packer", "google_for_packer", "packer_tag_display", "packer_obj",
-  "address_fibo_selected_clean", "address_display_packer", "full_address", "province", "zipcode", "phone", "extracted_phone",
-  "cod_amount", "customer_name", "facebook_name", "page_name", "shipping_carrier", "sku",
-  "delivery_status", "sent_at",
-  "telegram_message_web", "telegram_change_alert_web", "telegram_message", "telegram_change_alert",
-  "raw_text", "original"
-].join(",");
-
 function firstText(...values: unknown[]): string {
   return values.map(value => String(value ?? "").trim()).find(Boolean) ?? "";
 }
@@ -333,15 +176,83 @@ function asBoolean(value: unknown): boolean {
   return ["true", "t", "1", "yes", "ใช่"].includes(String(value ?? "").trim().toLowerCase());
 }
 
+// ROOM 01 web projection: only fields rendered, sorted, copied, exported, or
+// used by the order edit/send workflow.
+const ROOM_01_ORDER_COLUMNS = [
+  "upsert_key",
+  "source_table",
+  "express_send_route",
+  "currentthreadtotalbills",
+  "order_date",
+  "order_time",
+  "order_time_display",
+  "page_id",
+  "page_name",
+  "order_number",
+  "order_number_display",
+  "cod_amount",
+  "expected_cod",
+  "customer_name",
+  "facebook_name",
+  "phone",
+  "extracted_phone",
+  "district",
+  "amphoe",
+  "province",
+  "zipcode",
+  "address_display_packer",
+  "addressclean",
+  "full_address",
+  "final_address_for_bill",
+  "address_fibo_selected_clean",
+  "original",
+  "raw_text",
+  "sku",
+  "master_sku",
+  "extracted_text_qty",
+  "final_order_qty",
+  "product_items_v5",
+  "product_items_matched",
+  "final_product",
+  "final_display_for_packer",
+  "telegram_product_display",
+  "for_packer_st_display",
+  "google_for_packer",
+  "manus_for_packer",
+  "packer_tag_display",
+  "order_fibo_product",
+  "pair_route",
+  "pair_position",
+  "pair_group_size",
+  "target_room",
+  "cluster_bill_count",
+  "node2_ghost_old_order",
+  "delivery_status",
+  "sent_at",
+  "telegram_status",
+  "telegram_sent_at",
+  "shipping_carrier",
+  "mapping_status",
+  "chat_timeline",
+  "telegram_message",
+  "telegram_main_bill",
+  "telegram_message_for_send_final",
+  "telegram_message_web",
+  "telegram_change_alert_web",
+  "telegram_change_alert",
+  "stock_notice",
+  "audit_flags",
+  "threadId"
+].join(",");
+
 export async function readCanonicalOrders(search = "") {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
 
   // n8n owns parsing, mapping, canonical selection and deduplication.
-  // Read the live HERMES row shape instead of naming retired columns one by one.
-  // This keeps order control and notification polling compatible with schema pruning.
-  const ordersResult = await api.from("🗝️HERMES_ARCHIVE")
-    .select(HERMES_WEB_ORDER_COLUMNS)
+  // The browser reads the explicit ROOM 01 UNION view, never a legacy table.
+  const ordersResult = await api.from("🌌MULTIVERSE_xXx_NEXUS")
+    .select(ROOM_01_ORDER_COLUMNS)
     // n8n derives this ISO key only from order_time_display; sort before the cap,
     // while the browser still applies the cutoff and final order using order_time_display.
     .order("order_time_display", { ascending: false, nullsFirst: false })
@@ -353,7 +264,7 @@ export async function readCanonicalOrders(search = "") {
       if (query && !JSON.stringify(row).toLowerCase().includes(query)) return false;
       return true; // n8n คัดชุดออเดอร์สดมาแล้ว เว็บไม่กรองวันที่ซ้ำ
     }).sort((a: any, b: any) => orderTimeSortKey(b.order_time_display) - orderTimeSortKey(a.order_time_display)) as unknown as CanonicalOrder[];
-  return { orders, itemError: null, sourceTable: "🗝️HERMES_ARCHIVE", fetchedAt: new Date().toISOString(), since: null };
+  return { orders, itemError: null, sourceTable: "🌌MULTIVERSE_xXx_NEXUS", fetchedAt: new Date().toISOString(), since: null };
 }
 
 const ORDER_NOTIFICATION_COLUMNS = [
@@ -372,41 +283,42 @@ export async function readCanonicalOrderNotifications() {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
 
-  // A projection/schema mismatch must fail closed; never fall back to select=* on HERMES.
-  const result = await api.from("🗝️HERMES_ARCHIVE").select(ORDER_NOTIFICATION_COLUMNS).limit(ORDER_OPERATIONAL_LIMIT);
+  // A projection/schema mismatch must fail closed; never fall back to select=*.
+  const result = await api.from("🌌MULTIVERSE_xXx_NEXUS").select(ORDER_NOTIFICATION_COLUMNS).limit(ORDER_OPERATIONAL_LIMIT);
   if (result.error) fail(result.error);
 
   const orders = (result.data ?? []).sort((a: any, b: any) => orderTimeSortKey(b.order_time_display) - orderTimeSortKey(a.order_time_display)) as CanonicalOrder[];
-  return { orders, itemError: null, sourceTable: "🗝️HERMES_ARCHIVE", fetchedAt: new Date().toISOString(), since: null };
+  return { orders, itemError: null, sourceTable: "🌌MULTIVERSE_xXx_NEXUS", fetchedAt: new Date().toISOString(), since: null };
 }
 
 export async function readTelegramDeliveryOrders(search = "", room: "queue" | "today" | "yesterday_after_14" | "sent" = "queue") {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
-
-  // Telegram has one room with two views: live queue from PIONEER and
-  // the final sent archive from GENESIS. ANDROMEDA is retired.
-  const sourceTable = room === "sent" ? "🌟GENESIS_xXx_HISTORY" : "🛰️PIONEER_xXx_CAPSULE";
-  const columns = room === "sent" ? GENESIS_HISTORY_COLUMNS : TELEGRAM_WEB_ORDER_COLUMNS;
-  let request = api
-    .from(sourceTable)
-    .select(columns)
+  const { data, error } = await api.from("🌌MULTIVERSE_xXx_NEXUS")
+    .select(ROOM_01_ORDER_COLUMNS)
     .order("order_time_display", { ascending: false })
     .limit(ORDER_OPERATIONAL_LIMIT);
-  const { data, error } = await request;
   if (error) fail(error);
+  const isSent = (row: any) => String(row.delivery_status ?? row.telegram_status ?? "").trim().toUpperCase().replace(/^🔥\s*/, "") === "SENT" || Boolean(String(row.sent_at ?? row.telegram_sent_at ?? "").trim());
+  const inCurrentSystemDay = (row: any) => isCurrentBangkokBusinessDay(row.order_time_display);
   const query = search.trim().toLowerCase();
-  const orders = (data ?? []).filter((row: any) => !query || JSON.stringify(row).toLowerCase().includes(query));
-  return { orders, sourceTable, fetchedAt: new Date().toISOString(), room };
+  const orders = (data ?? [])
+    .filter((row: any) => room === "sent" ? isSent(row) : room === "today" ? inCurrentSystemDay(row) : room === "yesterday_after_14" ? !inCurrentSystemDay(row) : !isSent(row))
+    .filter((row: any) => !query || JSON.stringify(row).toLowerCase().includes(query));
+  return { orders, sourceTable: "🌌MULTIVERSE_xXx_NEXUS", fetchedAt: new Date().toISOString(), room };
 }
 
 export async function readBbAlertRoom(search = "") {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
-  const { data, error } = await api.from("🔸PARADOX_xXx_EXCHANGE").select("*").order("order_time_display", { ascending: false }).limit(2000);
+  const { data, error } = await api.from("🌌MULTIVERSE_xXx_NEXUS")
+    .select(ROOM_01_ORDER_COLUMNS)
+    .order("order_time_display", { ascending: false })
+    .limit(ORDER_OPERATIONAL_LIMIT);
   if (error) fail(error);
   const query = search.trim().toLowerCase();
   return (data ?? [])
+    .filter((row: any) => Boolean(String(row.customer_change_summary ?? row.telegram_change_alert_web ?? row.customer_change_diff_json ?? "").trim()))
     .filter((row: any) => !query || JSON.stringify(row).toLowerCase().includes(query))
     .sort((a: any, b: any) => displayOrderSortKey(b.order_time_display) - displayOrderSortKey(a.order_time_display));
 }
@@ -415,15 +327,15 @@ export async function readBbAlertRoom(search = "") {
 // large original/chat_timeline column cannot cause the room to fetch unrelated
 // Death Note columns on every refresh.
 const BLACKBOX_ROOM_COLUMNS = [
-  "upsert_key", "express_send_route", "currentThreadTotalBills", "facebook_name", "threadId", "chat_link_key",
+  "upsert_key", "express_send_route", "currentthreadtotalbills", "facebook_name", "threadId", "chat_link_key",
   "order_time_display", "page_id", "page_name", "order_number", "cod_amount", "expected_cod", "final_order_price",
   "customer_name", "phone", "extracted_phone", "phone_status", "recipient_id", "address_display_packer",
   "chat_timeline", "original", "customer_latest_message", "customer_message_text", "page_latest_message", "page_message_text",
   "for_packer_st_display", "sku", "google_for_packer", "manus_for_packer", "packer_obj",
-  "darksideBillDataComplete", "bill_data_complete", "darkside_completeness_status", "source_gate_status",
-  "darkside_missing_reasons", "bill_data_reason", "route_reason_label", "duplicate_signature_count",
+  "darksideBillDataComplete", "bill_data_complete", "darkside_completeness_status",
+  "darkside_missing_reasons", "bill_data_reason", "route_reason_label", "duplicate_count_th",
   "pair_route", "pair_position", "pair_group_size", "tracking_request_48h", "tracking_request_48h_event",
-  "node2_tracking_request_48h", "node2_target_room", "delivery_status", "sent_at", "telegram_status", "telegram_sent_at"
+  "node2_tracking_request_48h", "target_room", "delivery_status", "sent_at", "telegram_status", "telegram_sent_at"
 ].join(",");
 
 export async function readBlackboxRoom(search = "") {
@@ -438,7 +350,7 @@ export async function readBlackboxRoom(search = "") {
 export async function updateBbOrder(upsertKey: string | number, patch: Record<string, unknown>) {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
-  const { data, error } = await api.from(defaultOrderView("ST")).update(patch).eq("upsert_key", String(upsertKey)).select("upsert_key");
+  const { data, error } = await api.from(defaultOrderView()).update(patch).eq("upsert_key", String(upsertKey)).select("upsert_key");
   if (error) fail(error);
   if (!data?.length) fail({ message: `ไม่พบออเดอร์ upsert_key=${upsertKey} หรือสิทธิ์ RLS ไม่อนุญาตให้อัปเดต` });
   if (data.length > 1) fail({ message: `พบออเดอร์ซ้ำ ${data.length} แถวด้วย upsert_key=${upsertKey}` });
@@ -552,29 +464,16 @@ export async function readGenesisOrderHistory(date: string) {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
   const match = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!match) return { orders: [], total: 0, sourceView: "🌟GENESIS_xXx_HISTORY", fetchedAt: new Date().toISOString() };
-
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const years = new Set([String(year), String(year + 543)]);
-  if (year - 1957 >= 0 && year - 1957 <= 99) years.add(String(year - 1957).padStart(2, "0"));
-  const days = new Set([String(day).padStart(2, "0"), String(day)]);
-  const months = new Set([String(month).padStart(2, "0"), String(month)]);
-  const prefixes = new Set<string>([date]);
-  Array.from(days).forEach((d) => Array.from(months).forEach((m) => Array.from(years).forEach((y) => prefixes.add(`${d}/${m}/${y}`))));
-  const dateFilter = Array.from(prefixes).map((prefix) => `order_time_display.ilike.${prefix}%`).join(",");
-
-  const { data, error } = await api.from("🌟GENESIS_xXx_HISTORY")
-    .select(GENESIS_HISTORY_COLUMNS)
-    .or(dateFilter)
+  if (!match) return { orders: [], total: 0, sourceView: "🌌MULTIVERSE_xXx_NEXUS", fetchedAt: new Date().toISOString() };
+  const { data, error } = await api.from("🌌MULTIVERSE_xXx_NEXUS")
+    .select(ROOM_01_ORDER_COLUMNS)
     .order("order_time_display", { ascending: false })
-    .limit(1000);
+    .limit(ORDER_OPERATIONAL_LIMIT);
   if (error) fail(error);
-
-  const orders = (data ?? []).sort((a: any, b: any) => displayOrderSortKey(b.order_time_display) - displayOrderSortKey(a.order_time_display));
-
-  return { orders, total: orders.length, sourceView: "🌟GENESIS_xXx_HISTORY", fetchedAt: new Date().toISOString() };
+  const shortThaiYear = String(Number(match[1]) - 1957).padStart(2, "0");
+  const prefixes = new Set([date, `${match[3]}/${match[2]}/${match[1]}`, `${match[3]}/${match[2]}/${String(Number(match[1]) + 543)}`, `${match[3]}/${match[2]}/${shortThaiYear}`]);
+  const orders = (data ?? []).filter((row: any) => Array.from(prefixes).some(prefix => String(row.order_time_display ?? "").startsWith(prefix)));
+  return { orders, total: orders.length, sourceView: "🌌MULTIVERSE_xXx_NEXUS", fetchedAt: new Date().toISOString() };
 }
 
 export async function readDailyTrackingHistory(date: string) {
@@ -602,23 +501,15 @@ export async function readDailyTrackingHistory(date: string) {
 export async function readTelegramSentHistory(search = "") {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
-
-  const { data, error } = await api.from("🌟GENESIS_xXx_HISTORY")
-    .select(GENESIS_HISTORY_COLUMNS)
+  const { data, error } = await api.from("🌌MULTIVERSE_xXx_NEXUS")
+    .select(ROOM_01_ORDER_COLUMNS)
     .order("order_time_display", { ascending: false })
-    .limit(1000);
+    .limit(ORDER_OPERATIONAL_LIMIT);
   if (error) fail(error);
-
+  const isSent = (row: any) => String(row.delivery_status ?? row.telegram_status ?? "").trim().toUpperCase().replace(/^🔥\s*/, "") === "SENT" || Boolean(String(row.sent_at ?? row.telegram_sent_at ?? "").trim());
   const needle = search.trim().toLocaleLowerCase();
-  const orders = (data ?? []).map((row: any) => ({
-    ...row,
-    source_view: "🌟GENESIS_xXx_HISTORY",
-  })).filter((row: Record<string, any>) => !needle || [
-    row.upsert_key, row.order_number, row.order_number_display, row.customer_name,
-    row.facebook_name, row.phone, row.extracted_phone,
-  ].some((value) => asText(value).toLocaleLowerCase().includes(needle)));
-
-  return { orders, total: orders.length, sourceView: "🌟GENESIS_xXx_HISTORY", fetchedAt: new Date().toISOString() };
+  const orders = (data ?? []).filter(isSent).filter((row: Record<string, any>) => !needle || [row.upsert_key, row.order_number, row.order_number_display, row.customer_name, row.facebook_name, row.phone, row.extracted_phone].some((value) => asText(value).toLocaleLowerCase().includes(needle)));
+  return { orders, total: orders.length, sourceView: "🌌MULTIVERSE_xXx_NEXUS", fetchedAt: new Date().toISOString() };
 }
 
 export async function readGenesisStockPreviewHistory() {

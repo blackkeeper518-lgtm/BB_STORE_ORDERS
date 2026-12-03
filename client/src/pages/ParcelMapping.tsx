@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getActiveCamp, readParcelMappingQueue } from "@/lib/canonical";
+import { readParcelMappingQueue } from "@/lib/canonical";
 import { parseMetaChatLinkKey } from "@/lib/meta-inbox";
 import { trpc } from "@/lib/trpc";
 import { useQuery } from "@tanstack/react-query";
@@ -172,7 +172,7 @@ export default function ParcelMapping() {
   const [selected, setSelected] = useState<ParcelMappingRow | null>(null);
   const [copied, setCopied] = useState("");
   const [sendGateOpen, setSendGateOpen] = useState(false);
-  const activeCamp = getActiveCamp();
+  const activeProject = "main";
   // Server is the primary reader: it keeps the service-role key off the browser.
   // The browser Supabase connection remains a compatibility fallback for deployments
   // where the server secrets/auth session are not ready yet.
@@ -181,7 +181,7 @@ export default function ParcelMapping() {
     { retry: false, staleTime: 15_000 },
   );
   const browserQueueQuery = useQuery({
-    queryKey: ["parcel-mapping-queue-browser-fallback", activeCamp],
+    queryKey: ["parcel-mapping-queue-browser-fallback", activeProject],
     queryFn: () => readParcelMappingQueue("all", 300),
     enabled: serverQueueQuery.isError,
     retry: false,
@@ -337,7 +337,7 @@ export default function ParcelMapping() {
           </div>
           <div className="bb-clock-panel rounded-2xl border border-cyan-200/35 bg-slate-950/55 px-4 py-3 text-xs text-cyan-50 shadow-[0_0_22px_rgba(34,211,238,.13)] backdrop-blur-md">
             <span className="bb-running-light mr-2 inline-block h-2 w-2 rounded-full" />
-            {activeCamp} · PIPELINE LINK ONLINE
+            {activeProject} · PIPELINE LINK ONLINE
           </div>
         </div>
         <div className="signal-ticker relative mt-6">

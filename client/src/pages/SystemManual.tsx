@@ -1054,7 +1054,7 @@ export default function SystemManual() {
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-              <p className="font-mono text-xs font-semibold text-fuchsia-100">ST_express_send_route</p>
+              <p className="font-mono text-xs font-semibold text-fuchsia-100">express_send_route</p>
               <p className="mt-1 text-xs leading-5 text-slate-300/65">
                 ฟิวด์เส้นทางที่ n8n คัดจาก packer_obj เช่น ⚪/⚫ ห้ามหน้าเว็บเปลี่ยนความหมายเอง
               </p>

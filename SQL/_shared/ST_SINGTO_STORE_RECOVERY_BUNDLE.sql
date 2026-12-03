@@ -20,7 +20,7 @@
 -- ================================================================
 create table if not exists public."🗝️HERMES_ARCHIVE" (
   upsert_key text not null,
-  bb_express_send_route text null,
+  express_send_route text null,
   currentthreadtotalbills text null,
   duplicate_count_th text null,
   balloonnotice text null,
@@ -407,7 +407,7 @@ create index IF not exists hermes_telegram_status_idx on public."🗝️HERMES_A
 -- SOURCE: SQL/🌍1.สายออเดอร์หลัก (Main Order Pipeline)/🌀SINGULARITY_xXx_EXCHANGE.sql
 create table if not exists public."🌀SINGULARITY_xXx_EXCHANGE" (
   upsert_key text not null,
-  bb_express_send_route text null,
+  express_send_route text null,
   currentthreadtotalbills text null,
   duplicate_count_th text null,
   balloonnotice text null,
@@ -794,7 +794,7 @@ create index IF not exists singularity_telegram_status_idx on public."🌀SINGUL
 -- SOURCE: SQL/🌍1.สายออเดอร์หลัก (Main Order Pipeline)/💀THANATOS_xXx_DEATH_NOTE.sql
 create table if not exists public."💀THANATOS_xXx_DEATH_NOTE" (
   upsert_key text not null,
-  bb_express_send_route text null,
+  express_send_route text null,
   currentthreadtotalbills text null,
   duplicate_count_th text null,
   balloonnotice text null,
@@ -1487,7 +1487,7 @@ create table if not exists public."🧿BB_xXx_ORDERCONTROL" (
   latest_message text null,
   customer_time_val bigint null default 0,
   page_time_val bigint null default 0,
-  bb_express_send_route text null default '⚪'::text,
+  express_send_route text null default '⚪'::text,
   is_safety_white boolean null default true,
   order_hour integer null default 0,
   send_facebook_route text null,
@@ -2765,7 +2765,7 @@ with
 select
   h.upsert_key,
   h.chat_link_key,
-  h.bb_express_send_route,
+  h.express_send_route,
   h.currentthreadtotalbills as "currentThreadTotalBills",
   h.duplicate_count_th,
   h.balloonnotice as "balloonNotice",
@@ -2954,7 +2954,7 @@ union all
 select
   s.upsert_key,
   s.chat_link_key,
-  s.bb_express_send_route,
+  s.express_send_route,
   s."currentThreadTotalBills",
   s.duplicate_count_th,
   s.balloonnotice as "balloonNotice",
@@ -3146,7 +3146,7 @@ with
 select
   upsert_key,
   chat_link_key,
-  bb_express_send_route,
+  express_send_route,
   "currentThreadTotalBills",
   duplicate_count_th,
   "balloonNotice",
@@ -3329,7 +3329,7 @@ where
 select
   upsert_key,
   chat_link_key,
-  bb_express_send_route,
+  express_send_route,
   "currentThreadTotalBills",
   duplicate_count_th,
   "balloonNotice",
@@ -3457,7 +3457,7 @@ with
 select
   upsert_key,
   chat_link_key,
-  bb_express_send_route,
+  express_send_route,
   "currentThreadTotalBills",
   duplicate_count_th,
   "balloonNotice",
@@ -3637,7 +3637,7 @@ where
   )
   and not (
     btrim(COALESCE(source_table, ''::text)) = '🌀SINGULARITY_xXx_EXCHANGE'::text
-    and btrim(COALESCE(bb_express_send_route, ''::text)) = '🟠'::text
+    and btrim(COALESCE(express_send_route, ''::text)) = '🟠'::text
   );
 
   create view public."🔸PARADOX_xXx_EXCHANGE"
@@ -3646,7 +3646,7 @@ with
 select
   upsert_key,
   chat_link_key,
-  bb_express_send_route,
+  express_send_route,
   "currentThreadTotalBills",
   duplicate_count_th,
   balloonnotice,
@@ -4014,7 +4014,7 @@ select
 from
   "🌀SINGULARITY_xXx_EXCHANGE" s
 where
-  btrim(COALESCE(bb_express_send_route, ''::text)) = '🟠'::text
+  btrim(COALESCE(express_send_route, ''::text)) = '🟠'::text
   and (
     (
       lower(btrim(COALESCE(telegram_sent, ''::text))) = any (
