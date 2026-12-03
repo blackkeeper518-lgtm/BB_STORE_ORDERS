@@ -27,9 +27,14 @@
 - รัน `🌓VAGABOND_xXx_DISMISS.sql` เพื่อสร้าง/อัปเดต view ที่ใช้งานจริง (ไฟล์นี้ grant view ให้ service_role ท้ายไฟล์)
 - รัน `GRANT USAGE ON SCHEMA.sql` ซ้ำหลังสร้าง view เพื่อยืนยันสิทธิ์ทั้งหมด
 
-## C. ตรวจสิทธิ์และการอ่าน VAGABOND
+## C. ตรวจสิทธิ์ของโต๊ะ/View VAGABOND
 
-ให้รันใน **ST CHAT Supabase Project** หลังสร้าง view และ grant แล้ว:
+การแก้จริงในขั้นตอนนี้อยู่ที่สิทธิ์ของ relation/view
+`public."🌓VAGABOND_xXx_DISMISS"` และ source tables เท่านั้น
+ไม่ได้เปลี่ยนชื่อโต๊ะ ไม่ได้ย้ายโต๊ะ และไม่ได้แก้ Project mapping ของเว็บ
+
+ให้รันคำสั่งต่อไปนี้ใน SQL Editor ที่เชื่อมกับฐานซึ่งมีโต๊ะดังกล่าว
+(ST CHAT เป็นเพียงฐานปลายทางที่ต้องเลือกให้ตรงกับโต๊ะจริง):
 
 ```sql
 select grantee, privilege_type
@@ -46,7 +51,8 @@ select count(*)
 from public."🌓VAGABOND_xXx_DISMISS";
 ```
 
-ถ้ายังได้ HTTP 403 ให้ตรวจว่า SQL ถูกเปิดใน **ST CHAT** จริง และ server ใช้ Chat service-role key ของโปรเจกต์เดียวกัน ไม่ใช่ ORDER/Main key
+ถ้ายังได้ HTTP 403 ให้ตรวจว่า SQL Editor และ `CHAT_SUPABASE_URL` ของ server
+ชี้ฐานเดียวกันที่มีโต๊ะนี้อยู่ โดยไม่ต้องย้ายหรือแก้ Project mapping
 
 ## Contract ปัจจุบัน
 
