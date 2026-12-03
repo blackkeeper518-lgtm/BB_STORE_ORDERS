@@ -419,10 +419,25 @@ export async function readBbAlertRoom(search = "") {
     .sort((a: any, b: any) => displayOrderSortKey(b.order_time_display) - displayOrderSortKey(a.order_time_display));
 }
 
+// Blackbox is a read-only diagnostic card. Keep its projection explicit so a
+// large original/chat_timeline column cannot cause the room to fetch unrelated
+// Death Note columns on every refresh.
+const BLACKBOX_ROOM_COLUMNS = [
+  "upsert_key", "express_send_route", "currentThreadTotalBills", "facebook_name", "threadId", "chat_link_key",
+  "order_time_display", "page_id", "page_name", "order_number", "cod_amount", "expected_cod", "final_order_price",
+  "customer_name", "phone", "extracted_phone", "phone_status", "recipient_id", "address_display_packer",
+  "chat_timeline", "original", "customer_latest_message", "customer_message_text", "page_latest_message", "page_message_text",
+  "for_packer_st_display", "sku", "google_for_packer", "manus_for_packer", "packer_obj",
+  "darksideBillDataComplete", "bill_data_complete", "darkside_completeness_status", "source_gate_status",
+  "darkside_missing_reasons", "bill_data_reason", "route_reason_label", "duplicate_signature_count",
+  "pair_route", "pair_position", "pair_group_size", "tracking_request_48h", "tracking_request_48h_event",
+  "node2_tracking_request_48h", "node2_target_room", "delivery_status", "sent_at", "telegram_status", "telegram_sent_at"
+].join(",");
+
 export async function readBlackboxRoom(search = "") {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
-  const { data, error } = await api.from("💀THANATOS_xXx_DEATH_NOTE").select("*").order("order_time_display", { ascending: false }).limit(2000);
+  const { data, error } = await api.from("💀THANATOS_xXx_DEATH_NOTE").select(BLACKBOX_ROOM_COLUMNS).order("order_time_display", { ascending: false }).limit(2000);
   if (error) fail(error);
   const query = search.trim().toLowerCase();
   return (data ?? []).filter((row: any) => !query || JSON.stringify(row).toLowerCase().includes(query));
