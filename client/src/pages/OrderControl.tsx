@@ -294,7 +294,8 @@ export default function OrderControl() {
               </div>
               <section className="rounded-2xl border border-emerald-300/25 bg-emerald-950/10 p-3 sm:p-4" aria-live="polite">
                 <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-xs font-bold uppercase tracking-[.18em] text-emerald-100">ข้อมูลต้นทาง · READ ONLY</h3><span className="text-[9px] text-slate-400">สถานะอ่านตรงจากแถวหลัก</span></div>
-                <p className="mt-2 text-xs text-emerald-100/75">หน้านี้ไม่ตรวจที่อยู่ ไม่ตีความ identity และไม่ตัดสิน warning เอง · ผลตรวจจาก n8n จะอ่านจาก field ที่กำหนดภายหลัง</p>
+                <p className="mt-2 text-xs text-emerald-100/75">หน้านี้ไม่ตรวจที่อยู่ ไม่ตีความ identity และไม่ตัดสิน warning เอง · แสดงผล Risk Alert จากฟิลด์ที่ n8n ทำไว้เท่านั้น</p>
+                {isActiveFlag(selectedOrder.risk_header_override_active) && selectedOrder.risk_header_override ? <div className="mt-3 rounded-xl border border-red-300/40 bg-red-950/25 p-3"><p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.16em] text-red-100"><span>🚨</span> RISK DESTINATION ALERT · ต้นทาง n8n</p><pre className="mt-2 max-h-[14rem] overflow-auto whitespace-pre-wrap break-words text-xs leading-5 text-red-50">{String(selectedOrder.risk_header_override)}</pre></div> : null}
               </section>
 
               {/* SUMMARY + SOURCE · สรุปตรวจเร็วแยกจากก้อนออเดอร์แท้ */}
@@ -313,9 +314,8 @@ export default function OrderControl() {
                   <p className="mt-2 text-[9px] leading-4 text-slate-500">ข้อมูลดิบจากแถวออเดอร์ · แยกจากสรุปเพื่อเทียบต้นทาง · อ่านอย่างเดียว</p>
                 </section>
               </div>
-              {(isActiveFlag(selectedOrder.risk_header_override_active) && selectedOrder.risk_header_override || selectedOrder.telegram_message_web || selectedOrder.telegram_change_alert_web || selectedOrder.customer_change_summary || selectedOrder.stock_notice) ? <section className="space-y-3 rounded-2xl border border-amber-300/20 bg-amber-400/[0.025] p-3 sm:p-4" aria-live="polite">
+              {(selectedOrder.telegram_message_web || selectedOrder.telegram_change_alert_web || selectedOrder.customer_change_summary || selectedOrder.stock_notice) ? <section className="space-y-3 rounded-2xl border border-amber-300/20 bg-amber-400/[0.025] p-3 sm:p-4" aria-live="polite">
                 <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-100">03 / N8N OUTPUT · READ ONLY</h3><span className="text-[9px] text-slate-400">อ่านตรงจากฟิวด์ที่ n8n ทำเสร็จแล้ว</span></div>
-                {isActiveFlag(selectedOrder.risk_header_override_active) && selectedOrder.risk_header_override ? <div><p className="mb-1 text-[10px] font-semibold text-red-200">RISK DESTINATION ALERT</p><pre className="max-h-[16rem] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-red-300/30 bg-red-950/20 p-3 text-xs leading-5 text-red-50">{String(selectedOrder.risk_header_override)}</pre></div> : null}
                 {selectedOrder.telegram_message_web ? <div><p className="mb-1 text-[10px] font-semibold text-cyan-200">บิลสำหรับหน้าเว็บ</p><pre className="max-h-[24rem] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-cyan-300/20 bg-black/25 p-3 text-xs leading-5 text-slate-100">{String(selectedOrder.telegram_message_web)}</pre></div> : null}
                 {selectedOrder.telegram_change_alert_web ? <div><p className="mb-1 text-[10px] font-semibold text-fuchsia-200">แจ้งรายการเปลี่ยน</p><pre className="max-h-[20rem] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-fuchsia-300/20 bg-black/25 p-3 text-xs leading-5 text-slate-100">{String(selectedOrder.telegram_change_alert_web)}</pre></div> : null}
                 {selectedOrder.customer_change_summary ? <Info label="สรุปการเปลี่ยนแบบย่อ" value={selectedOrder.customer_change_summary} /> : null}

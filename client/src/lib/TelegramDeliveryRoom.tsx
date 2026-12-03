@@ -68,6 +68,16 @@ function evidenceText(value: unknown): string {
   return String(value);
 }
 
+function isActiveFlag(value: unknown) {
+  return ["true", "t", "1", "yes"].includes(String(value ?? "").trim().toLowerCase());
+}
+
+function riskHeaderOf(row: OrderRow) {
+  return isActiveFlag(row.risk_header_override_active)
+    ? String(row.risk_header_override ?? "").trim()
+    : "";
+}
+
 function originalOrderBlock(row: OrderRow) {
   return evidenceText(row.original) || "ไม่พบก้อนออเดอร์แท้ในคอลัมน์ original";
 }
@@ -99,7 +109,7 @@ function telegramText(row: OrderRow, header: string) {
   const orderNumber = row.order_number_display || row.order_number || "";
   const time = row.order_time_display || "";
   const shipping = String(row.shipping_carrier || "⚡FLASH EXPRESS").trim() || "⚡FLASH EXPRESS";
-  return [row.stock_notice || row.telegram_header || row.product_header || row.bill_header || header, "━━━━━━━━━━━━━━━━━━━━", time && `⏰ วันที่สั่งซื้อ : ${time}`, orderNumber && `🆔 เลขออเดอร์ : ${orderNumber}`, row.page_name && `📢 PAGE : ${row.page_name}`, customer && `👤 FB : ${customer}`, cod !== null && cod !== undefined && cod !== "" && `💰 ยอด COD : ${cod} บาท`, "━━━━━━━━━━━━━━━━━━━━", customer, phone, addressOf(row), "━━━━━━━━━━━━━━━━━━━━", "📦 รายการสินค้าสำหรับจัดของ", productOf(row), "━━━━━━━━━━━━━━━━━━━━", `🚚 ขนส่ง: ${shipping}`].filter(Boolean).join("\n");
+  return [riskHeaderOf(row) || row.stock_notice || row.telegram_header || row.product_header || row.bill_header || header, "━━━━━━━━━━━━━━━━━━━━", time && `⏰ วันที่สั่งซื้อ : ${time}`, orderNumber && `🆔 เลขออเดอร์ : ${orderNumber}`, row.page_name && `📢 PAGE : ${row.page_name}`, customer && `👤 FB : ${customer}`, cod !== null && cod !== undefined && cod !== "" && `💰 ยอด COD : ${cod} บาท`, "━━━━━━━━━━━━━━━━━━━━", customer, phone, addressOf(row), "━━━━━━━━━━━━━━━━━━━━", "📦 รายการสินค้าสำหรับจัดของ", productOf(row), "━━━━━━━━━━━━━━━━━━━━", `🚚 ขนส่ง: ${shipping}`].filter(Boolean).join("\n");
 }
 
 function plainTelegramText(value: unknown) {
@@ -120,7 +130,9 @@ function plainTelegramText(value: unknown) {
 }
 
 function withPreferredBillHeader(row: OrderRow, bill: string, standbyHeader: string) {
-  const dynamicHeader = String(row.stock_notice ?? "").trim();
+  // Risk override is an order-level warning. It wins over stock_notice only
+  // for rows explicitly marked active; ordinary bills keep their normal header.
+  const dynamicHeader = riskHeaderOf(row) || String(row.stock_notice ?? "").trim();
   const rawPreferred = dynamicHeader || String(standbyHeader ?? "").trim();
   const preferred = rawPreferred ? escapeTelegramHtml(rawPreferred) : "";
   if (!preferred || bill.startsWith(preferred)) return bill;
@@ -191,7 +203,9 @@ export default function TelegramDeliveryRoom() {
   const message = useMemo(() => order ? (manualMessageOverrides[orderKey(order)] ?? telegramText(order, header || DEFAULT_HEADER)) : "คิวว่าง — ไม่มีออเดอร์รอส่ง", [order, header, manualMessageOverrides]);
   const telegramSelection = useMemo(() => {
     if (!order) return null;
-    const rowForSend = savedManualMessage ? { ...order, telegram_message_for_send_final: escapeTelegramHtml(savedManualMessage) } : order;
+    const rowForSend = savedManualMessage
+      ? { ...order, telegram_message_for_send_final: escapeTelegramHtml(savedManualMessage) }
+      : riskHeaderOf(order) ? { ...order, telegram_message_source: "WEB_OVERRIDE" } : order;
     return selectTelegramMessage(rowForSend, message);
   }, [order, message, savedManualMessage]);
   const messagePreview = useMemo(() => order ? plainTelegramText(message) : "", [order, message]);
@@ -333,7 +347,9 @@ export default function TelegramDeliveryRoom() {
         const key = orderKey(row);
         const savedText = manualMessageOverrides[key];
         const text = savedText ?? telegramText(row, header || DEFAULT_HEADER);
-        const rowForSend = savedText ? { ...row, telegram_message_for_send_final: escapeTelegramHtml(savedText) } : row;
+        const rowForSend = savedText
+          ? { ...row, telegram_message_for_send_final: escapeTelegramHtml(savedText) }
+          : riskHeaderOf(row) ? { ...row, telegram_message_source: "WEB_OVERRIDE" } : row;
         await sendTelegramFromN8n(rowForSend, selectTelegramMessage(rowForSend, text));
         setSentAwaitingStatusKeys((current) => new Set(current).add(key));
         try {
@@ -526,7 +542,7 @@ export default function TelegramDeliveryRoom() {
               return <button type="button" key={item.upsert_key || item.order_number || item.id || index} aria-pressed={selectedKeys.has(orderKey(item))} onMouseDown={(event) => beginOrderDrag(event, item)} onMouseEnter={(event) => dragOverOrder(event, item)} onClick={(event) => selectOrder(event, item, index)} className={`w-full rounded-2xl border p-3 text-left transition-all duration-150 ${selectedKeys.has(orderKey(item)) ? "border-cyan-100/90 bg-gradient-to-r from-fuchsia-600/25 via-violet-500/20 to-cyan-500/25 shadow-[0_0_18px_rgba(34,211,238,.65),0_0_34px_rgba(217,70,239,.5)] ring-1 ring-fuchsia-100/70" : index === selected ? "border-orange-300/70 bg-orange-500/15 shadow-lg shadow-orange-950/20" : "border-white/10 bg-black/20 hover:border-orange-400/30"}`}>
                 <div className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 font-mono text-xs text-orange-100"><span className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full border px-1 ${selectedKeys.has(orderKey(item)) ? "animate-pulse border-cyan-100 bg-cyan-300/25 text-cyan-50 shadow-[0_0_14px_rgba(34,211,238,.95)]" : "border-white/15 text-white/35"}`}>{selectedKeys.has(orderKey(item)) ? "✦" : "·"}</span>{item.order_number || item.upsert_key || `#${item.id ?? "?"}`}</span><span className="text-[10px] text-orange-100/45">{displayTime(item)}</span></div>
                 <p className="mt-2 truncate text-xs text-orange-100/70">{productOf(item)}</p>
-                <div className="mt-2 flex flex-wrap items-center gap-1.5"><span className={`rounded-full border px-2 py-0.5 text-[10px] ${deliveryStatus(item, room === "sent").tone}`}>{deliveryStatus(item, room === "sent").label}</span>{selectedKeys.has(orderKey(item)) && <span className="animate-pulse rounded-full border border-cyan-100/80 bg-cyan-300/20 px-2 py-0.5 text-[10px] font-bold text-cyan-50 shadow-[0_0_12px_rgba(34,211,238,.7)]">✦ เลือกแล้ว</span>}</div><p className="mt-1 text-[10px] text-orange-100/40">{deliveryStatus(item, room === "sent").slogan}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5"><span className={`rounded-full border px-2 py-0.5 text-[10px] ${deliveryStatus(item, room === "sent").tone}`}>{deliveryStatus(item, room === "sent").label}</span>{riskHeaderOf(item) && <span className="rounded-full border border-red-300/60 bg-red-500/15 px-2 py-0.5 text-[10px] font-semibold text-red-100">🚨 RISK</span>}{selectedKeys.has(orderKey(item)) && <span className="animate-pulse rounded-full border border-cyan-100/80 bg-cyan-300/20 px-2 py-0.5 text-[10px] font-bold text-cyan-50 shadow-[0_0_12px_rgba(34,211,238,.7)]">✦ เลือกแล้ว</span>}</div><p className="mt-1 text-[10px] text-orange-100/40">{deliveryStatus(item, room === "sent").slogan}</p>
               </button>;
             })}
           </div></CardContent>
@@ -534,7 +550,7 @@ export default function TelegramDeliveryRoom() {
 
         <div className="space-y-5">
           <Card className="rounded-3xl border-fuchsia-400/20 bg-[#10091c]"><CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><CardTitle className="flex items-center gap-2 text-base text-cyan-100"><Eye className="h-4 w-4 text-cyan-300" />ข้อมูลแต่งหล่อสำหรับส่ง <span className="ml-2 text-[10px] font-normal text-cyan-100/55">{displayTime(order)}</span></CardTitle><div className="flex flex-wrap gap-2"><Button onClick={sendCurrentOrder} disabled={!order || room === "sent" || isSent(order) || sentAwaitingStatusKeys.has(orderKey(order)) || editMode || sendMessage === "กำลังส่ง Telegram..."} className="bb-send-button"><Send className="mr-2 h-4 w-4" />{sendMessage === "กำลังส่ง Telegram..." ? "กำลังส่ง..." : "กดส่ง Telegram"}</Button><Button onClick={markCurrentOrderSent} disabled={!order || room === "sent" || statusSaving} className="border border-emerald-300/50 bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30"><CheckCircle2 className="mr-2 h-4 w-4" />{room === "sent" || isSent(order) ? "🔥SENT · เขียนลงโต๊ะ" : "🔥SENT"}</Button><Button onClick={toggleEditMessage} disabled={!order || editSaving} variant="outline" className="bb-status-button">{editMode ? "ยกเลิกแก้" : "แก้ข้อความส่ง"}</Button><Button onClick={copyMessage} disabled={!order} variant="outline" className="bb-status-button"><Clipboard className="mr-2 h-4 w-4" />{copied ? "คัดลอกแล้ว" : "คัดลอกทั้งบิล"}</Button><Button variant="outline" onClick={() => setShowEvidence((value) => !value)} disabled={!order} className="border-cyan-400/20 text-cyan-200"><MessageSquareText className="mr-2 h-4 w-4" />{showEvidence ? "ซ่อนก้อนออเดอร์แท้" : "ก้อนออเดอร์แท้"}</Button></div></div>{sendMessage && <p className={`mt-3 rounded-xl border p-3 text-xs ${sendMessage.includes("สำเร็จ") ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-200" : "border-red-400/25 bg-red-400/10 text-red-200"}`}>{sendMessage}</p>}</CardHeader><CardContent>
-            {order ? <div className="grid gap-4">{editMode ? <textarea aria-label="ข้อความแต่งหล่อสำหรับส่ง Telegram" value={editText} onChange={(event) => setEditText(event.target.value)} className="min-h-[480px] w-full resize-y whitespace-pre-wrap rounded-2xl border border-cyan-300/70 bg-[#020812] p-5 font-mono text-sm leading-7 text-cyan-50 shadow-[inset_0_0_32px_rgba(34,211,238,.15),0_0_30px_rgba(34,211,238,.25)] outline-none focus:ring-2 focus:ring-fuchsia-300/70" /> : <pre className="min-h-[480px] whitespace-pre-wrap rounded-2xl border border-cyan-300/35 bg-black/55 p-5 text-sm leading-7 text-cyan-50 shadow-[inset_0_0_24px_rgba(34,211,238,.1),0_0_24px_rgba(34,211,238,.12)]">{messagePreview}</pre>}{editMode && <Button onClick={saveOrderEdit} disabled={editSaving || !editText.trim()} className="bb-save-button">{editSaving ? "กำลังบันทึก..." : "บันทึกข้อความส่ง"}</Button>}<div className="space-y-3"><div className="rounded-2xl border relative overflow-hidden border-cyan-300/45 bg-cyan-400/10 p-4 text-sm shadow-[inset_0_0_28px_rgba(34,211,238,.14),0_0_24px_rgba(34,211,238,.18)]"><p className="text-[10px] uppercase tracking-[0.18em] text-cyan-200/80">จุดตรวจ</p><div className="mt-3 space-y-2"><p className="flex items-center gap-2 text-xs text-emerald-200"><CheckCircle2 className="h-4 w-4" />เวลาจริง: {displayTime(order)}</p><p className="flex items-center gap-2 text-xs text-cyan-200"><Sparkles className="h-4 w-4" />สินค้า: {productOf(order)}</p><p className="flex items-center gap-2 text-xs text-orange-100/70"><ShieldAlert className="h-4 w-4" />สถานะข้อมูล: {mappingLabel(order)}</p><p className="text-xs text-emerald-200">หน้าเว็บอ่านข้อมูลจาก n8n และไม่คำนวณ warning เอง</p></div></div><div className="rounded-2xl border border-white/10 bg-black/25 p-4 text-xs leading-6 text-orange-100/65"><b className="text-orange-200">สถานะการส่ง</b><br /><span className={`inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold ${deliveryStatus(order, room === "sent").tone}`}>{deliveryStatus(order, room === "sent").label}</span><p className="mt-2">{deliveryStatus(order, room === "sent").slogan}</p><p className="mt-1">{room === "sent" || isSent(order) ? "รายการนี้ถูกทำเครื่องหมายส่งแล้ว" : "ส่งสำเร็จแล้วระบบจะเขียน 🔥SENT และเอาออกจากคิว"}</p></div></div></div> : <div className="rounded-2xl border border-dashed border-orange-400/20 p-10 text-center text-sm text-orange-100/55">เลือกออเดอร์จากคิวเพื่อดูรายละเอียด</div>}
+            {order ? <div className="grid gap-4">{editMode ? <textarea aria-label="ข้อความแต่งหล่อสำหรับส่ง Telegram" value={editText} onChange={(event) => setEditText(event.target.value)} className="min-h-[480px] w-full resize-y whitespace-pre-wrap rounded-2xl border border-cyan-300/70 bg-[#020812] p-5 font-mono text-sm leading-7 text-cyan-50 shadow-[inset_0_0_32px_rgba(34,211,238,.15),0_0_30px_rgba(34,211,238,.25)] outline-none focus:ring-2 focus:ring-fuchsia-300/70" /> : <pre className="min-h-[480px] whitespace-pre-wrap rounded-2xl border border-cyan-300/35 bg-black/55 p-5 text-sm leading-7 text-cyan-50 shadow-[inset_0_0_24px_rgba(34,211,238,.1),0_0_24px_rgba(34,211,238,.12)]">{messagePreview}</pre>}{editMode && <Button onClick={saveOrderEdit} disabled={editSaving || !editText.trim()} className="bb-save-button">{editSaving ? "กำลังบันทึก..." : "บันทึกข้อความส่ง"}</Button>}<div className="space-y-3"><div className="rounded-2xl border relative overflow-hidden border-cyan-300/45 bg-cyan-400/10 p-4 text-sm shadow-[inset_0_0_28px_rgba(34,211,238,.14),0_0_24px_rgba(34,211,238,.18)]"><p className="text-[10px] uppercase tracking-[0.18em] text-cyan-200/80">จุดตรวจ</p><div className="mt-3 space-y-2"><p className="flex items-center gap-2 text-xs text-emerald-200"><CheckCircle2 className="h-4 w-4" />เวลาจริง: {displayTime(order)}</p><p className="flex items-center gap-2 text-xs text-cyan-200"><Sparkles className="h-4 w-4" />สินค้า: {productOf(order)}</p>{riskHeaderOf(order) ? <div className="rounded-xl border border-red-300/40 bg-red-950/25 p-3"><p className="flex items-center gap-2 text-xs font-semibold text-red-100"><ShieldAlert className="h-4 w-4" />🚨 RISK DESTINATION ALERT</p><pre className="mt-2 whitespace-pre-wrap text-xs leading-5 text-red-50">{riskHeaderOf(order)}</pre></div> : null}<p className="flex items-center gap-2 text-xs text-orange-100/70"><ShieldAlert className="h-4 w-4" />สถานะข้อมูล: {mappingLabel(order)}</p><p className="text-xs text-emerald-200">หน้าเว็บอ่านข้อมูลจาก n8n และไม่คำนวณ warning เอง</p></div></div><div className="rounded-2xl border border-white/10 bg-black/25 p-4 text-xs leading-6 text-orange-100/65"><b className="text-orange-200">สถานะการส่ง</b><br /><span className={`inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold ${deliveryStatus(order, room === "sent").tone}`}>{deliveryStatus(order, room === "sent").label}</span><p className="mt-2">{deliveryStatus(order, room === "sent").slogan}</p><p className="mt-1">{room === "sent" || isSent(order) ? "รายการนี้ถูกทำเครื่องหมายส่งแล้ว" : "ส่งสำเร็จแล้วระบบจะเขียน 🔥SENT และเอาออกจากคิว"}</p></div></div></div> : <div className="rounded-2xl border border-dashed border-orange-400/20 p-10 text-center text-sm text-orange-100/55">เลือกออเดอร์จากคิวเพื่อดูรายละเอียด</div>}
           </CardContent></Card>
 
         </div>
