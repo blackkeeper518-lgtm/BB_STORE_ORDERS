@@ -5108,3 +5108,21 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .global-theme-runtime .room-context-marquee::after { background: linear-gradient(105deg, transparent 42%, color-mix(in srgb, var(--global-primary) 24%, transparent) 49%, color-mix(in srgb, var(--global-accent) 14%, transparent) 52%, transparent 59%); }
 .global-theme-runtime .room-context-guide { border-color: color-mix(in srgb, var(--global-primary) 34%, transparent); color: color-mix(in srgb, var(--global-text) 86%, var(--global-primary)); background: transparent; }
 .global-theme-runtime .room-context-guide:hover { border-color: color-mix(in srgb, var(--global-primary) 72%, #fff); background: color-mix(in srgb, var(--global-primary) 14%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--global-primary) 18%, transparent); }
+
+/* BLACKBOX COMPACT CARD · operational fields only */
+.order-control-room .blackbox-v2-signal { padding: .58rem .68rem; }
+.order-control-room .blackbox-v2-signal-top { padding-bottom: .45rem; }
+.order-control-room .blackbox-v2-identity h3 { font-size: .9rem; }
+.order-control-room .blackbox-v2-person { margin-top: .3rem; font-size: .7rem; }
+.order-control-room .blackbox-v2-muted { margin-top: .22rem; font-size: .62rem; }
+.order-control-room .blackbox-v2-tags { margin-top: .42rem; gap: .28rem; }
+.order-control-room .blackbox-v2-tags span { padding: .2rem .38rem; font-size: .55rem; }
+.order-control-room .blackbox-v2-why { margin-top: .48rem; padding: .42rem .58rem; border: 1px solid var(--bb-v2-line); border-left: 2px solid var(--bb-v2-red); background: color-mix(in srgb, var(--bb-v2-red) 5%, transparent); }
+.order-control-room .blackbox-v2-why > p:not(.blackbox-v2-label) { font-size: .7rem; line-height: 1.35; }
+.order-control-room .blackbox-v2-why .blackbox-v2-label { margin-bottom: .25rem; }
+.order-control-room .blackbox-v2-compact-data { display: flex; flex-wrap: wrap; gap: 1.25rem; margin-top: .48rem; }
+.order-control-room .blackbox-v2-compact-data strong { display: block; color: var(--global-text); font-size: .72rem; line-height: 1.2; }
+.order-control-room .blackbox-v2-compact-data .blackbox-v2-label { margin-bottom: .18rem; }
+.order-control-room .blackbox-v2-audit-fields { grid-template-columns: 1fr 1.35fr; margin-top: .48rem; padding: .42rem; gap: .42rem; }
+.order-control-room .blackbox-v2-audit-fields > div { padding: .38rem .48rem; }
+.order-control-room .blackbox-v2-audit-fields strong { max-height: 3.1rem; font-size: .66rem; line-height: 1.35; }
