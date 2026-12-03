@@ -1,6 +1,7 @@
 -- VAGABOND v2 · CHAT PRE-SWITCH CASE VIEW
 -- ================================================================================
--- รันใน ST CHAT Supabase Project เท่านั้น
+-- รันใน Chat Supabase Project ที่มีโต๊ะ Cust_Chat, Pg_Chat
+-- และ 🌓VAGABOND_xXx_DISMISS อยู่จริงเท่านั้น
 --
 -- หน้าที่:
 --   อ่านข้อความจาก Cust/Pg Chat ก่อน Switch 1
