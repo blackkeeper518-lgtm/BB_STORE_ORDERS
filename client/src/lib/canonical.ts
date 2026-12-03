@@ -1106,8 +1106,6 @@ export async function readCloseJobCases(limit = 10000): Promise<CloseJobCase[]> 
     facebook_tracking_message: String(row.facebook_tracking_message ?? ""),
     drakside_tracking_message: String(row.drakside_tracking_message ?? ""),
     message_text: String(row.message_text ?? row.customer_message_text ?? row.page_message_text ?? ""),
-    facebook_tracking_message: String(row.facebook_tracking_message ?? ""),
-    drakside_tracking_message: String(row.drakside_tracking_message ?? ""),
     case_type: String(row.case_type ?? ""),
     case_label: String(row.case_label ?? ""),
     area: String(row.area ?? ""),
