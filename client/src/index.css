@@ -4626,9 +4626,8 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   border-left: 1px solid var(--bb-v2-line);
 }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-chat-history pre {
-  max-height: 14rem;
   margin: 0;
-  overflow: auto;
+  overflow: visible;
   padding: .7rem;
   border: 1px solid var(--bb-v2-soft-line);
   border-radius: calc(var(--global-radius, 16px) * .58);
