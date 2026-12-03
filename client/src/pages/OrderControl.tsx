@@ -9,9 +9,8 @@ import OrderEditWorkbench from "@/components/OrderEditWorkbench";
 import { getActiveCamp, mapChatRowsToThreads, orderTimeSortKey, readBbAlertRoom, readBlackboxRoom, readCanonicalOrders, readParcelByTrackingNumber, readParcelMappingQueue, readTelegramDeliveryOrders } from "@/lib/canonical";
 import { isCurrentBangkokBusinessDay } from "@/lib/business-day";
 import { buildMetaInboxPageUrl, parseMetaChatLinkKey } from "@/lib/meta-inbox";
-import { getOrderWarnings } from "@/lib/orderWarnings";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, Check, CheckCircle2, Clock3, Database, Download, ExternalLink, MessageCircle, Pencil, RefreshCw, Search, Send, ShoppingCart, WalletCards, XCircle } from "lucide-react";
+import { CalendarDays, Check, CheckCircle2, Clock3, Database, Download, ExternalLink, MessageCircle, Pencil, RefreshCw, Search, Send, ShoppingCart, WalletCards } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
@@ -48,10 +47,6 @@ function numeric(value: unknown) {
   return Number.isFinite(amount) ? amount : 0;
 }
 
-function truthy(value: unknown) {
-  return value === true || ["true", "t", "1", "yes", "พร้อมส่ง", "ส่งได้", "pass"].includes(String(value ?? "").trim().toLowerCase());
-}
-
 function buildOrderCopyText(order: CanonicalOrderRow) {
   const orderNumber = directText(order.order_number_display || order.order_number);
   const orderTimePretty = directText(order.order_time_display);
@@ -86,12 +81,25 @@ function isToday(row: CanonicalOrderRow) {
 }
 
 function isSent(row: CanonicalOrderRow) {
-  return String(row.delivery_status ?? "").trim().toUpperCase().replace(/^🔥\s*/, "") === "SENT" && Boolean(String(row.sent_at ?? "").trim());
+  const statuses = [row.delivery_status, row.telegram_status].map(value => String(value ?? "").trim().toUpperCase().replace(/^🔥\s*/, ""));
+  return statuses.includes("SENT") || Boolean(String(row.sent_at ?? row.telegram_sent_at ?? "").trim());
 }
 
-function telegramRowIsSent(row: Record<string, any>) {
-  const statuses = [row.delivery_status, row.delivery_state, row.telegram_status].map((value) => String(value ?? "").trim().toUpperCase().replace(/^🔥\s*/, ""));
-  return Boolean(String(row.sent_at ?? row.telegram_sent_at ?? "").trim()) || statuses.some((status) => ["SENT", "DELIVERED", "SENT_TO_TELEGRAM"].includes(status)) || ["true", "t", "1", "yes"].includes(String(row.telegram_sent ?? "").trim().toLowerCase());
+function routeValue(row: Record<string, any>) {
+  return String(row.express_send_route || row.bb_express_send_route || row.ST_express_send_route || "").trim();
+}
+
+function pairValue(row: Record<string, any>) {
+  const route = String(row.pair_route || row.pairRoute || row.pair_status || "").trim();
+  const size = Number(row.pair_group_size ?? row.pairGroupSize ?? row.currentThreadTotalBills ?? 0);
+  const position = String(row.pair_position || row.pairPosition || "").trim();
+  if (/SINGLE/i.test(route) || size === 1) return `💔SINGLE · ใบเดียว`;
+  if (/PAIRED/i.test(route) || size > 1) return `💞PAIRED · ${size > 1 ? `${size} ใบ` : "คู่"}${position ? ` · ใบที่ ${position}` : ""}`;
+  return route || "คู่ไม่ระบุ";
+}
+
+function targetRoom(row: Record<string, any>) {
+  return String(row.target_room || row.targetRoom || row.node2_target_room || "").trim();
 }
 
 function telegramChatId(row: Record<string, any>) {
@@ -101,11 +109,6 @@ function telegramChatId(row: Record<string, any>) {
     try { body = JSON.parse(raw); } catch { body = null; }
   }
   return String(body?.chat_id ?? row.telegram_chat_id ?? row.chat_id ?? "").trim();
-}
-
-// สถานะส่งได้: แก้เงื่อนไขตรงนี้ได้ ถ้ากติกา n8n เปลี่ยน
-function canSend(row: CanonicalOrderRow) {
-  return !isSent(row) && (truthy(row.is_ready_to_pack) || truthy(row.send_eligible) || truthy(row.telegram_bill_send_eligible) || String(row.cod_check_status ?? "").toUpperCase() === "PASS");
 }
 
 // ⫘ TRACKING SEARCH · เลขพัสดุหลักค้นตรง ส่วนข้อความแต่งหล่อเป็นข้อมูลเสริม
@@ -207,12 +210,6 @@ export default function OrderControl() {
   const pageNames = useMemo(() => Array.from(new Set(rawOrders.map((row) => String(row.page_name ?? "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "th")), [rawOrders]);
   const orders = useMemo(() => pageFilter === "ทั้งหมด" ? rawOrders : rawOrders.filter((row) => String(row.page_name ?? "").trim() === pageFilter), [pageFilter, rawOrders]);
   const selectedOrder = orders.find((row) => row.upsert_key === selectedKey) ?? orders[0] ?? null;
-  const orderWarningsByKey = useMemo(() => new Map(orders.map((row) => [row.upsert_key, getOrderWarnings(row)])), [orders]);
-  const selectedOrderWarnings = selectedOrder ? orderWarningsByKey.get(selectedOrder.upsert_key) ?? getOrderWarnings(selectedOrder) : [];
-  const orderWarningRows = Array.from(orderWarningsByKey.values()).filter((warnings) => warnings.length > 0);
-  const blockedWarningCount = orderWarningRows.reduce((count, warnings) => count + warnings.filter((warning) => warning.severity === "BLOCK").length, 0);
-  const reviewWarningCount = orderWarningRows.reduce((count, warnings) => count + warnings.filter((warning) => warning.severity === "REVIEW").length, 0);
-  const warnedOrderCount = orderWarningRows.length;
   const trackingTerm = trackingInput.raw.toLowerCase();
   const phoneSearch = /^[+\d\s().-]+$/.test(search.trim()) ? normalizePhoneForSearch(search) : "";
   const fallbackTrackingRows = (trackingQueueQuery.data ?? []).filter((row: any) => {
@@ -239,11 +236,12 @@ export default function OrderControl() {
   ].slice(0, 12);
   const isRefreshing = search !== querySearch || query.isFetching || trackingQueueQuery.isFetching || directParcelQuery.isFetching || chatThreadsQuery.isFetching || telegramQueueQuery.isFetching || telegramSentQuery.isFetching;
   const todayOrders = orders.filter(isToday);
-  const sentOrders = orders.filter(isSent);
-  const sendableOrders = orders.filter(canSend);
-  const blockedOrders = orders.filter((row) => !isSent(row) && !canSend(row));
-  const totalCod = orders.reduce((sum, row) => sum + numeric(row.cod_amount), 0);
   const todayCod = todayOrders.reduce((sum, row) => sum + numeric(row.cod_amount), 0);
+  const soldTodayQtyValues = todayOrders
+    .map(row => String(row.final_order_qty ?? "").trim())
+    .filter(Boolean)
+    .map(value => numeric(value));
+  const soldTodayQty = soldTodayQtyValues.length ? soldTodayQtyValues.reduce((sum, value) => sum + value, 0) : null;
 
   useEffect(() => {
     const openSearch = () => setSearchPanelOpen(true);
@@ -284,9 +282,6 @@ export default function OrderControl() {
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="live-chip"><span className="live-dot" /> LIVE ORDER STREAM</span>
             <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300/70">HERMES ARCHIVE · SECURE LINK</span>
-            <Link href="/system-manual" className="order-manual-bridge" aria-label="เปิดคู่มือระบบและแผนผังข้อมูล">
-              <Database className="h-3.5 w-3.5" /> คู่มือระบบ <ExternalLink className="h-3 w-3 opacity-70" />
-            </Link>
           </div>
         </div>
         <div className="central-clock hero-clock relative z-10"><span className="central-clock-label">ORDER_TIME_DISPLAY · BANGKOK</span><strong>{clock.toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</strong><span className="central-clock-date">{clock.toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span><small>ศูนย์เวลาออเดอร์จาก n8n · ไม่ใช้เวลาระบบ</small></div>
@@ -394,7 +389,7 @@ export default function OrderControl() {
                 <div className="grid gap-2 lg:grid-cols-2">
                   {telegramTraceRows.map((row: any, index: number) => {
                     const key = String(row.upsert_key || row.order_number || `${row.order_time_display}:${index}`);
-                    const sent = row._traceRoom === "sent" || telegramRowIsSent(row);
+                    const sent = row._traceRoom === "sent" || String(row.delivery_status ?? "").trim().toUpperCase().replace(/^🔥\s*/, "") === "SENT";
                     const room = row._traceRoom === "sent" ? "sent" : "queue";
                     const chatId = telegramChatId(row);
                     const sentAt = String(row.sent_at || row.telegram_sent_at || "").trim();
@@ -415,24 +410,32 @@ export default function OrderControl() {
         </SheetContent>
       </Sheet>
 
-      <div className="signal-ticker rounded-xl"><span>✦ HERMES ARCHIVE // ORDER SIGNAL // COD VERIFIED // PRODUCT MAP ONLINE // TELEGRAM ROUTE READY // </span></div>
+      <div className="room-context-bar rounded-xl" aria-label="บริบทของ ROOM 01 · ORDER">
+        <strong className="room-context-label">ROOM 01 · ORDER</strong>
+        <div className="room-context-marquee" aria-label="หน้าที่ของ ROOM 01 · ORDER">
+          <span>ศูนย์ควบคุมออเดอร์จาก n8n · เห็นต้นทาง สถานะ และเวลาจริงในจอเดียว · HERMES ARCHIVE // COD VERIFIED // PRODUCT MAP ONLINE · </span>
+        </div>
+        <Link href="/system-manual#room-01" className="room-context-guide" aria-label="เปิดคู่มือ ROOM 01 · ORDER">
+          <Database className="h-3.5 w-3.5" /> คู่มือห้องนี้ <ExternalLink className="h-3 w-3 opacity-70" />
+        </Link>
+      </div>
 
       {/* ⫘ SUMMARY CARDS · การ์ดสรุปยอดด้านบน: แก้สี/ขนาดที่ component Metric ด้านล่าง */}
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-        <Metric icon={ShoppingCart} label="ออเดอร์ทั้งหมด" value={orders.length} suffix="รายการ" tone="fuchsia" />
         <Metric icon={CalendarDays} label="ออเดอร์วันนี้" value={todayOrders.length} suffix="รายการ · รอบ 14:00" tone="violet" />
-        <Metric icon={WalletCards} label="ยอด COD ทั้งหมด" value={money(totalCod)} tone="cyan" />
+        <Metric icon={ShoppingCart} label="ขายไปแล้ววันนี้" value={soldTodayQty ?? "—"} suffix={soldTodayQty == null ? "ยังไม่มี source" : "final_order_qty"} tone="fuchsia" />
         <Metric icon={WalletCards} label="ยอด COD วันนี้" value={money(todayCod)} suffix="รอบ 14:00" tone="amber" />
-        <Metric icon={CheckCircle2} label="ส่งแล้ว" value={sentOrders.length} suffix="รายการ" tone="green" />
-        <Metric icon={Send} label="ส่งได้" value={sendableOrders.length} suffix="รายการ" tone="sky" />
-        <Metric icon={XCircle} label="ส่งไม่ได้ / ต้องตรวจ" value={blockedOrders.length} suffix="รายการ" tone="rose" />
+        <Metric icon={CheckCircle2} label="ออเดอร์ที่ถูกยกเลิก" value="—" suffix="อ่านจาก ROOM 02" tone="rose" />
+        <Metric icon={CheckCircle2} label="ลูกค้ารับเลขพัสดุแล้ว" value="—" suffix="ยังไม่มี source ใน ROOM 01" tone="green" />
+        <Metric icon={ShoppingCart} label="สต๊อกใกล้หมด" value="—" suffix="อ่านจาก ROOM 04" tone="sky" />
+        <Metric icon={WalletCards} label="ยอด COD สะสม" value="—" suffix="ยังไม่มี ledger กลาง" tone="cyan" />
       </section>
 
-      <section className={`order-safety-radar flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 ${blockedWarningCount ? "border-rose-300/35 bg-rose-950/25 shadow-[0_0_22px_rgba(251,113,133,.12)]" : warnedOrderCount ? "border-amber-300/30 bg-amber-950/20" : "border-emerald-300/25 bg-emerald-950/15"}`} aria-live="polite">
+      <section className="order-safety-radar flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3" aria-live="polite">
         <div className="order-safety-radar-grid" aria-hidden="true" />
         <div className="order-safety-radar-marquee" aria-hidden="true"><span>DΛRKSIDE SYSTEM · ORDER SIGNAL · LIVE TRACE · </span><span>DΛRKSIDE SYSTEM · ORDER SIGNAL · LIVE TRACE · </span></div>
-        <div><p className={`text-[10px] font-bold uppercase tracking-[.22em] ${blockedWarningCount ? "text-rose-200" : warnedOrderCount ? "text-amber-200" : "text-emerald-200"}`}>ORDER SAFETY RADAR</p><p className="mt-1 text-sm text-slate-100">{warnedOrderCount ? `พบออเดอร์มีจุดเตือน ${warnedOrderCount} รายการ จาก ${orders.length} รายการ` : `ไม่พบจุดเตือนจากข้อมูลที่อ่านได้ · ${orders.length} รายการ`}</p></div>
-        <div className="flex flex-wrap gap-2 text-[10px] font-semibold">{blockedWarningCount > 0 && <span className="rounded-full border border-rose-300/35 bg-rose-400/10 px-3 py-1 text-rose-100">งดส่ง {blockedWarningCount} จุด</span>}{reviewWarningCount > 0 && <span className="rounded-full border border-amber-300/30 bg-amber-400/10 px-3 py-1 text-amber-100">ตรวจเพิ่ม {reviewWarningCount} จุด</span>}<span className="rounded-full border border-white/10 px-3 py-1 text-slate-300">คำนวณจากข้อมูลที่หน้าอ่านได้ · ไม่เขียนกลับฐาน</span></div>
+        <div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-emerald-200">ORDER SAFETY RADAR</p><p className="mt-1 text-sm text-slate-100">เว็บอ่านข้อมูลจาก n8n อย่างเดียว · ยังไม่คำนวณ warning ในหน้าเว็บ</p></div>
+        <span className="rounded-full border border-white/10 px-3 py-1 text-[10px] font-semibold text-slate-300">READ ONLY · SOURCE CONTROLLED</span>
       </section>
 
       {query.error ? <Card className="border-pink-400/30 bg-pink-950/20 shadow-[0_0_24px_rgba(255,70,190,0.1)]"><CardContent className="p-5 text-sm text-pink-200">อ่านข้อมูลไม่สำเร็จ: {query.error instanceof Error ? query.error.message : String(query.error)}</CardContent></Card> : null}
@@ -446,14 +449,14 @@ export default function OrderControl() {
             {query.isLoading ? <p className="p-8 text-center text-sm text-slate-500">กำลังอ่านข้อมูลจาก Supabase…</p> : null}
             {!query.isLoading && !query.error && orders.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">ไม่พบข้อมูล</p> : null}
             {/* การ์ด 1 ใบ · คอลัมน์ที่ใช้: order_number, customer_name, phone, page_name, order_time_display, final_display_for_packer, delivery_status, sent_at */}
-            {orders.map((row, index) => { const rowWarnings = orderWarningsByKey.get(row.upsert_key) ?? []; return <button key={row.upsert_key} type="button" onClick={() => setSelectedKey(row.upsert_key)} className={`order-list-card ${index === 0 ? "order-list-card-latest" : ""} w-full rounded-2xl border p-3 text-left transition ${selectedOrder?.upsert_key === row.upsert_key ? "order-list-card-selected border-cyan-300/40" : "border-white/5 bg-black/15 hover:border-cyan-300/30 hover:bg-cyan-400/[0.04]"}`}>
+            {orders.map((row, index) => { return <button key={row.upsert_key} type="button" onClick={() => setSelectedKey(row.upsert_key)} className={`order-list-card ${index === 0 ? "order-list-card-latest" : ""} w-full rounded-2xl border p-3 text-left transition ${selectedOrder?.upsert_key === row.upsert_key ? "order-list-card-selected border-cyan-300/40" : "border-white/5 bg-black/15 hover:border-cyan-300/30 hover:bg-cyan-400/[0.04]"}`}>
               <div className="flex items-center justify-between gap-2"><span className="font-mono text-sm font-semibold text-cyan-200">{directText(row.order_number)}</span>{isSent(row) ? <span className="rounded-full border border-orange-300/30 bg-orange-400/10 px-2 py-0.5 text-[10px] font-semibold text-orange-200">🔥SENT</span> : <span className="rounded-full border border-cyan-300/20 px-2 py-0.5 text-[10px] text-cyan-200">รอส่ง</span>}</div>
               <div className="mt-2 text-xs"><span className="font-semibold text-white">{directText(row.customer_name)}</span><span role="button" tabIndex={0} title="กดเพื่อคัดลอกเบอร์โทร" aria-label={`คัดลอกเบอร์โทร ${directText(row.phone)}`} onClick={(event) => { event.stopPropagation(); const phone = String(row.phone ?? "").trim(); if (!phone) return; void navigator.clipboard.writeText(phone).then(() => { setCopiedPhone(row.upsert_key); window.setTimeout(() => setCopiedPhone((current) => current === row.upsert_key ? "" : current), 1400); }); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); const phone = String(row.phone ?? "").trim(); if (phone) void navigator.clipboard.writeText(phone).then(() => { setCopiedPhone(row.upsert_key); window.setTimeout(() => setCopiedPhone((current) => current === row.upsert_key ? "" : current), 1400); }); } }} className="ml-3 inline-flex cursor-copy items-center gap-1 rounded-md border border-emerald-300/25 bg-emerald-400/[0.06] px-1.5 py-0.5 font-mono text-emerald-200/90 transition hover:border-cyan-200/60 hover:bg-cyan-400/15 hover:text-cyan-100 focus:outline-none focus:ring-1 focus:ring-cyan-200/70">{copiedPhone === row.upsert_key ? "คัดลอกแล้ว" : directText(row.phone)}</span></div>
               <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-violet-200/70"><span>🍊 {directText(row.page_name)} · {directText(row.order_number)}</span><span>{row.order_time_display}</span></div>
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[9px] font-semibold"><span className="rounded-full border border-fuchsia-300/25 bg-fuchsia-400/[.06] px-2 py-0.5 text-fuchsia-100">ROUTE · {routeValue(row) || "ไม่ระบุ"}</span><span className="rounded-full border border-violet-300/20 bg-violet-400/[.05] px-2 py-0.5 text-violet-100">{pairValue(row)}</span>{targetRoom(row) ? <span className="rounded-full border border-slate-300/15 px-2 py-0.5 text-slate-300">TARGET · {targetRoom(row)}</span> : null}</div>
               <div className="mt-1 text-sm font-semibold text-amber-100">{money(row.cod_amount)}</div>
               <div className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-200/85">{directText(row.final_address_for_bill || row.address_display_packer || row.full_address || row.addressclean)}</div>
               <div className="order-card-copy-preview mt-1 line-clamp-1 whitespace-pre-line text-[11px] leading-4 text-emerald-100/80">📦 {directText(row.final_display_for_packer || row.telegram_product_display || row.final_product || row.sku)}</div>
-              {rowWarnings.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{rowWarnings.slice(0, 2).map((warning) => <span key={warning.code} title={warning.message} className={`max-w-full truncate rounded-full border px-2 py-0.5 text-[9px] ${warning.severity === "BLOCK" ? "border-rose-300/35 bg-rose-500/10 text-rose-100" : "border-amber-300/25 bg-amber-500/[.08] text-amber-100"}`}>{warning.severity === "BLOCK" ? "งดส่ง · " : "ตรวจ · "}{warning.message}</span>)}{rowWarnings.length > 2 && <span className="rounded-full border border-white/10 px-2 py-0.5 text-[9px] text-slate-300">+{rowWarnings.length - 2}</span>}</div>}
             </button>; })}
           </CardContent>
         </Card>
@@ -464,13 +467,14 @@ export default function OrderControl() {
           <CardContent className="space-y-5 p-5">
             {!selectedOrder ? <p className="py-12 text-center text-sm text-slate-500">เลือกออเดอร์เพื่อดูข้อมูล</p> : <>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div><p className="font-mono text-base font-semibold text-emerald-200">{directText(selectedOrder.order_number)}</p><p className="mt-1 text-xs text-slate-400">{directText(selectedOrder.customer_name)} · {directText(selectedOrder.phone)} · 📢 {directText(selectedOrder.page_name)}</p></div>
+                <div><p className="font-mono text-base font-semibold text-emerald-200">{directText(selectedOrder.order_number)}</p><p className="mt-1 text-xs text-slate-400">{directText(selectedOrder.customer_name)} · {directText(selectedOrder.phone)} · 📢 {directText(selectedOrder.page_name)}</p><div className="mt-2 flex flex-wrap gap-1.5 text-[9px] font-semibold"><span className="rounded-full border border-fuchsia-300/25 px-2 py-0.5 text-fuchsia-100">ROUTE · {routeValue(selectedOrder) || "ไม่ระบุ"}</span><span className="rounded-full border border-violet-300/20 px-2 py-0.5 text-violet-100">{pairValue(selectedOrder)}</span>{targetRoom(selectedOrder) ? <span className="rounded-full border border-slate-300/15 px-2 py-0.5 text-slate-300">TARGET · {targetRoom(selectedOrder)}</span> : null}</div></div>
                 <div className="flex items-center gap-2">{isSent(selectedOrder) && <span className="rounded-full border border-orange-300/30 bg-orange-400/10 px-3 py-1 text-xs font-semibold text-orange-200">🔥SENT</span>}<span className="inline-flex items-center gap-2 rounded-lg border border-cyan-400/30 bg-cyan-400/5 px-2 py-1 text-[11px] text-cyan-100"><Clock3 className="h-3.5 w-3.5" />{selectedOrder.order_time_display}</span></div>
               </div>
-              <section className={`rounded-2xl border p-3 sm:p-4 ${selectedOrderWarnings.some((warning) => warning.severity === "BLOCK") ? "border-rose-300/45 bg-rose-950/20" : selectedOrderWarnings.length ? "border-amber-300/35 bg-amber-950/15" : "border-emerald-300/25 bg-emerald-950/10"}`} aria-live="polite">
-                <div className="flex flex-wrap items-center justify-between gap-2"><h3 className={`text-xs font-bold uppercase tracking-[.18em] ${selectedOrderWarnings.some((warning) => warning.severity === "BLOCK") ? "text-rose-100" : selectedOrderWarnings.length ? "text-amber-100" : "text-emerald-100"}`}>{selectedOrderWarnings.length ? "คำเตือนก่อนจัด/ส่ง" : "ตรวจเบื้องต้น · ไม่พบคำเตือน"}</h3><span className="text-[9px] text-slate-400">{selectedOrderWarnings.filter((warning) => warning.severity === "BLOCK").length} งดส่ง · {selectedOrderWarnings.filter((warning) => warning.severity === "REVIEW").length} ตรวจเพิ่ม</span></div>
-                {selectedOrderWarnings.length > 0 ? <ul className="mt-2 space-y-1.5">{selectedOrderWarnings.map((warning) => <li key={warning.code} className={`flex items-start gap-2 text-xs leading-5 ${warning.severity === "BLOCK" ? "text-rose-100" : "text-amber-100"}`}><span className="shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-bold">{warning.severity === "BLOCK" ? "งดส่ง" : "ตรวจ"}</span><span>{warning.message}</span></li>)}</ul> : <p className="mt-2 text-xs text-emerald-100/75">คำเตือนมาจาก n8n; หน้านี้แสดงผลอย่างเดียว ไม่แก้สถานะ</p>}
+              <section className="rounded-2xl border border-emerald-300/25 bg-emerald-950/10 p-3 sm:p-4" aria-live="polite">
+                <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-xs font-bold uppercase tracking-[.18em] text-emerald-100">ข้อมูลต้นทาง · READ ONLY</h3><span className="text-[9px] text-slate-400">สถานะอ่านตรงจากแถวหลัก</span></div>
+                <p className="mt-2 text-xs text-emerald-100/75">หน้านี้ไม่ตรวจที่อยู่ ไม่ตีความ identity และไม่ตัดสิน warning เอง · ผลตรวจจาก n8n จะอ่านจาก field ที่กำหนดภายหลัง</p>
               </section>
+
               {/* SUMMARY + SOURCE · สรุปตรวจเร็วแยกจากก้อนออเดอร์แท้ */}
               <div className="grid min-w-0 gap-3 2xl:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
                 <section className="order-summary-well min-w-0 rounded-2xl border border-cyan-300/20 bg-cyan-400/[0.025] p-3 sm:p-4">

@@ -85,21 +85,22 @@ function applyPairRoute(row, position, total) {
 // เช่น "MOND_GREEN | จำนวน 3 คอต x 1 คอต"
 //      -> "MOND_GREEN x 3 คอต"
 // ============================================================
-function formatPackerProduct(rawProduct, fallbackQty) {
+function formatPackerProduct(rawProduct, _fallbackQty) {
   let raw = text(rawProduct);
   if (!raw) return '';
 
-  // ลบจำนวนท้ายที่ถูกเติมซ้ำจากโหนดก่อนหน้าออกก่อน
-  raw = raw.replace(/\s*x\s*\d+\s*(?:คอต\.?|ซอง|แพ็ค|กล่อง|ชิ้น)\s*$/iu, '').trim();
-
-  let qty = Number(fallbackQty) || 0;
+  // จำนวนต้องอ่านจากข้อความสินค้าหลังชื่อสินค้าโดยตรงเท่านั้น
+  // ห้ามใช้ fallbackQty เพราะเป็นจำนวนจากฟิวด์เดิมที่อาจถูกมโน/เติมซ้ำ
+  let qty = 0;
   let unit = 'คอต';
 
-  // รองรับทั้ง "| จำนวน 3 คอต" และ "จำนวน 3 คอต"
-  const qtyMatch = raw.match(/(?:\|\s*)?(?:จำนวน\s*)?(\d+(?:\.\d+)?)\s*(คอต\.?|ซอง|แพ็ค|กล่อง|ชิ้น)\s*$/iu);
+  // รองรับ suffix จริงจากข้อความ: จำนวน 1 คอต, x 1 คอต, × 1 และเลขท้ายชื่อสินค้า เช่น "ซีวอสแดง 3"
+  const qtyMatch = raw.match(
+    /(?:\|\s*)?(?:(?:จำนวน\s*)|(?:x|×)\s*)?(\d+(?:\.\d+)?)(?:\s*(คอต\.?|ซอง|แพ็ค|กล่อง|ชิ้น))?\s*$/iu
+  );
   if (qtyMatch) {
-    qty = Number(qtyMatch[1]) || qty;
-    unit = String(qtyMatch[2]).replace(/\.$/u, '');
+    qty = Number(qtyMatch[1]) || 0;
+    if (qtyMatch[2]) unit = String(qtyMatch[2]).replace(/\.$/u, '');
     raw = raw.slice(0, qtyMatch.index).trim();
   }
 
@@ -517,13 +518,13 @@ d.tracking_request_route_hint = trackingRelevant
 
 // Node 2 เป็นเจ้าของเฉพาะ Route คำขอเลข 🔴/🟥
 // ไม่ทับสีจาก upstream ที่มีอยู่แล้ว
-const currentRoute = String(d.ST_express_send_route || '').trim();
+const currentRoute = String(d.express_send_route || '').trim();
 const preserveUpstreamRoute = ['⚫', '🟨', '🟠'].includes(currentRoute);
 
 if (!dataIncomplete && !preserveUpstreamRoute) {
   if (trackingRelevant) {
     // คำขอเลขภายใน 2 วัน
-    d.ST_express_send_route = '🟥';
+    d.express_send_route = '🟥';
     d.node2_route_signal = 'TRACKING_REQUEST';
     d.node2_tracking_request_detected = true;
     d.node2_tracking_request_48h = true;
@@ -531,7 +532,7 @@ if (!dataIncomplete && !preserveUpstreamRoute) {
     d.node2_tracking_request_route_hint = '🟥';
   } else if (trackingOlderThan2Days) {
     // คำขอเลขเก่ากว่า 2 วัน
-    d.ST_express_send_route = '🔴';
+    d.express_send_route = '🔴';
     d.node2_route_signal = 'TRACKING_REQUEST';
     d.node2_tracking_request_detected = true;
     d.node2_tracking_request_48h = false;
@@ -852,10 +853,10 @@ for (const cluster of clusters) {
     const rowTrackingRequested =
       row.tracking_request_48h === true || row.tracking_request_48h === 'true' ||
       row.tracking_request_same_thai_date === true || row.tracking_request_same_thai_date === 'true';
-    const routeBeforeTracking = String(row.ST_express_send_route || '').trim();
+    const routeBeforeTracking = String(row.express_send_route || '').trim();
     const protectDownstreamColor = ['⚫', '🟨', '🟠'].includes(routeBeforeTracking);
     if (rowTrackingRequested && !isDataIncomplete && !protectDownstreamColor) {
-      row.ST_express_send_route = '🔴';
+      row.express_send_route = '🔴';
       row.route_reason_emoji = '🔴';
       row.node2_route_signal = 'TRACKING_REQUEST';
     }
@@ -872,11 +873,11 @@ for (const item of result) {
   const ghostFromGatekeeper =
     row.routing_tag_backup === '👻Ghost_Black' ||
     row.status_color_backup === '👻Ghost_Black';
-  const routeBeforeGhost = String(row.ST_express_send_route || '').trim();
+  const routeBeforeGhost = String(row.express_send_route || '').trim();
   const preserveExistingNonNode2Color = ['⚫', '🟨', '🟠'].includes(routeBeforeGhost);
 
   if (ghostFromGatekeeper && !isDataIncomplete && !preserveExistingNonNode2Color) {
-    row.ST_express_send_route = '👻';
+    row.express_send_route = '👻';
     row.route_reason_emoji = '👻Ghost_Black';
     row.route_reason_color = 'GHOST_BLACK';
     row.route_reason_label = row.ghost_column || '👻 Ghost_Black — ออเดอร์เก่า/หลุดรอบ';

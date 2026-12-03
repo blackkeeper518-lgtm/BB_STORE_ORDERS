@@ -7,7 +7,7 @@
 // หน้าเว็บอ่าน projection ที่ตรงกับ schema ปัจจุบันและใช้ upsert_key เป็นคีย์
 // คีย์หลัก: upsert_key · เวลาหลัก: order_time_display
 // ที่อยู่สำรอง: address_display_packer
-// สถานะส่งใช้ delivery_state · ห้ามลบหลักฐาน · ห้ามเอา ST logic มาปน
+// สถานะส่งอ่านตรงจาก delivery_status ของแถวหลัก · ห้ามลบหลักฐาน · ห้ามเอา ST logic มาปน
 // ⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘
 
 import { cacheServerProjectStatus, clearLegacyBrowserSupabaseSettings, createServerSupabaseClient, getCachedServerProjectStatus, projectApi, type ServerProjectStatus } from "@/lib/server-project-client";
@@ -15,7 +15,7 @@ import { isCurrentBangkokBusinessDay, isTimestampInCurrentBangkokBusinessDay } f
 import { detectOrderSignal } from "../../../server/order-summary";
 
 export type Camp = "ST";
-export type SupabaseProject = "main" | "tracking" | "parcel" | "vault";
+export type SupabaseProject = "main" | "tracking" | "parcel" | "vault" | "chat";
 const DEPLOYMENT_CAMP: Camp = "ST";
 export type SupabaseConfig = { url: string; anonKey: string; orderTable?: string };
 export function getActiveCamp(): Camp { return DEPLOYMENT_CAMP; }
@@ -23,7 +23,7 @@ export function setActiveCamp(_camp: Camp) {}
 export function getSupabaseConfig(camp: Camp = getActiveCamp(), project: SupabaseProject = "main"): SupabaseConfig | null {
   void camp;
   const status = getCachedServerProjectStatus();
-  const configured = project === "vault" ? status?.vault : project === "tracking" || project === "parcel" ? status?.trackingParcel : status?.order;
+  const configured = project === "vault" ? status?.vault : project === "chat" ? status?.chat : project === "tracking" || project === "parcel" ? status?.trackingParcel : status?.order;
   return configured ? { url: "server-only", anonKey: "server-only", orderTable: project === "main" ? defaultOrderView(getActiveCamp()) : undefined } : null;
 }
 export function saveSupabaseConfig(config: SupabaseConfig, camp: Camp = getActiveCamp(), project: SupabaseProject = "main") {
@@ -123,7 +123,7 @@ function hasChatAttachment(row: any) {
 export type CanonicalOrder = Record<string, any> & { upsert_key: string; order_time_display: string };
 const ORDER_SOURCE_TABLE_BY_CAMP: Record<Camp, string> = { ST: "🧿BB_xXx_ORDERCONTROL" };
 // Order screens load at most 1,000 rows per explicit refresh.
-const ORDER_OPERATIONAL_LIMIT = 1000;
+const ORDER_OPERATIONAL_LIMIT = 250;
 function defaultOrderView(camp: Camp) { return ORDER_SOURCE_TABLE_BY_CAMP[camp]; }
 function currentOrderWindowStart() { const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()); const values = Object.fromEntries(parts.filter(part => part.type !== "literal").map(part => [part.type, Number(part.value)])); return new Date(Date.UTC(values.year, values.month - 1, values.day - 1, 7, 0, 0)).toISOString(); }
 function displayOrderSortKey(value: unknown): number {
@@ -176,10 +176,9 @@ function isoDateKey(value: string | null): string {
 // Keep only known columns; upsert_key is the row key (the table has no id column).
 const HERMES_WEB_ORDER_COLUMNS = [
   "upsert_key",
-  "ST_express_send_route",
+  "express_send_route",
   "currentThreadTotalBills",
   "duplicate_count_th",
-  "balloonNotice",
   "sniperAuthorClass",
   "facebook_name",
   "threadId",
@@ -294,12 +293,10 @@ const HERMES_WEB_ORDER_COLUMNS = [
   "address_fibo_selected_clean",
   "send_eligible",
   "telegram_bill_send_eligible",
-  "telegram_status",
-  "delivery_state",
   "delivery_status",
-  "telegram_sent",
-  "telegram_sent_at",
   "sent_at",
+  "telegram_status",
+  "telegram_sent_at",
   "life_status",
   "status_color",
   "routing_tag",
@@ -323,7 +320,7 @@ const TELEGRAM_WEB_ORDER_COLUMNS = [
   "telegram_product_display", "final_display_for_packer", "order_fibo_product", "for_packer_st_display", "manus_for_packer", "google_for_packer", "packer_tag_display", "packer_obj",
   "address_fibo_selected_clean", "address_display_packer", "full_address", "province", "zipcode", "phone", "extracted_phone",
   "cod_amount", "customer_name", "facebook_name", "page_name", "shipping_carrier", "sku",
-  "delivery_state", "delivery_status", "telegram_status", "telegram_sent", "sent_at", "telegram_sent_at",
+  "delivery_status", "sent_at",
   "telegram_message_web", "telegram_change_alert_web", "telegram_message", "telegram_change_alert",
   "raw_text", "original"
 ].join(",");
@@ -344,7 +341,7 @@ export async function readCanonicalOrders(search = "") {
   // Read the live HERMES row shape instead of naming retired columns one by one.
   // This keeps order control and notification polling compatible with schema pruning.
   const ordersResult = await api.from("🗝️HERMES_ARCHIVE")
-    .select("*")
+    .select(HERMES_WEB_ORDER_COLUMNS)
     // n8n derives this ISO key only from order_time_display; sort before the cap,
     // while the browser still applies the cutoff and final order using order_time_display.
     .order("order_time_display", { ascending: false, nullsFirst: false })
@@ -371,20 +368,12 @@ const ORDER_NOTIFICATION_COLUMNS = [
   "order_time",
 ].join(",");
 
-function isOrderProjectionSchemaError(error: unknown) {
-  const message = String((error as any)?.message ?? error ?? "");
-  return /PGRST204|42703|schema cache|column.+(?:does not exist|not found)/i.test(message);
-}
-
 export async function readCanonicalOrderNotifications() {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
 
-  let result = await api.from("🗝️HERMES_ARCHIVE").select(ORDER_NOTIFICATION_COLUMNS).limit(ORDER_OPERATIONAL_LIMIT);
-  // HERMES schemas can be pruned; retain the previous wildcard read when an optional field is absent.
-  if (result.error && isOrderProjectionSchemaError(result.error)) {
-    result = await api.from("🗝️HERMES_ARCHIVE").select("*").limit(ORDER_OPERATIONAL_LIMIT);
-  }
+  // A projection/schema mismatch must fail closed; never fall back to select=* on HERMES.
+  const result = await api.from("🗝️HERMES_ARCHIVE").select(ORDER_NOTIFICATION_COLUMNS).limit(ORDER_OPERATIONAL_LIMIT);
   if (result.error) fail(result.error);
 
   const orders = (result.data ?? []).sort((a: any, b: any) => orderTimeSortKey(b.order_time_display) - orderTimeSortKey(a.order_time_display)) as CanonicalOrder[];
@@ -422,10 +411,25 @@ export async function readBbAlertRoom(search = "") {
     .sort((a: any, b: any) => displayOrderSortKey(b.order_time_display) - displayOrderSortKey(a.order_time_display));
 }
 
+// Blackbox is a read-only diagnostic card. Keep its projection explicit so a
+// large original/chat_timeline column cannot cause the room to fetch unrelated
+// Death Note columns on every refresh.
+const BLACKBOX_ROOM_COLUMNS = [
+  "upsert_key", "express_send_route", "currentThreadTotalBills", "facebook_name", "threadId", "chat_link_key",
+  "order_time_display", "page_id", "page_name", "order_number", "cod_amount", "expected_cod", "final_order_price",
+  "customer_name", "phone", "extracted_phone", "phone_status", "recipient_id", "address_display_packer",
+  "chat_timeline", "original", "customer_latest_message", "customer_message_text", "page_latest_message", "page_message_text",
+  "for_packer_st_display", "sku", "google_for_packer", "manus_for_packer", "packer_obj",
+  "darksideBillDataComplete", "bill_data_complete", "darkside_completeness_status", "source_gate_status",
+  "darkside_missing_reasons", "bill_data_reason", "route_reason_label", "duplicate_signature_count",
+  "pair_route", "pair_position", "pair_group_size", "tracking_request_48h", "tracking_request_48h_event",
+  "node2_tracking_request_48h", "node2_target_room", "delivery_status", "sent_at", "telegram_status", "telegram_sent_at"
+].join(",");
+
 export async function readBlackboxRoom(search = "") {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
-  const { data, error } = await api.from("💀THANATOS_xXx_DEATH_NOTE").select("*").order("order_time_display", { ascending: false }).limit(2000);
+  const { data, error } = await api.from("💀THANATOS_xXx_DEATH_NOTE").select(BLACKBOX_ROOM_COLUMNS).order("order_time_display", { ascending: false }).limit(2000);
   if (error) fail(error);
   const query = search.trim().toLowerCase();
   return (data ?? []).filter((row: any) => !query || JSON.stringify(row).toLowerCase().includes(query));
@@ -883,6 +887,9 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
       facebook_name: row.facebook_name || null, manus_for_packer: row.manus_for_packer || null,
       parcel_status_emoji: row.parcel_status_emoji || null,
       delivery_status: row.delivery_status || null,
+      telegram_status: row.telegram_status || null,
+      telegram_sent_at: row.telegram_sent_at || null,
+      order_status_source: row.order_status_source || null,
       tracking_ready: row.tracking_ready === true,
       tracking_source: row.tracking_source || null,
       tracking_validated_at: row.tracking_validated_at || null,
@@ -931,6 +938,9 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
       ["order_number_display", "order_number_display"], ["currentThreadTotalBills", "currentThreadTotalBills"], ["order_time", "order_time"], ["order_time_display", "order_time_display"],
       ["cod_amount", "cod_amount"], ["facebook_name", "facebook_name"], ["manus_for_packer", "manus_for_packer"],
       ["parcel_status_emoji", "parcel_status_emoji"], ["phone", "phone"],
+      ["delivery_status", "delivery_status"], ["sent_at", "sent_at"],
+      ["telegram_status", "telegram_status"], ["telegram_sent_at", "telegram_sent_at"],
+      ["order_status_source", "order_status_source"],
       ["tracking_ready", "tracking_ready"], ["tracking_source", "tracking_source"], ["tracking_validated_at", "tracking_validated_at"],
     ]) {
       const value = row[source];
@@ -1088,12 +1098,12 @@ export function reconcileOptimisticMessages(optimistic: any[], persisted: any[])
   });
   return remaining.length === optimistic.length ? optimistic : remaining;
 }
-export type CloseJobCase = { id: string; page_id: string; page_name: string; conversation_key: string; customer_id: string; customer_name: string; speaker_type: string; occurred_at: string; customer_message_text: string; page_message_text: string; message_text: string; facebook_tracking_message: string; drakside_tracking_message: string; case_type: string; area: string; branch: string; carrier_employee: string; tracking_number: string; order_number: string; order_number_display: string; upsert_key: string; chat_link_key: string };
+export type CloseJobCase = { id: string; page_id: string; page_name: string; conversation_key: string; customer_id: string; customer_name: string; speaker_type: string; occurred_at: string; customer_message_text: string; page_message_text: string; message_text: string; facebook_tracking_message: string; drakside_tracking_message: string; case_type: string; case_label: string; area: string; branch: string; carrier_employee: string; tracking_number: string; order_number: string; order_number_display: string; upsert_key: string; chat_link_key: string; facebook_tracking_status: string; delivery_status: string; telegram_status: string; telegram_sent_at: string };
 export async function readCloseJobCases(limit = 10000): Promise<CloseJobCase[]> {
-  const api = getSupabase();
+  const api = getSupabase("chat");
   if (!api) return [];
   const { data, error } = await api.from("🌓VAGABOND_xXx_DISMISS")
-    .select("*")
+    .select("id,page_id,page_name,conversation_key,customer_id,customer_name,speaker_type,occurred_at,customer_message_text,page_message_text,facebook_tracking_message,drakside_tracking_message,message_text,tracking_number,order_number,order_number_display,upsert_key,chat_link_key,case_type,case_label,area,branch,carrier_employee,facebook_tracking_status,delivery_status,telegram_status,telegram_sent_at")
     .order("occurred_at", { ascending: false })
     .limit(Math.max(1, Math.min(limit, 10000)));
   if (error) fail(error);
@@ -1108,10 +1118,11 @@ export async function readCloseJobCases(limit = 10000): Promise<CloseJobCase[]> 
     occurred_at: String(row.occurred_at ?? row.created_at ?? ""),
     customer_message_text: String(row.customer_message_text ?? ""),
     page_message_text: String(row.page_message_text ?? ""),
-    message_text: String(row.message_text ?? row.customer_message_text ?? row.page_message_text ?? ""),
     facebook_tracking_message: String(row.facebook_tracking_message ?? ""),
     drakside_tracking_message: String(row.drakside_tracking_message ?? ""),
+    message_text: String(row.message_text ?? row.customer_message_text ?? row.page_message_text ?? ""),
     case_type: String(row.case_type ?? ""),
+    case_label: String(row.case_label ?? ""),
     area: String(row.area ?? ""),
     branch: String(row.branch ?? ""),
     carrier_employee: String(row.carrier_employee ?? ""),
@@ -1120,6 +1131,10 @@ export async function readCloseJobCases(limit = 10000): Promise<CloseJobCase[]> 
     order_number_display: String(row.order_number_display ?? ""),
     upsert_key: String(row.upsert_key ?? ""),
     chat_link_key: String(row.chat_link_key ?? ""),
+    facebook_tracking_status: String(row.facebook_tracking_status ?? ""),
+    delivery_status: String(row.delivery_status ?? ""),
+    telegram_status: String(row.telegram_status ?? ""),
+    telegram_sent_at: String(row.telegram_sent_at ?? ""),
   }));
 }
 export async function saveCloseJobCaseFields(input: { caseId: string; branch: string; carrierEmployee: string; area: string }) {

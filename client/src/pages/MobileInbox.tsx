@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { extractChatImageUrls, getActiveCamp, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, readCanonicalOrders, readStockProducts, reconcileOptimisticMessages, type StockProduct } from "@/lib/canonical";
+import { extractChatImageUrls, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, readStockProducts, reconcileOptimisticMessages, type StockProduct } from "@/lib/canonical";
 import { uploadChatImageToVault } from "@/lib/chat-image-upload";
 import { getLatestBBChatCustomerMessage, getSelectedOrderMessageText, isImportableLatestCustomerMessage } from "@/lib/order-deck-context";
 import { applySharedDeckHighlights, selectFeaturedDeckImageProducts } from "@/lib/order-deck-product-index";
@@ -17,7 +17,7 @@ import { OrderDeckFrame } from "@/components/chat/OrderDeckFrame";
 import { ChatReplyScriptPicker } from "@/components/chat/ChatReplyScriptPicker";
 import { MobileInboxProductDock } from "@/components/chat/MobileInboxProductDock";
 import MobileStockPanel from "@/components/chat/MobileStockPanel";
-import { ArrowLeft, Bell, Boxes, Check, Clipboard, Download, ExternalLink, Facebook, LoaderCircle, Menu, MessageCircle, MessagesSquare, PackageSearch, Palette, Paperclip, RefreshCw, Search, Send, Smile, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, Bell, Boxes, Check, Clipboard, Copy, Download, ExternalLink, Facebook, LoaderCircle, Menu, MessageCircle, MessagesSquare, PackageSearch, Palette, Paperclip, RefreshCw, Search, Send, Smile, Volume2, VolumeX, X } from "lucide-react";
 import { type ClipboardEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "wouter";
@@ -43,6 +43,10 @@ function messageText(message: Record<string, any> | null | undefined) {
   return String(message.text ?? message.message_text ?? (imageUrls(message.attachmentsJson).length ? "ส่งรูปภาพ" : ""));
 }
 function profileAvatar(thread: Thread) { return thread.profilePictureUrl ? <img src={thread.profilePictureUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : (thread.customerName || "").slice(0, 1); }
+function isPhoneSearchTerm(value: string) {
+  const compact = value.trim().replace(/[\s()-]/g, "");
+  return /^(?:0\d{8,14}|\+?66\d{8,14})$/.test(compact);
+}
 
 export default function MobileInbox() {
   const [, setLocation] = useLocation();
@@ -62,6 +66,7 @@ export default function MobileInbox() {
   const [replyImages, setReplyImages] = useState<Array<{ url: string; sendUrl: string; name: string }>>([]);
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState("");
+  const [copiedParcelTracking, setCopiedParcelTracking] = useState("");
   const [optimisticMessages, setOptimisticMessages] = useState<any[]>([]);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
@@ -72,6 +77,9 @@ export default function MobileInbox() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [appUpdateReady, setAppUpdateReady] = useState(false);
+  const [appUpdateBusy, setAppUpdateBusy] = useState(false);
+  const [appInstalled, setAppInstalled] = useState(() => typeof window !== "undefined" && (window.matchMedia("(display-mode: standalone)").matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone)));
+  const updateRequestedRef = useRef(false);
   const [cyberFrame, setCyberFrame] = useState(() => readCyberFrame());
   const [cyberFrameRooms, setCyberFrameRooms] = useState(() => readCyberFrameRooms());
   const [frameOptions, setFrameOptions] = useState<Array<{ id: string; name: string }>>(CYBER_FRAME_OPTIONS.map(option => ({ id: option.id, name: option.name })));
@@ -79,7 +87,7 @@ export default function MobileInbox() {
   const [selectedSoundKey, setSelectedSoundKey] = useState(() => { try { return typeof window === "undefined" ? "" : JSON.parse(window.localStorage.getItem("nightops-chat-sound-v1") || "{}").soundKey || ""; } catch { return ""; } });
   const [framePickerOpen, setFramePickerOpen] = useState(false);
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
-  const [orderUnreadCount, setOrderUnreadCount] = useState(0);
+  const orderUnreadCount = 0;
   const [stockTickerProducts, setStockTickerProducts] = useState<StockProduct[]>([]);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [notificationSoundEnabled, setNotificationSoundEnabled] = useState(() => isChatNotificationSoundEnabled());
@@ -96,6 +104,7 @@ export default function MobileInbox() {
   const [productDockCollapsed, setProductDockCollapsed] = useState(false);
   const [productImagesRequest, setProductImagesRequest] = useState<{ id: number; product: string } | null>(null);
   const [loadingProduct, setLoadingProduct] = useState<string | null>(null);
+  const isPhoneSearch = isPhoneSearchTerm(search);
   const productImagesRequestIdRef = useRef(0);
   const orderDeckMessageRequestIdRef = useRef(0);
   const orderDeckDialogRef = useRef<HTMLDivElement>(null);
@@ -235,7 +244,7 @@ export default function MobileInbox() {
     if (!navigator.serviceWorker) return;
     const hadController = Boolean(navigator.serviceWorker.controller);
     const registrationPromise = navigator.serviceWorker.register("/mobile-inbox-sw.js", { scope: "/mobile-inbox" });
-    const refreshAfterUpdate = () => { if (hadController) window.location.reload(); };
+    const refreshAfterUpdate = () => { if (hadController && updateRequestedRef.current) window.location.reload(); };
     const watchRegistration = (registration: ServiceWorkerRegistration) => {
       const markReady = () => { if (registration.waiting && (hadController || navigator.serviceWorker.controller)) setAppUpdateReady(true); };
       registration.addEventListener("updatefound", () => {
@@ -254,9 +263,12 @@ export default function MobileInbox() {
       watchRegistration(registration);
     }).catch(() => undefined);
     const captureInstall = (event: Event) => { event.preventDefault(); setInstallPrompt(event as BeforeInstallPromptEvent); };
+    const markInstalled = () => { setAppInstalled(true); setInstallPrompt(null); setInstallGuideOpen(false); };
     window.addEventListener("beforeinstallprompt", captureInstall);
+    window.addEventListener("appinstalled", markInstalled);
     return () => {
       window.removeEventListener("beforeinstallprompt", captureInstall);
+      window.removeEventListener("appinstalled", markInstalled);
       navigator.serviceWorker.removeEventListener("controllerchange", refreshAfterUpdate);
     };
   }, []);
@@ -273,7 +285,7 @@ export default function MobileInbox() {
   const hasConfig = Boolean(chatConfiguredQuery.data?.configured);
   const threadsQuery = trpc.chat.threads.useQuery({ surface: "mobile" }, { enabled: hasConfig && platform === "facebook", staleTime: 0, refetchInterval: 15_000, refetchIntervalInBackground: false, refetchOnWindowFocus: true, refetchOnReconnect: true, select: mapChatRowsToThreads });
   const mobileOrderSignalsQuery = trpc.chat.mobileOrderSignals.useQuery(undefined, { enabled: hasConfig && platform === "facebook", staleTime: 0, refetchInterval: 15_000, refetchIntervalInBackground: false, retry: false });
-  const parcelSearchQuery = trpc.parcels.mobileSearch.useQuery({ term: search.trim() }, { enabled: hasConfig && platform === "facebook" && search.trim().length >= 5, staleTime: 0, refetchOnWindowFocus: false, retry: false });
+  const parcelSearchQuery = trpc.parcels.mobileSearch.useQuery({ term: isPhoneSearch ? search.trim() : "" }, { enabled: hasConfig && platform === "facebook" && isPhoneSearch, staleTime: 0, refetchOnWindowFocus: false, retry: false });
   const pageCatalogQuery = trpc.chat.pages.useQuery(undefined, { enabled: hasConfig, staleTime: 0, refetchInterval: false, refetchOnWindowFocus: false, retry: false });
   const lineConversationsQuery = trpc.line.conversations.useQuery({ surface: "mobile" }, { staleTime: 0, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false });
   const threads = threadsQuery.data ?? [];
@@ -298,25 +310,7 @@ export default function MobileInbox() {
     const timer = window.setInterval(() => void poll(), 8000);
     return () => { cancelled = true; window.clearInterval(timer); };
   }, [hasConfig, pageFilter, pollNotifications]);
-  useEffect(() => {
-    let cancelled = false;
-    const loadOrders = async () => {
-      try {
-        const result = await readCanonicalOrders("");
-        const rows = (result.orders ?? []) as Array<Record<string, unknown>>;
-        const key = `drakside-last-order-${getActiveCamp()}`;
-        const lastSeen = localStorage.getItem(key) || "";
-        const keys = rows.map(row => String(row.upsert_key || row.order_number || row.id || "")).filter(Boolean);
-        const index = lastSeen ? keys.indexOf(lastSeen) : -1;
-        if (!cancelled) setOrderUnreadCount(!lastSeen || index < 0 ? 0 : index);
-        // A deleted/rotated legacy key must become the new baseline, not a fake unread order.
-        if ((!lastSeen || index < 0) && keys[0]) localStorage.setItem(key, keys[0]);
-      } catch { /* order badge is best effort */ }
-    };
-    void loadOrders();
-    const timer = window.setInterval(() => void loadOrders(), 30000);
-    return () => { cancelled = true; window.clearInterval(timer); };
-  }, []);
+  // ROOM 02 ไม่อ่าน HERMES เพื่อทำตัวนับออเดอร์; ลดการอ่านข้าม Room และ polling ซ้ำ
   useEffect(() => {
     let cancelled = false;
     const loadStockTicker = async () => {
@@ -357,13 +351,14 @@ export default function MobileInbox() {
     });
   }, [threads, search, filter, pageFilter, unreadThreadKeys]);
   const unlinkedParcelRows = useMemo(() => {
+    if (!isPhoneSearch) return [];
     const rows = Array.isArray(parcelSearchQuery.data) ? parcelSearchQuery.data : [];
     return rows.filter(row => {
       const tracking = String(row.tracking_number ?? "").trim().toUpperCase();
       const phone = String(row.phone_number ?? row.phone ?? "").replace(/\D/g, "");
       return !threads.some(thread => String(thread.tracking_number ?? "").trim().toUpperCase() === tracking || (phone && String(thread.customerPhone ?? thread.phone ?? "").replace(/\D/g, "") === phone));
     });
-  }, [parcelSearchQuery.data, threads]);
+  }, [isPhoneSearch, parcelSearchQuery.data, threads]);
   const visibleChatNotifications = useMemo(
     () => pageFilter === "all" ? chatNotificationItems : chatNotificationItems.filter(item => item.pageId === pageFilter),
     [chatNotificationItems, pageFilter],
@@ -478,6 +473,17 @@ export default function MobileInbox() {
     void handleUpload(files);
   };
   const addEmoji = (emoji: string) => setReplyText(value => `${value}${value ? " " : ""}${emoji}`);
+  const copyParcelTracking = async (value: string) => {
+    const tracking = value.trim();
+    if (!tracking) return;
+    try {
+      await navigator.clipboard.writeText(tracking);
+      setCopiedParcelTracking(tracking);
+      window.setTimeout(() => setCopiedParcelTracking(current => current === tracking ? "" : current), 1400);
+    } catch {
+      setNotice("คัดลอกเลขพัสดุไม่สำเร็จ · ลองกดค้างที่เลขเพื่อคัดลอก");
+    }
+  };
   const stageTrackingNumber = () => {
     const tracking = String(selected?.tracking_number ?? "").trim();
     if (!tracking) { setNotice("ห้องนี้ยังไม่มีเลขพัสดุ"); return; }
@@ -534,20 +540,36 @@ export default function MobileInbox() {
       setInstallGuideOpen(true);
       return;
     }
-    await installPrompt.prompt();
+    const prompt = installPrompt;
     setInstallPrompt(null);
+    await prompt.prompt();
+    const choice = await prompt.userChoice.catch(() => ({ outcome: "dismissed" as const }));
+    if (choice.outcome === "accepted") setAppInstalled(true);
   };
   const updateApp = async () => {
+    if (appUpdateBusy) return;
+    setAppUpdateBusy(true);
     setAppUpdateReady(false);
+    updateRequestedRef.current = true;
     const registration = await navigator.serviceWorker.ready.catch(() => null);
     if (!registration) { window.location.reload(); return; }
     await registration.update().catch(() => undefined);
-    if (registration.waiting) {
-      registration.waiting.postMessage({ type: "SKIP_WAITING" });
-      window.setTimeout(() => window.location.reload(), 4000);
-      return;
+    const activateWaitingWorker = (worker: ServiceWorker | null) => {
+      if (!worker) return false;
+      worker.postMessage({ type: "SKIP_WAITING" });
+      return true;
+    };
+    if (!activateWaitingWorker(registration.waiting)) {
+      await new Promise<void>(resolve => {
+        const installing = registration.installing;
+        if (!installing) { resolve(); return; }
+        installing.addEventListener("statechange", () => {
+          if (installing.state === "installed") { activateWaitingWorker(registration.waiting); resolve(); }
+        }, { once: true });
+        window.setTimeout(resolve, 5000);
+      });
     }
-    window.location.reload();
+    window.setTimeout(() => window.location.reload(), 2500);
   };
   const enableBrowserNotifications = async () => {
     if (!("Notification" in window) || Notification.permission !== "default") return;
@@ -683,13 +705,13 @@ export default function MobileInbox() {
     if (notificationOpen && !(event.target as HTMLElement).closest(".mobile-inbox-notification-panel,.mobile-inbox-bell-button")) setNotificationOpen(false);
     void unlockChatNotificationAudio();
   };
-  if (platform === "line") return <main onPointerDown={event => { handlePagePointerDown(event); void enableBrowserNotifications(); }} onTouchStart={event => { const touch = event.touches[0]; menuTouchStartXRef.current = touch && touch.clientX <= 28 ? touch.clientX : null; }} onTouchEnd={event => { const start = menuTouchStartXRef.current; const touch = event.changedTouches[0]; menuTouchStartXRef.current = null; if (start !== null && touch && touch.clientX - start > 72) openDrawer(); }} className="mobile-inbox-page chat-visual-scope mobile-inbox-themed" style={{ "--mobile-bg": cyberTheme.bg, "--mobile-surface": cyberTheme.surface, "--mobile-primary": cyberTheme.primary, "--mobile-accent": cyberTheme.accent, "--mobile-radius": `${cyberTheme.radius}px`, "--mobile-glow": `${cyberTheme.glow}px` } as React.CSSProperties}><header className="mobile-inbox-header"><div><p className="mobile-inbox-kicker"><span className="mobile-inbox-brand-mark" aria-hidden="true"><img src="/bb-app-icon-192.png" alt="" /></span>BB STORE</p><button type="button" onClick={() => void lineConversationsQuery.refetch()} className="mobile-inbox-title-button"><h1>กล่องข้อความ</h1></button><small className="mobile-inbox-theme-name">กดชื่อเพื่อรีเฟรช · LINE OA</small></div><div className="mobile-inbox-header-actions"><button type="button" aria-label="การแจ้งเตือน" className="mobile-inbox-bell-button" onClick={() => setNotificationOpen(value => !value)}><Bell /><span>{visibleChatUnreadCount + orderUnreadCount > 99 ? "99+" : visibleChatUnreadCount + orderUnreadCount}</span></button>{appUpdateReady ? <button type="button" aria-label="อัปเดตแอป BB STORE Inbox" onClick={() => void updateApp()} className="mobile-inbox-install-button mobile-inbox-update-button"><RefreshCw /><span>อัปเดต</span></button> : <button type="button" aria-label="ติดตั้งแอป BB STORE Inbox" onClick={() => void installApp()} className="mobile-inbox-install-button mobile-inbox-download-button"><Download /><span>ติดตั้งแอป</span></button>}</div></header>{installGuideOpen ? <section className="mobile-inbox-install-guide"><div><strong>ติดตั้ง BB Inbox</strong><small>กดปุ่มเมนูของเบราว์เซอร์ แล้วเลือก “ติดตั้งแอป” หรือ “เพิ่มไปยังหน้าจอหลัก”</small></div><button type="button" onClick={() => setInstallGuideOpen(false)} aria-label="ปิดคำแนะนำ">ปิด</button></section> : null}<div className="mobile-inbox-tabs"><button type="button" className="platform-facebook" onClick={() => setPlatform("facebook")}><Facebook /><span>FB</span><b className="mobile-inbox-tab-count">{filteredThreads.length}</b></button><button type="button" className="platform-line is-active"><MessageCircle /><span>LINE</span><b className="mobile-inbox-tab-count">{lineConversationsQuery.data?.length ?? 0}</b></button></div><div className="mobile-line-embedded"><LineChat compact surface="mobile" /></div>
+  if (platform === "line") return <main onPointerDown={event => { handlePagePointerDown(event); void enableBrowserNotifications(); }} onTouchStart={event => { const touch = event.touches[0]; menuTouchStartXRef.current = touch && touch.clientX <= 28 ? touch.clientX : null; }} onTouchEnd={event => { const start = menuTouchStartXRef.current; const touch = event.changedTouches[0]; menuTouchStartXRef.current = null; if (start !== null && touch && touch.clientX - start > 72) openDrawer(); }} className="mobile-inbox-page chat-visual-scope mobile-inbox-themed" style={{ "--mobile-bg": cyberTheme.bg, "--mobile-surface": cyberTheme.surface, "--mobile-primary": cyberTheme.primary, "--mobile-accent": cyberTheme.accent, "--mobile-radius": `${cyberTheme.radius}px`, "--mobile-glow": `${cyberTheme.glow}px` } as React.CSSProperties}><header className="mobile-inbox-header"><div><p className="mobile-inbox-kicker"><span className="mobile-inbox-brand-mark" aria-hidden="true"><img src="/bb-app-icon-192.png" alt="" /></span>BB STORE</p><button type="button" onClick={() => void lineConversationsQuery.refetch()} className="mobile-inbox-title-button"><h1>กล่องข้อความ</h1></button><small className="mobile-inbox-theme-name">กดชื่อเพื่อรีเฟรช · LINE OA</small></div><div className="mobile-inbox-header-actions"><button type="button" aria-label="การแจ้งเตือน" className="mobile-inbox-bell-button" onClick={() => setNotificationOpen(value => !value)}><Bell /><span>{visibleChatUnreadCount + orderUnreadCount > 99 ? "99+" : visibleChatUnreadCount + orderUnreadCount}</span></button>{appUpdateReady && !appUpdateBusy ? <button type="button" aria-label="อัปเดตแอป BB STORE Inbox" onClick={() => void updateApp()} className="mobile-inbox-install-button mobile-inbox-update-button"><RefreshCw /><span>อัปเดต</span></button> : !appInstalled && !appUpdateBusy ? <button type="button" aria-label="ติดตั้งแอป BB STORE Inbox" onClick={() => void installApp()} className="mobile-inbox-install-button mobile-inbox-download-button"><Download /><span>ติดตั้งแอป</span></button> : null}</div></header>{installGuideOpen ? <section className="mobile-inbox-install-guide"><div><strong>ติดตั้ง BB Inbox</strong><small>กดปุ่มเมนูของเบราว์เซอร์ แล้วเลือก “ติดตั้งแอป” หรือ “เพิ่มไปยังหน้าจอหลัก”</small></div><button type="button" onClick={() => setInstallGuideOpen(false)} aria-label="ปิดคำแนะนำ">ปิด</button></section> : null}<div className="mobile-inbox-tabs"><button type="button" className="platform-facebook" onClick={() => setPlatform("facebook")}><Facebook /><span>FB</span><b className="mobile-inbox-tab-count">{filteredThreads.length}</b></button><button type="button" className="platform-line is-active"><MessageCircle /><span>LINE</span><b className="mobile-inbox-tab-count">{lineConversationsQuery.data?.length ?? 0}</b></button></div><div className="mobile-line-embedded"><LineChat compact surface="mobile" /></div>
     {drawerOpen && !customPanel ? <><button type="button" aria-label="ปิดเมนู" className="mobile-inbox-drawer-scrim" onClick={() => setDrawerOpen(false)} /><aside className="mobile-inbox-drawer"><div className="mobile-inbox-drawer-head"><strong>เมนูจัดการแชท</strong><button type="button" onClick={() => setDrawerOpen(false)}><X /></button></div><button type="button" onClick={() => openCustomizer("theme")}><Palette /><span>ธีม</span></button><button type="button" onClick={() => openCustomizer("stock")}><Boxes /><span>คลังสินค้า · Product Master</span></button></aside></> : null}
     {customPanel === "theme" ? <section className="mobile-inbox-custom-panel"><div className="mobile-inbox-theme-panel-head"><div><strong>ธีมแอป</strong><small>จาก app_themes · เลือกแล้วเห็นผลทันที</small></div><button type="button" onClick={() => setCustomPanel(null)}><X /></button></div><div className="mobile-inbox-theme-grid">{themeOptions.map(preset => <button type="button" key={`${preset.name}-${preset.preset}`} className={`mobile-inbox-theme-swatch ${cyberTheme.name === preset.name ? "is-active" : ""}`} style={{ "--swatch-bg": preset.bg, "--swatch-primary": preset.primary, "--swatch-accent": preset.accent } as React.CSSProperties} onClick={() => chooseTheme(preset)}><span className="mobile-inbox-theme-swatch-light" /><span>{preset.name}</span>{cyberTheme.name === preset.name ? <Check /> : null}</button>)}</div></section> : null}
     {customPanel === "stock" ? <MobileStockPanel onClose={() => setCustomPanel(null)} /> : null}
     <nav className="mobile-inbox-bottom-nav"><button type="button" className="is-active" onClick={() => { setPlatform("line"); }}><MessagesSquare /><span>ข้อความ</span></button><button type="button" onClick={() => { document.querySelector<HTMLInputElement>(".line-mobile-search input")?.focus(); }}><Search /><span>ค้นหา</span></button><button type="button" onClick={openDrawer}><Menu /><span>เมนู</span></button></nav></main>
   return <main onPointerDown={handlePagePointerDown} className="mobile-inbox-page chat-visual-scope mobile-inbox-themed" style={{ "--mobile-bg": cyberTheme.bg, "--mobile-surface": cyberTheme.surface, "--mobile-primary": cyberTheme.primary, "--mobile-accent": cyberTheme.accent, "--mobile-radius": `${cyberTheme.radius}px`, "--mobile-glow": `${cyberTheme.glow}px` } as React.CSSProperties}>
-    <header className="mobile-inbox-header"><div><p className="mobile-inbox-kicker"><span className="mobile-inbox-brand-mark" aria-hidden="true"><img src="/bb-app-icon-192.png" alt="" /></span>BB STORE</p><button type="button" onClick={refreshInbox} className="mobile-inbox-title-button"><h1>กล่องข้อความ{threadsQuery.isFetching ? <LoaderCircle className="ml-2 inline-block h-5 w-5 animate-spin" /> : null}</h1></button><small className="mobile-inbox-theme-name">กดชื่อเพื่อรีเฟรช · ธีม {cyberTheme.name}</small></div><div className="mobile-inbox-header-actions"><button type="button" aria-label="เปิดการแจ้งเตือน" className="mobile-inbox-bell-button" onClick={() => setNotificationOpen(value => !value)}><Bell /><span>{visibleChatUnreadCount + orderUnreadCount > 99 ? "99+" : visibleChatUnreadCount + orderUnreadCount}</span></button>{appUpdateReady ? <button type="button" aria-label="อัปเดตแอป BB STORE Inbox" onClick={() => void updateApp()} className="mobile-inbox-install-button mobile-inbox-update-button"><RefreshCw /><span>อัปเดต</span></button> : <button type="button" aria-label="ติดตั้งแอป BB STORE Inbox" onClick={() => void installApp()} className="mobile-inbox-install-button mobile-inbox-download-button"><Download /><span>ติดตั้งแอป</span></button>}</div></header>
+    <header className="mobile-inbox-header"><div><p className="mobile-inbox-kicker"><span className="mobile-inbox-brand-mark" aria-hidden="true"><img src="/bb-app-icon-192.png" alt="" /></span>BB STORE</p><button type="button" onClick={refreshInbox} className="mobile-inbox-title-button"><h1>กล่องข้อความ{threadsQuery.isFetching ? <LoaderCircle className="ml-2 inline-block h-5 w-5 animate-spin" /> : null}</h1></button><small className="mobile-inbox-theme-name">กดชื่อเพื่อรีเฟรช · ธีม {cyberTheme.name}</small></div><div className="mobile-inbox-header-actions"><button type="button" aria-label="เปิดการแจ้งเตือน" className="mobile-inbox-bell-button" onClick={() => setNotificationOpen(value => !value)}><Bell /><span>{visibleChatUnreadCount + orderUnreadCount > 99 ? "99+" : visibleChatUnreadCount + orderUnreadCount}</span></button>{appUpdateReady && !appUpdateBusy ? <button type="button" aria-label="อัปเดตแอป BB STORE Inbox" onClick={() => void updateApp()} className="mobile-inbox-install-button mobile-inbox-update-button"><RefreshCw /><span>อัปเดต</span></button> : !appInstalled && !appUpdateBusy ? <button type="button" aria-label="ติดตั้งแอป BB STORE Inbox" onClick={() => void installApp()} className="mobile-inbox-install-button mobile-inbox-download-button"><Download /><span>ติดตั้งแอป</span></button> : null}</div></header>
     {installGuideOpen ? <section className="mobile-inbox-install-guide"><div><strong>ติดตั้ง BB Inbox</strong><small>กดปุ่มเมนูของเบราว์เซอร์ แล้วเลือก “ติดตั้งแอป” หรือ “เพิ่มไปยังหน้าจอหลัก”</small></div><button type="button" onClick={() => setInstallGuideOpen(false)} aria-label="ปิดคำแนะนำ">ปิด</button></section> : null}
     {notificationOpen ? <section className="mobile-inbox-notification-panel"><div className="mobile-inbox-notification-head"><strong>การแจ้งเตือน</strong><div className="mobile-inbox-notification-actions"><button type="button" className="mobile-inbox-notification-read" onClick={markAllNotificationsRead}><Check /><span>อ่านแล้ว</span></button><button type="button" className="mobile-inbox-notification-sound" onClick={toggleNotificationSound}>{notificationSoundEnabled ? <Volume2 /> : <VolumeX />}<span>{notificationSoundEnabled ? "เปิดเสียง" : "ปิดเสียง"}</span></button></div></div><div className="mobile-inbox-notification-summary"><span>ข้อความใหม่ <b>{visibleChatUnreadCount}</b></span><span>ออเดอร์ใหม่ <b>{orderUnreadCount}</b></span></div>{visibleChatNotifications.length ? <div className="mobile-inbox-notification-list">{visibleChatNotifications.slice(0, 8).map(item => <button type="button" key={item.threadKey} onClick={() => { setNotificationOpen(false); setPlatform("facebook"); setPageFilter(item.pageId); const room = threads.find(thread => thread.key === item.threadKey); if (room) selectRoom(room); }}><strong>{item.customerName || "ลูกค้า"}</strong><small><Facebook /> {item.pageName || "ไม่ระบุเพจ"} · {timeLabel(item.messageAt)}</small><small>{item.message}</small></button>)}</div> : <p className="mobile-inbox-notification-empty">ยังไม่มีข้อความใหม่สำหรับเพจนี้</p>}</section> : null}
     {drawerOpen && !customPanel ? <><button type="button" aria-label="ปิดเมนู" className="mobile-inbox-drawer-scrim" onClick={() => setDrawerOpen(false)} /><aside className="mobile-inbox-drawer"><div className="mobile-inbox-drawer-head"><strong>เมนูจัดการแชท</strong><button type="button" onClick={() => setDrawerOpen(false)}><X /></button></div><button type="button" onClick={() => openCustomizer("theme")}><Palette /><span>ธีม</span></button><button type="button" onClick={() => openCustomizer("stock")}><Boxes /><span>คลังสินค้า · Product Master</span></button><button type="button" onClick={() => openCustomizer("frame")}><MessagesSquare /><span>กรอบแชท</span></button><button type="button" onClick={() => openCustomizer("sound")}><Volume2 /><span>เสียง</span></button><a className="mobile-inbox-drawer-link" href="https://bbstorefullv-1.vercel.app/" target="_blank" rel="noreferrer"><ExternalLink /><span>เช็คเลขพัสดุ</span><small>กรอกเบอร์โทรลูกค้า</small></a></aside></> : null}
@@ -701,10 +723,10 @@ export default function MobileInbox() {
     <section className="mobile-inbox-list-panel">
       <section className={`mobile-inbox-led-hud${search.trim() ? " is-searching" : ""}`} key={search.trim() || "idle"} aria-live="polite">
         <div className="mobile-inbox-led-title"><span className="mobile-inbox-led-lamps" aria-hidden="true">● ● ● ● ● ●</span><strong>{search.trim() ? "ORDER RADAR // LOCK" : "BB STORE"}</strong><span className="mobile-inbox-led-live">{search.trim() ? `${filteredThreads.length} MATCH` : "LIVE"}</span></div>
-        {search.trim() ? <div className="mobile-inbox-led-results">{filteredThreads.slice(0, 3).map(thread => <button type="button" className="mobile-inbox-led-room-hit" key={thread.key} onClick={() => selectRoom(thread)}><strong>ห้องแชท · {thread.customerName || "ลูกค้า"}</strong><span>{thread.tracking_number || thread.latestOrderNumber || thread.customerPhone || "มีห้องปลายทาง"}</span><small>{thread.tracking_ready ? "เลขถูกต้องแล้ว · เปิดห้องเพื่อจ่อเลข" : `${thread.pageName || "Facebook"} · เปิดห้องแชท`}</small></button>)}{unlinkedParcelRows.slice(0, 3).map((row, index) => <div className="mobile-inbox-led-parcel-hit" key={`parcel-${String(row.tracking_number ?? index)}`}><strong>พัสดุ · ยังไม่มีห้องแชท</strong><span>{String(row.tracking_number ?? "ไม่ระบุเลข")}</span><small>{String(row.pickup_date ?? "ยังไม่ระบุ pickup_date")} · ตรวจสอบได้ ไม่มีปุ่มส่ง</small></div>)}{!filteredThreads.length && !unlinkedParcelRows.length ? <span className="mobile-inbox-led-empty">ไม่พบสัญญาณในตาราง</span> : null}</div> : <div className="mobile-inbox-stock-ticker" aria-label="สต๊อกสินค้าแบบเรียลไทม์"><span className="mobile-inbox-stock-ticker-label">LED DOT MATRIX · STOCK LIVE · อัปเดตทุก 15 วิ</span><div className="mobile-inbox-stock-ticker-track">{stockTickerProducts.length ? [...stockTickerProducts, ...stockTickerProducts].map((product, index) => <span key={`${product.id}-${index}`}><b>{product.emoji || "📦"} {product.sku || product.label}</b><em>เหลือ {product.stockQty} ชิ้น</em></span>) : <span><b>📡 กำลังเชื่อมต่อคลังสินค้า</b><em>รอข้อมูลล่าสุด</em></span>}</div></div>}
+        {search.trim() ? <div className="mobile-inbox-led-results">{filteredThreads.slice(0, 3).map(thread => <button type="button" className="mobile-inbox-led-room-hit" key={thread.key} onClick={() => selectRoom(thread)}><strong>ห้องแชท · {thread.customerName || "ลูกค้า"}</strong><span>{thread.tracking_number || thread.latestOrderNumber || thread.customerPhone || "มีห้องปลายทาง"}</span><small>{thread.tracking_ready ? "เลขถูกต้องแล้ว · เปิดห้องเพื่อจ่อเลข" : `${thread.pageName || "Facebook"} · เปิดห้องแชท`}</small></button>)}{isPhoneSearch && unlinkedParcelRows.slice(0, 3).map((row, index) => <div className="mobile-inbox-led-parcel-hit" key={`parcel-${String(row.tracking_number ?? index)}`}><strong>พัสดุ · ยังไม่มีห้องแชท</strong><span>{String(row.tracking_number ?? "ไม่ระบุเลข")}</span><small>{String(row.pickup_date ?? "ยังไม่ระบุ pickup_date")} · ตรวจสอบได้ ไม่มีปุ่มส่ง</small></div>)}{!filteredThreads.length && !unlinkedParcelRows.length ? <span className="mobile-inbox-led-empty">ไม่พบสัญญาณในตาราง</span> : null}</div> : <div className="mobile-inbox-stock-ticker" aria-label="สต๊อกสินค้าแบบเรียลไทม์"><span className="mobile-inbox-stock-ticker-label">LED DOT MATRIX · STOCK LIVE · อัปเดตทุก 15 วิ</span><div className="mobile-inbox-stock-ticker-track">{stockTickerProducts.length ? [...stockTickerProducts, ...stockTickerProducts].map((product, index) => <span key={`${product.id}-${index}`}><b>{product.emoji || "📦"} {product.sku || product.label}</b><em>เหลือ {product.stockQty} ชิ้น</em></span>) : <span><b>📡 กำลังเชื่อมต่อคลังสินค้า</b><em>รอข้อมูลล่าสุด</em></span>}</div></div>}
       </section>
       <div className="mobile-inbox-filters"><select aria-label="เลือกเพจ" value={pageFilter} onChange={event => setPageFilter(event.target.value)}><option value="all">ทุกเพจ</option>{availablePages.map(([pageId, pageName]) => <option key={pageId} value={pageId}>{pageName}</option>)}</select>{([ ["all", "ทั้งหมด"], ["ordered", "ออเดอร์"], ["tracking", "เลขพัสดุ"], ["unread", `ยังไม่อ่าน ${visibleUnreadRoomCount}`] ] as const).map(([value, label]) => <button key={value} type="button" className={filter === value ? "is-active" : ""} onClick={() => setFilter(value)}>{label}{value === "ordered" ? <span className="mobile-inbox-filter-count" aria-label={`${closedOrderCount} ออเดอร์ปิดยอด`}>{closedOrderCount}</span> : value === "tracking" ? <span className="mobile-inbox-filter-count" aria-label={`${trackingSentPeopleCount} คนส่งเลขแล้ว`}>{trackingSentPeopleCount}</span> : null}</button>)}</div>
-    {chatConfiguredQuery.isLoading || chatConfiguredQuery.isFetching ? <div className="mobile-inbox-empty"><LoaderCircle className="animate-spin" /><p>กำลังโหลดข้อมูลแชท…</p><small>รอสักครู่ ระบบกำลังเชื่อมต่อจาก Server</small></div> : !hasConfig ? <div className="mobile-inbox-empty"><MessageCircle /><p>ยังไม่พบการเชื่อมต่อ Chat จาก Server</p><button type="button" onClick={() => setLocation("/secret-gallery")}>ตรวจการเชื่อมต่อ</button></div> : threadsQuery.isLoading ? <div className="mobile-inbox-empty"><LoaderCircle className="animate-spin" /><p>กำลังโหลดข้อความ…</p></div> : <>{search.trim() && unlinkedParcelRows.length ? <div className="mobile-inbox-parcel-cards">{unlinkedParcelRows.slice(0, 8).map((row, index) => <article className="mobile-inbox-parcel-card" key={`unlinked-${String(row.tracking_number ?? index)}`}><header><strong>พบเลขพัสดุ แต่ยังไม่มีห้องแชท</strong><span>ตรวจสอบก่อน</span></header><b>{String(row.tracking_number ?? "ไม่ระบุเลข")}</b><dl><div><dt>ผู้รับ</dt><dd>{String(row.recipient_name ?? row.consignee ?? "ไม่ระบุ")}</dd></div><div><dt>เบอร์</dt><dd>{String(row.phone_number ?? row.phone ?? "ไม่ระบุ")}</dd></div><div><dt>วันที่รับพัสดุ</dt><dd>{String(row.pickup_date ?? "ไม่ระบุ")}</dd></div><div><dt>COD</dt><dd>{row.cod_amount == null ? "ไม่ระบุ" : `${String(row.cod_amount)} บาท`}</dd></div><div><dt>สถานะ</dt><dd>{String(row.delivery_status ?? "มีเลขแล้ว")}</dd></div></dl><small>ยังไม่มีห้องปลายทาง · ไม่มีปุ่มส่งหรือจ่อเลข</small></article>)}</div> : null}{filteredThreads.length === 0 ? <div className="mobile-inbox-empty"><MessageCircle /><p>{filter === "unread" ? "ไม่มีห้องที่ยังไม่อ่าน" : unlinkedParcelRows.length ? "พบพัสดุด้านบน แต่ยังไม่มีห้องแชท" : "ไม่พบห้องแชท"}</p></div> : <div className="mobile-inbox-threads">{filteredThreads.map(thread => <button type="button" key={thread.key} onClick={() => selectRoom(thread)} className={`mobile-inbox-thread ${selected?.key === thread.key ? "is-selected" : ""}`}><span className="mobile-inbox-avatar">{profileAvatar(thread)}</span><span className="mobile-inbox-thread-body"><span className="mobile-inbox-thread-top"><strong>{thread.customerName || ""}</strong><span className="mobile-inbox-thread-side"><time>{timeLabel(thread.latestAt)}</time></span></span><span className="mobile-inbox-thread-preview">{thread.preview || "ยังไม่มีข้อความ"}</span><span className="mobile-inbox-thread-tags"><span className="mobile-inbox-thread-source"><span className="mobile-inbox-platform-badge" aria-label="Facebook"><Facebook /> FB</span><span className="mobile-inbox-thread-page-separator" aria-hidden="true">•</span><span className="mobile-inbox-thread-page-name">{thread.pageName || "ไม่ระบุเพจ"}</span></span>{thread.tracking_ready ? <b className="mobile-inbox-tracking-neon-badge">เลขถูกต้องแล้ว</b> : null}{thread.orderSignalFormatsToday?.closed === true ? <b className="mobile-inbox-order-neon-badge">ออเดอร์</b> : null}</span></span></button>)}</div>}</>}
+    {chatConfiguredQuery.isLoading || chatConfiguredQuery.isFetching ? <div className="mobile-inbox-empty"><LoaderCircle className="animate-spin" /><p>กำลังโหลดข้อมูลแชท…</p><small>รอสักครู่ ระบบกำลังเชื่อมต่อจาก Server</small></div> : !hasConfig ? <div className="mobile-inbox-empty"><MessageCircle /><p>ยังไม่พบการเชื่อมต่อ Chat จาก Server</p><button type="button" onClick={() => setLocation("/secret-gallery")}>ตรวจการเชื่อมต่อ</button></div> : threadsQuery.isLoading ? <div className="mobile-inbox-empty"><LoaderCircle className="animate-spin" /><p>กำลังโหลดข้อความ…</p></div> : <>{isPhoneSearch && unlinkedParcelRows.length ? <div className="mobile-inbox-parcel-cards">{unlinkedParcelRows.slice(0, 8).map((row, index) => <article className="mobile-inbox-parcel-card" key={`unlinked-${String(row.tracking_number ?? index)}`}><header><strong>พบเลขพัสดุ</strong><span>ตรวจสอบก่อน</span></header><div className="mobile-inbox-parcel-tracking"><b>{String(row.tracking_number ?? "ไม่ระบุเลข")}</b><button type="button" onClick={() => void copyParcelTracking(String(row.tracking_number ?? ""))} disabled={!String(row.tracking_number ?? "").trim()} aria-label="คัดลอกเลขพัสดุ" title="คัดลอกเลขพัสดุ">{copiedParcelTracking === String(row.tracking_number ?? "").trim() ? <Check /> : <Copy />}</button></div><dl><div><dt>ผู้รับ</dt><dd>{String(row.recipient_name ?? row.consignee ?? "ไม่ระบุ")}</dd></div><div><dt>เบอร์</dt><dd>{String(row.phone_number ?? row.phone ?? "ไม่ระบุ")}</dd></div><div><dt>วันที่รับพัสดุ</dt><dd>{String(row.pickup_date ?? "ไม่ระบุ")}</dd></div><div><dt>COD</dt><dd>{row.cod_amount == null ? "ไม่ระบุ" : `${String(row.cod_amount)} บาท`}</dd></div><div className="mobile-inbox-parcel-status"><dt>สถานะ</dt><dd>ไม่อยู่ใน 7 เพจ</dd></div></dl><small>ยังไม่มีห้องปลายทาง · ไม่มีปุ่มส่งหรือจ่อเลข</small></article>)}</div> : null}{filteredThreads.length === 0 ? <div className="mobile-inbox-empty"><MessageCircle /><p>{filter === "unread" ? "ไม่มีห้องที่ยังไม่อ่าน" : unlinkedParcelRows.length ? "พบพัสดุด้านบน แต่ยังไม่มีห้องแชท" : "ไม่พบห้องแชท"}</p></div> : <div className="mobile-inbox-threads">{filteredThreads.map(thread => <button type="button" key={thread.key} onClick={() => selectRoom(thread)} className={`mobile-inbox-thread ${selected?.key === thread.key ? "is-selected" : ""}`}><span className="mobile-inbox-avatar">{profileAvatar(thread)}</span><span className="mobile-inbox-thread-body"><span className="mobile-inbox-thread-top"><strong>{thread.customerName || ""}</strong><span className="mobile-inbox-thread-side"><time>{timeLabel(thread.latestAt)}</time></span></span><span className="mobile-inbox-thread-preview">{thread.preview || "ยังไม่มีข้อความ"}</span><span className="mobile-inbox-thread-tags"><span className="mobile-inbox-thread-source"><span className="mobile-inbox-platform-badge" aria-label="Facebook"><Facebook /> FB</span><span className="mobile-inbox-thread-page-separator" aria-hidden="true">•</span><span className="mobile-inbox-thread-page-name">{thread.pageName || "ไม่ระบุเพจ"}</span></span>{thread.tracking_ready ? <b className="mobile-inbox-tracking-neon-badge">เลขถูกต้องแล้ว</b> : null}{thread.orderSignalFormatsToday?.closed === true ? <b className="mobile-inbox-order-neon-badge">ออเดอร์</b> : null}</span></span></button>)}</div>}</>}
     </section>
     <nav className="mobile-inbox-bottom-nav"><button type="button" className="is-active" onClick={returnToInbox}><MessagesSquare /><span>ข้อความ</span></button><button type="button" onClick={() => { returnToInbox(); setSearchOpen(true); requestAnimationFrame(() => searchInputRef.current?.focus()); }}><Search /><span>ค้นหา</span></button><button type="button" onClick={openDrawer}><Menu /><span>เมนู</span></button></nav>
     {openRoom && selected ? <div className="mobile-inbox-deck-bridge" aria-hidden="true">

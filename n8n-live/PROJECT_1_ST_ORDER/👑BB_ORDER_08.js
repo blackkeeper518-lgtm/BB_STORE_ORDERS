@@ -782,7 +782,7 @@ for (const [key, group] of groups.entries()) {
       // - ไม่มีการเปลี่ยน: ไม่เขียนทับ route เดิมจากโหนดข้างหน้า
       // ห้ามปั้ม ⚪ จาก Footer
       ...(hasChange
-        ? { ST_express_send_route: isSelected ? '🟨' : '🟠' }
+        ? { express_send_route: isSelected ? '🟨' : '🟠' }
         : {}),
 
       // ป้ายบิลใหม่/บิลเก่า สำหรับหน้าเว็บ

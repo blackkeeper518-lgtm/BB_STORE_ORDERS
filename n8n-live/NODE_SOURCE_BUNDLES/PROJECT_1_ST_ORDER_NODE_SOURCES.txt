@@ -1631,21 +1631,22 @@ function applyPairRoute(row, position, total) {
 // เช่น "MOND_GREEN | จำนวน 3 คอต x 1 คอต"
 //      -> "MOND_GREEN x 3 คอต"
 // ============================================================
-function formatPackerProduct(rawProduct, fallbackQty) {
+function formatPackerProduct(rawProduct, _fallbackQty) {
   let raw = text(rawProduct);
   if (!raw) return '';
 
-  // ลบจำนวนท้ายที่ถูกเติมซ้ำจากโหนดก่อนหน้าออกก่อน
-  raw = raw.replace(/\s*x\s*\d+\s*(?:คอต\.?|ซอง|แพ็ค|กล่อง|ชิ้น)\s*$/iu, '').trim();
-
-  let qty = Number(fallbackQty) || 0;
+  // จำนวนต้องอ่านจากข้อความสินค้าหลังชื่อสินค้าโดยตรงเท่านั้น
+  // ห้ามใช้ fallbackQty เพราะเป็นจำนวนจากฟิวด์เดิมที่อาจถูกมโน/เติมซ้ำ
+  let qty = 0;
   let unit = 'คอต';
 
-  // รองรับทั้ง "| จำนวน 3 คอต" และ "จำนวน 3 คอต"
-  const qtyMatch = raw.match(/(?:\|\s*)?(?:จำนวน\s*)?(\d+(?:\.\d+)?)\s*(คอต\.?|ซอง|แพ็ค|กล่อง|ชิ้น)\s*$/iu);
+  // รองรับ suffix จริงจากข้อความ: จำนวน 1 คอต, x 1 คอต, × 1 และเลขท้ายชื่อสินค้า เช่น "ซีวอสแดง 3"
+  const qtyMatch = raw.match(
+    /(?:\|\s*)?(?:(?:จำนวน\s*)|(?:x|×)\s*)?(\d+(?:\.\d+)?)(?:\s*(คอต\.?|ซอง|แพ็ค|กล่อง|ชิ้น))?\s*$/iu
+  );
   if (qtyMatch) {
-    qty = Number(qtyMatch[1]) || qty;
-    unit = String(qtyMatch[2]).replace(/\.$/u, '');
+    qty = Number(qtyMatch[1]) || 0;
+    if (qtyMatch[2]) unit = String(qtyMatch[2]).replace(/\.$/u, '');
     raw = raw.slice(0, qtyMatch.index).trim();
   }
 

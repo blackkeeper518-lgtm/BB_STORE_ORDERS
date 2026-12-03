@@ -119,9 +119,21 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 @keyframes order-card-sweep { 0%,58% { left:-35%; opacity:0; } 68% { opacity:.9; } 86%,100% { left:125%; opacity:0; } }
 .signal-ticker { overflow:hidden; border-top:1px solid rgba(93,233,255,.12); border-bottom:1px solid rgba(93,233,255,.12); color:rgba(160,245,255,.58); font:600 9px/1.2 'IBM Plex Mono',monospace; letter-spacing:.14em; white-space:nowrap; }
 .signal-ticker span { display:inline-block; padding:9px 0; animation:ticker-slide 22s linear infinite; }
+.room-context-bar { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:0; min-height:32px; overflow:hidden; border:1px solid rgba(93,233,255,.18); background:linear-gradient(90deg,rgba(19,13,43,.82),rgba(8,17,31,.84) 52%,rgba(28,10,43,.76)); box-shadow:inset 0 0 20px rgba(93,233,255,.035),0 0 16px rgba(168,117,255,.045); }
+.room-context-label { display:inline-flex; align-items:center; min-height:30px; padding:0 10px; border-right:1px solid rgba(93,233,255,.2); color:#bff9ff; background:rgba(93,233,255,.06); font:700 8px/1 'IBM Plex Mono',monospace; letter-spacing:.12em; white-space:nowrap; text-shadow:0 0 9px rgba(93,233,255,.45); }
+.room-context-marquee { position:relative; isolation:isolate; display:flex; min-width:0; min-height:30px; align-items:center; overflow:hidden; border-left:1px solid rgba(93,233,255,.12); border-right:1px solid rgba(168,140,255,.12); color:rgba(186,245,255,.68); background:radial-gradient(ellipse at 8% 0%,rgba(117,80,236,.15),transparent 48%),linear-gradient(110deg,rgba(8,13,24,.98),rgba(12,9,26,.97) 57%,rgba(7,14,23,.98)); box-shadow:inset 0 -1px 0 rgba(103,232,249,.1),0 0 0 1px rgba(103,232,249,.06),0 0 18px rgba(104,91,235,.12); font:600 8px/1.1 'IBM Plex Mono',monospace; letter-spacing:.07em; white-space:nowrap; mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent); }
+.room-context-marquee::before { content:""; position:absolute; z-index:0; inset:0; pointer-events:none; opacity:.52; background-image:linear-gradient(rgba(103,232,249,.11) 1px,transparent 1px),linear-gradient(90deg,rgba(103,232,249,.11) 1px,transparent 1px),radial-gradient(circle at 14% 50%,rgba(103,232,249,.25),transparent 34%); background-size:22px 22px,22px 22px,auto; mask-image:linear-gradient(90deg,#000,rgba(0,0,0,.72) 52%,transparent); animation:room-context-grid-drift 10s linear infinite; }
+.room-context-marquee::after { content:""; position:absolute; z-index:0; inset:-40% -20%; pointer-events:none; background:linear-gradient(105deg,transparent 42%,rgba(116,239,255,.18) 49%,rgba(178,126,255,.08) 52%,transparent 59%); transform:translateX(-35%); animation:room-context-scan 5.5s ease-in-out infinite; }
+.room-context-marquee span { position:relative; z-index:1; display:inline-block; padding-left:0; animation:room-context-ticker 18s linear infinite; will-change:transform; }
+.room-context-guide { display:inline-flex; align-items:center; gap:4px; min-height:24px; margin-right:5px; padding:0 7px; border:1px solid rgba(168,140,255,.35); border-radius:6px; color:#eadcff; background:rgba(168,140,255,.09); font:600 7px/1 'IBM Plex Mono',monospace; letter-spacing:.04em; white-space:nowrap; transition:border-color 160ms ease-out,background-color 160ms ease-out,box-shadow 160ms ease-out; }
+.room-context-guide:hover { border-color:rgba(125,231,238,.7); background:rgba(93,233,255,.12); box-shadow:0 0 14px rgba(93,233,255,.16); }
+@media (max-width:767px) { .room-context-bar { grid-template-columns:auto auto; gap:0; } .room-context-marquee { grid-column:1 / -1; grid-row:2; min-height:28px; padding:0 10px 6px; } .room-context-label { min-height:30px; border-right:0; } .room-context-guide { justify-self:end; margin-right:5px; } }
 .orbit-kicker { color:rgba(255,255,255,.42); font:600 9px/1 'IBM Plex Mono',monospace; letter-spacing:.2em; }
 @keyframes star-drift { from { transform:translate3d(0,0,0) scale(1); } to { transform:translate3d(-40px,70px,0) scale(1.04); } }
 @keyframes planet-float { 0%,100% { transform:translateY(0) rotate(-4deg); } 50% { transform:translateY(8px) rotate(4deg); } }
+@keyframes room-context-grid-drift { from { background-position:0 0,0 0,0 0; } to { background-position:22px 0,22px 0,40px 0; } }
+@keyframes room-context-scan { 0%,20% { transform:translateX(-35%); opacity:0; } 45% { opacity:1; } 75%,100% { transform:translateX(35%); opacity:0; } }
+@keyframes room-context-ticker { from { transform:translate3d(100%,0,0); } to { transform:translate3d(-100%,0,0); } }
 @keyframes ticker-slide { from { transform:translateX(100%); } to { transform:translateX(-100%); } }
 .live-chip { display:inline-flex; align-items:center; gap:.45rem; border:1px solid rgba(88,239,255,.28); border-radius:999px; padding:.45rem .7rem; color:#9df5ff; background:rgba(52,218,255,.08); font:600 10px/1 'IBM Plex Mono',monospace; letter-spacing:.08em; }
 .live-dot { width:7px; height:7px; border-radius:50%; background:#69efff; box-shadow:0 0 12px #69efff; animation:bb-live-pulse 1.3s ease-in-out infinite; }
@@ -744,6 +756,9 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 }
 .order-control-room .order-safety-radar-marquee span { display: inline-block; padding-right: 3rem; animation: order-radar-marquee 18s linear infinite; }
 .order-control-room .order-safety-radar > div:not(.order-safety-radar-grid):not(.order-safety-radar-marquee) { position: relative; z-index: 1; }
+.order-control-room .room-context-marquee { border-color: rgba(103, 232, 249, .20) !important; color: rgba(123, 231, 238, .74) !important; background: radial-gradient(ellipse at 8% 0%, rgba(117, 80, 236, .15), transparent 48%), linear-gradient(110deg, rgba(8, 13, 24, .98), rgba(12, 9, 26, .97) 57%, rgba(7, 14, 23, .98)) !important; box-shadow: inset 0 -1px 0 rgba(103, 232, 249, .10), 0 0 0 1px rgba(103, 232, 249, .06), 0 0 18px rgba(104, 91, 235, .12) !important; }
+.order-control-room .room-context-marquee::before { opacity: .52; background-image: linear-gradient(rgba(103, 232, 249, .11) 1px, transparent 1px), linear-gradient(90deg, rgba(103, 232, 249, .11) 1px, transparent 1px), radial-gradient(circle at 14% 50%, rgba(103, 232, 249, .25), transparent 34%) !important; background-size: 22px 22px, 22px 22px, auto !important; mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, .72) 52%, transparent 100%); }
+.order-control-room .room-context-marquee::after { background: linear-gradient(105deg, transparent 42%, rgba(116, 239, 255, .18) 49%, rgba(178, 126, 255, .08) 52%, transparent 59%) !important; }
 @keyframes order-radar-grid-drift { from { background-position: 0 0, 0 0, 0 0; } to { background-position: 22px 0, 22px 0, 40px 0; } }
 @keyframes order-radar-scan { 0%, 20% { transform: translateX(-35%); opacity: 0; } 45% { opacity: 1; } 75%, 100% { transform: translateX(35%); opacity: 0; } }
 @keyframes order-radar-marquee { from { transform: translateX(0); } to { transform: translateX(-100%); } }
@@ -4073,6 +4088,23 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   background: color-mix(in srgb, var(--global-bg) 42%, transparent) !important;
   backdrop-filter: blur(14px) saturate(1.16);
 }
+.global-theme-runtime .sidebar-room-section + .sidebar-room-section {
+  border-top: 1px solid color-mix(in srgb, var(--global-primary) 12%, transparent);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.global-theme-runtime .sidebar-room-heading {
+  margin: 7px 12px 1px;
+  color: color-mix(in srgb, var(--global-primary) 68%, white 32%);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  line-height: 1.4;
+  opacity: .72;
+  text-transform: uppercase;
+  text-shadow: 0 0 5px color-mix(in srgb, var(--global-primary) 42%, transparent), 0 0 12px color-mix(in srgb, var(--global-accent) 18%, transparent);
+}
+.global-theme-runtime [data-state="collapsed"] .sidebar-room-heading { display: none; }
 .global-theme-runtime .ops-console-topbar {
   border-color: color-mix(in srgb, var(--global-primary) 32%, transparent) !important;
   background: color-mix(in srgb, var(--global-bg) 38%, transparent) !important;
@@ -4455,10 +4487,19 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .blackbox-v2-signal-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: .85rem; border-bottom: 1px solid color-mix(in srgb, white 9%, transparent); }.blackbox-v2-status { display: flex; align-items: center; gap: .65rem; }.blackbox-v2-status-icon { display: grid; width: 2rem; height: 2rem; place-items: center; border: 1px solid currentColor; }.status-good { color: #34d399; background: color-mix(in srgb, #34d399 10%, transparent); }.status-signal { color: #67e8f9; background: color-mix(in srgb, #67e8f9 10%, transparent); }.status-review { color: #fbbf24; background: color-mix(in srgb, #fbbf24 10%, transparent); }
 .blackbox-v2-badge { border-radius: 0 !important; font-size: .6rem; letter-spacing: .08em; }.badge-good { border-color: #34d399 !important; color: #a7f3d0 !important; background: transparent !important; }.badge-signal { border-color: #67e8f9 !important; color: #cffafe !important; background: transparent !important; }.badge-review { border-color: #fbbf24 !important; color: #fef3c7 !important; background: transparent !important; }.blackbox-v2-signal-id { margin: .3rem 0 0; color: color-mix(in srgb, white 30%, transparent); font: .58rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; }.blackbox-v2-route { display: grid; justify-items: end; gap: .18rem; }.blackbox-v2-route span, .blackbox-v2-route small { color: color-mix(in srgb, white 38%, transparent); font: .58rem/1.1 ui-monospace, SFMono-Regular, Menlo, monospace; }.blackbox-v2-route strong { color: var(--bb-v2-red); font-size: 1.35rem; line-height: 1; }
 .blackbox-v2-signal-grid { display: grid; grid-template-columns: 1.15fr 1.35fr .8fr; gap: 1rem; padding: 1rem 0; }.blackbox-v2-label { margin: 0 0 .45rem; color: color-mix(in srgb, var(--bb-v2-red) 82%, white); font: 700 .6rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; }.blackbox-v2-identity h3 { margin: 0; overflow-wrap: anywhere; color: white; font: 700 1rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; }.blackbox-v2-person { margin: .5rem 0 0; color: color-mix(in srgb, white 72%, transparent); font-size: .76rem; }.blackbox-v2-muted, .blackbox-v2-cod p { margin: .35rem 0 0; color: color-mix(in srgb, white 38%, transparent); font-size: .66rem; }.blackbox-v2-reason { padding-left: 1rem; border-left: 1px solid color-mix(in srgb, var(--bb-v2-red) 30%, transparent); }.blackbox-v2-reason > p:not(.blackbox-v2-label) { margin: 0; color: color-mix(in srgb, white 76%, transparent); font-size: .78rem; line-height: 1.55; }.blackbox-v2-reason span { display: inline-block; margin-top: .6rem; padding: .2rem .45rem; border: 1px solid color-mix(in srgb, white 13%, transparent); color: color-mix(in srgb, white 42%, transparent); font-size: .6rem; }.blackbox-v2-cod strong { display: block; color: white; font: 700 1.25rem/1.1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.blackbox-v2-audit-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; padding: .75rem; border: 1px solid color-mix(in srgb, white 8%, transparent); background: color-mix(in srgb, #000 18%, transparent); }.blackbox-v2-audit-fields > div { min-width: 0; }.blackbox-v2-audit-fields strong { display: block; max-height: 4.2rem; overflow: auto; color: color-mix(in srgb, white 86%, transparent); font-size: .72rem; line-height: 1.45; overflow-wrap: anywhere; }.blackbox-v2-source-truth { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin-top: .65rem; padding: .65rem; border: 1px solid color-mix(in srgb, var(--bb-v2-red) 22%, transparent); background: color-mix(in srgb, var(--bb-v2-red) 5%, #000); }.blackbox-v2-source-truth b { color: color-mix(in srgb, var(--bb-v2-red) 70%, white); font-size: .62rem; }.blackbox-v2-source-truth p { max-height: 5rem; margin: .3rem 0 0; overflow: auto; color: color-mix(in srgb, white 60%, transparent); font-size: .62rem; line-height: 1.45; white-space: pre-wrap; }.blackbox-v2-pair-chip { color: #ddd6fe !important; }.blackbox-v2-conflict { border-color: #f59e0b !important; color: #fde68a !important; }
 .blackbox-v2-signal-actions { display: flex; align-items: start; justify-content: space-between; gap: 1rem; padding-top: .75rem; border-top: 1px solid color-mix(in srgb, white 9%, transparent); }.blackbox-v2-signal-actions details { min-width: 0; flex: 1; }.blackbox-v2-signal-actions summary { cursor: pointer; color: color-mix(in srgb, var(--bb-v2-red) 70%, white); font-size: .68rem; }.blackbox-v2-signal-actions pre { max-height: 15rem; overflow: auto; margin-top: .6rem; padding: .75rem; white-space: pre-wrap; color: color-mix(in srgb, white 62%, transparent); background: #030303; font: .65rem/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }.blackbox-v2-actions { display: flex; flex-wrap: wrap; gap: .4rem; }.blackbox-v2-actions button { border-radius: 0 !important; border-color: color-mix(in srgb, var(--bb-v2-red) 38%, transparent); color: color-mix(in srgb, white 75%, transparent); background: transparent; font-size: .65rem; }
+.order-control-room .blackbox-v2-signal { padding: .72rem; border-radius: 1rem; }
+.order-control-room .blackbox-v2-signal-grid { gap: .65rem; padding: .65rem 0; }
+.order-control-room .blackbox-v2-audit-fields { gap: .45rem; padding: .55rem; }
+.order-control-room .blackbox-v2-audit-fields > div { padding: .45rem .55rem; }
+.order-control-room .blackbox-v2-signal-actions { padding-top: .55rem; }
+.order-control-room .blackbox-v2-group-list { display: grid; max-height: 34rem; gap: .45rem; margin-top: .8rem; overflow: auto; padding-right: .15rem; }
+.order-control-room .blackbox-v2-group { padding: .65rem .7rem; border-radius: .85rem; }
+.order-control-room .blackbox-v2-group strong { overflow: hidden; color: var(--global-text); font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
 .blackbox-v2-rail { align-self: start; padding: 1rem; border-top: 3px solid var(--bb-v2-red); }.blackbox-v2-rail-head { display: flex; align-items: start; justify-content: space-between; color: var(--bb-v2-red); }.blackbox-v2-rail-head p { margin: 0; font: 700 .6rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; }.blackbox-v2-rail-head h2 { margin: .45rem 0 0; color: white; font-size: 1rem; }.blackbox-v2-legend { display: grid; gap: .7rem; margin-top: 1.2rem; padding: .85rem 0; border-top: 1px solid color-mix(in srgb, white 9%, transparent); border-bottom: 1px solid color-mix(in srgb, white 9%, transparent); color: color-mix(in srgb, white 62%, transparent); font-size: .7rem; }.legend-dot { display: inline-block; width: .5rem; height: .5rem; margin-right: .5rem; background: var(--dot); }.dot-danger { --dot: var(--bb-v2-red); }.dot-signal { --dot: #67e8f9; }.dot-review { --dot: #fbbf24; }.blackbox-v2-note, .blackbox-v2-rail-foot { display: flex; gap: .55rem; margin-top: 1rem; color: color-mix(in srgb, white 42%, transparent); font-size: .68rem; line-height: 1.5; }.blackbox-v2-note { color: color-mix(in srgb, var(--bb-v2-red) 75%, white); }.blackbox-v2-empty, .blackbox-v2-error { display: grid; place-items: center; min-height: 12rem; padding: 2rem; border: 1px dashed color-mix(in srgb, var(--bb-v2-red) 40%, transparent); color: color-mix(in srgb, white 48%, transparent); text-align: center; }.blackbox-v2-empty p { margin: 0; color: white; }.blackbox-v2-empty span { margin-top: .4rem; font-size: .7rem; }.blackbox-v2-error { display: flex; justify-content: start; min-height: auto; margin-top: 1rem; color: #fca5a5; border-style: solid; }
 @media (max-width: 1050px) { .blackbox-v2-layout { grid-template-columns: 1fr; }.blackbox-v2-rail { order: -1; }.blackbox-v2-legend { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 720px) { .blackbox-v2-heading-row, .blackbox-v2-toolbar, .blackbox-v2-signal-actions { align-items: stretch; flex-direction: column; }.blackbox-v2-live { margin-left: 0; }.blackbox-v2-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }.blackbox-v2-search { width: 100%; }.blackbox-v2-signal-grid { grid-template-columns: 1fr; gap: .75rem; }.blackbox-v2-reason { padding: .75rem 0 0; border-top: 1px solid color-mix(in srgb, var(--bb-v2-red) 30%, transparent); border-left: 0; }.blackbox-v2-legend { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .blackbox-v2-heading-row, .blackbox-v2-toolbar, .blackbox-v2-signal-actions { align-items: stretch; flex-direction: column; }.blackbox-v2-live { margin-left: 0; }.blackbox-v2-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }.blackbox-v2-search { width: 100%; }.blackbox-v2-signal-grid { grid-template-columns: 1fr; gap: .75rem; }.blackbox-v2-reason { padding: .75rem 0 0; border-top: 1px solid color-mix(in srgb, var(--bb-v2-red) 30%, transparent); border-left: 0; }.blackbox-v2-legend { grid-template-columns: 1fr; }.blackbox-v2-audit-fields, .blackbox-v2-source-truth { grid-template-columns: 1fr; } }
 
 /* BLACKBOX V2 · theme-driven console chrome; only operational states keep fixed semantic colors. */
 .blackbox-v2-room {
@@ -4565,9 +4606,25 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-groups-head small { font-size: .62rem; letter-spacing: 0; font-weight: 400; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-group-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; margin-top: .6rem; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-group { min-width: 0; padding: .7rem .75rem; border: 1px solid var(--bb-v2-line); border-radius: calc(var(--global-radius, 16px) * .72); background: var(--bb-v2-card-wash), color-mix(in srgb, var(--global-surface) 88%, var(--global-bg) 12%); background-clip: padding-box; }
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-group { width: 100%; color: inherit; text-align: left; cursor: pointer; transition: border-color .18s ease, background .18s ease, transform .18s ease; }
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-group:hover,
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-group.is-active { border-color: color-mix(in srgb, var(--global-primary) 58%, var(--bb-v2-line)); background: color-mix(in srgb, var(--global-primary) 10%, var(--global-surface)); }
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-group.is-active { box-shadow: inset 3px 0 var(--global-primary); transform: translateX(2px); }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-group strong { font: 700 .78rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-group p { overflow: hidden; margin: .35rem 0 0; font-size: .68rem; text-overflow: ellipsis; white-space: nowrap; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-group small { display: block; overflow: hidden; margin-top: .3rem; font: .58rem/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; text-overflow: ellipsis; white-space: nowrap; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-orders { display: grid; gap: .45rem; margin-top: .8rem; padding-top: .75rem; border-top: 1px solid var(--bb-v2-soft-line); }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-orders-head { display: grid; grid-template-columns: 1fr auto; gap: .2rem .5rem; align-items: baseline; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-orders-head span { grid-column: 1 / -1; color: var(--global-primary); font: 700 .58rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-orders-head strong { min-width: 0; overflow: hidden; color: var(--global-text); font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-orders-head small { color: var(--bb-v2-muted); font-size: .62rem; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-order { display: flex; align-items: center; min-width: 0; gap: .45rem; padding: .5rem; border: 1px solid var(--bb-v2-soft-line); border-radius: calc(var(--global-radius, 16px) * .45); background: color-mix(in srgb, var(--global-bg) 46%, transparent); color: var(--global-text); text-align: left; cursor: pointer; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-order:hover { border-color: var(--global-primary); background: color-mix(in srgb, var(--global-primary) 8%, var(--global-surface)); }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-order-route { flex: 0 0 1.25rem; color: var(--global-primary); font-size: .95rem; text-align: center; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-order-main { display: grid; min-width: 0; gap: .18rem; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-order-main strong { overflow: hidden; color: var(--global-text); font: 700 .64rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; text-overflow: ellipsis; white-space: nowrap; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-order-main small { overflow: hidden; color: var(--bb-v2-muted); font-size: .58rem; text-overflow: ellipsis; white-space: nowrap; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-group-order-arrow { margin-left: auto; color: var(--global-accent); font-size: .8rem; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-audit-fields { display: grid; grid-template-columns: .8fr 1.5fr 1.5fr; gap: .6rem; margin-top: .8rem; padding-top: .75rem; border-top: 1px solid var(--bb-v2-soft-line); }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-audit-fields > div { min-width: 0; padding: .7rem .75rem; border: 1px solid var(--bb-v2-line); border-radius: calc(var(--global-radius, 16px) * .72); background: var(--bb-v2-card-wash), color-mix(in srgb, var(--global-surface) 82%, var(--global-bg) 18%); background-clip: padding-box; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-audit-fields strong { display: block; overflow-wrap: anywhere; font-size: .72rem; font-weight: 500; line-height: 1.55; }
@@ -4583,6 +4640,53 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 @media (max-width: 720px) { .blackbox-v2-audit-fields { grid-template-columns: 1fr; } }
 .blackbox-v2-source-evidence { display: block; margin-top: .45rem; padding-top: .4rem; border-top: 1px dashed var(--bb-v2-line); color: var(--global-accent); font-size: .64rem; line-height: 1.45; }
 
+/* BLACKBOX V2 · order facts on the left, real chat evidence on the right. */
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-card-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0;
+  margin-top: .75rem;
+  border-top: 1px solid var(--bb-v2-soft-line);
+}
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-card-main {
+  min-width: 0;
+  padding: .75rem .85rem .1rem 0;
+}
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-chat-history {
+  min-width: 0;
+  margin-left: .85rem;
+  padding: .75rem 0 .1rem .85rem;
+  border-left: 1px solid var(--bb-v2-line);
+}
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-chat-history pre {
+  margin: 0;
+  overflow: visible;
+  padding: .7rem;
+  border: 1px solid var(--bb-v2-soft-line);
+  border-radius: calc(var(--global-radius, 16px) * .58);
+  background: color-mix(in srgb, var(--global-bg) 52%, transparent);
+  color: var(--global-text);
+  font: .68rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.global-theme-runtime[data-appearance-edge="neon"] .blackbox-v2-room .blackbox-v2-signal {
+  border-color: color-mix(in srgb, var(--global-primary) 52%, var(--global-accent) 28%) !important;
+  box-shadow: 0 0 var(--appearance-glow-radius, 0px) color-mix(in srgb, var(--global-accent) 24%, transparent) !important;
+}
+.global-theme-runtime[data-appearance-edge="neon"] .blackbox-v2-room .blackbox-v2-chat-history {
+  border-left-color: color-mix(in srgb, var(--global-primary) 72%, var(--global-accent) 28%);
+}
+@media (max-width: 720px) {
+  .global-theme-runtime .blackbox-v2-room .blackbox-v2-card-split { grid-template-columns: 1fr; }
+  .global-theme-runtime .blackbox-v2-room .blackbox-v2-card-main { padding: .75rem 0 0; }
+  .global-theme-runtime .blackbox-v2-room .blackbox-v2-chat-history {
+    margin: .75rem 0 0;
+    padding: .75rem 0 0;
+    border-top: 1px solid var(--bb-v2-line);
+    border-left: 0;
+  }
+}
 
 /* Saved Glow/Blur controls: apply only to non-chat operational routes.
    The existing card edge and cyber-frame presets remain intact. */
@@ -5046,3 +5150,59 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card dt { color:#83aeb8; font-size:9px; }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card dd { margin:2px 0 0; overflow:hidden; color:#efffff; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card > small { display:block; margin-top:9px; color:#ffa5c9; font-size:9px; }
+
+/* Parcel search result card · decorative-only neon treatment */
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card {
+  position:relative; isolation:isolate; overflow:hidden; border:1px solid rgba(255,255,255,.10);
+  background:linear-gradient(145deg,rgba(12,16,35,.97),rgba(28,12,48,.95));
+  box-shadow:0 8px 24px rgba(0,0,0,.28),inset 0 0 18px rgba(95,150,255,.06);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card::before {
+  content:""; position:absolute; z-index:-1; inset:-1px; padding:1px; border-radius:inherit;
+  background:conic-gradient(from 0deg,transparent 0deg,#55e9ff 45deg,#ff5acb 115deg,transparent 175deg,transparent 220deg,#9d6cff 285deg,#55e9ff 340deg,transparent 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor; mask-composite:exclude;
+  animation:mobile-inbox-parcel-edge-run 3.8s linear infinite;
+  pointer-events:none;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card > * { position:relative; z-index:1; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-tracking { display:flex; align-items:center; gap:7px; margin:8px 0; min-width:0; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card > .mobile-inbox-parcel-tracking b { display:block; min-width:0; flex:1; margin:0; overflow:hidden; color:#f7fbff; font:700 16px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; text-overflow:ellipsis; white-space:nowrap; text-shadow:0 0 10px rgba(85,233,255,.3); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-tracking button { display:grid; place-items:center; width:27px; height:27px; flex:none; border:1px solid rgba(125,231,238,.42); border-radius:7px; background:rgba(85,233,255,.10); color:#9df5ff; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-tracking button:hover { border-color:#ff76d5; background:rgba(255,90,203,.16); color:#fff; box-shadow:0 0 12px rgba(255,90,203,.28); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-tracking button svg { width:14px; height:14px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card .mobile-inbox-parcel-status { grid-column:1 / -1; border:1px solid rgba(255,90,203,.24); background:rgba(255,90,203,.08); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card .mobile-inbox-parcel-status dd { color:#ffb7e5; }
+@keyframes mobile-inbox-parcel-edge-run { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card::before { animation:none; } }
+
+/* ROOM CONTEXT · inherit the active ROOM 04 theme instead of introducing a second palette */
+.global-theme-runtime .room-context-bar {
+  border-color: color-mix(in srgb, var(--global-primary) 34%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--global-surface) 76%, transparent), color-mix(in srgb, var(--global-bg) 72%, transparent));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--global-primary) 12%, transparent), 0 8px 22px color-mix(in srgb, #000 18%, transparent);
+}
+.global-theme-runtime .room-context-label { border-right-color: color-mix(in srgb, var(--global-primary) 34%, transparent); color: color-mix(in srgb, var(--global-text) 84%, var(--global-primary)); background: transparent; text-shadow: 0 0 9px color-mix(in srgb, var(--global-primary) 55%, transparent); }
+.global-theme-runtime .room-context-marquee { border-left-color: color-mix(in srgb, var(--global-primary) 22%, transparent); border-right-color: color-mix(in srgb, var(--global-primary) 22%, transparent); color: color-mix(in srgb, var(--global-text) 70%, var(--global-primary)); background: linear-gradient(90deg, color-mix(in srgb, var(--global-surface) 76%, transparent), color-mix(in srgb, var(--global-bg) 72%, transparent)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--global-primary) 12%, transparent), 0 8px 22px color-mix(in srgb, #000 18%, transparent); }
+.global-theme-runtime .room-context-marquee::before { background-image: linear-gradient(color-mix(in srgb, var(--global-primary) 16%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--global-primary) 16%, transparent) 1px, transparent 1px), radial-gradient(circle at 14% 50%, color-mix(in srgb, var(--global-primary) 32%, transparent), transparent 34%); }
+.global-theme-runtime .room-context-marquee::after { background: linear-gradient(105deg, transparent 42%, color-mix(in srgb, var(--global-primary) 24%, transparent) 49%, color-mix(in srgb, var(--global-accent) 14%, transparent) 52%, transparent 59%); }
+.global-theme-runtime .room-context-guide { border-color: color-mix(in srgb, var(--global-primary) 34%, transparent); color: color-mix(in srgb, var(--global-text) 86%, var(--global-primary)); background: transparent; }
+.global-theme-runtime .room-context-guide:hover { border-color: color-mix(in srgb, var(--global-primary) 72%, #fff); background: color-mix(in srgb, var(--global-primary) 14%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--global-primary) 18%, transparent); }
+
+/* BLACKBOX COMPACT CARD · operational fields only */
+.order-control-room .blackbox-v2-signal { padding: .58rem .68rem; }
+.order-control-room .blackbox-v2-signal-top { padding-bottom: .45rem; }
+.order-control-room .blackbox-v2-identity h3 { font-size: .9rem; }
+.order-control-room .blackbox-v2-person { margin-top: .3rem; font-size: .7rem; }
+.order-control-room .blackbox-v2-muted { margin-top: .22rem; font-size: .62rem; }
+.order-control-room .blackbox-v2-tags { margin-top: .42rem; gap: .28rem; }
+.order-control-room .blackbox-v2-tags span { padding: .2rem .38rem; font-size: .55rem; }
+.order-control-room .blackbox-v2-why { margin-top: .48rem; padding: .42rem .58rem; border: 1px solid var(--bb-v2-line); border-left: 2px solid var(--bb-v2-red); background: color-mix(in srgb, var(--bb-v2-red) 5%, transparent); }
+.order-control-room .blackbox-v2-why > p:not(.blackbox-v2-label) { font-size: .7rem; line-height: 1.35; }
+.order-control-room .blackbox-v2-why .blackbox-v2-label { margin-bottom: .25rem; }
+.order-control-room .blackbox-v2-compact-data { display: flex; flex-wrap: wrap; gap: 1.25rem; margin-top: .48rem; }
+.order-control-room .blackbox-v2-compact-data strong { display: block; color: var(--global-text); font-size: .72rem; line-height: 1.2; }
+.order-control-room .blackbox-v2-compact-data .blackbox-v2-label { margin-bottom: .18rem; }
+.order-control-room .blackbox-v2-audit-fields { grid-template-columns: 1fr 1.35fr; margin-top: .48rem; padding: .42rem; gap: .42rem; }
+.order-control-room .blackbox-v2-audit-fields > div { padding: .38rem .48rem; }
+.order-control-room .blackbox-v2-audit-fields strong { max-height: 3.1rem; font-size: .66rem; line-height: 1.35; }
