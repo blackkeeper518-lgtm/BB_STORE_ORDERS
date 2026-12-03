@@ -31,7 +31,7 @@ ROOM 01 · ORDER CONTROL คือศูนย์กลางสำหรับ�
 - Room: `ROOM 01 · ORDER`
 - Lane: `main` / `order`
 - Project: Order Supabase Project เท่านั้น
-- หน้าที่: ออเดอร์ สินค้า สี ราคา mapping และ stock
+- หน้าที่: ออเดอร์ สินค้า สี ราคา และ mapping ที่หน้า Order ใช้
 
 ห้ามใช้ URL, key, client, table หรือ logic ของ Room 02, Room 03 หรือ Room 04 แทน แม้ชื่อโต๊ะจะเหมือนกัน
 
@@ -51,7 +51,6 @@ ORDER_SUPABASE_SERVICE_ROLE_KEY   # server-side เท่านั้น
 | `🗝️HERMES_ARCHIVE` | ข้อมูลออเดอร์/สัญญาณหลักของสาย Order | อ่านตาม query ที่กำหนด |
 | `🌀SINGULARITY_xXx_EXCHANGE` | ข้อมูลแลกเปลี่ยน/ประวัติที่สาย Order ใช้ | อ่านตาม contract |
 | `🛒product_master` | ศูนย์กลางสินค้า สี ราคา และข้อมูลสินค้าที่อนุญาต | อ่านเป็นหลัก |
-| `inventory` | ข้อมูล stock | อ่าน; การตัด stock ใช้ logic ที่กำหนดเท่านั้น |
 | `product_aliases` | ชื่อย่อและ alias สำหรับค้นหาสินค้า | อ่านเป็นหลัก |
 
 ### กฎ `🛒product_master`

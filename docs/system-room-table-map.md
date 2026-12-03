@@ -6,7 +6,7 @@
 
 | Room | Lane key | Supabase Project | หน้าที่หลัก | ตารางหลัก | สิทธิ์หน้าเว็บ |
 | --- | --- | --- | --- | --- | --- |
-| ROOM 01 · ORDER | `main` / `order` | Order Supabase Project | ออเดอร์ สินค้า สี ราคา mapping และ stock | `🗝️HERMES_ARCHIVE`, `🌀SINGULARITY_xXx_EXCHANGE`, `🛒product_master`, `inventory`, `product_aliases` | อ่านเป็นหลัก; การตัด stock ใช้ logic ฝั่งที่กำหนดเท่านั้น |
+| ROOM 01 · ORDER | `main` / `order` | Order Supabase Project | ออเดอร์ สินค้า สี ราคา และ mapping ที่หน้า Order ใช้ | `🗝️HERMES_ARCHIVE`, `🌀SINGULARITY_xXx_EXCHANGE`, `🛒product_master`, `product_aliases` | อ่านเป็นหลัก; ไม่เปิดคลังสินค้า/ตัด stock จาก ROOM 01 |
 | ROOM 02 · CHAT | `chat` | Chat Supabase Project | ข้อความลูกค้า/เพจและ inbox | `Cust_Chat⭐BINARY_xXx_STAR`, `Pg_Chat⭐BINARY_xXx_STAR`, `🌠BINARY_xXx_MATRIX` | อ่านแชท; การเขียนข้อความผ่าน n8n/API ที่กำหนด |
 | ROOM 03 · PARCEL | `parcel` | Parcel/Tracking Supabase Project | พัสดุ เลขติดตาม และการจับคู่เบอร์ | `parcels`, `🦅ROGUE_xXx_SHIPPINGz`, `📓DEAD_xXx_NOTE` | อ่านเป็นหลัก; n8n เป็นเจ้าของการนำเข้าข้อมูล |
 | ROOM 04 · PRIVATE VAULT | `vault` | Vault Supabase Project | ภาพ สคริปต์ บทความ และ assets | `sales_script_cards`, Storage bucket `sales-script-images` | อ่าน/เขียนตาม policy ของ Vault |
@@ -95,4 +95,3 @@ Bucket: sales-script-images
 ## 7. Change log
 
 - 2026-12-03: เพิ่มแผนที่กลาง Room/Table, lane config, product master contract, chat contract และ checklist สำหรับการต่อยอดระบบ
-

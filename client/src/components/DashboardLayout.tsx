@@ -23,7 +23,6 @@ const menuSections = [
       { icon: Send, label: "PIONEER · HOLD QUEUE", path: "/telegram-delivery" },
       { icon: Bell, label: "PARADOX ROOM / CHANGE HISTORY", path: "/alert-room" },
       { icon: Skull, label: "⚫ ห้องดำ ✦ BLACKBOX", path: "/blackbox" },
-      { icon: Boxes, label: "คลังสินค้าจริง / สต๊อกกลาง", path: "/stock-room" },
       { icon: Archive, label: "GENESIS · SENT ARCHIVE", path: "/order-history" },
       { icon: Boxes, label: "แยกออเดอร์ตามจำนวนคอต", path: "/order-buckets" },
       { icon: CalendarDays, label: "สรุปออเดอร์รายวัน", path: "/daily-order-summary" },
