@@ -4088,6 +4088,22 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   background: color-mix(in srgb, var(--global-bg) 42%, transparent) !important;
   backdrop-filter: blur(14px) saturate(1.16);
 }
+.global-theme-runtime .sidebar-room-section + .sidebar-room-section {
+  border-top: 1px solid color-mix(in srgb, var(--global-primary) 12%, transparent);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.global-theme-runtime .sidebar-room-heading {
+  margin: 7px 12px 1px;
+  color: color-mix(in srgb, var(--global-primary) 68%, white 32%);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  line-height: 1.4;
+  opacity: .72;
+  text-transform: uppercase;
+}
+.global-theme-runtime [data-state="collapsed"] .sidebar-room-heading { display: none; }
 .global-theme-runtime .ops-console-topbar {
   border-color: color-mix(in srgb, var(--global-primary) 32%, transparent) !important;
   background: color-mix(in srgb, var(--global-bg) 38%, transparent) !important;
