@@ -13,8 +13,8 @@
 4. `CHAT APPEND-ONLY HISTORY.sql`
 5. `CHAT_MESSAGE_ID_DEDUPE.sql` หลังตรวจ duplicate `message_id`
 6. `INDEX.sql`
-7. `GRANT USAGE ON SCHEMA.sql`
-8. `🌓VAGABOND_xXx_DISMISS.sql`
+7. `🌓VAGABOND_xXx_DISMISS.sql`
+8. `GRANT USAGE ON SCHEMA.sql`
 9. `🏴_☠️SIRIUS_xXx_CRASH.sql`
 10. `🌈MILKY_WAY_xXx_TOKEN _PAGE.sql`
 
@@ -23,8 +23,9 @@
 - ถ้ายังไม่มี `customer_message_text/page_message_text` ให้รัน `CHAT_PER_MESSAGE_FIELDS.sql`
 - ถ้า `chat_link_key` ยังเป็น primary key ให้รัน `CHAT APPEND-ONLY HISTORY.sql`
 - ตรวจ duplicate และสร้าง unique guard ด้วย `CHAT_MESSAGE_ID_DEDUPE.sql`
-- รัน `INDEX.sql` และ `GRANT USAGE ON SCHEMA.sql`
-- รัน `🌓VAGABOND_xXx_DISMISS.sql` เพื่อสร้าง/อัปเดต view ที่ใช้งานจริง
+- รัน `INDEX.sql`
+- รัน `🌓VAGABOND_xXx_DISMISS.sql` เพื่อสร้าง/อัปเดต view ที่ใช้งานจริง (ไฟล์นี้ grant view ให้ service_role ท้ายไฟล์)
+- รัน `GRANT USAGE ON SCHEMA.sql` ซ้ำหลังสร้าง view เพื่อยืนยันสิทธิ์ทั้งหมด
 
 ## Contract ปัจจุบัน
 

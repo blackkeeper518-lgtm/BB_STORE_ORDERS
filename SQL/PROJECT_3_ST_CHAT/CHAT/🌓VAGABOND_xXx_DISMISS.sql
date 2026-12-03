@@ -232,3 +232,12 @@ FROM cases;
 
 COMMENT ON VIEW public."🌓VAGABOND_xXx_DISMISS" IS
 'VAGABOND v2: pre-Switch chat case signals. Raw message fields stay visible; case_type is a stable machine code and case_label is display text. Read-only view; no cross-project joins.';
+
+-- DROP VIEW / CREATE VIEW จะล้าง privilege ของ view เดิม
+-- จึงต้อง grant หลังสร้าง view ทุกครั้ง
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT SELECT ON TABLE
+  public."Cust_Chat⭐BINARY_xXx_STAR",
+  public."Pg_Chat⭐BINARY_xXx_STAR",
+  public."🌓VAGABOND_xXx_DISMISS"
+TO service_role;
