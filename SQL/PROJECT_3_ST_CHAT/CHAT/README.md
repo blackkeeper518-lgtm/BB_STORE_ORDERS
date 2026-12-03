@@ -27,6 +27,27 @@
 - รัน `🌓VAGABOND_xXx_DISMISS.sql` เพื่อสร้าง/อัปเดต view ที่ใช้งานจริง (ไฟล์นี้ grant view ให้ service_role ท้ายไฟล์)
 - รัน `GRANT USAGE ON SCHEMA.sql` ซ้ำหลังสร้าง view เพื่อยืนยันสิทธิ์ทั้งหมด
 
+## C. ตรวจสิทธิ์และการอ่าน VAGABOND
+
+ให้รันใน **ST CHAT Supabase Project** หลังสร้าง view และ grant แล้ว:
+
+```sql
+select grantee, privilege_type
+from information_schema.role_table_grants
+where table_schema = 'public'
+  and table_name = '🌓VAGABOND_xXx_DISMISS'
+  and grantee = 'service_role';
+```
+
+ควรเห็น `service_role` ได้สิทธิ์ `SELECT` จากนั้นทดสอบว่า view อ่านได้:
+
+```sql
+select count(*)
+from public."🌓VAGABOND_xXx_DISMISS";
+```
+
+ถ้ายังได้ HTTP 403 ให้ตรวจว่า SQL ถูกเปิดใน **ST CHAT** จริง และ server ใช้ Chat service-role key ของโปรเจกต์เดียวกัน ไม่ใช่ ORDER/Main key
+
 ## Contract ปัจจุบัน
 
 - `Cust_Chat⭐BINARY_xXx_STAR` เก็บ `customer_message_text`
