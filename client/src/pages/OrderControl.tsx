@@ -235,9 +235,12 @@ export default function OrderControl() {
   ].slice(0, 12);
   const isRefreshing = search !== querySearch || query.isFetching || trackingQueueQuery.isFetching || directParcelQuery.isFetching || chatThreadsQuery.isFetching || telegramQueueQuery.isFetching || telegramSentQuery.isFetching;
   const todayOrders = orders.filter(isToday);
-  const sentOrders = orders.filter(isSent);
-  const totalCod = orders.reduce((sum, row) => sum + numeric(row.cod_amount), 0);
   const todayCod = todayOrders.reduce((sum, row) => sum + numeric(row.cod_amount), 0);
+  const soldTodayQtyValues = todayOrders
+    .map(row => String(row.final_order_qty ?? "").trim())
+    .filter(Boolean)
+    .map(value => numeric(value));
+  const soldTodayQty = soldTodayQtyValues.length ? soldTodayQtyValues.reduce((sum, value) => sum + value, 0) : null;
 
   useEffect(() => {
     const openSearch = () => setSearchPanelOpen(true);
@@ -418,11 +421,13 @@ export default function OrderControl() {
 
       {/* ⫘ SUMMARY CARDS · การ์ดสรุปยอดด้านบน: แก้สี/ขนาดที่ component Metric ด้านล่าง */}
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-        <Metric icon={ShoppingCart} label="ออเดอร์ทั้งหมด" value={orders.length} suffix="รายการ" tone="fuchsia" />
         <Metric icon={CalendarDays} label="ออเดอร์วันนี้" value={todayOrders.length} suffix="รายการ · รอบ 14:00" tone="violet" />
-        <Metric icon={WalletCards} label="ยอด COD ทั้งหมด" value={money(totalCod)} tone="cyan" />
+        <Metric icon={ShoppingCart} label="ขายไปแล้ววันนี้" value={soldTodayQty ?? "—"} suffix={soldTodayQty == null ? "ยังไม่มี source" : "final_order_qty"} tone="fuchsia" />
         <Metric icon={WalletCards} label="ยอด COD วันนี้" value={money(todayCod)} suffix="รอบ 14:00" tone="amber" />
-        <Metric icon={CheckCircle2} label="ส่ง Telegram แล้ว" value={sentOrders.length} suffix="รายการ" tone="green" />
+        <Metric icon={CheckCircle2} label="ออเดอร์ที่ถูกยกเลิก" value="—" suffix="อ่านจาก ROOM 02" tone="rose" />
+        <Metric icon={CheckCircle2} label="ลูกค้ารับเลขพัสดุแล้ว" value="—" suffix="ยังไม่มี source ใน ROOM 01" tone="green" />
+        <Metric icon={ShoppingCart} label="สต๊อกใกล้หมด" value="—" suffix="อ่านจาก ROOM 04" tone="sky" />
+        <Metric icon={WalletCards} label="ยอด COD สะสม" value="—" suffix="ยังไม่มี ledger กลาง" tone="cyan" />
       </section>
 
       <section className="order-safety-radar flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3" aria-live="polite">
