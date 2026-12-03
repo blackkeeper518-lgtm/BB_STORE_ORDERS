@@ -882,7 +882,6 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
       delivery_status: row.delivery_status || null,
       telegram_status: row.telegram_status || null,
       telegram_sent_at: row.telegram_sent_at || null,
-      sent_at: row.sent_at || null,
       order_status_source: row.order_status_source || null,
       tracking_ready: row.tracking_ready === true,
       tracking_source: row.tracking_source || null,
