@@ -432,7 +432,9 @@ export async function readGenesisOrderHistory(date: string) {
   if (error) fail(error);
   const shortThaiYear = String(Number(match[1]) - 1957).padStart(2, "0");
   const prefixes = new Set([date, `${match[3]}/${match[2]}/${match[1]}`, `${match[3]}/${match[2]}/${String(Number(match[1]) + 543)}`, `${match[3]}/${match[2]}/${shortThaiYear}`]);
-  const orders = (data ?? []).filter((row: any) => Array.from(prefixes).some(prefix => String(row.order_time_display ?? "").startsWith(prefix)));
+  const isSent = (row: any) => String(row.delivery_status ?? row.telegram_status ?? "").trim().toUpperCase().replace(/^🔥\s*/, "") === "SENT"
+    || Boolean(String(row.sent_at ?? row.telegram_sent_at ?? "").trim());
+  const orders = (data ?? []).filter((row: any) => isSent(row) && Array.from(prefixes).some(prefix => String(row.order_time_display ?? "").startsWith(prefix)));
   return { orders, total: orders.length, sourceView: "🌌MULTIVERSE_xXx_NEXUS", fetchedAt: new Date().toISOString() };
 }
 
