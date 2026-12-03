@@ -387,11 +387,11 @@ async function enrichChatRowsWithParcelLookup(rows: Array<Record<string, unknown
 const FOUR_SIGNAL_TABLE = "xXx_🧿RDERCONTROL_xXx";
 export async function fetchMobileOrderSignals() {
   const query = new URLSearchParams({
-    select: "upsert_key,chat_link_key,order_time_display,order_number,order_number_display,phone,telegram_status,telegram_sent_at,delivery_status,sent_at,customer_name,facebook_name,page_name",
-    order: "telegram_sent_at.desc.nullslast,order_time_display.desc",
+    select: "chat_link_key,order_time_display,order_number,order_number_display,phone,tracking_number,drakside_tracking_message,pickup_date,delivery_status,sent_at,customer_name,facebook_name,page_name",
+    order: "order_time_display.desc",
     limit: "10000",
   });
-  return supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("🗝️HERMES_ARCHIVE")}?${query.toString()}`, "main");
+  return supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(FOUR_SIGNAL_TABLE)}?${query.toString()}`, "tracking");
 }
 async function enrichChatRowsWithFourSignal(rows: Array<Record<string, unknown>>) {
   try {
@@ -433,43 +433,6 @@ async function enrichChatRowsWithFourSignal(rows: Array<Record<string, unknown>>
     });
   } catch {
     // Keep the inbox usable if ROOM 03 is temporarily unavailable.
-    return rows;
-  }
-}
-async function enrichChatRowsWithOrderSendStatus(rows: Array<Record<string, unknown>>) {
-  try {
-    const query = new URLSearchParams({
-      select: "chat_link_key,upsert_key,order_number,order_number_display,phone,telegram_status,telegram_sent_at,delivery_status,sent_at",
-      order: "order_time_display.desc",
-      limit: "10000",
-    });
-    const signals = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("🗝️HERMES_ARCHIVE")}?${query.toString()}`, "main");
-    const byKey = new Map<string, Record<string, unknown>>();
-    const byPhone = new Map<string, Record<string, unknown>>();
-    for (const signal of signals) {
-      for (const key of [signal.chat_link_key, signal.upsert_key, signal.order_number_display, signal.order_number]) {
-        const normalized = String(key ?? "").trim();
-        if (normalized && !byKey.has(normalized)) byKey.set(normalized, signal);
-      }
-      const phone = normalizeLookupPhone(signal.phone);
-      if (phone && !byPhone.has(phone)) byPhone.set(phone, signal);
-    }
-    return rows.map(row => {
-      const keys = [row.chat_link_key, row.upsert_key, row.order_number_display, row.order_number]
-        .map(value => String(value ?? "").trim()).filter(Boolean);
-      const signal = keys.map(key => byKey.get(key)).find(Boolean) ?? byPhone.get(normalizeLookupPhone(row.phone ?? row.extracted_phone));
-      if (!signal) return row;
-      return {
-        ...row,
-        telegram_status: signal.telegram_status ?? null,
-        telegram_sent_at: signal.telegram_sent_at ?? null,
-        delivery_status: signal.delivery_status ?? null,
-        sent_at: signal.sent_at ?? null,
-        order_status_source: "🗝️HERMES_ARCHIVE",
-      };
-    });
-  } catch {
-    // Mobile Inbox remains usable if the read-only ORDER status lookup is unavailable.
     return rows;
   }
 }
@@ -569,16 +532,8 @@ export async function fetchChatThreadRows(credentials?: ChatSupabaseCredentials,
   const [rows, activeIds] = await Promise.all([fetchChatRows({}, credentials), getActiveChatPageIds(credentials, surface)]);
   const activeRows = activeIds ? rows.filter(row => activeIds.has(String(row.page_id ?? "").trim())) : rows;
   if (surface !== "mobile") return activeRows;
-  const [parcelRows, signalRows, orderStatusRows] = await Promise.all([
-    enrichChatRowsWithParcelLookup(activeRows),
-    enrichChatRowsWithFourSignal(activeRows),
-    enrichChatRowsWithOrderSendStatus(activeRows),
-  ]);
-  return parcelRows.map((row, index) => ({
-    ...row,
-    ...(signalRows[index]?.four_signal_ready ? signalRows[index] : {}),
-    ...(orderStatusRows[index]?.order_status_source ? orderStatusRows[index] : {}),
-  }));
+  const [parcelRows, signalRows] = await Promise.all([enrichChatRowsWithParcelLookup(activeRows), enrichChatRowsWithFourSignal(activeRows)]);
+  return parcelRows.map((row, index) => ({ ...row, ...(signalRows[index]?.four_signal_ready ? signalRows[index] : {}) }));
 }
 export async function fetchChatNotificationRows(afterRowId: string | null, credentials?: ChatSupabaseCredentials) {
   const relation = encodeURIComponent(CHAT_CUSTOMER_TABLE);
