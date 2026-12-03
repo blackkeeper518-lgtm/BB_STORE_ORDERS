@@ -221,6 +221,7 @@ const ROOM_01_ORDER_COLUMNS = [
   "sku",
   "master_sku",
   "extracted_text_qty",
+  "qty_display_th",
   "final_order_qty",
   "product_items_v5",
   "product_items_matched",

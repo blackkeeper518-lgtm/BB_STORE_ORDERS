@@ -730,6 +730,7 @@ export async function purgeOldParcels() {
 }
 function text(v: unknown) { return v == null ? null : String(v); }
 function num(v: unknown) { const n = Number(v); return v == null || v === "" || !Number.isFinite(n) ? null : n; }
+function quantityFromText(v: unknown) { const match = String(v ?? "").replace(/,/g, "").match(/(?:^|[^\d])([\d]+(?:\.\d+)?)/); return match ? Number(match[1]) : null; }
 function bool(v: unknown) { return v === true || v === "true" || v === 1; }
 function timeline(v: unknown) { if (Array.isArray(v)) return v.map(String).filter(Boolean); if (typeof v === "string" && v.trim()) { try { const parsed = JSON.parse(v); if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean); } catch {} return v.split("\n").map(s => s.trim()).filter(Boolean); } return []; }
 function normalizeItem(r: Record<string, unknown>): LiveOrderItem { return { id: num(r.id) ?? undefined, order_id: num(r.order_id), product_id: num(r.product_id), sku: text(r.sku), th_name: text(r.th_name), product_name: text(r.product_name), label_display: text(r.label_display), emoji: text(r.emoji), extracted_emoji: text(r.extracted_emoji), display_for_packer: text(r.display_for_packer), telegram_final_mapped: text(r.display_for_packer), quantity: num(r.quantity), qty: num(r.quantity), extracted_qty: num(r.extracted_qty), unit_price: num(r.unit_price), expected_cod: num(r.expected_cod), mapping_status: text(r.mapping_status), stock_qty: num(r.stock_qty), stock_status: text(r.stock_status), raw_product_text: text(r.raw_product_text), raw_product_text_norm: text(r.raw_product_text_norm), parser_confidence: num(r.parser_confidence), match_method: text(r.match_method), candidate_skus: r.candidate_skus, evidence_sources: r.evidence_sources, reject_reason: text(r.reject_reason) }; }
@@ -757,7 +758,7 @@ function hermesItems(row: Record<string, unknown>): LiveOrderItem[] {
     th_name: row.trusted_product ?? row.final_product ?? row.sku,
     product_name: product,
     display_for_packer: product,
-    quantity: row.final_order_qty ?? row.extracted_text_qty ?? row.qty_display_th,
+    quantity: quantityFromText(row.qty_display_th) ?? quantityFromText(row.extracted_text_qty),
     mapping_status: row.mapping_status ?? row.product_mapping_status,
     expected_cod: row.expected_cod,
   })];

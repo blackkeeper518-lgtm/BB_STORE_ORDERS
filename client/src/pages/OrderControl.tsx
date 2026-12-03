@@ -39,6 +39,11 @@ function numeric(value: unknown) {
   return Number.isFinite(amount) ? amount : 0;
 }
 
+function quantityFromDisplay(value: unknown) {
+  const match = String(value ?? "").replace(/,/g, "").match(/(?:^|[^\d])([\d]+(?:\.\d+)?)(?=\s*(?:คอค|คอต|คอตตอน|กล่อง|ชิ้น|ซอง|แพ็ค|แพ็ก|ขวด|ชุด)?\b)/i);
+  return match ? Number(match[1]) : 0;
+}
+
 function buildOrderCopyText(order: CanonicalOrderRow) {
   const orderNumber = directText(order.order_number_display || order.order_number);
   const orderTimePretty = directText(order.order_time_display);
@@ -126,10 +131,7 @@ export default function OrderControl() {
   const isRefreshing = search !== querySearch || query.isFetching;
   const todayOrders = orders.filter(isToday);
   const todayCod = todayOrders.reduce((sum, row) => sum + numeric(row.cod_amount), 0);
-  const soldTodayQtyValues = todayOrders
-    .map(row => String(row.final_order_qty ?? "").trim())
-    .filter(Boolean)
-    .map(value => numeric(value));
+  const soldTodayQtyValues = todayOrders.map(row => quantityFromDisplay(row.qty_display_th));
   const soldTodayQty = soldTodayQtyValues.length ? soldTodayQtyValues.reduce((sum, value) => sum + value, 0) : null;
 
   useEffect(() => {
@@ -242,7 +244,7 @@ export default function OrderControl() {
       {/* ⫘ SUMMARY CARDS · การ์ดสรุปยอดด้านบน: แก้สี/ขนาดที่ component Metric ด้านล่าง */}
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Metric icon={CalendarDays} label="ออเดอร์วันนี้" value={todayOrders.length} suffix="รายการ · รอบ 14:00" tone="violet" />
-        <Metric icon={ShoppingCart} label="ขายไปแล้ววันนี้" value={soldTodayQty ?? "—"} suffix={soldTodayQty == null ? "ยังไม่มี source" : "final_order_qty"} tone="fuchsia" />
+        <Metric icon={ShoppingCart} label="ขายไปแล้ววันนี้" value={soldTodayQty ?? "—"} suffix={soldTodayQty == null ? "ยังไม่มี source" : "คอต · qty_display_th"} tone="fuchsia" />
         <Metric icon={WalletCards} label="ยอด COD วันนี้" value={money(todayCod)} suffix="รอบ 14:00" tone="amber" />
         <Metric icon={CheckCircle2} label="ออเดอร์ที่ส่งแล้ว" value={orders.filter(isSent).length} suffix="delivery_status / sent_at" tone="green" />
       </section>
