@@ -81,7 +81,7 @@ function hasTrackingRequestSameThaiDate(rawMsgs, currentIndex) {
      // 1. แปลงเวลาต้นฉบับ Facebook ให้เป็น ISO UTC
   
 const ARMY_APP_ID = "2166169297530889";
-const BUBBLE_WINDOW = 20;
+const BUBBLE_WINDOW = 5;
 
 
 //⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘
