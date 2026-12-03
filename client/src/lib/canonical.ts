@@ -201,8 +201,8 @@ const ROOM_01_ORDER_COLUMNS = [
   "customer_quantity_previous", "customer_quantity_current", "telegram_message_web",
   "telegram_change_alert_web", "telegram_change_alert", "pre_save_change_group_key",
   "customer_change_audit_group_key", "delivery_status", "sent_at", "telegram_status",
-  "telegram_sent", "delivery_state", "telegram_sent_at", "audit_flags", "raw_text",
-  "mapping_status", "stock_notice", "risk_header_override_active", "risk_header_override"
+  "telegram_sent_at", "audit_flags", "raw_text", "mapping_status", "stock_notice",
+  "risk_header_override_active", "risk_header_override"
 ].join(",");
 
 export async function readCanonicalOrders(search = "") {

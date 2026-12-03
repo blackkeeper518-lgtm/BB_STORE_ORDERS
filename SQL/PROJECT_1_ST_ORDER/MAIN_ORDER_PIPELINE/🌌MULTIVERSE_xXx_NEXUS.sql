@@ -53,8 +53,6 @@ CREATE VIEW public."🌌MULTIVERSE_xXx_NEXUS" (
   "delivery_status",
   "sent_at",
   "telegram_status",
-  "telegram_sent",
-  "delivery_state",
   "telegram_sent_at",
   "audit_flags",
   "raw_text",
@@ -110,15 +108,13 @@ SELECT
   o."delivery_status",
   o."sent_at",
   o."telegram_status",
-  o."telegram_sent",
-  o."delivery_state",
   o."telegram_sent_at",
   o."audit_flags",
   o."raw_text",
   o."mapping_status",
   pm_header."stock_notice",
-  to_jsonb(o) ->> 'risk_header_override_active',
-  to_jsonb(o) ->> 'risk_header_override'
+  o."risk_header_override_active",
+  o."risk_header_override"
 FROM public."🗝️HERMES_ARCHIVE" AS o
 LEFT JOIN LATERAL (
   SELECT
