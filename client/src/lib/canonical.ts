@@ -295,6 +295,8 @@ const HERMES_WEB_ORDER_COLUMNS = [
   "telegram_bill_send_eligible",
   "delivery_status",
   "sent_at",
+  "telegram_status",
+  "telegram_sent_at",
   "life_status",
   "status_color",
   "routing_tag",
@@ -878,6 +880,9 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
       facebook_name: row.facebook_name || null, manus_for_packer: row.manus_for_packer || null,
       parcel_status_emoji: row.parcel_status_emoji || null,
       delivery_status: row.delivery_status || null,
+      telegram_status: row.telegram_status || null,
+      telegram_sent_at: row.telegram_sent_at || null,
+      order_status_source: row.order_status_source || null,
       tracking_ready: row.tracking_ready === true,
       tracking_source: row.tracking_source || null,
       tracking_validated_at: row.tracking_validated_at || null,
@@ -926,6 +931,9 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
       ["order_number_display", "order_number_display"], ["currentThreadTotalBills", "currentThreadTotalBills"], ["order_time", "order_time"], ["order_time_display", "order_time_display"],
       ["cod_amount", "cod_amount"], ["facebook_name", "facebook_name"], ["manus_for_packer", "manus_for_packer"],
       ["parcel_status_emoji", "parcel_status_emoji"], ["phone", "phone"],
+      ["delivery_status", "delivery_status"], ["sent_at", "sent_at"],
+      ["telegram_status", "telegram_status"], ["telegram_sent_at", "telegram_sent_at"],
+      ["order_status_source", "order_status_source"],
       ["tracking_ready", "tracking_ready"], ["tracking_source", "tracking_source"], ["tracking_validated_at", "tracking_validated_at"],
     ]) {
       const value = row[source];

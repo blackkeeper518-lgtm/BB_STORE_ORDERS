@@ -81,7 +81,8 @@ function isToday(row: CanonicalOrderRow) {
 }
 
 function isSent(row: CanonicalOrderRow) {
-  return String(row.delivery_status ?? "").trim().toUpperCase().replace(/^🔥\s*/, "") === "SENT";
+  const statuses = [row.delivery_status, row.telegram_status].map(value => String(value ?? "").trim().toUpperCase().replace(/^🔥\s*/, ""));
+  return statuses.includes("SENT") || Boolean(String(row.sent_at ?? row.telegram_sent_at ?? "").trim());
 }
 
 function routeValue(row: Record<string, any>) {
