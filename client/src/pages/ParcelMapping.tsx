@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Link } from "wouter";
 
 type QueueFilter = "all" | "ready" | "over24" | "over48" | "sent";
 type OrbitLane = "waiting" | "send" | "expired" | "sent";
@@ -319,8 +320,12 @@ export default function ParcelMapping() {
         <div className="hero-scanline" />
         <div className="cosmic-corner tl" />
         <div className="cosmic-corner br" />
-        <div className="hero-orbit" aria-hidden="true" />
-        <div className="hero-planet" aria-hidden="true" />
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-cyan-200/15 pb-3">
+          <div className="font-mono text-sm font-bold tracking-[.22em] text-cyan-100">ROOM 3</div>
+          <Link href="/system-manual#room-03-parcel" className="inline-flex items-center gap-2 rounded-xl border border-cyan-200/35 bg-cyan-400/[.08] px-3 py-2 text-xs font-semibold text-cyan-100 transition hover:border-cyan-100/70 hover:bg-cyan-400/[.16]">
+            <FileUp className="h-3.5 w-3.5" /> ไปคู่มือ ROOM 3 <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
         <div className="relative flex flex-wrap items-start justify-between gap-5">
           <div>
             <p className="live-chip">
@@ -341,7 +346,7 @@ export default function ParcelMapping() {
           </div>
         </div>
         <div className="signal-ticker relative mt-6">
-          <span>SHADOW RECALL // ROGUE MATCH // VOID GATEWAY // TELEGRAM LINK STANDBY // FLASH EXPRESS // TRACKING CAPSULES IN ORBIT //</span>
+          <span>ชื่อ // เบอร์ // ที่อยู่ // ยอด COD // เวลาบันทึกเลข // จับคู่กับออเดอร์ // ส่งเลขกลับลูกค้าอัตโนมัติ //</span>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
           {filters.map(item => {
@@ -515,7 +520,10 @@ export default function ParcelMapping() {
                       · {clean(row.page_name) || "ไม่ระบุเพจ"}
                     </p>
                     <p className="text-white/55 sm:col-span-2">
-                      📅 {clean(row.pickup_date) || "ไม่ระบุวันที่"} · COD{" "}
+                      🏠 {clean(row.parcel_address || row.address_display_packer) || "ไม่ระบุที่อยู่"}
+                    </p>
+                    <p className="text-white/55 sm:col-span-2">
+                      🕒 {clean(row.parcel_sent_at || row.sent_at || row.pickup_date) || "ไม่ระบุเวลาบันทึกเลข"} · COD{" "}
                       {formatCod(row.cod_amount)} บาท
                     </p>
                   </div>
