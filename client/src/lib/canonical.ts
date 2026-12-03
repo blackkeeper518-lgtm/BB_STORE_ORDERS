@@ -1088,7 +1088,7 @@ export async function readCloseJobCases(limit = 10000): Promise<CloseJobCase[]> 
   const api = getSupabase("chat");
   if (!api) return [];
   const { data, error } = await api.from("🌓VAGABOND_xXx_DISMISS")
-    .select("id,case_id,page_id,page_name,conversation_key,customer_id,customer_name,speaker_type,occurred_at,customer_message_text,page_message_text,message_text,facebook_tracking_message,drakside_tracking_message,case_type,area,branch,carrier_employee,tracking_number,order_number,order_number_display,upsert_key,chat_link_key")
+    .select("id,case_id,page_id,page_name,conversation_key,customer_id,customer_name,speaker_type,occurred_at,customer_message_text,page_message_text,message_text,case_type,area,branch,carrier_employee,tracking_number,order_number,order_number_display,upsert_key,chat_link_key")
     .order("occurred_at", { ascending: false })
     .limit(Math.max(1, Math.min(limit, 10000)));
   if (error) fail(error);
