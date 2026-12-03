@@ -6,11 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import OrderEditWorkbench from "@/components/OrderEditWorkbench";
-import { getActiveCamp, mapChatRowsToThreads, orderTimeSortKey, readBbAlertRoom, readBlackboxRoom, readCanonicalOrders, readCloseJobCases, readParcelByTrackingNumber, readParcelMappingQueue, readStockProducts, readTelegramDeliveryOrders } from "@/lib/canonical";
+import { getActiveCamp, mapChatRowsToThreads, orderTimeSortKey, readBbAlertRoom, readBlackboxRoom, readCanonicalOrders, readParcelByTrackingNumber, readParcelMappingQueue, readTelegramDeliveryOrders } from "@/lib/canonical";
 import { isCurrentBangkokBusinessDay } from "@/lib/business-day";
 import { buildMetaInboxPageUrl, parseMetaChatLinkKey } from "@/lib/meta-inbox";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, Check, Clock3, Database, Download, ExternalLink, MessageCircle, Pencil, RefreshCw, Search, Send, ShoppingCart, WalletCards } from "lucide-react";
+import { CalendarDays, Check, CheckCircle2, Clock3, Database, Download, ExternalLink, MessageCircle, Pencil, RefreshCw, Search, Send, ShoppingCart, WalletCards } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
@@ -84,9 +84,21 @@ function isSent(row: CanonicalOrderRow) {
   return String(row.delivery_status ?? "").trim().toUpperCase().replace(/^🔥\s*/, "") === "SENT";
 }
 
-function hasExplicitStockAlert(item: Record<string, any>) {
-  const status = `${String(item.stockStatus ?? "")} ${String(item.stockNotice ?? "")}`;
-  return /ใกล้หมด|เหลือน้อย|low[\s_-]*stock|out[\s_-]*of[\s_-]*stock|หมด|ไม่มีของ/i.test(status);
+function routeValue(row: Record<string, any>) {
+  return String(row.express_send_route || row.bb_express_send_route || row.ST_express_send_route || "").trim();
+}
+
+function pairValue(row: Record<string, any>) {
+  const route = String(row.pair_route || row.pairRoute || row.pair_status || "").trim();
+  const size = Number(row.pair_group_size ?? row.pairGroupSize ?? row.currentThreadTotalBills ?? 0);
+  const position = String(row.pair_position || row.pairPosition || "").trim();
+  if (/SINGLE/i.test(route) || size === 1) return `💔SINGLE · ใบเดียว`;
+  if (/PAIRED/i.test(route) || size > 1) return `💞PAIRED · ${size > 1 ? `${size} ใบ` : "คู่"}${position ? ` · ใบที่ ${position}` : ""}`;
+  return route || "คู่ไม่ระบุ";
+}
+
+function targetRoom(row: Record<string, any>) {
+  return String(row.target_room || row.targetRoom || row.node2_target_room || "").trim();
 }
 
 function telegramChatId(row: Record<string, any>) {
@@ -192,24 +204,6 @@ export default function OrderControl() {
     enabled: searchPanelOpen && trackingSearchReady && querySearch === search,
     staleTime: 15_000,
   });
-  const cancelQuery = useQuery({
-    queryKey: ["order-control-cancel-cases"],
-    queryFn: () => readCloseJobCases(300),
-    refetchInterval: 60_000,
-    staleTime: 30_000,
-  });
-  const parcelSentQuery = useQuery({
-    queryKey: ["order-control-parcel-sent", getActiveCamp()],
-    queryFn: () => readParcelMappingQueue("sent", 5000),
-    refetchInterval: 60_000,
-    staleTime: 30_000,
-  });
-  const stockQuery = useQuery({
-    queryKey: ["order-control-stock"],
-    queryFn: readStockProducts,
-    refetchInterval: 60_000,
-    staleTime: 30_000,
-  });
   // ⫘ ORDER SORT · ใช้ CENTRAL ORDER CLOCK เรียงล่าสุดไว้บนสุดเสมอ
   const rawOrders = useMemo(() => [...((query.data?.orders ?? []) as CanonicalOrderRow[])].sort((a, b) => orderTimeSortKey(b.order_time_display) - orderTimeSortKey(a.order_time_display)), [query.data?.orders]);
   const pageNames = useMemo(() => Array.from(new Set(rawOrders.map((row) => String(row.page_name ?? "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "th")), [rawOrders]);
@@ -241,10 +235,9 @@ export default function OrderControl() {
   ].slice(0, 12);
   const isRefreshing = search !== querySearch || query.isFetching || trackingQueueQuery.isFetching || directParcelQuery.isFetching || chatThreadsQuery.isFetching || telegramQueueQuery.isFetching || telegramSentQuery.isFetching;
   const todayOrders = orders.filter(isToday);
+  const sentOrders = orders.filter(isSent);
+  const totalCod = orders.reduce((sum, row) => sum + numeric(row.cod_amount), 0);
   const todayCod = todayOrders.reduce((sum, row) => sum + numeric(row.cod_amount), 0);
-  const canceledToday = (cancelQuery.data ?? []).filter((row) => String(row.case_type ?? "").startsWith("ยกเลิก") && isCurrentBangkokBusinessDay(row.occurred_at)).length;
-  const parcelSentCount = (parcelSentQuery.data ?? []).filter((row: any) => String(row.tracking_number ?? "").trim()).length;
-  const lowStockCount = (stockQuery.data ?? []).filter(hasExplicitStockAlert).length;
 
   useEffect(() => {
     const openSearch = () => setSearchPanelOpen(true);
@@ -423,15 +416,13 @@ export default function OrderControl() {
         </Link>
       </div>
 
-      {/* ⫘ SUMMARY CARDS · ใช้ source จริงของแต่ละ Room; ค่าไม่มี ledger ห้ามเดา */}
+      {/* ⫘ SUMMARY CARDS · การ์ดสรุปยอดด้านบน: แก้สี/ขนาดที่ component Metric ด้านล่าง */}
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+        <Metric icon={ShoppingCart} label="ออเดอร์ทั้งหมด" value={orders.length} suffix="รายการ" tone="fuchsia" />
         <Metric icon={CalendarDays} label="ออเดอร์วันนี้" value={todayOrders.length} suffix="รายการ · รอบ 14:00" tone="violet" />
-        <Metric icon={ShoppingCart} label="ขายไปแล้ววันนี้" value="—" suffix="ยังไม่เชื่อม stock ledger" tone="fuchsia" />
+        <Metric icon={WalletCards} label="ยอด COD ทั้งหมด" value={money(totalCod)} tone="cyan" />
         <Metric icon={WalletCards} label="ยอด COD วันนี้" value={money(todayCod)} suffix="รอบ 14:00" tone="amber" />
-        <Metric icon={Clock3} label="ยกเลิกวันนี้" value={cancelQuery.isError ? "—" : canceledToday} suffix="จาก ROOM 02" tone="rose" />
-        <Metric icon={Send} label="ลูกค้ารับเลขพัสดุแล้ว" value={parcelSentQuery.isError ? "—" : parcelSentCount} suffix="จาก DEAD" tone="green" />
-        <Metric icon={ShoppingCart} label="สต๊อกใกล้หมด" value={stockQuery.isError ? "—" : lowStockCount} suffix="จาก ROOM 04" tone="sky" />
-        <Metric icon={WalletCards} label="COD สะสม" value="—" suffix="ยังไม่เชื่อม ledger" tone="cyan" />
+        <Metric icon={CheckCircle2} label="ส่ง Telegram แล้ว" value={sentOrders.length} suffix="รายการ" tone="green" />
       </section>
 
       <section className="order-safety-radar flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3" aria-live="polite">
@@ -456,6 +447,7 @@ export default function OrderControl() {
               <div className="flex items-center justify-between gap-2"><span className="font-mono text-sm font-semibold text-cyan-200">{directText(row.order_number)}</span>{isSent(row) ? <span className="rounded-full border border-orange-300/30 bg-orange-400/10 px-2 py-0.5 text-[10px] font-semibold text-orange-200">🔥SENT</span> : <span className="rounded-full border border-cyan-300/20 px-2 py-0.5 text-[10px] text-cyan-200">รอส่ง</span>}</div>
               <div className="mt-2 text-xs"><span className="font-semibold text-white">{directText(row.customer_name)}</span><span role="button" tabIndex={0} title="กดเพื่อคัดลอกเบอร์โทร" aria-label={`คัดลอกเบอร์โทร ${directText(row.phone)}`} onClick={(event) => { event.stopPropagation(); const phone = String(row.phone ?? "").trim(); if (!phone) return; void navigator.clipboard.writeText(phone).then(() => { setCopiedPhone(row.upsert_key); window.setTimeout(() => setCopiedPhone((current) => current === row.upsert_key ? "" : current), 1400); }); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); const phone = String(row.phone ?? "").trim(); if (phone) void navigator.clipboard.writeText(phone).then(() => { setCopiedPhone(row.upsert_key); window.setTimeout(() => setCopiedPhone((current) => current === row.upsert_key ? "" : current), 1400); }); } }} className="ml-3 inline-flex cursor-copy items-center gap-1 rounded-md border border-emerald-300/25 bg-emerald-400/[0.06] px-1.5 py-0.5 font-mono text-emerald-200/90 transition hover:border-cyan-200/60 hover:bg-cyan-400/15 hover:text-cyan-100 focus:outline-none focus:ring-1 focus:ring-cyan-200/70">{copiedPhone === row.upsert_key ? "คัดลอกแล้ว" : directText(row.phone)}</span></div>
               <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-violet-200/70"><span>🍊 {directText(row.page_name)} · {directText(row.order_number)}</span><span>{row.order_time_display}</span></div>
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[9px] font-semibold"><span className="rounded-full border border-fuchsia-300/25 bg-fuchsia-400/[.06] px-2 py-0.5 text-fuchsia-100">ROUTE · {routeValue(row) || "ไม่ระบุ"}</span><span className="rounded-full border border-violet-300/20 bg-violet-400/[.05] px-2 py-0.5 text-violet-100">{pairValue(row)}</span>{targetRoom(row) ? <span className="rounded-full border border-slate-300/15 px-2 py-0.5 text-slate-300">TARGET · {targetRoom(row)}</span> : null}</div>
               <div className="mt-1 text-sm font-semibold text-amber-100">{money(row.cod_amount)}</div>
               <div className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-200/85">{directText(row.final_address_for_bill || row.address_display_packer || row.full_address || row.addressclean)}</div>
               <div className="order-card-copy-preview mt-1 line-clamp-1 whitespace-pre-line text-[11px] leading-4 text-emerald-100/80">📦 {directText(row.final_display_for_packer || row.telegram_product_display || row.final_product || row.sku)}</div>
@@ -469,7 +461,7 @@ export default function OrderControl() {
           <CardContent className="space-y-5 p-5">
             {!selectedOrder ? <p className="py-12 text-center text-sm text-slate-500">เลือกออเดอร์เพื่อดูข้อมูล</p> : <>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div><p className="font-mono text-base font-semibold text-emerald-200">{directText(selectedOrder.order_number)}</p><p className="mt-1 text-xs text-slate-400">{directText(selectedOrder.customer_name)} · {directText(selectedOrder.phone)} · 📢 {directText(selectedOrder.page_name)}</p></div>
+                <div><p className="font-mono text-base font-semibold text-emerald-200">{directText(selectedOrder.order_number)}</p><p className="mt-1 text-xs text-slate-400">{directText(selectedOrder.customer_name)} · {directText(selectedOrder.phone)} · 📢 {directText(selectedOrder.page_name)}</p><div className="mt-2 flex flex-wrap gap-1.5 text-[9px] font-semibold"><span className="rounded-full border border-fuchsia-300/25 px-2 py-0.5 text-fuchsia-100">ROUTE · {routeValue(selectedOrder) || "ไม่ระบุ"}</span><span className="rounded-full border border-violet-300/20 px-2 py-0.5 text-violet-100">{pairValue(selectedOrder)}</span>{targetRoom(selectedOrder) ? <span className="rounded-full border border-slate-300/15 px-2 py-0.5 text-slate-300">TARGET · {targetRoom(selectedOrder)}</span> : null}</div></div>
                 <div className="flex items-center gap-2">{isSent(selectedOrder) && <span className="rounded-full border border-orange-300/30 bg-orange-400/10 px-3 py-1 text-xs font-semibold text-orange-200">🔥SENT</span>}<span className="inline-flex items-center gap-2 rounded-lg border border-cyan-400/30 bg-cyan-400/5 px-2 py-1 text-[11px] text-cyan-100"><Clock3 className="h-3.5 w-3.5" />{selectedOrder.order_time_display}</span></div>
               </div>
               <section className="rounded-2xl border border-emerald-300/25 bg-emerald-950/10 p-3 sm:p-4" aria-live="polite">
