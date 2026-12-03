@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 
-type CaseFilter = "all" | "cancel" | "refusal" | "out" | "other";
+type CaseFilter = "all" | "close" | "cancel" | "refusal" | "out" | "other";
 
 function text(value: unknown, fallback = "—") {
   const result = String(value ?? "").trim();
@@ -24,6 +24,7 @@ function caseKind(value: string): Exclude<CaseFilter, "all"> {
   if (/out[_ -]?of[_ -]?stock|สินค้า.?หมด|stock.?ไม่พอ/i.test(raw)) return "out";
   if (/refus|ไม่รับ|ไม่เอา|ปฏิเสธ/i.test(raw)) return "refusal";
   if (/cancel|ยกเลิก/i.test(raw)) return "cancel";
+  if (/close[_ -]?job|ปิดงาน/i.test(raw)) return "close";
   return "other";
 }
 
@@ -55,6 +56,7 @@ export default function CloseJobHistory() {
   const cases = casesQuery.data ?? [];
   const counts = useMemo(() => ({
     all: cases.length,
+    close: cases.filter(item => caseKind(item.case_type) === "close").length,
     cancel: cases.filter(item => caseKind(item.case_type) === "cancel").length,
     refusal: cases.filter(item => caseKind(item.case_type) === "refusal").length,
     out: cases.filter(item => caseKind(item.case_type) === "out").length,
@@ -71,6 +73,7 @@ export default function CloseJobHistory() {
   }, [cases, search, caseFilter]);
   const filters: Array<{ id: CaseFilter; label: string; count: number }> = [
     { id: "all", label: "ทั้งหมด", count: counts.all },
+    { id: "close", label: "ปิดงาน", count: counts.close },
     { id: "cancel", label: "ยกเลิก", count: counts.cancel },
     { id: "refusal", label: "ไม่รับ / ไม่เอาแล้ว", count: counts.refusal },
     { id: "out", label: "สินค้าหมด", count: counts.out },
@@ -115,10 +118,11 @@ export default function CloseJobHistory() {
       {!casesQuery.isLoading && !casesQuery.isError && filtered.length === 0 ? <div className="rounded-2xl border border-white/10 bg-black/20 p-12 text-center text-sm text-slate-500">{cases.length ? "ไม่พบรายการที่ตรงตัวกรอง" : "ยังไม่พบข้อมูลจาก VAGABOND"}</div> : null}
       {filtered.map((item, index) => <article key={sourceKey(item, index)} className="order-list-card w-full rounded-2xl border border-white/10 bg-black/20 p-3 text-left transition hover:border-cyan-300/30 hover:bg-cyan-400/[0.04]">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="font-mono text-sm font-semibold text-cyan-200">{text(item.order_number_display || item.order_number, "PRE-SWITCH CASE")}</span><span className="rounded-full border border-fuchsia-300/25 bg-fuchsia-400/[.06] px-2 py-0.5 text-[10px] font-semibold text-fuchsia-100">{caseLabel(item.case_type)}</span><span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-slate-300/70">raw: {text(item.case_type)}</span></div><p className="mt-1 truncate text-[11px] text-slate-300/70">{text(item.page_name, "ไม่ระบุเพจ")} · {text(item.customer_name, "ไม่ระบุชื่อลูกค้า")} · {text(item.speaker_type, "ไม่ระบุผู้ส่ง")}</p></div>
+          <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="font-mono text-sm font-semibold text-cyan-200">{text(item.order_number_display || item.order_number, "PRE-SWITCH CASE")}</span><span className="rounded-full border border-fuchsia-300/25 bg-fuchsia-400/[.06] px-2 py-0.5 text-[10px] font-semibold text-fuchsia-100">{text(item.case_label, caseLabel(item.case_type))}</span><span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-slate-300/70">raw: {text(item.case_type)}</span></div><p className="mt-1 truncate text-[11px] text-slate-300/70">{text(item.page_name, "ไม่ระบุเพจ")} · {text(item.customer_name, "ไม่ระบุชื่อลูกค้า")} · {text(item.speaker_type, "ไม่ระบุผู้ส่ง")}</p></div>
           <div className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-black/20 px-2 py-1 text-[10px] text-white/65"><Clock3 className="h-3.5 w-3.5 text-cyan-200" />{timeLabel(item.occurred_at)}</div>
         </div>
         <p className="mt-3 whitespace-pre-wrap break-words rounded-xl border border-cyan-300/10 bg-[#050914]/55 p-3 text-sm leading-6 text-white/90">{text(item.message_text, "ไม่มี message_text")}</p>
+        <details className="mt-2 rounded-xl border border-white/10 bg-black/15 px-3 py-2 text-[10px] text-slate-300/75"><summary className="cursor-pointer font-semibold text-cyan-100/80">เปิด source fields ก่อน Switch 1</summary><div className="mt-2 grid gap-2 sm:grid-cols-2"><span>CUSTOMER · {text(item.customer_message_text)}</span><span>PAGE · {text(item.page_message_text)}</span><span>FACEBOOK TRACKING · {text(item.facebook_tracking_message)}</span><span>DARKSIDE TRACKING · {text(item.drakside_tracking_message)}</span></div></details>
         <div className="mt-3 grid gap-2 text-[10px] text-slate-300/70 sm:grid-cols-2 lg:grid-cols-4"><span>ORDER · {text(item.order_number_display || item.order_number)}</span><span>TRACKING · {text(item.tracking_number)}</span><span>AREA · {text(item.area)}</span><span>BRANCH · {text(item.branch)}</span></div>
         <div className="mt-2 flex flex-wrap gap-2 text-[10px]"><span className="rounded-lg border border-white/10 bg-black/15 px-2 py-1">FACEBOOK TRACKING · {statusText(item.facebook_tracking_status)}</span><span className="rounded-lg border border-white/10 bg-black/15 px-2 py-1">DELIVERY · {statusText(item.delivery_status)}</span><span className="rounded-lg border border-white/10 bg-black/15 px-2 py-1">TELEGRAM · {statusText(item.telegram_status)}</span>{item.telegram_sent_at ? <span className="rounded-lg border border-white/10 bg-black/15 px-2 py-1">SENT AT · {timeLabel(item.telegram_sent_at)}</span> : null}</div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><span className="max-w-full truncate font-mono text-[9px] text-slate-500">chat_link_key · {text(item.chat_link_key)}</span><Button type="button" size="sm" variant="outline" onClick={() => openChat(item.page_id, item.conversation_key)} disabled={!item.page_id || !item.conversation_key} className="h-8 border-cyan-300/20 bg-cyan-400/[.04] text-cyan-100"><MessageCircle className="mr-1.5 h-3.5 w-3.5" />เปิดแชทต้นทาง</Button></div>

@@ -1083,12 +1083,12 @@ export function reconcileOptimisticMessages(optimistic: any[], persisted: any[])
   });
   return remaining.length === optimistic.length ? optimistic : remaining;
 }
-export type CloseJobCase = { id: string; page_id: string; page_name: string; conversation_key: string; customer_id: string; customer_name: string; speaker_type: string; occurred_at: string; customer_message_text: string; page_message_text: string; message_text: string; case_type: string; area: string; branch: string; carrier_employee: string; tracking_number: string; order_number: string; order_number_display: string; upsert_key: string; chat_link_key: string; facebook_tracking_status: string; delivery_status: string; telegram_status: string; telegram_sent_at: string };
+export type CloseJobCase = { id: string; page_id: string; page_name: string; conversation_key: string; customer_id: string; customer_name: string; speaker_type: string; occurred_at: string; customer_message_text: string; page_message_text: string; message_text: string; facebook_tracking_message: string; drakside_tracking_message: string; case_type: string; case_label: string; area: string; branch: string; carrier_employee: string; tracking_number: string; order_number: string; order_number_display: string; upsert_key: string; chat_link_key: string; facebook_tracking_status: string; delivery_status: string; telegram_status: string; telegram_sent_at: string };
 export async function readCloseJobCases(limit = 10000): Promise<CloseJobCase[]> {
   const api = getSupabase("chat");
   if (!api) return [];
   const { data, error } = await api.from("🌓VAGABOND_xXx_DISMISS")
-    .select("id,page_id,page_name,conversation_key,customer_id,customer_name,speaker_type,occurred_at,message_text,tracking_number,order_number,case_type,area,branch,carrier_employee,facebook_tracking_status,delivery_status,telegram_status,telegram_sent_at")
+    .select("id,page_id,page_name,conversation_key,customer_id,customer_name,speaker_type,occurred_at,customer_message_text,page_message_text,facebook_tracking_message,drakside_tracking_message,message_text,tracking_number,order_number,order_number_display,upsert_key,chat_link_key,case_type,case_label,area,branch,carrier_employee,facebook_tracking_status,delivery_status,telegram_status,telegram_sent_at")
     .order("occurred_at", { ascending: false })
     .limit(Math.max(1, Math.min(limit, 10000)));
   if (error) fail(error);
@@ -1103,10 +1103,13 @@ export async function readCloseJobCases(limit = 10000): Promise<CloseJobCase[]> 
     occurred_at: String(row.occurred_at ?? row.created_at ?? ""),
     customer_message_text: String(row.customer_message_text ?? ""),
     page_message_text: String(row.page_message_text ?? ""),
+    facebook_tracking_message: String(row.facebook_tracking_message ?? ""),
+    drakside_tracking_message: String(row.drakside_tracking_message ?? ""),
     message_text: String(row.message_text ?? row.customer_message_text ?? row.page_message_text ?? ""),
     facebook_tracking_message: String(row.facebook_tracking_message ?? ""),
     drakside_tracking_message: String(row.drakside_tracking_message ?? ""),
     case_type: String(row.case_type ?? ""),
+    case_label: String(row.case_label ?? ""),
     area: String(row.area ?? ""),
     branch: String(row.branch ?? ""),
     carrier_employee: String(row.carrier_employee ?? ""),

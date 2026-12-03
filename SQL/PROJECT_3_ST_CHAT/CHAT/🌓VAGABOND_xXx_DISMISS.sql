@@ -1,22 +1,26 @@
--- VAGABOND · CHAT DISMISS / RETURN / CLOSE CASE VIEW
+-- VAGABOND v2 · CHAT PRE-SWITCH CASE VIEW
 -- ================================================================================
--- ใช้ source tables จริงของ Chat โดยตรง
---   Cust_Chat⭐BINARY_xXx_STAR -> customer_message_text
---   Pg_Chat⭐BINARY_xXx_STAR   -> page_message_text
+-- รันใน ST CHAT Supabase Project เท่านั้น
 --
--- ห้อง Chat ใช้ page_id + thread_id
--- คีย์สำหรับส่งต่อให้ Order/Parcel Gateway: chat_link_key, upsert_key,
--- order_number, order_number_display, tracking_number
--- เลขพัสดุที่พบในแถว: tracking_number
+-- หน้าที่:
+--   อ่านข้อความจาก Cust/Pg Chat ก่อน Switch 1
+--   คัดเฉพาะสัญญาณสินค้าหมด / ปิดงาน / ยกเลิก / สั่งแล้วไม่รับ
+--   ไม่ join ข้าม Project และไม่ตัดสินแทน n8n
 --
--- ไม่สร้าง source_side และไม่อ้าง chat_page_messages / BINARY_MATRIX
--- Chat เป็นผู้ส่งสัญญาณเคส; ไม่ join ข้อมูล Order/Parcel ข้ามโปรเจกต์ด้วย SQL ตรง
--- การดึงรายละเอียด Order/Parcel ให้ server/n8n เปิดประตูมิติผ่าน
--- 🌍GALACTIC_GATEWAY_TOKEN ซึ่งเป็น server-only
+-- Contract หลักที่ส่งให้เว็บ:
+--   customer_message_text       = ข้อความฝั่งลูกค้า
+--   page_message_text           = ข้อความฝั่งเพจ
+--   facebook_tracking_message   = ข้อความแจ้ง tracking ฝั่ง Facebook
+--   drakside_tracking_message   = ข้อความแจ้ง tracking ฝั่งระบบ
+--   message_text                = ข้อความที่ใช้คัดเคส
+--   case_type                   = machine code สำหรับ filter
+--   case_label                  = label ภาษาไทยสำหรับแสดงผล
+--
+-- หมายเหตุ:
+--   status fields ใช้ to_jsonb เพื่อรองรับ source รุ่นที่มี/ไม่มี field เหล่านี้
+--   ไม่อ้างคอลัมน์ status ตรง ๆ จึงไม่ทำให้ view พังเมื่อ source ยังเป็นรุ่นเก่า
 -- ================================================================================
 
--- Projection เปลี่ยนจากวิวรุ่นเก่า จึง drop เฉพาะ view ก่อนสร้างใหม่
--- ไม่แตะข้อมูลใน Cust/Pg และไม่ใช้ CASCADE เพื่อไม่ลบ object อื่นโดยอ้อม
 DROP VIEW IF EXISTS public."🌓VAGABOND_xXx_DISMISS";
 
 CREATE VIEW public."🌓VAGABOND_xXx_DISMISS"
@@ -41,21 +45,24 @@ WITH source_rows AS (
     m.occurred_at,
     m."time" AS message_time,
     m.created_at,
-    m.customer_message_text,
+    NULLIF(m.customer_message_text, '') AS customer_message_text,
     NULL::text AS page_message_text,
-    m.facebook_tracking_message,
-    m.drakside_tracking_message,
-    NULL::text AS fb_tracking_message_for_web,
-    NULL::text AS ds_tracking_message_for_web,
+    NULLIF(m.facebook_tracking_message, '') AS facebook_tracking_message,
+    NULLIF(m.drakside_tracking_message, '') AS drakside_tracking_message,
+    NULLIF(m.message_text, '') AS legacy_message_text,
     m.tracking_number,
     m.order_number,
     m.order_number_display,
     m.upsert_key,
     m.phone,
     m.shipping_carrier,
-    NULL::text AS branch,
-    NULL::text AS carrier_employee,
-    NULL::text AS area
+    NULLIF(to_jsonb(m)->>'area', '') AS area,
+    NULLIF(to_jsonb(m)->>'branch', '') AS branch,
+    NULLIF(to_jsonb(m)->>'carrier_employee', '') AS carrier_employee,
+    NULLIF(to_jsonb(m)->>'facebook_tracking_status', '') AS facebook_tracking_status,
+    NULLIF(to_jsonb(m)->>'delivery_status', '') AS delivery_status,
+    NULLIF(to_jsonb(m)->>'telegram_status', '') AS telegram_status,
+    NULLIF(to_jsonb(m)->>'telegram_sent_at', '') AS telegram_sent_at
   FROM public."Cust_Chat⭐BINARY_xXx_STAR" AS m
 
   UNION ALL
@@ -80,20 +87,23 @@ WITH source_rows AS (
     m."time" AS message_time,
     m.created_at,
     NULL::text AS customer_message_text,
-    m.page_message_text,
-    m.facebook_tracking_message,
-    m.drakside_tracking_message,
-    NULL::text AS fb_tracking_message_for_web,
-    NULL::text AS ds_tracking_message_for_web,
+    NULLIF(m.page_message_text, '') AS page_message_text,
+    NULLIF(m.facebook_tracking_message, '') AS facebook_tracking_message,
+    NULLIF(m.drakside_tracking_message, '') AS drakside_tracking_message,
+    NULLIF(m.message_text, '') AS legacy_message_text,
     m.tracking_number,
     m.order_number,
     m.order_number_display,
     m.upsert_key,
     m.phone,
     m.shipping_carrier,
-    NULL::text AS branch,
-    NULL::text AS carrier_employee,
-    NULL::text AS area
+    NULLIF(to_jsonb(m)->>'area', '') AS area,
+    NULLIF(to_jsonb(m)->>'branch', '') AS branch,
+    NULLIF(to_jsonb(m)->>'carrier_employee', '') AS carrier_employee,
+    NULLIF(to_jsonb(m)->>'facebook_tracking_status', '') AS facebook_tracking_status,
+    NULLIF(to_jsonb(m)->>'delivery_status', '') AS delivery_status,
+    NULLIF(to_jsonb(m)->>'telegram_status', '') AS telegram_status,
+    NULLIF(to_jsonb(m)->>'telegram_sent_at', '') AS telegram_sent_at
   FROM public."Pg_Chat⭐BINARY_xXx_STAR" AS m
 ), normalized AS (
   SELECT
@@ -101,71 +111,46 @@ WITH source_rows AS (
     COALESCE(
       NULLIF(source_rows.customer_message_text, ''),
       NULLIF(source_rows.page_message_text, ''),
+      NULLIF(source_rows.legacy_message_text, ''),
       ''
     ) AS message_text,
     regexp_replace(
       COALESCE(
         NULLIF(source_rows.customer_message_text, ''),
         NULLIF(source_rows.page_message_text, ''),
+        NULLIF(source_rows.legacy_message_text, ''),
         ''
       ),
-      '[[:space:]]+',
-      '',
-      'g'
+      '[[:space:]]+', '', 'g'
     ) AS normalized_message,
-    COALESCE(
-      source_rows.occurred_at,
-      source_rows.message_time,
-      source_rows.created_at
-    ) AS event_time,
+    COALESCE(source_rows.occurred_at, source_rows.message_time, source_rows.created_at) AS event_time,
     COALESCE(
       NULLIF(source_rows.message_row_id, ''),
       NULLIF(source_rows.message_id, ''),
       NULLIF(source_rows.dedupe_key, ''),
       NULLIF(source_rows.physical_id, ''),
-      md5(
-        concat_ws(
-          '|',
-          source_rows.page_id,
-          source_rows.thread_id,
-          COALESCE(
-            NULLIF(source_rows.customer_message_text, ''),
-            NULLIF(source_rows.page_message_text, ''),
-            ''
-          )
-        )
-      )
+      md5(concat_ws('|', source_rows.page_id, source_rows.thread_id, source_rows.legacy_message_text))
     ) AS source_message_key
   FROM source_rows
 ), cases AS (
   SELECT
-    md5(
-      concat_ws(
-        '|',
-        normalized.source_table,
-        normalized.source_message_key,
-        normalized.page_id,
-        normalized.thread_id,
-        normalized.event_time::text,
-        normalized.message_text
-      )
-    ) AS case_id,
+    md5(concat_ws('|', normalized.source_table, normalized.source_message_key, normalized.page_id, normalized.thread_id, normalized.event_time::text, normalized.message_text)) AS case_id,
     normalized.*
   FROM normalized
-  WHERE normalized.normalized_message ~~* '%สินค้าหมด%'
-     OR normalized.normalized_message ~~* '%ของหมด%'
-     OR normalized.normalized_message ~~* '%หมดสต๊อก%'
-     OR normalized.normalized_message ~~* '%ไม่มีสินค้า%'
-     OR normalized.normalized_message ~~* '%สินค้าไม่พอ%'
-     OR normalized.normalized_message ~~* '%หมดค่ะ%'
-     OR normalized.normalized_message ~~* '%หมดคะ%'
-     OR normalized.normalized_message ~~* '%หมดครับ%'
-     OR normalized.normalized_message ~~* '%หมดจ้า%'
-     OR normalized.normalized_message ~~* '%หมดแล้ว%'
-     OR normalized.normalized_message ~~* '%outofstock%'
-     OR normalized.normalized_message ~~* '%ปิดงาน%'
-     OR normalized.normalized_message ~~* '%ยกเลิก%'
-     OR normalized.normalized_message ~~* '%ไม่เอาแล้ว%'
+  WHERE normalized.normalized_message LIKE '%สินค้าหมด%'
+     OR normalized.normalized_message LIKE '%ของหมด%'
+     OR normalized.normalized_message LIKE '%หมดสต๊อก%'
+     OR normalized.normalized_message LIKE '%ไม่มีสินค้า%'
+     OR normalized.normalized_message LIKE '%สินค้าไม่พอ%'
+     OR normalized.normalized_message LIKE '%หมดค่ะ%'
+     OR normalized.normalized_message LIKE '%หมดคะ%'
+     OR normalized.normalized_message LIKE '%หมดครับ%'
+     OR normalized.normalized_message LIKE '%หมดจ้า%'
+     OR normalized.normalized_message LIKE '%หมดแล้ว%'
+     OR normalized.normalized_message ~* 'out[_ -]?of[_ -]?stock'
+     OR normalized.normalized_message LIKE '%ปิดงาน%'
+     OR normalized.normalized_message LIKE '%ยกเลิก%'
+     OR normalized.normalized_message LIKE '%ไม่เอาแล้ว%'
      OR normalized.normalized_message ~ 'สั่ง.{0,16}แล้วไม่รับ'
 )
 SELECT
@@ -188,12 +173,11 @@ SELECT
   cases.recipient_name,
   cases.speaker_type,
   cases.event_time AS occurred_at,
+  cases.created_at,
   cases.customer_message_text,
   cases.page_message_text,
   cases.facebook_tracking_message,
   cases.drakside_tracking_message,
-  cases.fb_tracking_message_for_web,
-  cases.ds_tracking_message_for_web,
   cases.message_text,
   cases.tracking_number,
   cases.order_number,
@@ -204,26 +188,47 @@ SELECT
   cases.area,
   cases.branch,
   cases.carrier_employee,
+  cases.facebook_tracking_status,
+  cases.delivery_status,
+  cases.telegram_status,
+  cases.telegram_sent_at,
   CASE
-    WHEN cases.normalized_message ~~* '%สินค้าหมด%'
-      OR cases.normalized_message ~~* '%ของหมด%'
-      OR cases.normalized_message ~~* '%หมดสต๊อก%'
-      OR cases.normalized_message ~~* '%ไม่มีสินค้า%'
-      OR cases.normalized_message ~~* '%สินค้าไม่พอ%'
-      OR cases.normalized_message ~~* '%หมดค่ะ%'
-      OR cases.normalized_message ~~* '%หมดคะ%'
-      OR cases.normalized_message ~~* '%หมดครับ%'
-      OR cases.normalized_message ~~* '%หมดจ้า%'
-      OR cases.normalized_message ~~* '%หมดแล้ว%'
-      OR cases.normalized_message ~~* '%outofstock%' THEN 'สินค้าหมด / สต๊อกไม่พอ'
-    WHEN cases.normalized_message ~~* '%ปิดงาน%' THEN 'ปิดงาน'
-    WHEN cases.normalized_message ~~* '%ยกเลิก%'
-      OR cases.normalized_message ~~* '%ไม่เอาแล้ว%' THEN 'ยกเลิก / ไม่เอาแล้ว'
+    WHEN cases.normalized_message LIKE '%สินค้าหมด%'
+      OR cases.normalized_message LIKE '%ของหมด%'
+      OR cases.normalized_message LIKE '%หมดสต๊อก%'
+      OR cases.normalized_message LIKE '%ไม่มีสินค้า%'
+      OR cases.normalized_message LIKE '%สินค้าไม่พอ%'
+      OR cases.normalized_message LIKE '%หมดค่ะ%'
+      OR cases.normalized_message LIKE '%หมดคะ%'
+      OR cases.normalized_message LIKE '%หมดครับ%'
+      OR cases.normalized_message LIKE '%หมดจ้า%'
+      OR cases.normalized_message LIKE '%หมดแล้ว%'
+      OR cases.normalized_message ~* 'out[_ -]?of[_ -]?stock' THEN 'out_of_stock'
+    WHEN cases.normalized_message LIKE '%ปิดงาน%' THEN 'close_job'
+    WHEN cases.normalized_message LIKE '%ยกเลิก%'
+      OR cases.normalized_message LIKE '%ไม่เอาแล้ว%' THEN 'cancel'
+    WHEN cases.normalized_message ~ 'สั่ง.{0,16}แล้วไม่รับ' THEN 'refusal'
+    ELSE 'other'
+  END AS case_type,
+  CASE
+    WHEN cases.normalized_message LIKE '%สินค้าหมด%'
+      OR cases.normalized_message LIKE '%ของหมด%'
+      OR cases.normalized_message LIKE '%หมดสต๊อก%'
+      OR cases.normalized_message LIKE '%ไม่มีสินค้า%'
+      OR cases.normalized_message LIKE '%สินค้าไม่พอ%'
+      OR cases.normalized_message LIKE '%หมดค่ะ%'
+      OR cases.normalized_message LIKE '%หมดคะ%'
+      OR cases.normalized_message LIKE '%หมดครับ%'
+      OR cases.normalized_message LIKE '%หมดจ้า%'
+      OR cases.normalized_message LIKE '%หมดแล้ว%'
+      OR cases.normalized_message ~* 'out[_ -]?of[_ -]?stock' THEN 'สินค้าหมด / สต๊อกไม่พอ'
+    WHEN cases.normalized_message LIKE '%ปิดงาน%' THEN 'ปิดงาน'
+    WHEN cases.normalized_message LIKE '%ยกเลิก%'
+      OR cases.normalized_message LIKE '%ไม่เอาแล้ว%' THEN 'ยกเลิก / ไม่เอาแล้ว'
     WHEN cases.normalized_message ~ 'สั่ง.{0,16}แล้วไม่รับ' THEN 'สั่งแล้วไม่รับ'
-    ELSE NULL::text
-  END AS case_type
-FROM cases
-;
+    ELSE 'ไม่ระบุประเภท'
+  END AS case_label
+FROM cases;
 
 COMMENT ON VIEW public."🌓VAGABOND_xXx_DISMISS" IS
-'Chat case view: reads Cust/Pg source tables directly, uses customer_message_text/page_message_text, and exposes linkage keys for server-only Order/Parcel Gateway resolution without source_side.';
+'VAGABOND v2: pre-Switch chat case signals. Raw message fields stay visible; case_type is a stable machine code and case_label is display text. Read-only view; no cross-project joins.';
