@@ -298,7 +298,7 @@ for (const tid in threads) {
   
   for(let i=0; i<rawMsgs.length; i++){
     const m = rawMsgs[i];
-    let SNIPER_X_TEXT = normalizeSerializedMessage(m.message || ""); 
+    let SNIPER_X_TEXT = normalizeSerializedMessage(m.message || "");
     SNIPER_X_TEXT = SNIPER_X_TEXT.replace(/\\n/g,'\n').replace(/\\\s*n/gi,'\n');
     
     // ยอมรับทั้งคำว่า COD หรือ ยอดรวม หรือ ออเดอร์
@@ -514,6 +514,9 @@ function getChatStatus(lastInteractionTime) {
         .trim();
       // คนพิมพ์เองมีสัญญาณเดียว: บรรทัดแรกขึ้น COD/Cod และตามด้วยยอดเงิน
       const isHumanKiller = /^COD\s*[0-9][0-9,.]*/iu.test(firstBillLineText);
+      const isHumanAdminTailMarker = /^\*{2,}(?:แกะคอต\*)?โซนแดง$/iu.test(
+        SNIPER_X_TEXT.split(/\r?\n/u).map(line => String(line || '').trim()).filter(Boolean).slice(-1)[0] || ''
+      );
 
       // marker ท้ายบิลเป็นสัญญาณแอดมินคน และต้องแยกออกจากสินค้า
       // รวมพลังชี้ขาดรวบยอด (เจอธง, COD บรรทัดแรก หรือ marker แอดมินคน)
