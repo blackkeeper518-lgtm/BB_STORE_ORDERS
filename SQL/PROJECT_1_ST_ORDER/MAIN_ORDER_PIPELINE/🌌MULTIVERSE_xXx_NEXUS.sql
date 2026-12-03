@@ -1,10 +1,8 @@
-create view public."🌌MULTIVERSE_xXx_NEXUS"
-with
-  (security_invoker = true) as
+create view public."🌌MULTIVERSE_xXx_NEXUS" as
 select
   h.upsert_key,
   h.chat_link_key,
-  h.ST_express_send_route,
+  h.express_send_route as express_send_route,
   h.currentthreadtotalbills as "currentThreadTotalBills",
   h.duplicate_count_th,
   h.balloonnotice as "balloonNotice",
@@ -194,7 +192,7 @@ union all
 select
   s.upsert_key,
   s.chat_link_key,
-  s.ST_express_send_route,
+  s.express_send_route as express_send_route,
   s."currentThreadTotalBills",
   s.duplicate_count_th,
   s.balloonnotice as "balloonNotice",
