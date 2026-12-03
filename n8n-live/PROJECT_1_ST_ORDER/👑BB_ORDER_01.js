@@ -6,13 +6,6 @@
 // 🕳️ DARKSIDE GLOBAL SCANNED: ดักจับเลขพัสดุวันนี้จากทุกอณูของดาต้าขาเข้า
 // =======================================================
 
-const masterNode = $("UNIFIED META HYDRA INGESTOR").first().json;
-const finalOrderTime = masterNode.sc_timestamp || "DATA_MISSING";
-const dateTagString  = masterNode.seed_date_tag || "DATA_MISSING";
-const dateTagStrinG = masterNode.sc_readable_date || "DATA_MISSING"; 
-const dateTagStriNG = masterNode.seed_time_tag || "DATA_MISSING";        
-const day_of_month = masterNode.day_of_month || "DATA_MISSING"; 
-const day_of_week = masterNode.day_of_week || "DATA_MISSING"; 
 
 
 // ==========================================
@@ -96,13 +89,13 @@ const BUBBLE_WINDOW = 20;
 //⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘
 
 const MASTERCONFIG = [
-  { "page_index": "ST_01", "page_id": "103411062505149", "page_name": "🎀BBεїзเบอร์หนึ่งสโตร์", "system_status": "ON", "assigned_agent": "#🌟ไนท์รา", "assigned_hashtag": "🔮#ST_ORDER_01" },
-  { "page_index": "ST_02", "page_id": "113923148350742", "page_name": "🎶BB ↠ STORE", "system_status": "ON", "assigned_agent": "#✨Venika", "assigned_hashtag": "🔮#ST_ORDER_02" },
-  { "page_index": "ST_03", "page_id": "111414924711459", "page_name": "🍇BBสโตร์.", "system_status": "ON", "assigned_agent": "#🌼Mali", "assigned_hashtag": "🔮#ST_ORDER_03" },
-  { "page_index": "ST_04", "page_id": "1047257891810878", "page_name": "💗Bb store๐", "system_status": "ON", "assigned_agent": "#🍉TANGMO", "assigned_hashtag": "🔮#ST_ORDER_04" },
-  { "page_index": "ST_05", "page_id": "1064404466767377", "page_name": "เจ๊บี 🅱🅱", "system_status": "ON", "assigned_agent": "#🍁เจ๊บี", "assigned_hashtag": "🔮#ST_ORDER_05" },
-  { "page_index": "ST_06", "page_id": "1235719106287717", "page_name": "🛒ร้าน:เจ๊บี", "system_status": "ON", "assigned_agent": "#🍀ใบบัว", "assigned_hashtag": "🔮#ST_ORDER_06" },
-  { "page_index": "ST_07", "page_id": "1032290633303246", "page_name": "💬ร้าน:เจ๊ B", "system_status": "ON", "assigned_agent": "#🪐วีนัส", "assigned_hashtag": "🔮#ST_ORDER_07" }
+  { "page_index": "BB_01", "page_id": "103411062505149", "page_name": "🎀BBεїзเบอร์หนึ่งสโตร์", "system_status": "ON", "assigned_agent": "#🌟ไนท์รา", "assigned_hashtag": "🔮#BB_ORDER_01" },
+  { "page_index": "BB_02", "page_id": "113923148350742", "page_name": "🎶BB ↠ STORE", "system_status": "ON", "assigned_agent": "#✨Venika", "assigned_hashtag": "🔮#BB_ORDER_02" },
+  { "page_index": "BB_03", "page_id": "111414924711459", "page_name": "🍇BBสโตร์.", "system_status": "ON", "assigned_agent": "#🌼Mali", "assigned_hashtag": "🔮#BB_ORDER_03" },
+  { "page_index": "BB_04", "page_id": "1047257891810878", "page_name": "💗Bb store๐", "system_status": "ON", "assigned_agent": "#🍉TANGMO", "assigned_hashtag": "🔮#BB_ORDER_04" },
+  { "page_index": "BB_05", "page_id": "1064404466767377", "page_name": "เจ๊บี 🅱🅱", "system_status": "ON", "assigned_agent": "#🍁เจ๊บี", "assigned_hashtag": "🔮#BB_ORDER_05" },
+  { "page_index": "BB_06", "page_id": "1235719106287717", "page_name": "🛒ร้าน:เจ๊บี", "system_status": "ON", "assigned_agent": "#🍀ใบบัว", "assigned_hashtag": "🔮#BB_ORDER_06" },
+  { "page_index": "BB_07", "page_id": "1032290633303246", "page_name": "💬ร้าน:เจ๊ B", "system_status": "ON", "assigned_agent": "#🪐วีนัส", "assigned_hashtag": "🔮#BB_ORDER_07" }
 ];
 
 //⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘
@@ -412,7 +405,7 @@ const pageTime =
       : 'เวลาไม่ทราบ'
   );
 
-const pageText = SNIPER_X_TEXT.slice(0, 400);
+const pageText = SNIPER_X_TEXT;
 
 // รูปแบบใหม่:
 // [masterConfigNode.page_name: orderTimeDisplay] : ข้อความบิล
@@ -463,10 +456,10 @@ function getChatStatus(lastInteractionTime) {
       const botMatch = SNIPER_X_TEXT.match(/(🚨)/);
       const botFlag = botMatch ? botMatch[1] : "";
 
-      const ST_ORDER = SNIPER_X_TEXT.match(/(✅#ST_ORDER)/);
-      const BBFlag = ST_ORDER ? ST_ORDER[1] : "";
+      const BB_ORDER = SNIPER_X_TEXT.match(/(✅#BB_ORDER)/);
+      const BBFlag = BB_ORDER ? BB_ORDER[1] : "";
     
-      // สกัด ✅ ปกติ (ต้องไม่ไช่ ✅#ST_ORDER เพื่อป้องกันการสับสน)
+      // สกัด ✅ ปกติ (ต้องไม่ไช่ ✅#BB_ORDER เพื่อป้องกันการสับสน)
       const checkMatch = !BBFlag && SNIPER_X_TEXT.match(/(✅)/);
       const successFlag = checkMatch ? checkMatch[0] : "";
 
@@ -482,17 +475,36 @@ function getChatStatus(lastInteractionTime) {
              // ============================================================
       // 🔪 [กล่องคำสั่งชี้ขาดฟิกพิเศษของอาจารย์ - สัญญาสอยทันที]
       // ============================================================
-      const KILLER_KEYWORDS = ["🍁", "🤖", " ✅", "🚨", "✅#ST_ORDER "];
+      const KILLER_KEYWORDS = ["🍁", "🤖", " ✅", "🚨", "✅#BB_ORDER "];
       
       // 1. เช็คธงชี้ขาดทั่วไปในแชท
       const isKillerFlag = KILLER_KEYWORDS.some(k => SNIPER_X_TEXT.includes(k));
       
-      // 2. เช็คเงื่อนไขแอดมินคนพิมพ์สด (คำว่า COD ต้องอยู่บรรทัดแรกสุดเท่านั้น)
+      // 2. เช็คเงื่อนไขแอดมินคนพิมพ์สด (COD + ยอดเงินต้องเป็นบรรทัดแรกของบิล)
       const firstLineText = (SNIPER_X_TEXT.split('\n')[0] || "").trim();
-      const isHumanKiller = firstLineText.includes("COD");
+      // chat_timeline อาจเติม prefix ผู้ส่ง/เวลาไว้หน้า body เช่น
+      // "[ชื่อผู้รับ : 03/12/69 11:14:03] : Cod 1,000" จึงตัดเฉพาะ prefix นี้ก่อนตรวจ
+      const firstBillLineText = firstLineText
+        .replace(/^\[\s*["']/u, '')
+        .replace(/^\[[^\]]+\]\s*:\s*/u, '')
+        .replace(/^\s*[^:\n]{0,80}:\s*(?=COD\b)/iu, '')
+        .trim();
+      // คนพิมพ์เองมีสัญญาณเดียว: บรรทัดแรกขึ้น COD/Cod และตามด้วยยอดเงิน
+      const isHumanKiller = /^COD\s*[0-9][0-9,.]*/iu.test(firstBillLineText);
+
+      // แอดมินคนที่ปิดบิลแล้วอาจใช้ marker ท้ายบิลแทน COD บรรทัดแรก
+      // รูปแบบที่พบจริง: "* * *แกะคอต* โซนแดง" หรือ "***โซนแดง"
+      // อ่านเฉพาะบรรทัดสุดท้ายของบิล ไม่สร้างข้อมูลใหม่จากข้อความกลางแชท
+      const lastBillLine = SNIPER_X_TEXT
+        .split(/\r?\n/u)
+        .map(line => String(line || '').trim())
+        .filter(Boolean)
+        .slice(-1)[0] || '';
+      const compactLastBillLine = lastBillLine.replace(/\s+/gu, '');
+      const isHumanAdminTailMarker = /^\*{2,}(?:แกะคอต\*)?โซนแดง$/iu.test(compactLastBillLine);
 
       // รวมพลังชี้ขาดรวบยอด (เจอธง หรือ แอดมินคีย์ COD บรรทัดแรก = ชี้ขาดทันที)
-      const isAbsoluteKiller = isKillerFlag || isHumanKiller;
+      const isAbsoluteKiller = isKillerFlag || isHumanKiller || isHumanAdminTailMarker;
 
       // ============================================================
       // 🔥 [ด่านชี้ขาดความปลอดภัยสูงสุดตามสั่ง - ดีดขยะทิ้ง 100%] 🔥
@@ -512,7 +524,7 @@ function getChatStatus(lastInteractionTime) {
       // 1. สกัดเศษสัญลักษณ์ที่เจอจริง
       let extractedSignatureEmoji = "";
       if (botFlag !== "") extractedSignatureEmoji += "🚨 ";
-      if (BBFlag !== "")  extractedSignatureEmoji += "✅#ST_ORDER ";
+      if (BBFlag !== "")  extractedSignatureEmoji += "✅#BB_ORDER ";
       if (successFlag !== "") extractedSignatureEmoji += "✅ ";
       if (readyFlag !== "") extractedSignatureEmoji += "🤖 ";
       if (GuFlag !== "")    extractedSignatureEmoji += "🍁 ";
@@ -526,17 +538,21 @@ function getChatStatus(lastInteractionTime) {
         sniperAuthorClass = "🚨OFFICIAL_BOT";
         authorNameTH = "🚨 แอดมิน BOT";
       } else if (BBFlag !== "") {
-        // ถ้าเจอ ✅#ST_ORDER เป็นบอทของระบบเจ๊ BB 
+        // ถ้าเจอ ✅#BB_ORDER เป็นบอทของระบบเจ๊ BB
         sniperAuthorClass = "🚨OFFICIAL_BOT";
-        authorNameTH = "🚨 ✅#ST_ORDER";
+        authorNameTH = "🚨 ✅#BB_ORDER";
       } else if (GuFlag !== "") {
         // เจอใบเมเปิ้ล ชี้ชัดว่าเป็นคีย์ลัดร่างเทพของจารย์
-        sniperAuthorClass = "🍁DARK_HUMAN_AHK";
-        authorNameTH = "🍁แอดมินผม DARK_HUMAN_AHK";
-      } else if (successFlag !== "" || readyFlag !== "") {
-        // เจอ ✅ ปกติ หรือ 🤖 ถือว่าเป็นแอดมินคนพิมพ์สด/คีย์มือ
+        sniperAuthorClass = "🍁DECK_TRUSTED";
+        authorNameTH = "🍁 DECK สรุปแล้ว";
+      } else if (isHumanKiller || isHumanAdminTailMarker) {
+        // คนพิมพ์เองมีได้ทั้ง COD บรรทัดแรก หรือ marker ปิดบิลท้ายข้อความ
         sniperAuthorClass = "👤HUMAN_ADMIN";
-        authorNameTH = "✅แอดมินคน";
+        authorNameTH = isHumanAdminTailMarker ? "👤 แอดมินคน · ปิดบิล" : "👤 แอดมินคน · COD";
+      } else if (readyFlag !== "") {
+        // 🤖 = บอททั่วไป ต้องตรวจข้อมูลจริง ไม่ใช่แอดมินคน
+        sniperAuthorClass = "🤖GENERAL_BOT_AUDIT";
+        authorNameTH = "🤖 บอททั่วไป/ตรวจบิลจริง";
       }
       
       // ============================================================
@@ -546,7 +562,7 @@ function getChatStatus(lastInteractionTime) {
         ? rawMsgs.filter(m => {
             const isTargetFacebook = String(m.facebook_name || '').trim() === String(fbCustomerName || '').trim();
             const mText = String(m.message || m.original || '').normalize('NFC');
-            const hasFlag = /(🚨|✅|🤖|🍁|#ST_ORDER)/iu.test(mText);
+            const hasFlag = /(🚨|✅|🤖|🍁|#BB_ORDER)/iu.test(mText);
             return isTargetFacebook && hasFlag;
           })
         : [];
@@ -612,18 +628,31 @@ const lineNameMatch = text.match(
 );
 
 const nameMatch = explicitNameMatch || afterZipcodeNameMatch || lineNameMatch;
+const invalidNameLabel = /^(?:เบอร์|โทร|โทรศัพท์|ที่อยู่|ชื่อ|ชื่อเพจ|เพจ|รหัสไปรษณีย์|รายการสินค้า|สินค้า)$/iu;
 
 if (nameMatch?.[1]) {
-  customer_name = nameMatch[1]
+  const candidateName = nameMatch[1]
     .replace(/(?:✅|DATA_MISSING|NULL)\s*$/iu, "")
+    // ชื่อผู้รับในบิลอาจมีคำนำหน้า "คุณ" ติดมาจากข้อความสรุปของบอท
+    // ตัดเฉพาะที่อยู่ต้นชื่อเท่านั้น ไม่แตะคำว่า "คุณ" ที่อยู่กลางชื่อ
+    .replace(/^\s*คุณ\s*/u, "")
     .replace(/\s+/g, " ")
     .trim();
+  customer_name = invalidNameLabel.test(candidateName) ? "" : candidateName;
 }
 
-// 4. ถ้าสแกนจากข้อความไม่เจอจริงๆ ค่อยใช้ชื่อ Facebook (เป็นทางเลือกสุดท้าย)
-if (!customer_name && fbCustomerName) {
-  customer_name = fbCustomerName.trim();
+// ชื่อต้องเป็นชื่อผู้รับในบิลเท่านั้น ห้ามใช้ชื่อ Facebook หรือชื่อแชทแทน
+// ใช้ชื่อ Facebook เป็นทางเลือกสุดท้ายเท่านั้น เมื่อชื่อจากบิลไม่มี/พาสไม่ผ่าน
+if (!customer_name) {
+  const facebookFallbackName = String(fbCustomerName || '')
+    .replace(/^\s*คุณ\s*/u, '')
+    .replace(/\s+/gu, ' ')
+    .trim();
+  if (facebookFallbackName && !invalidNameLabel.test(facebookFallbackName)) customer_name = facebookFallbackName;
 }
+
+// ถ้าทั้งชื่อในบิลและ Facebook ใช้ไม่ได้ ให้ติดป้าย DATA_MISSING
+if (!customer_name) customer_name = "DATA_MISSING";
 
     
 /**
@@ -632,134 +661,6 @@ if (!customer_name && fbCustomerName) {
  */
 let validatedPhone = "";
 
-function extractThaiPhone(text) {
-  const sourceText = String(text ?? "");
-
-  // แปลงเลขไทยและข้อความ "\n" แบบ literal
-  const normalizedText = sourceText
-    .replace(/\\n/g, "\n")
-    .replace(/[๐-๙]/g, (digit) =>
-      String("๐๑๒๓๔๕๖๗๘๙".indexOf(digit))
-    );
-
-  const lines = normalizedText.split(/\r?\n/);
-
-  const phoneLabel = /(?:เบอร์|โทรศัพท์|โทร|มือถือ|phone|tel(?:ephone)?)/iu;
-  const nonPhoneLabel =
-    /(?:เลขที่ออเดอร์|เลขออเดอร์|รหัสไปรษณีย์|ไปรษณีย์|postcode|postal|zip\s*code)/iu;
-
-  const candidatePattern =
-    /(?<!\d)\+?\d(?:[\d\s().*\/-]*\d){5,14}(?![\d\s().*\/-]*\d)/g;
-
- function normalizeCandidate(raw) {
-    let digits = String(raw).replace(/\D/g, "");
-
-    if (digits.startsWith("66")) {
-      digits = digits.slice(2);
-      if (digits.startsWith("0")) {
-        digits = digits.slice(1);
-      }
-      digits = `0${digits}`;
-    }
-
-    if (/^0(?:6[1-6]|8[0-9]|9[0-9])\d{7}$/.test(digits)) {
-      return { phone: digits, type: "MOBILE" };
-    }
-
-   
-if (/^02\d{7}$/.test(digits) || /^0[3457]\d{6}$/.test(digits)) {
-      return { phone: digits, type: "LANDLINE" };
-    }
-    return null;
-  }
-
-  function isExcludedByContext(line, startIndex) {
-    const before = line.slice(Math.max(0, startIndex - 50), startIndex);
-    return /(?:เลขที่ออเดอร์|เลขออเดอร์|order\s*(?:id|no|number)?|ORD|รหัสไปรษณีย์|ไปรษณีย์|postcode|postal|zip\s*code)\s*[:#-]?\s*$/iu.test(
-      before
-    );
-  }
-
-  function scanLines(linesToScan) {
-    const valid = [];
-    const rejected = [];
-
-    for (const line of linesToScan) {
-      for (const match of line.matchAll(candidatePattern)) {
-        const raw = match[0];
-        const startIndex = match.index ?? 0;
-
-        if (isExcludedByContext(line, startIndex)) {
-          continue;
-        }
-
-        const normalized = normalizeCandidate(raw);
-
-        if (normalized) {
-          valid.push(normalized);
-        } else {
-          const digits = raw.replace(/\D/g, "");
-          if (digits.length >= 8) {
-            rejected.push(digits);
-          }
-        }
-      }
-    }
-
-    const uniqueValid = [
-      ...new Map(
-        valid.map((item) => [item.phone, item])
-      ).values(),
-    ];
-
-    return {
-      valid: uniqueValid,
-      rejected: [...new Set(rejected)],
-    };
-  }
-
-  const labeledLines = lines.filter(
-    (line) => phoneLabel.test(line) && !nonPhoneLabel.test(line)
-  );
-
-  let result = scanLines(labeledLines);
-
-  if (result.valid.length === 0) {
-    result = scanLines(lines);
-  }
-
-  const phoneCandidates = result.valid.map((item) => item.phone);
-
-  if (result.valid.length === 1) {
-    const match = result.valid[0];
-    return {
-      phone: match.phone,
-      phone_type: match.type,
-      phone_status: "OK",
-      phone_candidates: phoneCandidates,
-      rejected_candidates: result.rejected,
-    };
-  }
-
-  if (result.valid.length > 1) {
-    return {
-      phone: null,
-      phone_type: null,
-      phone_status: "PHONE_REVIEW",
-      phone_candidates: phoneCandidates,
-      rejected_candidates: result.rejected,
-    };
-  }
-
-  return {
-    phone: null,
-    phone_type: null,
-    phone_status:
-      result.rejected.length > 0 ? "INVALID_PHONE" : "MISSING_PHONE",
-    phone_candidates: [],
-    rejected_candidates: result.rejected,
-  };
-}
 // Drop-in helper สำหรับแทน candidatePattern/loop เดิมใน n8n Code node
 // แก้กรณี ZIP/เลขห้องอยู่ติดกับเบอร์: ตรวจทีละบรรทัดและเริ่ม candidate จาก 0 หรือ +66
 
@@ -841,7 +742,15 @@ function extractThaiPhone(sourceText) {
   return {
     phone: unique[0]?.phone ?? '',
     phone_type: unique[0]?.type ?? '',
+    phone_status: unique.length === 1
+      ? 'OK'
+      : unique.length > 1
+        ? 'PHONE_REVIEW'
+        : rejected.length > 0
+          ? 'INVALID_PHONE'
+          : 'MISSING_PHONE',
     phone_candidates: unique,
+    rejected_candidates: rejected,
     rejected_phone_candidates: rejected,
   };
 }
@@ -914,8 +823,21 @@ const rejectedPhoneCandidates = phoneResult.rejected_candidates;
       .replace(/\s{2,}/g, " ")
       .trim();
 
+    function stripDeckAddressPrefix(value) {
+      let s = String(value ?? '').replace(/\s+/gu, ' ').trim();
+
+      // DECK รุ่นใหม่อาจใส่ชื่อ/ชื่อเพจก่อนที่อยู่ ให้ตัดเหลือส่วนที่อยู่จริง
+      s = s.replace(/^.*?ที่อยู่(?:จัดส่ง)?\s*[:：]\s*/iu, '');
+      s = s.replace(
+        /^(?:ชื่อเพจ|เพจ)\s*[:：]\s*.*?(?=(?:\d{1,5}\s*\/\s*\d{1,5}|\d{1,5}\s*(?:หมู่|ม\.)|รพ\.?\s*ส\.?|โรงพยาบาล|บ้าน|ชุมชน|วัด|บริษัท|ต\.|อ\.|จ\.))/iu,
+        ''
+      );
+      s = s.replace(/^ชื่อ\s*[:：]\s*.*?(?=\d{1,5}\s*\/\s*\d{1,5})/iu, '');
+      return s.replace(/^[:：|\-–—\s]+/u, '').trim();
+    }
+
     if (!rawAddressBody || rawAddressBody.length < 10) rawAddressBody = finalAddressClean;
-    finalAddressClean = rawAddressBody;
+    finalAddressClean = stripDeckAddressPrefix(rawAddressBody);
 
     let houseStart = finalAddressClean.match(/(\d+\/\d+|\d+\s*ม\.\s*\d+|\d+\s*หมู่\s*\d+)/);
     if (houseStart) {
@@ -1084,6 +1006,8 @@ const rawText = String(m.message ?? "");
 SNIPER_X_TEXT = rawText.replace(/\\n/g, "\n").replace(/\\r/g, "\r");
 const rows = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 const divider = s => /^[━╌═⫘─└───────────────┘\s]{3,}$/u.test(s) || /^[◦⊱✿✧･ﾟ*🌸]+$/u.test(s);
+const isCarrierOnlyLine = s =>
+  /^\s*\*+\s*(?:เคอรี่|kerry|kex|ป\s*ณ\.?|ไปรษณีย์(?:ไทย)?|แฟลช|flash(?:\s*express)?|j\s*&\s*t|เจแอนด์ที)\s*\*+\s*$/iu.test(String(s || '').trim());
 // แบบที่ 2 (ของจาร์ย)
 const marker = /(?:📦\s*)?(?:ราย\s*การสินค้า|Box\s*ราย\s*การสินค้า)\s*[:：]?/iu;
 const markerIndex = rows.findIndex(s => marker.test(s));
@@ -1144,6 +1068,7 @@ if (!isBotRecap && markerIndex >= 0) {
 
     if (
       divider(line) ||
+      isCarrierOnlyLine(line) ||
       /^(?:✨\s*)?รวม\s*\d/iu.test(line) ||
       /^(?:🚚\s*ขนส่ง|#|LINE\s*[:：@])/iu.test(line) ||
       /(?:ขอบพระคุณ|ขอบคุณ|รายการออเดอร์|lin\.ee\/)/iu.test(line)
@@ -1153,7 +1078,7 @@ if (!isBotRecap && markerIndex >= 0) {
   }
 } else if (!isBotRecap && orderSourceType === "OTHER") {
   const lastLine = [...rows].reverse().find(s =>
-    !divider(s) && !/^#/u.test(s) && !/ORDER_MYSTORY/iu.test(s)
+    !divider(s) && !isCarrierOnlyLine(s) && !/^#/u.test(s) && !/ORDER_MYSTORY/iu.test(s)
   );
   if (lastLine) productLines.push(lastLine);
 }
@@ -1285,9 +1210,11 @@ function darksideRealProduct(value) {
 }
 
 function darksideMappedProductItems(items) {
-  return Array.isArray(items) && items.length > 0 && items.every(item =>
-    item && String(item.sku || '').trim() && Number(item.quantity) > 0
-  );
+  // จำนวนต้องอ่านจากข้อความสินค้าหลังชื่อโดยตรง ไม่ใช้ sku/quantity ฟิวด์ที่ parser เดาไว้
+  return Array.isArray(items) && items.length > 0 && items.every(item => {
+    const rawProduct = item?.raw_line || item?.final_product || '';
+    return darksideRealProduct(rawProduct);
+  });
 }
 
 function darksideValidPhone(value) {
@@ -1326,17 +1253,35 @@ const extractedQtyDisplay = qtyItems.length
 const darksidePackerStatus = orderSourceType === "BOT_RECAP" ? "BOT_RECAP_BACKUP" : "READY_TO_PACK";
 const darksidePackerProduct = finalPackerDisplaySummary || packerDisplaySummary || finalSniperText;
 const darksidePackerAddress = pureCleanAddress;
+const humanAdminPassThrough = sniperAuthorClass === '👤HUMAN_ADMIN';
 const darksideMissingReasons = [];
-if (darksidePackerStatus !== "READY_TO_PACK") darksideMissingReasons.push(`STATUS_${darksidePackerStatus || "MISSING"}`);
-if (!darksideRealProduct(darksidePackerProduct)) darksideMissingReasons.push("PRODUCT_MISSING_OR_INVALID");
-if (!darksideMappedProductItems(orderItems)) darksideMissingReasons.push("MAPPED_PRODUCT_OR_QUANTITY_MISSING");
-if (!darksideRealAddress(darksidePackerAddress)) darksideMissingReasons.push("ADDRESS_MISSING_OR_INVALID");
-if (Number(hascodAmount) < 200) darksideMissingReasons.push("COD_BELOW_MINIMUM_200");
-if (codConflict) darksideMissingReasons.push("COD_CONFLICT_MULTIPLE_VALUES");
-if (!darksideValidPhone(validatedPhone)) darksideMissingReasons.push("PHONE_MISSING_OR_INVALID");
-if (!darksideValidZip(hasshipping_zipcode)) darksideMissingReasons.push("POSTAL_CODE_MISSING_OR_INVALID");
+if (!humanAdminPassThrough) {
+  // HUMAN_ADMIN ส่งต่อให้ MASTER ADDRESS CASCADE / PRODUCT MASTER หลังบ้าน
+  // ไม่ให้ node 01 ตัดสิน address/product ซ้ำหรือทำให้หลุดห้องดำก่อนถึง cascade
+  if (darksidePackerStatus !== "READY_TO_PACK") darksideMissingReasons.push(`STATUS_${darksidePackerStatus || "MISSING"}`);
+  if (!darksideRealProduct(darksidePackerProduct)) darksideMissingReasons.push("PRODUCT_MISSING_OR_INVALID");
+  if (!darksideMappedProductItems(orderItems)) darksideMissingReasons.push("MAPPED_PRODUCT_OR_QUANTITY_MISSING");
+  if (!darksideRealAddress(darksidePackerAddress)) darksideMissingReasons.push("ADDRESS_MISSING_OR_INVALID");
+  if (Number(hascodAmount) < 200) darksideMissingReasons.push("COD_BELOW_MINIMUM_200");
+  if (codConflict) darksideMissingReasons.push("COD_CONFLICT_MULTIPLE_VALUES");
+  if (!darksideValidPhone(validatedPhone)) darksideMissingReasons.push("PHONE_MISSING_OR_INVALID");
+  if (!darksideValidZip(hasshipping_zipcode)) darksideMissingReasons.push("POSTAL_CODE_MISSING_OR_INVALID");
+}
 const darksideBillDataComplete = darksideMissingReasons.length === 0;
-const darksideBillDataReason = darksideBillDataComplete ? "PACKER_OBJ_COMPLETE" : darksideMissingReasons.join("|");
+const darksideReasonLabels = {
+  PRODUCT_MISSING_OR_INVALID: "ไม่พบสินค้าที่ถูกต้อง",
+  MAPPED_PRODUCT_OR_QUANTITY_MISSING: "ไม่พบสินค้าหรือจำนวนสินค้าไม่ครบ",
+  ADDRESS_MISSING_OR_INVALID: "ที่อยู่ไม่ครบหรือไม่ถูกต้อง",
+  COD_BELOW_MINIMUM_200: "ยอด COD ต่ำกว่า 200 บาท",
+  COD_CONFLICT_MULTIPLE_VALUES: "ยอด COD มีหลายค่าไม่ตรงกัน",
+  PHONE_MISSING_OR_INVALID: "ไม่พบเบอร์โทรศัพท์หรือเบอร์โทรศัพท์ไม่ถูกต้อง",
+  POSTAL_CODE_MISSING_OR_INVALID: "ไม่พบรหัสไปรษณีย์ 5 หลัก หรือรหัสไปรษณีย์ไม่ถูกต้อง",
+};
+const darksideBillDataReason = darksideBillDataComplete
+  ? "PACKER_OBJ_COMPLETE"
+  : darksideMissingReasons
+      .map((reason) => darksideReasonLabels[reason] || reason)
+      .join(" | ");
 const bbExpressSendRoute = darksideBillDataComplete ? '⚪' : '⚫';
 const sourceGateStatus = darksideBillDataComplete ? 'WHITE_READY' : 'BLACK_REVIEW';
 const sourceGateColor = darksideBillDataComplete ? '⚪' : '⚫';
@@ -1357,15 +1302,16 @@ const finalBalloonNotice = String(
 
 const isHumanAdminFinal =
   finalAuthorClass === '👤HUMAN_ADMIN' ||
-  finalAuthorClass === '🍁DARK_HUMAN_AHK' ||
+  finalAuthorClass === '🍁DECK_TRUSTED' ||
   /ผู้เขียน\s*:\s*✅?\s*แอดมินคน/iu.test(finalBalloonNotice) ||
-  /ผู้เขียน\s*:\s*🍁แอดมินผม/iu.test(finalBalloonNotice);
+  /ผู้เขียน\s*:\s*🍁\s*DECK/iu.test(finalBalloonNotice);
 
 if (isHumanAdminFinal) {
-  m.ST_express_send_route = '⚪';
+  m.express_send_route = '⚪';
   m.route_reason_color = 'WHITE_READY';
   m.route_reason_label = '⚪ [HUMAN_ADMIN_CONFIRMED]';
 }
+const finalExpressSendRoute = isHumanAdminFinal ? '⚪' : bbExpressSendRoute;
 
 // คำนวณสถานะ 24 ชั่วโมงจากเวลาข้อความล่าสุด
     // 3. 🎯 แปะป้ายเส้นทาง (Routing Tag) ตั้งแต่โหนดหน้าตรงนี้เลย!
@@ -1415,23 +1361,22 @@ output.push({
   json: {
     
  chat_link_key: chatLinkKey,
-    ST_express_send_route: bbExpressSendRoute,
+    express_send_route: finalExpressSendRoute,
  currentthreadtotalbills: currentthreadtotalbills,
           duplicate_count_th: duplicate_count_th,
           balloonnotice: balloonNotice,
           sniperauthorclass: sniperAuthorClass,
     // ... คอลัมน์ดั้งเดิม 89 ตัวในลูปของพี่ดึงมาใส่ให้ครบถ้วนไม่มีบิ่นหาย ...
-    upsert_key: `${masterConfigNode.page_index || "ST_00"}_${dynamicOrderNumber}_${validatedPhone}_${hasshipping_zipcode}`,
+    upsert_key: `${masterConfigNode.page_index || "BB_00"}_${dynamicOrderNumber}_${validatedPhone}_${hasshipping_zipcode}`,
     facebook_name: (fbCustomerName || '').trim(),
     threadId: threadId || "",
     time_th: `⏰${realOrderTimeStr}`,
     customer_id: customer_id,
     tracking_request_same_thai_date: trackingRequestSameThaiDate,
-    tracking_request_route_hint: trackingRequestSameThaiDate ? "CUSTOMER_REQUEST_TRACKING_SAME_DAY" : "",
+    tracking_request_route_hint: trackingRequestSameThaiDate ? "CUSTOMER_REQUEBB_TRACKING_SAME_DAY" : "",
     order_date: `📅 ${day}/${month}/${year}`,
     order_time: realOrderTimeUtc,
     order_time_display: orderTimeDisplay,
-    day_of_week: day_of_week,
     order_time_source: 'FACEBOOK_MESSAGE_CREATED_TIME',
     page_id: masterConfigNode.page_id,
     page_name: masterConfigNode.page_name,
@@ -1479,7 +1424,7 @@ output.push({
 chat_age_hours: chatStatus.hoursAgo,
           is_within_24h: chatStatus.isWithin24h,
           can_send_standard: chatStatus.canSend,
-  messaging_tag_required: chatStatus.isWithin24h ? null : "POST_PURCHASE_UPDATE",
+  messaging_tag_required: chatStatus.isWithin24h ? null : "POBB_PURCHASE_UPDATE",
 
     for_packer_st_display : packerDisplaySummary,
     
@@ -1491,9 +1436,6 @@ chat_age_hours: chatStatus.hoursAgo,
     qty_display_th: `🔢 จำนวน ${extractedQtyDisplay}`,
 	    darksideBillDataComplete: darksideBillDataComplete,
 	    bill_data_complete: darksideBillDataComplete,
-	    source_gate_status: sourceGateStatus,
-	    source_gate_color: sourceGateColor,
-	    risk_alert_allowed: darksideBillDataComplete,
 	    darkside_completeness_status: darksideBillDataComplete ? "COMPLETE" : "INCOMPLETE",
 	    darkside_missing_reasons: [...darksideMissingReasons],
 	    bill_data_reason: darksideBillDataReason,
@@ -1503,7 +1445,7 @@ chat_age_hours: chatStatus.hoursAgo,
     route_reason_color: darksideBillDataComplete ? 'WHITE' : 'BLACK_VOID',
     route_reason_label: darksideBillDataComplete
       ? '⚪ [COMPLETENESS] สินค้าและที่อยู่ผ่านเกณฑ์'
-      : `⚫ [COMPLETENESS] ${darksideBillDataReason}`,
+      : `⚫ สาเหตุ : ${darksideBillDataReason}`,
     packer_obj: {
   cod_value: hascodAmount,
   status: darksidePackerStatus,
@@ -1532,9 +1474,6 @@ chat_age_hours: chatStatus.hoursAgo,
     darkside_missing_reasons: [...darksideMissingReasons],
 	    bill_data_reason: darksideBillDataReason,
 	    bill_signal_source: "PACKER_OBJ_COMPLETENESS_ONLY",
-	    source_gate_status: sourceGateStatus,
-	    source_gate_color: sourceGateColor,
-	    risk_alert_allowed: darksideBillDataComplete,
 	   message_id:m.id,
     bill_quantity_is_blocker: false,
       

@@ -4607,6 +4607,54 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 @media (max-width: 720px) { .blackbox-v2-audit-fields { grid-template-columns: 1fr; } }
 .blackbox-v2-source-evidence { display: block; margin-top: .45rem; padding-top: .4rem; border-top: 1px dashed var(--bb-v2-line); color: var(--global-accent); font-size: .64rem; line-height: 1.45; }
 
+/* BLACKBOX V2 · order facts on the left, real chat evidence on the right. */
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-card-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0;
+  margin-top: .75rem;
+  border-top: 1px solid var(--bb-v2-soft-line);
+}
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-card-main {
+  min-width: 0;
+  padding: .75rem .85rem .1rem 0;
+}
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-chat-history {
+  min-width: 0;
+  margin-left: .85rem;
+  padding: .75rem 0 .1rem .85rem;
+  border-left: 1px solid var(--bb-v2-line);
+}
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-chat-history pre {
+  max-height: 14rem;
+  margin: 0;
+  overflow: auto;
+  padding: .7rem;
+  border: 1px solid var(--bb-v2-soft-line);
+  border-radius: calc(var(--global-radius, 16px) * .58);
+  background: color-mix(in srgb, var(--global-bg) 52%, transparent);
+  color: var(--global-text);
+  font: .68rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.global-theme-runtime[data-appearance-edge="neon"] .blackbox-v2-room .blackbox-v2-signal {
+  border-color: color-mix(in srgb, var(--global-primary) 52%, var(--global-accent) 28%) !important;
+  box-shadow: 0 0 var(--appearance-glow-radius, 0px) color-mix(in srgb, var(--global-accent) 24%, transparent) !important;
+}
+.global-theme-runtime[data-appearance-edge="neon"] .blackbox-v2-room .blackbox-v2-chat-history {
+  border-left-color: color-mix(in srgb, var(--global-primary) 72%, var(--global-accent) 28%);
+}
+@media (max-width: 720px) {
+  .global-theme-runtime .blackbox-v2-room .blackbox-v2-card-split { grid-template-columns: 1fr; }
+  .global-theme-runtime .blackbox-v2-room .blackbox-v2-card-main { padding: .75rem 0 0; }
+  .global-theme-runtime .blackbox-v2-room .blackbox-v2-chat-history {
+    margin: .75rem 0 0;
+    padding: .75rem 0 0;
+    border-top: 1px solid var(--bb-v2-line);
+    border-left: 0;
+  }
+}
 
 /* Saved Glow/Blur controls: apply only to non-chat operational routes.
    The existing card edge and cyber-frame presets remain intact. */

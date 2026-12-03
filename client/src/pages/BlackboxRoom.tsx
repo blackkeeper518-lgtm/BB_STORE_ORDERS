@@ -22,6 +22,12 @@ function routeValue(row: any) {
   return text(row.express_send_route, "ไม่ระบุ");
 }
 
+const BLACKBOX_ROUTES = new Set(["⚫", "⬛", "🟥", "💔", "💞"]);
+
+function isBlackboxRoute(row: any) {
+  return BLACKBOX_ROUTES.has(routeValue(row));
+}
+
 function pairRouteValue(row: any) {
   return text(row.pair_route || row.pairRoute || row.pair_status, "ไม่ระบุ");
 }
@@ -125,6 +131,27 @@ function evidenceText(row: any) {
   ].filter(Boolean).join("\n\n");
 }
 
+function chatHistoryText(row: any) {
+  if (Array.isArray(row.chat_timeline)) {
+    const timeline = row.chat_timeline
+      .map((entry: any) => {
+        if (entry && typeof entry === "object") {
+          const speaker = text(entry.speaker || entry.actor || entry.direction, "แชท");
+          const body = text(entry.text || entry.message || entry.message_text || entry.customer_message_text || entry.page_message_text, "");
+          return body ? `[${speaker}] ${body}` : "";
+        }
+        return text(entry, "");
+      })
+      .filter(Boolean);
+    if (timeline.length) return timeline.join("\n\n");
+  }
+  return [
+    row.customer_message_text || row.customer_latest_message ? `[ลูกค้า] ${row.customer_message_text || row.customer_latest_message}` : "",
+    row.page_message_text || row.page_latest_message ? `[เพจ] ${row.page_message_text || row.page_latest_message}` : "",
+    row.original ? `[หลักฐานบิล] ${text(row.original, "")}` : "",
+  ].filter(Boolean).join("\n\n");
+}
+
 function shortTime(value: unknown) {
   return text(value, "—");
 }
@@ -149,15 +176,9 @@ function addressField(row: any) {
 }
 
 function productField(row: any) {
-  const packer = packerObject(row);
-  // These are the product fields present in the pre-Switch payload. Keep the
-  // direct field first; packer_obj is only used after it has been parsed.
-  const candidates = [row.for_packer_st_display, row.manus_for_packer, row.google_for_packer, row.sku, row.orderItems, packer.for_packer_st_display, packer.packer_tag_display, packer.sku];
-  const usable = candidates.find(value => {
-    const cleaned = cleanProductDisplay(value);
-    return cleaned && !isBotSummaryText(cleaned);
-  });
-  return cleanProductDisplay(usable);
+  // ห้องดำอ่านสินค้าจากฟิวด์จริงของ node 01 โดยตรงเท่านั้น
+  // ไม่ใช้ orderItems ที่อาจเป็น REVIEW_NOT_MATCHED และไม่ fallback ไปฟิวด์อื่น
+  return cleanProductDisplay(row.manus_for_packer);
 }
 
 function isBotSummaryText(value: unknown) {
@@ -197,7 +218,9 @@ export default function BlackboxRoom() {
     return () => window.clearInterval(timer);
   }, []);
   const query = useQuery({ queryKey: ["blackbox-room", search], queryFn: () => readBlackboxRoom(search), refetchInterval: 30_000 });
-  const rows = query.data ?? [];
+  // Death Note may retain historical rows from before the route override.
+  // Blackbox must only expose the five dark/review routes; ⚪/unknown rows stay out.
+  const rows = (query.data ?? []).filter(isBlackboxRoute);
   const signalCount = rows.filter((row: any) => orderVerdict(row).tone !== "review").length;
   const reviewCount = rows.length - signalCount;
   const reasonCount = rows.filter((row: any) => reasonText(row) !== "ไม่พบเหตุผลจาก n8n").length;
@@ -283,11 +306,20 @@ function BlackboxSignal({ row }: { row: any }) {
   const group = orderGroupKey(row);
   const packer = packerObject(row);
   const target = String(row.order_number || row.upsert_key || row.id || "");
+  const chatHistory = chatHistoryText(row);
   return <article className="blackbox-v2-signal order-list-card">
     <div className="blackbox-v2-signal-top"><div className="blackbox-v2-status"><span className="blackbox-v2-status-icon status-review"><AlertTriangle className="h-4 w-4" /></span><div><Badge className="blackbox-v2-badge badge-review">ต้องตรวจ</Badge><p className="blackbox-v2-signal-id">{routeLabel(route)}</p></div></div><div className="blackbox-v2-route"><span>ROUTE</span><strong>{route}</strong></div></div>
-    <div className="blackbox-v2-identity"><p className="blackbox-v2-label">ORDER ID</p><h3>{target || "ไม่ระบุออเดอร์"}</h3><p className="blackbox-v2-person">{text(row.page_name, "ไม่ระบุเพจ")} · {text(row.customer_name || row.facebook_name, "ไม่ระบุชื่อลูกค้า")}</p><p className="blackbox-v2-muted">เบอร์ {text(packer.phone_number || row.phone || row.extracted_phone, "ไม่พบ")} · {shortTime(row.order_time_display)}</p><div className="blackbox-v2-tags"><span>กลุ่ม · {group.slice(0, 24)}</span><span className="blackbox-v2-pair-chip">{pairSummary(row)}</span><span>SENT · {sentSummary(row)}</span></div></div>
-    <div className="blackbox-v2-reason blackbox-v2-why"><p className="blackbox-v2-label"><AlertTriangle className="mr-1 inline h-3.5 w-3.5" />มาที่ห้องดำเพราะ</p><p>{reasonText(row)}</p></div>
-    <div className="blackbox-v2-compact-data"><div><p className="blackbox-v2-label">COD</p><strong>{money(row.cod_amount ?? row.cod_value ?? row.expected_cod ?? row.final_order_price)}</strong></div><div><p className="blackbox-v2-label">เบอร์โทร</p><strong>{readableField(row.phone || row.extracted_phone || packer.phone_number)}</strong></div></div>
-    <div className="blackbox-v2-audit-fields"><div><p className="blackbox-v2-label">ที่อยู่</p><strong>{addressField(row)}</strong></div><div><p className="blackbox-v2-label">สินค้า</p><strong>{productField(row)}</strong></div></div>
+    <div className="blackbox-v2-card-split">
+      <div className="blackbox-v2-card-main">
+        <div className="blackbox-v2-identity"><p className="blackbox-v2-label">ORDER ID</p><h3>{target || "ไม่ระบุออเดอร์"}</h3><p className="blackbox-v2-person">{text(row.page_name, "ไม่ระบุเพจ")} · {text(row.customer_name || row.facebook_name, "ไม่ระบุชื่อลูกค้า")}</p><p className="blackbox-v2-muted">เบอร์ {text(packer.phone_number || row.phone || row.extracted_phone, "ไม่พบ")} · {shortTime(row.order_time_display)}</p><div className="blackbox-v2-tags"><span>กลุ่ม · {group.slice(0, 24)}</span><span className="blackbox-v2-pair-chip">{pairSummary(row)}</span><span>SENT · {sentSummary(row)}</span></div></div>
+        <div className="blackbox-v2-reason blackbox-v2-why"><p className="blackbox-v2-label"><AlertTriangle className="mr-1 inline h-3.5 w-3.5" />มาที่ห้องดำเพราะ</p><p>{reasonText(row)}</p></div>
+        <div className="blackbox-v2-compact-data"><div><p className="blackbox-v2-label">COD</p><strong>{money(row.cod_amount ?? row.cod_value ?? row.expected_cod ?? row.final_order_price)}</strong></div><div><p className="blackbox-v2-label">เบอร์โทร</p><strong>{readableField(row.phone || row.extracted_phone || packer.phone_number)}</strong></div></div>
+        <div className="blackbox-v2-audit-fields"><div><p className="blackbox-v2-label">ที่อยู่</p><strong>{addressField(row)}</strong></div><div><p className="blackbox-v2-label">สินค้า</p><strong>{productField(row)}</strong></div></div>
+      </div>
+      <div className="blackbox-v2-chat-history">
+        <p className="blackbox-v2-label">ประวัติแชท</p>
+        <pre>{chatHistory || "ไม่พบประวัติแชทในแถวนี้"}</pre>
+      </div>
+    </div>
   </article>;
 }
