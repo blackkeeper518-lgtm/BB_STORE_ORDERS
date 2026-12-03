@@ -22,7 +22,9 @@ function routeValue(row: any) {
   return text(row.express_send_route, "ไม่ระบุ");
 }
 
-const BLACKBOX_ROUTES = new Set(["⚫", "⬛", "💔", "💞"]);
+// Legacy red-route rows may still carry the real telegram_status. Keep reading
+// those rows, but do not expose the old 🟥 route as a UI filter/status.
+const BLACKBOX_ROUTES = new Set(["⚫", "⬛", "🟥", "💔", "💞"]);
 type BlackboxFilter = "ALL" | "🟢" | "🟡" | "💔" | "💞" | "⚫" | "⬛" | "🔥SENT";
 
 function isBlackboxRoute(row: any) {
