@@ -230,20 +230,21 @@ export default function BlackboxRoom() {
         <div className="blackbox-v2-heading-row relative z-10 w-full">
           <Button type="button" variant="outline" onClick={() => query.refetch()} className="blackbox-v2-refresh"><RefreshCw className={query.isFetching ? "mr-2 h-4 w-4 animate-spin" : "mr-2 h-4 w-4"} />สแกนข้อมูลใหม่</Button>
         </div>
-        <div className="blackbox-v2-stats">
-          <Metric icon={<Skull />} label="⚫ ทั้งหมด" value={rows.length} hint="ออเดอร์ในห้องดำ" tone="danger" />
-          <Metric icon={<Fingerprint />} label="🟢 ข้อมูลครบ" value={signalCount} hint="อ่านต่อได้" tone="signal" />
-          <Metric icon={<AlertTriangle />} label="🟡 ต้องตรวจ" value={reviewCount} hint="เปิดดูรายละเอียด" tone="review" />
-          <Metric icon={<Sparkles />} label="🟣 มีเหตุผล" value={reasonCount} hint="มีข้อความกำกับ" tone="accent" />
-        </div>
-        <div className="blackbox-v2-flow"><FlowCount label="⚫ ดำสวิชแรก" value={routeCounts.switch1 || 0} hint="แพ้ด่านแรก" tone="switch1" /><FlowCount label="⬛ แพ้ในกลุ่ม" value={routeCounts.final || 0} hint="แพ้ใน T_id" tone="final" /><FlowCount label="🟥 ขอเลข" value={routeCounts.red48 || 0} hint="ไม่เกิน 48 ชม." tone="red48" /><FlowCount label="💞 มีกลุ่ม" value={replayGroupCount} hint="หลายใบใน T_id" tone="group" /></div>
       </header>
 
       <div className="room-context-bar rounded-xl" aria-label="บริบทของ BLACKBOX · DEATH NOTE">
         <strong className="room-context-label">⚫ ห้องดำ</strong>
-        <div className="room-context-marquee" aria-label="หน้าที่ของ BLACKBOX · DEATH NOTE"><span>ออเดอร์ที่ต้องตรวจ · ดูที่อยู่จริง สินค้าจริง COD และสถานะในใบเดียว · </span></div>
+        <div className="room-context-marquee" aria-label="หน้าที่ของห้องดำ"><span>ออเดอร์ที่ต้องตรวจ · ดูที่อยู่จริง สินค้าจริง COD และสถานะในใบเดียว · </span></div>
         <span className="room-context-guide"><Skull className="h-3.5 w-3.5" /> อ่านข้อมูลออเดอร์ <Zap className="h-3 w-3 opacity-70" /></span>
       </div>
+
+      <div className="blackbox-v2-stats">
+        <Metric icon={<Skull />} label="⚫ ทั้งหมด" value={rows.length} hint="ออเดอร์ในห้องดำ" tone="danger" />
+        <Metric icon={<Fingerprint />} label="🟢 ข้อมูลครบ" value={signalCount} hint="อ่านต่อได้" tone="signal" />
+        <Metric icon={<AlertTriangle />} label="🟡 ต้องตรวจ" value={reviewCount} hint="เปิดดูรายละเอียด" tone="review" />
+        <Metric icon={<Sparkles />} label="🟣 มีเหตุผล" value={reasonCount} hint="มีข้อความกำกับ" tone="accent" />
+      </div>
+      <div className="blackbox-v2-flow"><FlowCount label="⚫ ดำสวิชแรก" value={routeCounts.switch1 || 0} hint="แพ้ด่านแรก" tone="switch1" /><FlowCount label="⬛ แพ้ในกลุ่ม" value={routeCounts.final || 0} hint="แพ้ใน T_id" tone="final" /><FlowCount label="🟥 ขอเลข" value={routeCounts.red48 || 0} hint="ไม่เกิน 48 ชม." tone="red48" /><FlowCount label="💞 มีกลุ่ม" value={replayGroupCount} hint="หลายใบใน T_id" tone="group" /></div>
 
       <div className="blackbox-v2-toolbar">
         <div className="blackbox-v2-toolbar-copy"><p>⚫ รายการออเดอร์ห้องดำ</p><span>{rows.length.toLocaleString("th-TH")} รายการในห้องดำ · {duplicateCount} รายการมีลายเซ็นซ้ำ · ไม่รวมใบหลักในห้องปลายทาง</span></div>
