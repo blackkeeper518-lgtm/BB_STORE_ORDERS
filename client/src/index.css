@@ -5933,9 +5933,10 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark::before {
   inset: 0;
   border-radius: 8px;
-  animation: none;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--depth-primary) 78%, white 8%), color-mix(in srgb, var(--depth-accent) 82%, black 12%));
-  box-shadow: none;
+  pointer-events: none;
+  animation: bb-logo-border-spin 3.6s linear infinite;
+  background: conic-gradient(from 0deg, #ff3cac, #784ba0, #2b86c5, #21d4fd, #b721ff, #ff3cac);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--depth-primary) 48%, transparent), 0 0 18px color-mix(in srgb, var(--depth-accent) 24%, transparent);
 }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark::after {
   inset: 1.5px;
@@ -5961,6 +5962,9 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark img { width: 23px; height: 23px; }
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header h1 { font-size: 22px; }
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-bell-button { width: 36px; height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark::before { animation: none; }
 }
 
 /* ROOM 02 · compact Bangkok clock in place of the redundant page title. */
