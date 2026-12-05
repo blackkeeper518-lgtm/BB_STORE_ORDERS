@@ -106,5 +106,5 @@ export function WarpSpaceDisplay() {
     return () => { cancelAnimationFrame(frame); observer.disconnect(); };
   }, []);
 
-  return <canvas ref={canvasRef} aria-hidden="true" className="warp-space-display pointer-events-none absolute inset-0 h-full w-full rounded-[inherit] opacity-75" />;
+  return <canvas ref={canvasRef} aria-hidden="true" className="warp-space-display pointer-events-none absolute inset-0 z-0 h-full w-full rounded-[inherit] opacity-95" />;
 }

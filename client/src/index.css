@@ -5887,3 +5887,18 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 @media (prefers-reduced-motion: reduce) {
   .global-theme-runtime .chat-cosmos-shell .warp-space-display { display: none; }
 }
+
+
+/* Theme-owned mobile header edge: Solar Gold and every other skin use their own primary. */
+.global-theme-runtime .mobile-inbox-page .mobile-inbox-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-bottom: 1px solid color-mix(in srgb, var(--mobile-primary) 72%, transparent) !important;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--mobile-bg) 84%, var(--mobile-primary)), color-mix(in srgb, var(--mobile-surface) 88%, var(--mobile-accent))) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--mobile-primary) 15%, transparent), 0 8px 24px color-mix(in srgb, var(--mobile-primary) 15%, transparent) !important;
+}
+.global-theme-runtime .mobile-inbox-page .mobile-inbox-header > .warp-space-display { z-index: 0; opacity: .92; mix-blend-mode: screen; }
+.global-theme-runtime .mobile-inbox-page .mobile-inbox-brand-mark { border-color: color-mix(in srgb, var(--mobile-primary) 82%, transparent) !important; box-shadow: 0 0 12px color-mix(in srgb, var(--mobile-primary) 36%, transparent) !important; }
+.global-theme-runtime .mobile-inbox-page .mobile-inbox-brand-mark img { position: relative; z-index: 2; }
+.global-theme-runtime .mobile-inbox-page .mobile-inbox-header-actions { position: relative; z-index: 10; }
