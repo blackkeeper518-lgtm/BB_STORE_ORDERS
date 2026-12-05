@@ -1536,7 +1536,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 }
 @keyframes bb-logo-border-spin { to { transform:rotate(360deg); } }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header::after {
-  content:"DARKSIDE // INBOX";
+  content:"BB // MOBILE INBOX";
   position:absolute;
   left:63px;
   top:10px;

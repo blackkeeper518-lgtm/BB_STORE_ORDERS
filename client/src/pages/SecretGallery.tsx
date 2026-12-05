@@ -134,7 +134,7 @@ export default function SecretGallery() {
   const facebookPagesQuery = trpc.chat.pages.useQuery(undefined, { enabled: unlocked, retry: false });
   const setFacebookAppStatus = trpc.chat.setPageAppStatus.useMutation({ onSuccess: () => void facebookPagesQuery.refetch() });
   const setFacebookWebStatus = trpc.chat.setPageWebStatus.useMutation({ onSuccess: () => void facebookPagesQuery.refetch() });
-  const saveFacebookPage = trpc.chat.savePage.useMutation({ onSuccess: () => { setFacebookMessage("บันทึก Facebook Page แล้ว"); setFacebookForm({ pageId: "", pageName: "", accessToken: "", enabledMobile: true, enabledWeb: true }); void facebookPagesQuery.refetch(); }, onError: error => setFacebookMessage(error.message) });
+  const saveFacebookPage = trpc.chat.savePage.useMutation({ onSuccess: (_result, input) => { const nextPage: FacebookPageRow = { pageId: input.pageId.trim(), pageName: input.pageName.trim(), enabledMobile: input.enabledMobile, enabledWeb: input.enabledWeb }; facebookPagesQuery.setData(undefined, current => [nextPage, ...(current ?? []).filter(page => page.pageId !== nextPage.pageId)]); setFacebookMessage("บันทึก Facebook Page แล้ว · เพิ่มไว้ด้านบน"); setFacebookForm({ pageId: "", pageName: "", accessToken: "", enabledMobile: true, enabledWeb: true }); void facebookPagesQuery.refetch(); }, onError: error => setFacebookMessage(error.message) });
   const deleteFacebookPage = trpc.chat.deletePage.useMutation({ onSuccess: () => { setFacebookMessage("ลบ Facebook Page แล้ว"); void facebookPagesQuery.refetch(); }, onError: error => setFacebookMessage(error.message) });
   const soundFileRef = useRef<HTMLInputElement>(null);
   const [activeId, setActiveId] = useState<string | null>(
