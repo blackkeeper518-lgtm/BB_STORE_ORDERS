@@ -5891,7 +5891,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   isolation: isolate;
   overflow: hidden;
   border-bottom: 1px solid color-mix(in srgb, var(--mobile-primary) 72%, transparent) !important;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--mobile-bg) 84%, var(--mobile-primary)), color-mix(in srgb, var(--mobile-surface) 88%, var(--mobile-accent))) !important;
+  background: var(--mobile-bg) !important;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--mobile-primary) 15%, transparent), 0 8px 24px color-mix(in srgb, var(--mobile-primary) 15%, transparent) !important;
 }
 .global-theme-runtime .mobile-inbox-page .mobile-inbox-brand-mark { border-color: color-mix(in srgb, var(--mobile-primary) 82%, transparent) !important; box-shadow: 0 0 12px color-mix(in srgb, var(--mobile-primary) 36%, transparent) !important; }
