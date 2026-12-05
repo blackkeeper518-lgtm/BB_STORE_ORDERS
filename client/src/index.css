@@ -5962,3 +5962,46 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header h1 { font-size: 22px; }
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-bell-button { width: 36px; height: 36px; }
 }
+
+/* ROOM 02 · compact Bangkok clock in place of the redundant page title. */
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock-refresh {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock-refresh:focus-visible { outline: 2px solid color-mix(in srgb, var(--depth-primary) 76%, white); outline-offset: 3px; border-radius: 4px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock-refresh:hover .mobile-inbox-clock strong { filter: brightness(1.15); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 25px;
+  margin-top: 3px;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock strong {
+  color: var(--depth-primary);
+  font: 700 clamp(20px, 5.8vw, 25px)/1 'IBM Plex Mono', ui-monospace, monospace;
+  letter-spacing: .09em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 9px color-mix(in srgb, var(--depth-primary) 65%, transparent), 0 0 20px color-mix(in srgb, var(--depth-accent) 38%, transparent);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock-spinner { width: 14px; height: 14px; color: var(--depth-accent); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock-date {
+  display: block;
+  margin-top: 3px;
+  color: color-mix(in srgb, var(--depth-accent) 72%, white 16%);
+  font: 500 9px/1.2 'IBM Plex Mono', ui-monospace, monospace;
+  letter-spacing: .025em;
+}
+@media (max-width: 360px) {
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock strong { font-size: 19px; }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock-date { font-size: 8px; }
+}
