@@ -18,7 +18,7 @@ select
   ord.facebook_tracking_message,
   ord.drakside_tracking_message
 from public.parcels parcel
-join public."🧿BB_xXx_ORDERCONTROL" ord
+join public."xXx_🧿RDERCONTROL_xXx" ord
   on regexp_replace(coalesce(ord.phone, ''), '[^0-9]', '', 'g') = regexp_replace(coalesce(parcel.phone_number, ''), '[^0-9]', '', 'g')
   or regexp_replace(coalesce(ord.extracted_phone, ''), '[^0-9]', '', 'g') = regexp_replace(coalesce(parcel.phone_number, ''), '[^0-9]', '', 'g')
   or regexp_replace(coalesce(ord.phone, ''), '[^0-9]', '', 'g') = regexp_replace(coalesce(parcel.order_phone, ''), '[^0-9]', '', 'g')
@@ -36,7 +36,7 @@ set sent_at = null
 where nullif(btrim(coalesce(parcel.tracking_number, '')), '') is not null
   and exists (
     select 1
-    from public."🧿BB_xXx_ORDERCONTROL" ord
+    from public."xXx_🧿RDERCONTROL_xXx" ord
     where (
       regexp_replace(coalesce(ord.phone, ''), '[^0-9]', '', 'g') = regexp_replace(coalesce(parcel.phone_number, ''), '[^0-9]', '', 'g')
       or regexp_replace(coalesce(ord.extracted_phone, ''), '[^0-9]', '', 'g') = regexp_replace(coalesce(parcel.phone_number, ''), '[^0-9]', '', 'g')
@@ -47,7 +47,7 @@ where nullif(btrim(coalesce(parcel.tracking_number, '')), '') is not null
       and upper(btrim(coalesce(ord.facebook_tracking_status, ''))) in ('SENT', '🔥SENT', '⚡SENT', 'SUCCESS', 'COMPLETED', 'DELIVERED', 'SENT_TO_TELEGRAM')
   );
 
-update public."🧿BB_xXx_ORDERCONTROL" ord
+update public."xXx_🧿RDERCONTROL_xXx" ord
 set
   facebook_tracking_status = null,
   facebook_tracking_sent_at = null,
@@ -71,6 +71,6 @@ where exists (
 
 -- 3) POST-CHECK: these rows should now leave DEAD and appear in ROGUE.
 select count(*) as still_marked_facebook_sent
-from public."🧿BB_xXx_ORDERCONTROL" ord
+from public."xXx_🧿RDERCONTROL_xXx" ord
 where nullif(btrim(coalesce(ord.facebook_tracking_message, '')), '') is null
   and upper(btrim(coalesce(ord.facebook_tracking_status, ''))) in ('SENT', '🔥SENT', '⚡SENT', 'SUCCESS', 'COMPLETED', 'DELIVERED', 'SENT_TO_TELEGRAM');

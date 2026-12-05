@@ -75,7 +75,7 @@ export function detectOrderSignal(rawText: unknown): OrderSignalDetection {
   });
 
   const closedOrderNumber = text.match(/(?:เลขที่ออเดอร์|เลขออเดอร์)\s*[:：]\s*(\d{8}-[A-Z0-9]+)/i)?.[1] ?? null;
-  if (/ปิดยอดสำเร็จ/i.test(text) && /#\s*BB_ORDER/i.test(text) && hasCodAmount && hasProductSection) {
+  if (/ปิดยอดสำเร็จ/i.test(text) && /#\s*(?:BB|ST)_ORDER/i.test(text) && hasCodAmount && hasProductSection) {
     return { detected: true, format: "closed", orderNumber: closedOrderNumber, orderTimeDisplay };
   }
 

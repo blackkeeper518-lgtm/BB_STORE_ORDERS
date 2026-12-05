@@ -34,7 +34,7 @@ export default function VisualScopeTest() {
     <main className="visual-scope-test-page" style={themeStyle}>
       <header className="visual-scope-test-header">
         <div>
-          <p className="visual-scope-test-kicker">BB STORE · VISUAL SCOPE LAB</p>
+          <p className="visual-scope-test-kicker">ST STORE · VISUAL SCOPE LAB</p>
           <h1>ห้องทดลองขอบการ์ด</h1>
           <p className="visual-scope-test-intro">
             หน้าเปล่าสำหรับแยกต้นเหตุเท่านั้น ไม่มีข้อมูลออเดอร์ แชท บิล หรือสต๊อก

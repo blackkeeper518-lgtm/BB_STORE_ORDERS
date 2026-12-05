@@ -11,7 +11,7 @@
 -- ================================================================
 create table if not exists public."🗝️HERMES_ARCHIVE" (
   upsert_key text not null,
-  bb_express_send_route text null,
+  express_send_route text null,
   currentthreadtotalbills text null,
   duplicate_count_th text null,
   balloonnotice text null,
@@ -399,7 +399,7 @@ create index IF not exists hermes_telegram_status_idx on public."🗝️HERMES_A
 -- ================================================================
 create table if not exists public."🌀SINGULARITY_xXx_EXCHANGE" (
   upsert_key text not null,
-  bb_express_send_route text null,
+  express_send_route text null,
   currentthreadtotalbills text null,
   duplicate_count_th text null,
   balloonnotice text null,
@@ -787,7 +787,7 @@ create index IF not exists singularity_telegram_status_idx on public."🌀SINGUL
 -- ================================================================
 create table if not exists public."💀THANATOS_xXx_DEATH_NOTE" (
   upsert_key text not null,
-  bb_express_send_route text null,
+  express_send_route text null,
   currentthreadtotalbills text null,
   duplicate_count_th text null,
   balloonnotice text null,

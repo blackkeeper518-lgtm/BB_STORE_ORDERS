@@ -282,14 +282,74 @@ export async function lookupParcelByPhone(phone: string) {
   const searchPhone = phone.replace(/\D/g, "");
   if (!/^0\d{9}$/.test(searchPhone)) throw new Error("กรุณากรอกเบอร์โทรศัพท์ 10 หลัก");
   const { baseUrl, key } = config("parcel");
-  const response = await fetch(`${baseUrl}/rest/v1/rpc/get_parcel_by_phone_v2`, {
-    method: "POST",
-    headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ search_phone: searchPhone }),
+  // Room 03 creates public.FUNCTION_get_parcel_by_phone_v2. PostgreSQL folds
+  // that unquoted identifier to function_get_parcel_by_phone_v2. Keep the
+  // old endpoint as a compatibility fallback for older Room 03 projects.
+  const rpcNames = ["function_get_parcel_by_phone_v2", "get_parcel_by_phone_v2"];
+  const headers = { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" };
+  let lastStatus = 0;
+  let lastText = "";
+  for (const rpcName of rpcNames) {
+    const response = await fetch(`${baseUrl}/rest/v1/rpc/${rpcName}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ search_phone: searchPhone }),
+    });
+    const text = await response.text();
+    if (response.ok) {
+      try { return JSON.parse(text) as unknown; } catch { throw new Error("Parcel RPC returned invalid JSON"); }
+    }
+    lastStatus = response.status;
+    lastText = text;
+    if (![404, 405].includes(response.status)) break;
+  }
+  throw new Error(`function_get_parcel_by_phone_v2 HTTP ${lastStatus}: ${lastText.slice(0, 300)}`);
+}
+export async function searchChatTrackingMessages(phone: string, surface: "web" | "mobile" = "web") {
+  const searchPhone = String(phone ?? "").replace(/\D/g, "");
+  if (!/^0\d{9}$/.test(searchPhone)) throw new Error("กรุณากรอกเบอร์โทรศัพท์ 10 หลัก");
+  const params = new URLSearchParams({
+    select: "id,chat_link_key,page_id,page_name,thread_id,customer_name,facebook_name,phone,tracking_number,drakside_tracking_message,facebook_tracking_message,order_number_display,order_time_display,occurred_at,shipping_carrier",
+    phone: `eq.${searchPhone}`,
+    or: "(tracking_number.not.is.null,drakside_tracking_message.not.is.null,facebook_tracking_message.not.is.null)",
+    order: "occurred_at.desc",
+    limit: "200",
   });
-  const text = await response.text();
-  if (!response.ok) throw new Error(`get_parcel_by_phone_v2 HTTP ${response.status}: ${text.slice(0, 300)}`);
-  try { return JSON.parse(text) as unknown; } catch { throw new Error("Parcel RPC returned invalid JSON"); }
+  const [rows, activePageIds] = await Promise.all([
+    supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TABLE)}?${params.toString()}`, "chat"),
+    getActiveChatPageIds(undefined, surface),
+  ]);
+  const seen = new Set<string>();
+  const data = rows.filter(row => !activePageIds || activePageIds.has(String(row.page_id ?? "").trim()))
+    .filter(row => [row.tracking_number, row.drakside_tracking_message, row.facebook_tracking_message].some(value => String(value ?? "").trim()))
+    .filter(row => {
+      const key = [row.page_id, row.thread_id, row.tracking_number, row.drakside_tracking_message, row.facebook_tracking_message].map(value => String(value ?? "").trim()).join("\u0000");
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 20)
+    .map(row => {
+      const text = (key: string, max: number) => typeof row[key] === "string" ? String(row[key]).slice(0, max) : null;
+      return {
+        id: row.id ?? null,
+        chat_link_key: text("chat_link_key", 240),
+        page_id: text("page_id", 120),
+        page_name: text("page_name", 240),
+        thread_id: text("thread_id", 240),
+        customer_name: text("customer_name", 240),
+        facebook_name: text("facebook_name", 240),
+        phone: text("phone", 40),
+        tracking_number: text("tracking_number", 160),
+        drakside_tracking_message: text("drakside_tracking_message", 12_000),
+        facebook_tracking_message: text("facebook_tracking_message", 12_000),
+        order_number_display: text("order_number_display", 160),
+        order_time_display: text("order_time_display", 120),
+        occurred_at: text("occurred_at", 80),
+        shipping_carrier: text("shipping_carrier", 120),
+      };
+    });
+  return data.length ? { success: true, data } : { success: false, reason: "ไม่พบข้อความ tracking ใน Pg_Chat" };
 }
 export async function lookupPublicParcelByPhone(phone: string) {
   const raw = await lookupParcelByPhone(phone);
@@ -607,11 +667,11 @@ function normalizeChatProductHighlights(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return [...new Set(value.filter((item): item is string => typeof item === "string").map(item => item.trim().slice(0, 120)).filter(Boolean))].slice(0, 30);
 }
-export async function fetchChatProductHighlights(appKey: "BB_STORE_ORDERS" | "BB_STORE_ORDERS"): Promise<ChatProductHighlights> {
+export async function fetchChatProductHighlights(appKey: "ST_STORE_ORDERS"): Promise<ChatProductHighlights> {
   const rows = await supabaseGet<Array<{ product_names?: unknown }>>(`chat_product_highlights?select=product_names&app_key=eq.${encodeURIComponent(appKey)}&limit=1`, "vault");
   return { configured: rows.length > 0, productNames: normalizeChatProductHighlights(rows[0]?.product_names) };
 }
-export async function saveChatProductHighlights(appKey: "BB_STORE_ORDERS" | "BB_STORE_ORDERS", productNames: unknown): Promise<ChatProductHighlights> {
+export async function saveChatProductHighlights(appKey: "ST_STORE_ORDERS", productNames: unknown): Promise<ChatProductHighlights> {
   const normalized = normalizeChatProductHighlights(productNames);
   const rows = await supabasePost<Array<{ product_names?: unknown }>>("chat_product_highlights?on_conflict=app_key", { app_key: appKey, product_names: normalized }, "vault", "resolution=merge-duplicates,return=representation");
   return { configured: true, productNames: normalizeChatProductHighlights(rows[0]?.product_names ?? normalized) };
@@ -722,7 +782,10 @@ export async function fetchParcelMappingQueue(input: { status: "all" | "sent"; l
   const sentQuery = `select=*&limit=${input.limit}`;
   const active = input.status === "sent" ? [] : await supabaseGet<Array<Record<string, unknown>>>(`${activeView}?${activeQuery}`, "parcel");
   const sent = input.status === "sent" ? await supabaseGet<Array<Record<string, unknown>>>(`${sentView}?${sentQuery}`, "parcel") : [];
-  return [...active, ...sent].slice(0, input.limit);
+  // One order owns one tracking number per day. Do not dedupe by chat,
+  // tracking, or order number here: the room must show every row returned by
+  // the canonical views, including separate daily orders from the same chat.
+  return [...sent, ...active].slice(0, input.limit);
 }
 export async function purgeOldParcels() {
   const deleted = await supabasePost<number>("rpc/ST_purge_old_parcels_3day", {}, "parcel");
@@ -730,6 +793,7 @@ export async function purgeOldParcels() {
 }
 function text(v: unknown) { return v == null ? null : String(v); }
 function num(v: unknown) { const n = Number(v); return v == null || v === "" || !Number.isFinite(n) ? null : n; }
+function quantityFromText(v: unknown) { const match = String(v ?? "").replace(/,/g, "").match(/(?:^|[^\d])([\d]+(?:\.\d+)?)/); return match ? Number(match[1]) : null; }
 function bool(v: unknown) { return v === true || v === "true" || v === 1; }
 function timeline(v: unknown) { if (Array.isArray(v)) return v.map(String).filter(Boolean); if (typeof v === "string" && v.trim()) { try { const parsed = JSON.parse(v); if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean); } catch {} return v.split("\n").map(s => s.trim()).filter(Boolean); } return []; }
 function normalizeItem(r: Record<string, unknown>): LiveOrderItem { return { id: num(r.id) ?? undefined, order_id: num(r.order_id), product_id: num(r.product_id), sku: text(r.sku), th_name: text(r.th_name), product_name: text(r.product_name), label_display: text(r.label_display), emoji: text(r.emoji), extracted_emoji: text(r.extracted_emoji), display_for_packer: text(r.display_for_packer), telegram_final_mapped: text(r.display_for_packer), quantity: num(r.quantity), qty: num(r.quantity), extracted_qty: num(r.extracted_qty), unit_price: num(r.unit_price), expected_cod: num(r.expected_cod), mapping_status: text(r.mapping_status), stock_qty: num(r.stock_qty), stock_status: text(r.stock_status), raw_product_text: text(r.raw_product_text), raw_product_text_norm: text(r.raw_product_text_norm), parser_confidence: num(r.parser_confidence), match_method: text(r.match_method), candidate_skus: r.candidate_skus, evidence_sources: r.evidence_sources, reject_reason: text(r.reject_reason) }; }
@@ -757,7 +821,7 @@ function hermesItems(row: Record<string, unknown>): LiveOrderItem[] {
     th_name: row.trusted_product ?? row.final_product ?? row.sku,
     product_name: product,
     display_for_packer: product,
-    quantity: row.final_order_qty ?? row.extracted_text_qty ?? row.qty_display_th,
+    quantity: quantityFromText(row.qty_display_th) ?? quantityFromText(row.extracted_text_qty),
     mapping_status: row.mapping_status ?? row.product_mapping_status,
     expected_cod: row.expected_cod,
   })];

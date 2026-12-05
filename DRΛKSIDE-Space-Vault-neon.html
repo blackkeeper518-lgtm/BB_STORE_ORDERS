@@ -427,7 +427,7 @@ body.visual-theme .parcel-panel .postal-state.loading:before{color:var(--visual-
         <div class="order-box"><div class="order-box-title"><span><span class="order-step">01 / DROP</span>　ข้อมูลดิบจากแชท / AHK</span><button type="button" class="btn primary order-copy-button" id="orderCopy">🧾 สรุปบิล · คัดลอก</button></div>
           <textarea id="orderRawInput" class="order-raw" placeholder="วางก้อนข้อมูลได้เลย เช่น&#10;ลาเต้&#10;092-494-3997&#10;10 หมู่ 3 กระทุ่มแพ้ว บ้านสร้าง ปราจีนบุรี"></textarea>
           <div class="order-actions"><button type="button" class="btn quiet" id="orderClear">ล้างบิล</button><span class="hint" style="margin:0">ข้อมูลลูกค้าอยู่ในหน้านี้ชั่วคราว</span></div>
-	      <details class="order-tracking-details" id="orderTrackingDetails"><summary><span>📦 TRACKING NOTICE · ข้อความแจ้งพัสดุแบบย่อ</span></summary><div class="order-tracking-body"><div class="order-tracking-lookup"><label class="order-tracking-label" for="orderTrackingSearch">ค้นจากเบอร์โทร · ชื่อ Facebook · ชื่อลูกค้า</label><div class="order-tracking-search-row"><input id="orderTrackingSearch" class="order-field-input" type="search" autocomplete="off" spellcheck="false" placeholder="พิมพ์เบอร์หรือชื่อ แล้วกดค้นหา"><button type="button" class="btn small" id="orderTrackingSearchButton">⌕ ค้นหา</button></div><div id="orderTrackingSearchStatus" class="order-tracking-search-status" aria-live="polite">ค้นหาเฉพาะคิวแจ้งเลขพัสดุ</div><div id="orderTrackingLookupResults" class="order-tracking-results" aria-live="polite"></div><div id="orderTrackingMessageChoices" class="order-tracking-message-choices" aria-live="polite"></div></div><div class="order-tracking-selected"><label class="order-tracking-label" for="orderTrackingNumber">เลขพัสดุ · เติมเมื่อเลือกรายการ</label><input id="orderTrackingNumber" class="order-field-input mono" type="text" autocomplete="off" spellcheck="false" placeholder="TH01219AM7JK2B" aria-label="เลขพัสดุสำหรับข้อความแจ้งลูกค้า"><button type="button" class="btn small primary" id="orderTrackingCopy" disabled>📌 คัดลอกข้อความ</button></div><textarea id="orderTrackingPreview" class="order-field-input order-tracking-preview" rows="5" readonly aria-live="polite" placeholder="เลือกผลค้นหา แล้วเลือก facebook_tracking_message หรือ drakside_tracking_message เพื่อแสดงข้อความเต็มจาก API"></textarea><p class="order-tracking-note">แตะตัวเลือกใดก็ได้เพื่อคัดลอกทันที · แตะอีกตัวเลือกเพื่อเปลี่ยนข้อความ · ไม่ส่งแชทอัตโนมัติ</p></div></details>
+	      <details class="order-tracking-details" id="orderTrackingDetails"><summary><span>📦 TRACKING NOTICE · ข้อความแจ้งพัสดุแบบย่อ</span></summary><div class="order-tracking-body"><div class="order-tracking-lookup"><label class="order-tracking-label" for="orderTrackingSearch">ค้นด้วยเบอร์โทรศัพท์ 10 หลัก · อ่านจาก Pg_Chat</label><div class="order-tracking-search-row"><input id="orderTrackingSearch" class="order-field-input" type="search" autocomplete="off" spellcheck="false" placeholder="กรอกเบอร์ 10 หลัก แล้วกดค้นหา"><button type="button" class="btn small" id="orderTrackingSearchButton">⌕ ค้นหา</button></div><div id="orderTrackingSearchStatus" class="order-tracking-search-status" aria-live="polite">ค้นเฉพาะข้อความ tracking ใน Pg_Chat</div><div id="orderTrackingLookupResults" class="order-tracking-results" aria-live="polite"></div><div id="orderTrackingMessageChoices" class="order-tracking-message-choices" aria-live="polite"></div></div><div class="order-tracking-selected"><label class="order-tracking-label" for="orderTrackingNumber">เลขพัสดุ · เติมเมื่อเลือกรายการ</label><input id="orderTrackingNumber" class="order-field-input mono" type="text" autocomplete="off" spellcheck="false" placeholder="TH01219AM7JK2B" aria-label="เลขพัสดุสำหรับข้อความแจ้งลูกค้า"><button type="button" class="btn small primary" id="orderTrackingCopy" disabled>📌 คัดลอกข้อความ</button></div><textarea id="orderTrackingPreview" class="order-field-input order-tracking-preview" rows="5" readonly aria-live="polite" placeholder="เลือกผลค้นหา แล้วเลือก drakside_tracking_message หรือ facebook_tracking_message เพื่อแสดงข้อความเต็มจาก Pg_Chat"></textarea><p class="order-tracking-note">แตะตัวเลือกใดก็ได้เพื่อคัดลอกทันที · แตะอีกตัวเลือกเพื่อเปลี่ยนข้อความ · ไม่ส่งแชทอัตโนมัติ</p></div></details>
         </div>
         <div class="order-box"><div class="order-box-title"><span><span class="order-step">02 / VERIFY</span>　ตรวจข้อมูลที่แยกได้</span><span class="badge">แก้ไขได้ทุกช่อง</span></div>
           <div class="order-fields">
@@ -1223,7 +1223,7 @@ renderScripts();renderFiles();$('code').value='-- เขียน SQL, Java, Mar
   function renderTrackingMessageChoices(row){
     if(!trackingMessageChoices)return;
     trackingMessageChoices.replaceChildren();
-    const options=['facebook_tracking_message','drakside_tracking_message'].map(column=>[column,trackingColumnValue(row,column)]);
+    const options=['drakside_tracking_message','facebook_tracking_message'].map(column=>[column,trackingColumnValue(row,column)]);
     const label=document.createElement('div');label.className='order-tracking-label';label.textContent='แตะข้อความที่ต้องการ · คัดลอกอัตโนมัติ';trackingMessageChoices.append(label);
     options.forEach(([column,value])=>{
       const button=document.createElement('button');button.type='button';button.className='order-tracking-message-choice';
@@ -1235,7 +1235,7 @@ renderScripts();renderFiles();$('code').value='-- เขียน SQL, Java, Mar
       trackingMessageChoices.append(button);
     });
     if(!options.some(([,value])=>value)){
-      const warning=document.createElement('div');warning.className='order-tracking-search-status is-error';warning.textContent='RPC ไม่ได้ส่งข้อความจากทั้ง 2 คอลัมน์มาในรายการนี้';trackingMessageChoices.append(warning);
+      const warning=document.createElement('div');warning.className='order-tracking-search-status is-error';warning.textContent='แถวจาก Pg_Chat ไม่มีข้อความในทั้ง 2 คอลัมน์ tracking';trackingMessageChoices.append(warning);
     }
   }
   function applyTrackingMessageToOrder(message){
@@ -1260,22 +1260,22 @@ renderScripts();renderFiles();$('code').value='-- เขียน SQL, Java, Mar
     const searchPhone=term.replace(/\D/g,'');
     if(searchPhone.length!==10){setTrackingSearchStatus('กรุณากรอกเบอร์โทรศัพท์ 10 หลัก',true);trackingLookupResults?.replaceChildren();return;}
     const request=++trackingLookupRequest;
-    trackingSearchButton.disabled=true;trackingSearchButton.textContent='กำลังค้น…';trackingLookupResults.replaceChildren();trackingMessageChoices?.replaceChildren();trackingChoiceRequired=false;selectedTrackingMessage='';setTrackingSearchStatus('กำลังค้นหาในคิวติดตาม…');
+    trackingSearchButton.disabled=true;trackingSearchButton.textContent='กำลังค้น…';trackingLookupResults.replaceChildren();trackingMessageChoices?.replaceChildren();trackingChoiceRequired=false;selectedTrackingMessage='';setTrackingSearchStatus('กำลังค้นหา drakside_tracking_message ใน Pg_Chat…');
     try{
-      const payload=await window.stOrderDeckServerRequest('parcelLookup',{phone:searchPhone});
+      const payload=await window.stOrderDeckServerRequest('chatTrackingLookup',{phone:searchPhone});
       if(request!==trackingLookupRequest)return;
       if(payload?.success===false){setTrackingSearchStatus(String(payload.reason||'ไม่พบข้อมูลพัสดุ'),true);return;}
       const data=payload?.data;
       const safeRows=(Array.isArray(data)?data:data?[data]:Array.isArray(payload)?payload:[]).slice(0,20);
-      if(!safeRows.length){setTrackingSearchStatus('ไม่พบข้อมูลพัสดุ');return;}
+      if(!safeRows.length){setTrackingSearchStatus('ไม่พบข้อความ tracking ใน Pg_Chat');return;}
       for(const row of safeRows){
         const button=document.createElement('button');button.type='button';button.className='order-tracking-result';
         const title=document.createElement('span');title.textContent=[row.customer_name,row.facebook_name].filter(Boolean).join(' · ')||'ลูกค้า';
-        const detail=document.createElement('small');detail.textContent=[row.matched_phone||row.phone||row.extracted_phone||'',row.tracking_number,row.order_time_display||''].filter(Boolean).join(' · ');
-        button.append(title,detail);button.addEventListener('click',()=>{trackingNumber.value=String(row.tracking_number||'');selectedTrackingMessage='';trackingChoiceRequired=true;renderTrackingMessageChoices(row);refreshTrackingNotice();setTrackingSearchStatus('เลือกรายการแล้ว · กรุณาเลือก 1 ใน 2 คอลัมน์ก่อนคัดลอก');});trackingLookupResults.append(button);
+        const detail=document.createElement('small');detail.textContent=[row.phone||'',row.tracking_number,row.order_number_display||row.order_time_display||''].filter(Boolean).join(' · ');
+        button.append(title,detail);button.addEventListener('click',()=>{trackingNumber.value=String(row.tracking_number||'');selectedTrackingMessage='';trackingChoiceRequired=true;renderTrackingMessageChoices(row);refreshTrackingNotice();setTrackingSearchStatus('เลือกรายการจาก Pg_Chat แล้วเลือกข้อความก่อนคัดลอก');});trackingLookupResults.append(button);
       }
-      setTrackingSearchStatus(`พบ ${safeRows.length} รายการ · แตะรายการเพื่อเติมเลขและข้อความ`);
-    }catch(error){if(request===trackingLookupRequest)setTrackingSearchStatus(error?.message||'เชื่อมต่อ Server TRACKING/PARCEL ไม่ได้',true)}
+      setTrackingSearchStatus(`พบ ${safeRows.length} รายการใน Pg_Chat · แตะรายการเพื่อเลือกข้อความ`);
+    }catch(error){if(request===trackingLookupRequest)setTrackingSearchStatus(error?.message||'เชื่อมต่อ Server CHAT ไม่ได้',true)}
     finally{if(request===trackingLookupRequest){trackingSearchButton.disabled=false;trackingSearchButton.textContent='⌕ ค้นหา';}}
   }
   function applyParse(){

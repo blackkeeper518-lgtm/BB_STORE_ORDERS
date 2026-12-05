@@ -1,11 +1,11 @@
 export const APPEARANCE_EVENT = "bb-appearance-control-change";
 export const APPEARANCE_STORAGE_KEY = "bb-appearance-control-v1";
-export const APPEARANCE_APP_KEY = "BB_STORE_ORDERS";
+export const APPEARANCE_APP_KEY = "ST_STORE_ORDERS";
 export const APPEARANCE_SCOPE_KEY = "global";
 
 export type AppearanceLayer = "base" | "accent" | "background" | "card" | "frame" | "state" | "button" | "chrome" | "radius" | "edge";
 export const APPEARANCE_LAYERS: AppearanceLayer[] = ["base", "accent", "background", "card", "frame", "state", "button", "chrome", "radius", "edge"];
-export type AppearanceSettings = Record<AppearanceLayer, string> & { glow?: string; blur?: string };
+export type AppearanceSettings = Record<AppearanceLayer, string> & { glow?: string; blur?: string; kpiGloss?: string; kpiColorMix?: string };
 export type BackgroundScene = {
   backgroundKey: string;
   name: string;
@@ -29,6 +29,8 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   edge: "gradient",
   glow: "0",
   blur: "0",
+  kpiGloss: "0.72",
+  kpiColorMix: "50",
 };
 
 export const APPEARANCE_OPTIONS: Record<AppearanceLayer, Array<{ key: string; name: string; description: string }>> = {
@@ -110,7 +112,17 @@ export function normalizeAppearanceSettings(input: Partial<AppearanceSettings> |
     const numeric = Number(value);
     return (Number.isFinite(numeric) ? Math.min(1, Math.max(0, numeric)) : 0).toFixed(2);
   };
-  return { ...layers, glow: normalizeScale(input?.glow), blur: normalizeScale(input?.blur) };
+  const normalizeKpiGloss = (value: unknown) => {
+    const numeric = Number(value);
+    const fallback = Number(DEFAULT_APPEARANCE.kpiGloss);
+    return (Number.isFinite(numeric) ? Math.min(1, Math.max(0, numeric)) : fallback).toFixed(2);
+  };
+  const normalizeKpiColorMix = (value: unknown) => {
+    const numeric = Number(value);
+    const fallback = Number(DEFAULT_APPEARANCE.kpiColorMix);
+    return String(Math.round(Number.isFinite(numeric) ? Math.min(100, Math.max(0, numeric)) : fallback));
+  };
+  return { ...layers, glow: normalizeScale(input?.glow), blur: normalizeScale(input?.blur), kpiGloss: normalizeKpiGloss(input?.kpiGloss), kpiColorMix: normalizeKpiColorMix(input?.kpiColorMix) };
 }
 
 export function readAppearanceSettings(): AppearanceSettings {

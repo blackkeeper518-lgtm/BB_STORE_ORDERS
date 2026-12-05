@@ -26,7 +26,7 @@
 -- ================================================================================
 create table public."🗝️HERMES_ARCHIVE" (
   upsert_key text not null,
-  bb_express_send_route text null,
+  express_send_route text null,
   currentthreadtotalbills text null,
   duplicate_count_th text null,
   balloonnotice text null,
@@ -415,7 +415,7 @@ create index IF not exists hermes_telegram_status_idx on public."🗝️HERMES_A
 -- ================================================================================
 create table public."🌀SINGULARITY_xXx_EXCHANGE" (
   upsert_key text not null,
-  bb_express_send_route text null,
+  express_send_route text null,
   currentthreadtotalbills text null,
   duplicate_count_th text null,
   balloonnotice text null,
@@ -804,7 +804,7 @@ create index IF not exists singularity_telegram_status_idx on public."🌀SINGUL
 -- ================================================================================
 create table public."💀THANATOS_xXx_DEATH_NOTE" (
   upsert_key text not null,
-  bb_express_send_route text null,
+  express_send_route text null,
   currentthreadtotalbills text null,
   duplicate_count_th text null,
   balloonnotice text null,
@@ -1368,7 +1368,7 @@ with
 select
   h.upsert_key,
   h.chat_link_key,
-  h.bb_express_send_route,
+  h.express_send_route,
   h.currentthreadtotalbills as "currentThreadTotalBills",
   h.duplicate_count_th,
   h.balloonnotice as "balloonNotice",
@@ -1558,7 +1558,7 @@ union all
 select
   s.upsert_key,
   s.chat_link_key,
-  s.bb_express_send_route,
+  s.express_send_route,
   s."currentThreadTotalBills",
   s.duplicate_count_th,
   s.balloonnotice as "balloonNotice",
@@ -1755,7 +1755,7 @@ with
 select
   upsert_key,
   chat_link_key,
-  bb_express_send_route,
+  express_send_route,
   "currentThreadTotalBills",
   duplicate_count_th,
   "balloonNotice",
@@ -1946,7 +1946,7 @@ with
 select
   upsert_key,
   chat_link_key,
-  bb_express_send_route,
+  express_send_route,
   "currentThreadTotalBills",
   duplicate_count_th,
   "balloonNotice",
@@ -2127,7 +2127,7 @@ where
   )
   and not (
     btrim(COALESCE(source_table, ''::text)) = '🌀SINGULARITY_xXx_EXCHANGE'::text
-    and btrim(COALESCE(bb_express_send_route, ''::text)) = '🟠'::text
+    and btrim(COALESCE(express_send_route, ''::text)) = '🟠'::text
   );
 
 -- ================================================================================
@@ -2140,7 +2140,7 @@ with
 select
   upsert_key,
   chat_link_key,
-  bb_express_send_route,
+  express_send_route,
   "currentThreadTotalBills",
   duplicate_count_th,
   balloonnotice,
@@ -2508,7 +2508,7 @@ select
 from
   "🌀SINGULARITY_xXx_EXCHANGE" s
 where
-  btrim(COALESCE(bb_express_send_route, ''::text)) = '🟠'::text
+  btrim(COALESCE(express_send_route, ''::text)) = '🟠'::text
   and (
     (
       lower(btrim(COALESCE(telegram_sent, ''::text))) = any (

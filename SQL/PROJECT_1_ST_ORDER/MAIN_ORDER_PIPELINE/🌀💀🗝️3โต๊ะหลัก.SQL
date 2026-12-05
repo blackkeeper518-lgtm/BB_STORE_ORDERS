@@ -2,14 +2,14 @@ BEGIN;
 
 -- สร้างโต๊ะแม่แบบ HERMES จาก DDL เดิมก่อน
 -- ใน DDL เดิมให้เปลี่ยนบรรทัดนี้:
--- ST_express_send_route text null
+-- express_send_route text null
 -- เป็น:
 -- express_send_route text null
 
 CREATE TABLE IF NOT EXISTS public."🗝️HERMES_ARCHIVE" (
 
   upsert_key text not null,
-  bb_express_send_route text null,
+  express_send_route text null,
   currentthreadtotalbills text null,
   duplicate_count_th text null,
   balloonnotice text null,

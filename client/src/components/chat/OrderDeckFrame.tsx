@@ -9,6 +9,7 @@ type OrderDeckFrameProps = {
   pageId: string;
   pageName: string;
   threadId: string;
+  surface?: "web" | "mobile";
   customerName: string;
   customerPhone: string;
   selectedCustomerMessage: string;
@@ -47,7 +48,7 @@ function normalizeCustomerScriptFields(value: unknown, includeIdentity = false) 
   };
   if (!fields.title) throw new Error("สคริปต์ต้องมีชื่อ");
   if (!includeIdentity) return fields;
-  return { ...fields, app_key: "BB_STORE_ORDERS", legacy_id: text("legacy_id", 240) || null };
+  return { ...fields, app_key: "ST_STORE_ORDERS", legacy_id: text("legacy_id", 240) || null };
 }
 
 export function OrderDeckFrame(props: OrderDeckFrameProps) {
@@ -121,6 +122,8 @@ export function OrderDeckFrame(props: OrderDeckFrameProps) {
         result = await projectApi.projects.execute.mutate({ project: "vault", table: "thailand_address_master", method: "GET", params });
       } else if (operation === "parcelLookup") {
         result = await projectApi.projects.parcelLookup.mutate({ phone: String(input.phone || "").slice(0, 24) });
+      } else if (operation === "chatTrackingLookup") {
+        result = await projectApi.projects.chatTrackingLookup.query({ phone: String(input.phone || "").slice(0, 24), surface: currentProps.current.surface ?? "web" });
       } else if (operation === "productCatalog") {
         result = await projectApi.projects.execute.mutate({ project: "vault", table: "🛒product_master", method: "GET", params: { select: "emoji,master_sku,th_name,name_standard,brand,variant,unit_price,alias,status,stock_qty,stock_status,admin_availability", status: "eq.ACTIVE", order: "th_name.asc", limit: "500" } });
       } else if (operation === "scriptCardsList") {
@@ -137,17 +140,17 @@ export function OrderDeckFrame(props: OrderDeckFrameProps) {
         result = await projectApi.projects.execute.mutate({ project: "vault", table: "sales_script_cards", method: "POST", params: { select: "id" }, body: input.body, prefer: "return=minimal" });
       } else if (operation === "customerScriptsList") {
         const offset = Math.max(0, Math.min(5000, Math.floor(Number(input.offset) || 0)));
-        result = await projectApi.projects.execute.mutate({ project: "vault", table: "order_deck_customer_scripts", method: "GET", params: { select: "id,app_key,legacy_id,title,script_text,stage,situation,situation_tags,product_sku,status,sort_order,created_at,updated_at", app_key: "eq.BB_STORE_ORDERS", order: "sort_order.asc,updated_at.desc", limit: "500", offset: String(offset) } });
+        result = await projectApi.projects.execute.mutate({ project: "vault", table: "order_deck_customer_scripts", method: "GET", params: { select: "id,app_key,legacy_id,title,script_text,stage,situation,situation_tags,product_sku,status,sort_order,created_at,updated_at", app_key: "eq.ST_STORE_ORDERS", order: "sort_order.asc,updated_at.desc", limit: "500", offset: String(offset) } });
       } else if (operation === "customerScriptInsert") {
         result = await projectApi.projects.execute.mutate({ project: "vault", table: "order_deck_customer_scripts", method: "POST", params: { select: "id,legacy_id" }, body: normalizeCustomerScriptFields(input.body, true), prefer: "return=representation" });
       } else if (operation === "customerScriptUpdate") {
         const id = String(input.id || "").trim();
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) throw new Error("รหัสสคริปต์ไม่ถูกต้อง");
-        result = await projectApi.projects.execute.mutate({ project: "vault", table: "order_deck_customer_scripts", method: "PATCH", params: { id: `eq.${id}`, app_key: "eq.BB_STORE_ORDERS", select: "id,legacy_id" }, body: normalizeCustomerScriptFields(input.body), prefer: "return=representation" });
+        result = await projectApi.projects.execute.mutate({ project: "vault", table: "order_deck_customer_scripts", method: "PATCH", params: { id: `eq.${id}`, app_key: "eq.ST_STORE_ORDERS", select: "id,legacy_id" }, body: normalizeCustomerScriptFields(input.body), prefer: "return=representation" });
       } else if (operation === "customerScriptDelete") {
         const id = String(input.id || "").trim();
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) throw new Error("รหัสสคริปต์ไม่ถูกต้อง");
-        result = await projectApi.projects.execute.mutate({ project: "vault", table: "order_deck_customer_scripts", method: "DELETE", params: { id: `eq.${id}`, app_key: "eq.BB_STORE_ORDERS", select: "id" }, prefer: "return=representation" });
+        result = await projectApi.projects.execute.mutate({ project: "vault", table: "order_deck_customer_scripts", method: "DELETE", params: { id: `eq.${id}`, app_key: "eq.ST_STORE_ORDERS", select: "id" }, prefer: "return=representation" });
       } else if (operation === "uploadWarpImage") {
         const path = String(input.path || "");
         const contentBase64 = String(input.contentBase64 || "");

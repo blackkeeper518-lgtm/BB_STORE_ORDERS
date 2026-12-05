@@ -732,6 +732,7 @@ export default function ChatHub() {
     </div>
     {selected ? <aside aria-label="DRΛKSIDE Order Deck" aria-hidden={!orderDeckOpen} className={`order-deck-drawer fixed inset-y-0 right-0 z-[55] h-dvh w-[min(480px,30vw)] min-w-[360px] overflow-hidden border-l border-violet-300/25 bg-[#080b14]/[0.98] shadow-[-18px_0_48px_rgba(0,0,0,.48),-2px_0_24px_rgba(168,85,247,.12)] backdrop-blur-xl transition-transform duration-300 ease-out ${orderDeckOpen ? "translate-x-0" : "pointer-events-none translate-x-full"}`}>
       <OrderDeckFrame
+        surface="web"
         pageId={selectedPageId}
         pageName={selected.pageName ?? ""}
         threadId={selectedThreadId}

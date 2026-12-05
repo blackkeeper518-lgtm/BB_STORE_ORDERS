@@ -40,7 +40,7 @@ import "prismjs/components/prism-sql";
 import "prismjs/components/prism-java";
 import "prismjs/components/prism-markdown";
 import { ServerProjectConnection } from "@/components/ServerProjectConnection";
-import { getActiveCamp, getSupabase } from "@/lib/canonical";
+import { getSupabase } from "@/lib/canonical";
 import { trpc } from "@/lib/trpc";
 import { CHAT_NOTIFICATION_SETTINGS_EVENT, readChatNotificationPageSettings, readChatNotificationPageSounds, setChatNotificationPageEnabled, setChatNotificationPageSound } from "@/lib/chat-notifications";
 import { CyberFrameVault } from "@/components/CyberFrameVault";
@@ -96,7 +96,6 @@ export default function SecretGallery() {
   );
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const camp = getActiveCamp();
   const [notificationPageSettings, setNotificationPageSettings] = useState(() => readChatNotificationPageSettings());
   const [notificationPageSounds, setNotificationPageSounds] = useState(() => readChatNotificationPageSounds());
   useEffect(() => {

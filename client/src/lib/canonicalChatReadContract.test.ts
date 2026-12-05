@@ -568,8 +568,8 @@ describe("ChatHub read contract v5", () => {
 
   it("marks each room once for page-sent bills and preserves n8n ORD counts", () => {
     const compactBill = "COD 220 อมร บ้านเลขที่ 12 ซอย 3 กรุงเทพฯ 10110 โทร 0812345678\nซีวอสแดง 1";
-    const summaryBill = "🍁[สรุปรายการสั่งซื้อ]\nเลขออเดอร์: ORD-261126-062741\nเวลาสั่งซื้อ: 26/11/2026 06:27:41\nเพจ: BB STORE\nCOD: ฿220 บาท\nรายการสินค้า:\nSEVIOS_GREEN x 1";
-    const closedBill = "🚨 [สถานะ: ปิดยอดสำเร็จ]\nเลขที่ออเดอร์: 20261126-001\nเวลาสั่งซื้อ: 25/11/2026 15:02\nยอด COD: 220 บาท\nรายการสินค้า:\nSEVIOS_GREEN จำนวน 1\n#BB_ORDER✅";
+    const summaryBill = "🍁[สรุปรายการสั่งซื้อ]\nเลขออเดอร์: ORD-261126-062741\nเวลาสั่งซื้อ: 26/11/2026 06:27:41\nเพจ: ST STORE\nCOD: ฿220 บาท\nรายการสินค้า:\nSEVIOS_GREEN x 1";
+    const closedBill = "🚨 [สถานะ: ปิดยอดสำเร็จ]\nเลขที่ออเดอร์: 20261126-001\nเวลาสั่งซื้อ: 25/11/2026 15:02\nยอด COD: 220 บาท\nรายการสินค้า:\nSEVIOS_GREEN จำนวน 1\n#ST_ORDER✅";
     const threads = mapChatRowsToThreads([
       { _source_table: CHAT_CUSTOMER_TABLE, page_id: "page-1", thread_id: "thread-1", facebook_name: "ลูกค้าหนึ่ง", message_id: "c1", message_text: compactBill, occurred_at: "2026-11-26T03:00:00.000Z", currentThreadTotalBills: 8 },
       { _source_table: CHAT_PAGE_TABLE, page_id: "page-1", thread_id: "thread-1", message_id: "p1", page_message_text: compactBill, occurred_at: "2026-11-26T03:00:00.000Z" },

@@ -90,9 +90,25 @@ describe("server-side Supabase project routing", () => {
     });
 
     await lookupParcelByPhone("0812345678");
-    expect(requestUrl).toBe("https://parcel-project.supabase.co/rest/v1/rpc/get_parcel_by_phone_v2");
+    expect(requestUrl).toBe("https://parcel-project.supabase.co/rest/v1/rpc/function_get_parcel_by_phone_v2");
     expect((requestInit?.headers as Record<string, string>).Authorization).toBe("Bearer parcel-server-key");
     expect(requestInit?.body).toBe(JSON.stringify({ search_phone: "0812345678" }));
+  });
+
+  it("falls back to the legacy parcel phone RPC when Room 03 has not renamed it yet", async () => {
+    configureProjects();
+    const requestUrls: string[] = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input);
+      requestUrls.push(url);
+      return new Response(url.endsWith("/get_parcel_by_phone_v2") ? '{"success":true,"data":[]}' : "not found", { status: url.endsWith("/get_parcel_by_phone_v2") ? 200 : 404 });
+    });
+
+    await lookupParcelByPhone("0812345678");
+    expect(requestUrls).toEqual([
+      "https://parcel-project.supabase.co/rest/v1/rpc/function_get_parcel_by_phone_v2",
+      "https://parcel-project.supabase.co/rest/v1/rpc/get_parcel_by_phone_v2",
+    ]);
   });
 
   it("only exposes a parcel after pickup_date reaches the canonical order_time_display", () => {

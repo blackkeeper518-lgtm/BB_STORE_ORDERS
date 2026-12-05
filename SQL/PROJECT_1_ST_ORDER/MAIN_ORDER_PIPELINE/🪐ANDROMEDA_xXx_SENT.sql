@@ -2,7 +2,7 @@ create view public."🪐ANDROMEDA_xXx_SENT" as
 select
   upsert_key,
   chat_link_key,
-  ST_express_send_route,
+  express_send_route,
   "currentThreadTotalBills",
   duplicate_count_th,
   "balloonNotice",

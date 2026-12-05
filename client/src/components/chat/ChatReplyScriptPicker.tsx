@@ -45,7 +45,7 @@ export function ChatReplyScriptPicker({
       const { data, error: queryError } = await api
         .from("order_deck_customer_scripts")
         .select("id,title,script_text,stage,situation,situation_tags,product_sku,status,updated_at")
-        .eq("app_key", "BB_STORE_ORDERS")
+        .eq("app_key", "ST_STORE_ORDERS")
         .eq("status", "ACTIVE")
         .order("sort_order", { ascending: true })
         .order("updated_at", { ascending: false })

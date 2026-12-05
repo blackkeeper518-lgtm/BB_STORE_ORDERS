@@ -25,7 +25,7 @@ function extractChange(row: any) {
   const from = row.changed_from || row.product_before || row.previous_product || row.original_product || row.node2_ghost_old_order;
   const to = row.changed_to || row.product_after || row.new_product || row.replacement_product || row.final_display_for_packer || row.for_packer_st_display;
   if (from || to) return { from: text(from, "รอบแรก"), to: text(to, "รายการล่าสุด"), changed: true, decisionMinutes };
-  const raw = text(first(row, "lab_product_display_text", "final_display_for_packer", "for_packer_st_display", "manus_for_packer", "google_for_packer", "order_fibo_product", "telegram_product_display", "sku", "change_note_th", "changed_fields", "original"), "ยังไม่มีข้อมูลสินค้าใน PARADOX");
+  const raw = text(first(row, "lab_product_display_text", "final_display_for_packer", "for_packer_st_display", "manus_for_packer", "google_for_packer", "order_fibo_product", "telegram_product_display", "sku", "change_note_th", "changed_fields", "original"), "ยังไม่มีข้อมูลสินค้าใน CHANGE ALERT");
   const match = raw.match(/(?:เปลี่ยนจาก|จาก)\s*(.+?)\s*(?:เป็น|ไปเป็น|→|ถัดไป)\s*(.+?)(?:\n|$)/i);
   if (match) return { from: match[1].trim(), to: match[2].trim(), changed: true, decisionMinutes };
   return { from: "รายการเดิม", to: raw, changed: false, decisionMinutes };
@@ -48,9 +48,9 @@ export default function AlertRoom() {
       <div className="hero-scanline" />
       <div className="relative z-10 flex flex-wrap items-start justify-between gap-5">
         <div>
-          <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.32em] text-fuchsia-300"><GitCompareArrows className="h-4 w-4" /> PARADOX ROOM <span className="text-cyan-300/80">/ CHANGE HISTORY</span></div>
-          <h1 className="mt-3 font-mono text-3xl font-semibold tracking-tight text-white sm:text-5xl">ประวัติเปลี่ยนข้อมูล · PARADOX</h1>
-          <p className="mt-3 max-w-3xl text-sm leading-6 text-fuchsia-100/60">ดึงจาก 🔸 PARADOX_xXx_EXCHANGE · แสดงเฉพาะออเดอร์ที่ลูกค้าเปลี่ยนข้อมูล และเทียบรายการเดิม → รายการใหม่</p>
+          <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.32em] text-fuchsia-300"><GitCompareArrows className="h-4 w-4" /> ROOM 01 · CHANGE ALERT <span className="text-cyan-300/80">/ CHANGE HISTORY</span></div>
+          <h1 className="mt-3 font-mono text-3xl font-semibold tracking-tight text-white sm:text-5xl">ประวัติเปลี่ยนข้อมูล · ROOM 01</h1>
+          <p className="mt-3 max-w-3xl text-sm leading-6 text-fuchsia-100/60">อ่านจาก ROOM 01 canonical view · แสดงเฉพาะออเดอร์ที่ลูกค้าเปลี่ยนข้อมูล และเทียบรายการเดิม → รายการใหม่</p>
         </div>
         <div className="flex items-center gap-2"><div className="live-chip"><span className="live-dot" />LIVE · 30s</div><Button variant="outline" onClick={() => query.refetch()} className="border-fuchsia-300/35 bg-fuchsia-500/10 text-fuchsia-100 hover:bg-fuchsia-500/20"><RefreshCw className={query.isFetching ? "mr-2 h-4 w-4 animate-spin" : "mr-2 h-4 w-4"} />สแกนใหม่</Button></div>
       </div>
@@ -70,7 +70,7 @@ export default function AlertRoom() {
 
       <aside className="blackbox-console relative overflow-hidden rounded-[1.75rem] border border-cyan-300/25 bg-[#0b101d]/90 p-5 shadow-[0_0_45px_rgba(46,210,255,.09)]"><div className="console-grid" /><div className="relative"><div className="flex items-center justify-between"><div><p className="text-[10px] font-semibold uppercase tracking-[.28em] text-cyan-300">SIGNAL CONSOLE</p><h2 className="mt-1 text-xl font-semibold text-white">นาฟิกาความร้อน</h2></div><Activity className="h-5 w-5 text-cyan-300" /></div><div className="radar-wrap mt-6"><div className="radar"><div className="radar-sweep" /><span className="radar-blip blip-one" /><span className="radar-blip blip-two" /><span className="radar-blip blip-three" /><span className="radar-core" /></div><div className="radar-label label-top">LIVE TRACE</div><div className="radar-label label-bottom">BLACKBOX / ST</div></div><div className="mt-6 space-y-3"><ConsoleSignal tone="pink" icon={<ArrowDownRight />} title="รอยมือบอท" value={botCount} detail="ต้องเทียบข้อความกับคำสั่งซื้อ" /><ConsoleSignal tone="violet" icon={<Waypoints />} title="เส้นทางซ้อน" value={duplicateCount} detail="ลายเซ็นสินค้า + COD ชนกัน" /><ConsoleSignal tone="cyan" icon={<MessageCircle />} title="แชทที่ตามได้" value={rows.reduce((sum: number, r: any) => sum + Number(r.chat_message_count || 0), 0)} detail="ข้อความในเส้นทางทั้งหมด" /></div><div className="mt-6 rounded-2xl border border-cyan-300/15 bg-cyan-400/[.05] p-4"><p className="flex items-center gap-2 text-[10px] uppercase tracking-[.2em] text-cyan-300"><Radio className="h-3.5 w-3.5" /> HOT FEED</p>{hotRows.length ? <div className="mt-3 space-y-3">{hotRows.slice(0, 3).map((row: any, index: number) => <div key={`${row.id}-hot`} className="flex gap-3 border-l border-fuchsia-300/40 pl-3"><span className="font-mono text-[10px] text-fuchsia-300/60">0{index + 1}</span><div><p className="text-xs text-fuchsia-50">{text(row.page_name, "UNKNOWN PAGE")}</p><p className="mt-1 text-[10px] text-cyan-100/45">{row.is_bot_summary ? "บอทสรุป · รอเทียบ" : "ลายเซ็นซ้ำ · รอผ่า"}</p></div></div>)}</div> : <p className="mt-3 text-xs text-cyan-100/45">ไม่มีจุดร้อน · ระบบกำลังเฝ้าประตู</p>}</div></div></aside>
     </section>
-    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-fuchsia-300/15 bg-fuchsia-500/[.04] p-4 text-xs text-fuchsia-100/55"><ShieldAlert className="h-4 w-4 text-fuchsia-300" /><span>ห้องนี้ใช้ดูเฉพาะการเปลี่ยนข้อมูล · รายการเดิม → รายการใหม่อยู่ใน PARADOX เท่านั้น ส่วนออเดอร์ต้องเฝ้าระวังอยู่ใน BLACKBOX</span></div>
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-fuchsia-300/15 bg-fuchsia-500/[.04] p-4 text-xs text-fuchsia-100/55"><ShieldAlert className="h-4 w-4 text-fuchsia-300" /><span>ห้องนี้ใช้ดูเฉพาะการเปลี่ยนข้อมูล · รายการเดิม → รายการใหม่อยู่ในข้อมูล Order ที่ n8n เตรียมมา ส่วนออเดอร์ต้องเฝ้าระวังอยู่ใน BLACKBOX</span></div>
   </div>;
 }
 

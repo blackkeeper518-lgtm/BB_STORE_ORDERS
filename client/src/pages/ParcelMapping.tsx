@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getActiveCamp, readParcelMappingQueue } from "@/lib/canonical";
+import { readParcelMappingQueue } from "@/lib/canonical";
 import { parseMetaChatLinkKey } from "@/lib/meta-inbox";
 import { trpc } from "@/lib/trpc";
 import { useQuery } from "@tanstack/react-query";
@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Link } from "wouter";
 
 type QueueFilter = "all" | "ready" | "over24" | "over48" | "sent";
 type OrbitLane = "waiting" | "send" | "expired" | "sent";
@@ -77,6 +78,12 @@ function parseDate(value: unknown) {
   const timestamp = Date.parse(clean(value));
   return Number.isFinite(timestamp) ? timestamp : null;
 }
+function hasFacebookSentEvidence(row: ParcelMappingRow) {
+  const status = clean(row.facebook_tracking_status).toUpperCase();
+  const message = messageToCopy(row);
+  return status.includes("⚡SENT")
+    || /^\s*📌📣/.test(message);
+}
 function ageHours(row: ParcelMappingRow) {
   const timestamp = parseDate(row.pickup_date);
   return timestamp == null
@@ -84,9 +91,10 @@ function ageHours(row: ParcelMappingRow) {
     : Math.max(0, (Date.now() - timestamp) / 36e5);
 }
 function isSent(row: ParcelMappingRow) {
-  // A row in DEAD without either tracking message is an incomplete history
-  // record from the repair path, not proof that Facebook received the number.
-  return Boolean(clean(row.tracking_number) && messageToCopy(row));
+  // The status/header is the contract. Do not infer sent merely from a
+  // tracking number and a copied message; that leaves yesterday's repaired
+  // rows stuck in the queue.
+  return hasFacebookSentEvidence(row);
 }
 function asBool(value: unknown) {
   return value === true || value === "true" || value === 1 || value === "1";
@@ -95,11 +103,14 @@ function isMobileDevice() {
   return typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 }
 function parcelStatusEmoji(row: ParcelMappingRow) {
-  return clean(row.parcel_status_emoji);
+  // The live signal is carried by facebook_tracking_status (🟢/🟡/🔴/⚡SENT).
+  // parcel_status_emoji remains a compatibility fallback for older rows.
+  return clean(row.facebook_tracking_status) || clean(row.parcel_status_emoji);
 }
 function orbitLane(row: ParcelMappingRow): OrbitLane {
   const status = parcelStatusEmoji(row);
-  if (status.includes("🔥")) return "sent";
+  // Queue colour belongs to parcel_status_emoji. facebook_tracking_status is
+  // only the Facebook delivery proof and must not repaint an active queue.
   if (status.includes("🔴")) return "expired";
   if (status.includes("🟡")) return "send";
   if (status.includes("🟢")) return "waiting";
@@ -118,11 +129,10 @@ function orbitMeta(lane: OrbitLane) {
 }
 function rowStatus(row: ParcelMappingRow): QueueFilter {
   const status = parcelStatusEmoji(row);
-  if (status.includes("🔥")) return "sent";
+  if (isSent(row)) return "sent";
   if (status.includes("🔴")) return "over48";
   if (status.includes("🟡")) return "over24";
   if (status.includes("🟢")) return "ready";
-  if (isSent(row)) return "sent";
   const age = ageHours(row);
   if (age != null && age >= 48) return "over48";
   if (age != null && age >= 24) return "over24";
@@ -172,7 +182,7 @@ export default function ParcelMapping() {
   const [selected, setSelected] = useState<ParcelMappingRow | null>(null);
   const [copied, setCopied] = useState("");
   const [sendGateOpen, setSendGateOpen] = useState(false);
-  const activeCamp = getActiveCamp();
+  const activeProject = "main";
   // Server is the primary reader: it keeps the service-role key off the browser.
   // The browser Supabase connection remains a compatibility fallback for deployments
   // where the server secrets/auth session are not ready yet.
@@ -181,7 +191,7 @@ export default function ParcelMapping() {
     { retry: false, staleTime: 15_000 },
   );
   const browserQueueQuery = useQuery({
-    queryKey: ["parcel-mapping-queue-browser-fallback", activeCamp],
+    queryKey: ["parcel-mapping-queue-browser-fallback", activeProject],
     queryFn: () => readParcelMappingQueue("all", 300),
     enabled: serverQueueQuery.isError,
     retry: false,
@@ -208,7 +218,7 @@ export default function ParcelMapping() {
   const sentPeopleCount = useMemo(() => {
     const sentRooms = new Set<string>();
     for (const row of rows) {
-      if (clean(row.tracking_number) && messageToCopy(row)) sentRooms.add(parcelRoomKey(row));
+      if (isSent(row)) sentRooms.add(parcelRoomKey(row));
     }
     return sentRooms.size;
   }, [rows]);
@@ -319,8 +329,12 @@ export default function ParcelMapping() {
         <div className="hero-scanline" />
         <div className="cosmic-corner tl" />
         <div className="cosmic-corner br" />
-        <div className="hero-orbit" aria-hidden="true" />
-        <div className="hero-planet" aria-hidden="true" />
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-cyan-200/15 pb-3">
+          <div className="font-mono text-sm font-bold tracking-[.22em] text-cyan-100">ROOM 3</div>
+          <Link href="/system-manual#room-03-parcel" className="inline-flex items-center gap-2 rounded-xl border border-cyan-200/35 bg-cyan-400/[.08] px-3 py-2 text-xs font-semibold text-cyan-100 transition hover:border-cyan-100/70 hover:bg-cyan-400/[.16]">
+            <FileUp className="h-3.5 w-3.5" /> ไปคู่มือ ROOM 3 <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
         <div className="relative flex flex-wrap items-start justify-between gap-5">
           <div>
             <p className="live-chip">
@@ -337,11 +351,11 @@ export default function ParcelMapping() {
           </div>
           <div className="bb-clock-panel rounded-2xl border border-cyan-200/35 bg-slate-950/55 px-4 py-3 text-xs text-cyan-50 shadow-[0_0_22px_rgba(34,211,238,.13)] backdrop-blur-md">
             <span className="bb-running-light mr-2 inline-block h-2 w-2 rounded-full" />
-            {activeCamp} · PIPELINE LINK ONLINE
+            {activeProject} · PIPELINE LINK ONLINE
           </div>
         </div>
         <div className="signal-ticker relative mt-6">
-          <span>SHADOW RECALL // ROGUE MATCH // VOID GATEWAY // TELEGRAM LINK STANDBY // FLASH EXPRESS // TRACKING CAPSULES IN ORBIT //</span>
+          <span>ชื่อ // เบอร์ // ที่อยู่ // ยอด COD // เวลาบันทึกเลข // จับคู่กับออเดอร์ // ส่งเลขกลับลูกค้าอัตโนมัติ //</span>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
           {filters.map(item => {
@@ -515,7 +529,10 @@ export default function ParcelMapping() {
                       · {clean(row.page_name) || "ไม่ระบุเพจ"}
                     </p>
                     <p className="text-white/55 sm:col-span-2">
-                      📅 {clean(row.pickup_date) || "ไม่ระบุวันที่"} · COD{" "}
+                      🏠 {clean(row.parcel_address || row.address_display_packer) || "ไม่ระบุที่อยู่"}
+                    </p>
+                    <p className="text-white/55 sm:col-span-2">
+                      🕒 {clean(row.parcel_sent_at || row.sent_at || row.pickup_date) || "ไม่ระบุเวลาบันทึกเลข"} · COD{" "}
                       {formatCod(row.cod_amount)} บาท
                     </p>
                   </div>

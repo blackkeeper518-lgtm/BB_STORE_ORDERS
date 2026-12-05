@@ -82,13 +82,13 @@ describe("detectOrderSignal", () => {
   });
 
   it("detects the ORD summary bill and extracts its printed order time", () => {
-    const bill = "🍁[สรุปรายการสั่งซื้อ]\nเลขออเดอร์: ORD-261126-062741\nเวลาสั่งซื้อ: 26/11/2026 06:27:41\nเพจ: BB STORE\nCOD: ฿220 บาท\nรายการสินค้า:\n🟩 SEVIOS_GREEN x 1\nขนส่ง: Flash";
+    const bill = "🍁[สรุปรายการสั่งซื้อ]\nเลขออเดอร์: ORD-261126-062741\nเวลาสั่งซื้อ: 26/11/2026 06:27:41\nเพจ: ST STORE\nCOD: ฿220 บาท\nรายการสินค้า:\n🟩 SEVIOS_GREEN x 1\nขนส่ง: Flash";
     expect(detectOrderSignal(bill)).toEqual({ detected: true, format: "summary", orderNumber: "ORD-261126-062741", orderTimeDisplay: "26/11/2026 06:27:41" });
     expect(detectOrderSignal(bill.replace(/^เลขออเดอร์: ORD-261126-062741$/m, ""))).toMatchObject({ detected: true, format: "summary", orderNumber: null });
   });
 
   it("detects a closed bill from its status and BB_ORDER marker without requiring an order ID", () => {
-    const bill = "🚨 [สถานะ: ปิดยอดสำเร็จ]\nเลขที่ออเดอร์: 20261126-001\nเวลาสั่งซื้อ: 26/11/2026 06:27\nยอด COD: 220 บาท\nรายการสินค้า:\nSEVIOS_GREEN จำนวน 1\n#BB_ORDER✅";
+    const bill = "🚨 [สถานะ: ปิดยอดสำเร็จ]\nเลขที่ออเดอร์: 20261126-001\nเวลาสั่งซื้อ: 26/11/2026 06:27\nยอด COD: 220 บาท\nรายการสินค้า:\nSEVIOS_GREEN จำนวน 1\n#ST_ORDER✅";
     expect(detectOrderSignal(bill)).toEqual({ detected: true, format: "closed", orderNumber: "20261126-001", orderTimeDisplay: "26/11/2026 06:27" });
     expect(detectOrderSignal(bill.replace(/^เลขที่ออเดอร์: 20261126-001$/m, ""))).toMatchObject({ detected: true, format: "closed", orderNumber: null });
   });

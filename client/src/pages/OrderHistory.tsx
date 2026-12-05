@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { readGenesisOrderHistory } from "@/lib/canonical";
-import { historyChangeLabel, historyProductDisplay } from "@/lib/history-product";
 import { Archive, ExternalLink, RefreshCw, Search, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -13,6 +12,39 @@ function todayBangkok() {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit",
   }).format(new Date());
+}
+
+function text(value: unknown): string {
+  return value == null ? "" : String(value).trim();
+}
+
+// FOUR_SEND_BILL_BUILDER already returns the final display string. Do not
+// append qty_display_th here: that would turn "x 1 คอต" into a second quantity.
+function productDisplay(order: Record<string, unknown>): string {
+  return text(order.telegram_product_display)
+    || text(order.product_map_primary)
+    || text(order.sku)
+    || "ไม่มีข้อมูลสินค้าใน ROOM 01";
+}
+
+function billAddress(order: Record<string, unknown>): string {
+  return text(order.final_address_for_bill)
+    || text(order.address_display_packer)
+    || text(order.address_fibo_selected_clean)
+    || "ไม่ระบุที่อยู่";
+}
+
+function billHeader(order: Record<string, unknown>): string {
+  const message = text(order.telegram_message_web);
+  return message.split("\n").map((line) => line.trim()).find(Boolean) || "";
+}
+
+function changeLabel(order: Record<string, unknown>): string {
+  const summary = text(order.customer_change_summary);
+  if (summary) return summary;
+  const previous = text(order.customer_quantity_previous);
+  const current = text(order.customer_quantity_current);
+  return previous && current && previous !== current ? `เปลี่ยนจำนวน: ${previous} → ${current}` : "";
 }
 
 export default function OrderHistory() {
@@ -28,8 +60,8 @@ export default function OrderHistory() {
   const orders = needle
     ? allOrders.filter((order: any) => [
         order.order_number, order.upsert_key, order.customer_name, order.facebook_name,
-        order.phone, order.page_name, order.sku, order.master_sku, order.final_product, order.final_display_for_packer,
-        order.telegram_product_display, order.product_items_v5, order.product_items_matched, order.full_address,
+        order.phone, order.page_name, order.sku, order.master_sku, order.telegram_product_display,
+        order.telegram_message_web, order.final_address_for_bill, order.address_display_packer,
       ].some((value) => String(value ?? "").toLocaleLowerCase().includes(needle)))
     : allOrders;
   const codTotal = orders.reduce((sum: number, order: any) => sum + (Number(order.cod_amount) || 0), 0);
@@ -39,9 +71,9 @@ export default function OrderHistory() {
       <div className="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full bg-fuchsia-500/10 blur-3xl" />
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.24em] text-cyan-200"><Archive className="h-4 w-4" /> GENESIS · SENT ARCHIVE <Sparkles className="h-3.5 w-3.5 text-fuchsia-300" /></div>
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.24em] text-cyan-200"><Archive className="h-4 w-4" /> ROOM 01 · SENT HISTORY <Sparkles className="h-3.5 w-3.5 text-fuchsia-300" /></div>
           <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">คลังบิลส่งแล้ว</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-violet-100/65">อ่านจาก 🌟GENESIS_xXx_HISTORY เท่านั้น · ใช้ order_time_display เป็นเวลาออเดอร์ · สีส้มอยู่ PARADOX</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-violet-100/65">อ่านจาก ROOM 01 canonical view · ใช้ order_time_display เป็นเวลาออเดอร์</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Input aria-label="เลือกวันที่ออเดอร์" type="date" value={date} onChange={(event) => setDate(event.target.value)} className="w-40 border-cyan-300/25 bg-[#09091a]/80 text-white [color-scheme:dark]" />
@@ -63,15 +95,15 @@ export default function OrderHistory() {
     </div>
 
     {query.isError ? <Card className="rounded-2xl border-rose-400/30 bg-rose-950/20"><CardContent className="p-5 text-sm text-rose-100">
-      <p className="font-semibold">อ่านประวัติจาก GENESIS ไม่สำเร็จ</p>
-      <p className="mt-1 break-words text-rose-100/70">{query.error instanceof Error ? query.error.message : "ตรวจการเชื่อมต่อ Supabase และวิว 🌟GENESIS_xXx_HISTORY"}</p>
+      <p className="font-semibold">อ่านประวัติ ROOM 01 ไม่สำเร็จ</p>
+      <p className="mt-1 break-words text-rose-100/70">{query.error instanceof Error ? query.error.message : "ตรวจการเชื่อมต่อ Supabase และ ROOM 01 canonical view"}</p>
       <p className="mt-2 text-xs text-rose-100/55">ห้องนี้ไม่สลับไปอ่านโต๊ะอื่นอัตโนมัติ</p>
     </CardContent></Card> : null}
 
     <Card className="genesis-sent-card relative overflow-hidden rounded-3xl border-violet-300/15 bg-[#0b0a1b]/95 shadow-[0_0_18px_rgba(34,211,238,.07)]">
       <CardHeader className="border-b border-violet-300/10 bg-gradient-to-r from-violet-500/[0.08] to-cyan-400/[0.04]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <CardTitle className="text-base text-violet-50">🔥 SENT · GENESIS</CardTitle>
+          <CardTitle className="text-base text-violet-50">🔥 SENT · ROOM 01</CardTitle>
           <span className="text-xs text-cyan-100/55">เรียงด้วย order_time_display · โหลดสูงสุด 1,000 บิลต่อวัน</span>
         </div>
       </CardHeader>
@@ -84,8 +116,8 @@ export default function OrderHistory() {
             <tbody>
               {orders.map((order: any) => <tr key={order.upsert_key || order.id} className="border-b border-violet-200/[0.06] align-top transition-colors hover:bg-cyan-300/[0.035]">
                 <td className="p-3"><p className="font-semibold text-cyan-100">{order.order_number || "—"}</p><p className="mt-1 font-mono text-[10px] text-violet-100/40">{order.upsert_key || ""}</p><Badge className="mt-2 border-orange-300/25 bg-orange-400/10 text-orange-200">🔥SENT</Badge></td>
-                <td className="p-3"><p className="font-medium text-white">{order.customer_name || "ไม่ระบุชื่อ"}</p><p className="mt-1 text-cyan-100/65">{order.phone || "ไม่ระบุเบอร์"}</p><p className="mt-1 max-w-xs text-violet-100/50">{order.full_address || "ไม่ระบุที่อยู่"}</p></td>
-                <td className="max-w-xs whitespace-pre-wrap p-3 text-violet-50/80">{historyProductDisplay(order)}{historyChangeLabel(order) ? <p className="mt-2 text-[11px] text-fuchsia-200/75">{historyChangeLabel(order)}</p> : null}</td>
+                <td className="p-3"><p className="font-medium text-white">{order.customer_name || "ไม่ระบุชื่อ"}</p><p className="mt-1 text-cyan-100/65">{order.phone || "ไม่ระบุเบอร์"}</p><p className="mt-1 max-w-xs whitespace-pre-wrap text-violet-100/50">{billAddress(order)}</p></td>
+                <td className="max-w-xs whitespace-pre-wrap p-3 text-violet-50/80">{billHeader(order) ? <p className="mb-2 font-semibold text-cyan-100/85">{billHeader(order)}</p> : null}<p>{productDisplay(order)}</p>{changeLabel(order) ? <p className="mt-2 text-[11px] text-fuchsia-200/75">{changeLabel(order)}</p> : null}</td>
                 <td className="p-3"><Badge className="border-fuchsia-300/20 bg-fuchsia-400/10 text-fuchsia-100">{Number(order.cod_amount ?? 0).toLocaleString("th-TH")} บาท</Badge></td>
                 <td className="p-3"><p className="text-cyan-100/80">{order.page_name || "—"}</p><p className="mt-1 text-violet-100/50">{order.shipping_carrier || "—"}</p></td>
                 <td className="whitespace-nowrap p-3 font-mono text-cyan-100/70">{order.order_time_display || "—"}</td>
@@ -94,7 +126,7 @@ export default function OrderHistory() {
             </tbody>
           </table>
         </div>
-        {query.isLoading ? <p className="p-8 text-center text-sm text-cyan-100/55">กำลังอ่านประวัติจาก GENESIS…</p> : null}
+        {query.isLoading ? <p className="p-8 text-center text-sm text-cyan-100/55">กำลังอ่านประวัติจาก ROOM 01…</p> : null}
         {!query.isLoading && !query.isError && !orders.length ? <p className="p-8 text-center text-sm text-violet-100/55">ไม่พบออเดอร์ส่งแล้วในวันที่เลือก</p> : null}
       </CardContent>
     </Card>

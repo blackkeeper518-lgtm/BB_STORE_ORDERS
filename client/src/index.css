@@ -1165,7 +1165,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-emoji { display:flex; gap:6px; margin-bottom:6px; }
 .mobile-inbox-emoji button { width:34px; height:34px; border:0; border-radius:9px; background:#edf4f3; font-size:18px; }
 @media (min-width:768px) { .mobile-inbox-page { max-width:520px; margin:0 auto; border-inline:1px solid #dce8e6; } }
-/* MOBILE INBOX DARK SKIN · Meta flow, BB STORE identity */
+/* MOBILE INBOX DARK SKIN · Meta flow, ST STORE identity */
 .mobile-inbox-page { background:#080b14; color:#eef5ff; }
 .mobile-inbox-header,.mobile-inbox-tabs,.mobile-inbox-list-panel { background:#080b14; }
 .mobile-inbox-kicker { color:#7f8da8; }
@@ -1530,8 +1530,8 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   display:block;
   width:35px;
   height:35px;
-  border-radius:9px 3px 9px 3px;
-  object-fit:cover;
+  border-radius:50%;
+  object-fit:contain;
   transform:skew(8deg);
 }
 @keyframes bb-logo-border-spin { to { transform:rotate(360deg); } }
@@ -3785,7 +3785,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 }
 
 
-/* BB ORDER ROOM v2 · layout-only migration with central theme tokens */
+/* ST ORDER ROOM v2 · layout-only migration with central theme tokens */
 .global-theme-runtime .bb-order-room {
   --bb-bg: color-mix(in srgb, var(--global-bg) 42%, #030207);
   --bb-surface: color-mix(in srgb, var(--global-surface) 54%, #0a050d);
@@ -4001,8 +4001,8 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   z-index: 1;
   width: 25px;
   height: 25px;
-  object-fit: cover;
-  border-radius: 8px;
+  object-fit: contain;
+  border-radius: 50%;
   filter: saturate(1.2) contrast(1.08) drop-shadow(0 3px 4px rgba(0,0,0,.65));
 }
 
@@ -4556,6 +4556,14 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   background: linear-gradient(135deg, color-mix(in srgb, var(--global-primary) 18%, var(--global-surface)), color-mix(in srgb, var(--global-surface) 92%, var(--global-bg)) 70%, color-mix(in srgb, var(--global-accent) 10%, var(--global-bg)));
   background-clip: padding-box;
 }
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-metric,
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-flow-count { width: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease; }
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-metric:hover,
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-flow-count:hover,
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-metric.is-active,
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-flow-count.is-active { border-color: color-mix(in srgb, var(--metric-color, var(--global-primary)) 70%, var(--global-primary)) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--metric-color, var(--global-primary)) 34%, transparent), 0 0 18px color-mix(in srgb, var(--metric-color, var(--global-primary)) 14%, transparent); }
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-metric.is-active,
+.global-theme-runtime .blackbox-v2-room button.blackbox-v2-flow-count.is-active { transform: translateY(-1px); }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-metric-icon { background: color-mix(in srgb, var(--metric-color, var(--global-primary)) 12%, transparent); }
 .blackbox-v2-metric.tone-danger { --metric-color: #f87171; }
 .blackbox-v2-metric.tone-signal { --metric-color: #67e8f9; }
@@ -4577,7 +4585,11 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-signal:hover { border-color: var(--bb-v2-line) !important; transform: none; box-shadow: none !important; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-signal-top,
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-signal-actions { border-color: var(--bb-v2-soft-line); }
-.global-theme-runtime .blackbox-v2-room .blackbox-v2-reason { border-left-color: var(--bb-v2-line) !important; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-card-main { padding-left: .85rem; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-reason { margin-top: .65rem; padding: .65rem .75rem; border: 1px solid color-mix(in srgb, var(--global-primary) 32%, var(--bb-v2-line)) !important; border-left: 3px solid var(--global-primary) !important; border-radius: calc(var(--global-radius, 16px) * .58); background: linear-gradient(90deg, color-mix(in srgb, var(--global-primary) 14%, transparent), color-mix(in srgb, var(--global-accent) 7%, transparent) 55%, transparent); box-shadow: 0 0 20px color-mix(in srgb, var(--global-primary) 13%, transparent); }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-telegram-status.status-sent { border-color: color-mix(in srgb, #34d399 62%, var(--bb-v2-line)); color: #a7f3d0; background: color-mix(in srgb, #34d399 10%, transparent); }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-telegram-status.status-pending { border-color: color-mix(in srgb, #fbbf24 58%, var(--bb-v2-line)); color: #fde68a; background: color-mix(in srgb, #fbbf24 9%, transparent); }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-pair-status { border-color: color-mix(in srgb, #c084fc 58%, var(--bb-v2-line)); color: #e9d5ff; background: color-mix(in srgb, #c084fc 9%, transparent); }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-rail { border-top: 1px solid var(--bb-v2-line) !important; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-legend { border-color: var(--bb-v2-soft-line); }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-actions button { border-color: var(--bb-v2-line) !important; border-radius: calc(var(--global-radius, 16px) * .62) !important; color: var(--global-text); background: color-mix(in srgb, var(--global-surface) 76%, transparent); }
@@ -4596,6 +4608,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count.flow-red48 strong,
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count.flow-switch1 strong { color: #f87171; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count.flow-final strong { color: #cbd5e1; }
+.global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count.flow-sent strong { color: #6ee7b7; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-flow-count.flow-group strong { color: var(--global-accent); }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-tags { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .65rem; }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-tags span,
@@ -4650,7 +4663,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-card-main {
   min-width: 0;
-  padding: .75rem .85rem .1rem 0;
+  padding: .75rem .85rem .1rem .85rem;
 }
 .global-theme-runtime .blackbox-v2-room .blackbox-v2-chat-history {
   min-width: 0;
@@ -4732,7 +4745,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
     inset 0 1px color-mix(in srgb, #fff 5%, transparent) !important;
 }
 
-/* BB STORE STOCK TICKER — live product quantities / search radar */
+/* ST STORE STOCK TICKER — live product quantities / search radar */
 .mobile-inbox-led-hud { position:relative; margin:8px 14px 7px; padding:8px; overflow:hidden; border:1px solid color-mix(in srgb,var(--depth-primary,var(--mobile-primary)) 34%,transparent); border-radius:12px; background:linear-gradient(135deg,color-mix(in srgb,var(--depth-surface,var(--mobile-surface)) 94%,#05030d),color-mix(in srgb,var(--depth-bg,var(--mobile-bg)) 92%,#0b1530)); box-shadow:inset 0 0 16px rgba(45,190,255,.06),0 0 16px color-mix(in srgb,var(--depth-primary,var(--mobile-primary)) 10%,transparent); }
 .mobile-inbox-led-title { display:flex; align-items:center; gap:7px; min-height:18px; color:var(--depth-primary,var(--mobile-primary)); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; letter-spacing:.16em; text-transform:uppercase; }
 .mobile-inbox-led-title strong { color:#f3f7ff; font-size:11px; letter-spacing:.22em; text-shadow:0 0 9px color-mix(in srgb,var(--depth-primary,var(--mobile-primary)) 55%,transparent); }
@@ -5140,7 +5153,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 @keyframes mobile-inbox-search-blink { 0%,100% { opacity:.68; box-shadow:0 0 4px color-mix(in srgb,var(--depth-accent) 16%,transparent); } 50% { opacity:1; box-shadow:0 0 15px color-mix(in srgb,var(--depth-accent) 52%,transparent),inset 0 0 10px color-mix(in srgb,var(--depth-primary) 16%,transparent); } }
 @keyframes mobile-inbox-search-hud { 0%,100% { filter:brightness(.94); } 50% { filter:brightness(1.08); } }
 @media (prefers-reduced-motion:reduce) { .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-results, .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-room-hit, .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-parcel-hit { animation:none; } }
-.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-cards { display:grid; gap:10px; padding:0 13px 12px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-cards { display:grid; gap:10px; padding:0 15px 12px; }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card { padding:13px; border:1px solid color-mix(in srgb,var(--depth-accent) 52%,transparent); border-radius:14px; background:linear-gradient(135deg,rgba(12,22,42,.96),rgba(31,16,45,.94)); color:#dffcff; box-shadow:0 0 18px color-mix(in srgb,var(--depth-accent) 14%,transparent),inset 0 0 14px rgba(46,201,255,.05); }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card header { display:flex; align-items:center; justify-content:space-between; gap:8px; color:#ffd889; font-size:11px; }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card header span { color:#a6c9d0; font-size:9px; }
@@ -5206,3 +5219,647 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .order-control-room .blackbox-v2-audit-fields { grid-template-columns: 1fr 1.35fr; margin-top: .48rem; padding: .42rem; gap: .42rem; }
 .order-control-room .blackbox-v2-audit-fields > div { padding: .38rem .48rem; }
 .order-control-room .blackbox-v2-audit-fields strong { max-height: 3.1rem; font-size: .66rem; line-height: 1.35; }
+
+
+/* Tracking-ready chat composer button: glow only when this room has a tracking number. */
+.mobile-inbox-page .mobile-inbox-compose-row > button.mobile-inbox-tracking-ready {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+  isolation: isolate;
+  border: 1px solid rgba(130, 255, 177, .8);
+  background: linear-gradient(150deg, #16b85f, #087c45);
+  color: #effff3;
+  box-shadow: 0 0 9px rgba(52, 255, 127, .58), 0 0 21px rgba(31, 224, 106, .36), inset 0 1px 0 rgba(255,255,255,.34);
+  animation: mobile-chat-tracking-glow 1.2s ease-in-out infinite;
+}
+.mobile-inbox-page .mobile-inbox-compose-row > button.mobile-inbox-tracking-ready::before,
+.mobile-inbox-page .mobile-inbox-compose-row > button.mobile-inbox-tracking-ready::after {
+  position: absolute;
+  z-index: 2;
+  bottom: 7px;
+  color: #d9ffe7;
+  font-size: 12px;
+  line-height: 1;
+  text-shadow: 0 0 6px #44ff9a, 0 0 12px rgba(67,255,154,.85);
+  pointer-events: none;
+  opacity: 0;
+  animation: mobile-chat-tracking-spark-rise 1.35s ease-out infinite;
+}
+.mobile-inbox-page .mobile-inbox-compose-row > button.mobile-inbox-tracking-ready::before {
+  content: "✦";
+  right: 3px;
+}
+.mobile-inbox-page .mobile-inbox-compose-row > button.mobile-inbox-tracking-ready::after {
+  content: "✧";
+  left: 3px;
+  bottom: 5px;
+  font-size: 10px;
+  animation-delay: .68s;
+}
+@keyframes mobile-chat-tracking-glow {
+  0%, 100% { filter: brightness(1); box-shadow: 0 0 8px rgba(52,255,127,.42), 0 0 15px rgba(31,224,106,.24), inset 0 1px 0 rgba(255,255,255,.28); }
+  50% { filter: brightness(1.24); box-shadow: 0 0 12px rgba(98,255,157,.8), 0 0 27px rgba(31,224,106,.55), inset 0 1px 0 rgba(255,255,255,.48); }
+}
+@keyframes mobile-chat-tracking-spark-rise {
+  0% { opacity: 0; transform: translate3d(0, 5px, 0) scale(.35) rotate(0deg); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(7px, -30px, 0) scale(.9) rotate(80deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-inbox-page .mobile-inbox-compose-row > button.mobile-inbox-tracking-ready,
+  .mobile-inbox-page .mobile-inbox-compose-row > button.mobile-inbox-tracking-ready::before,
+  .mobile-inbox-page .mobile-inbox-compose-row > button.mobile-inbox-tracking-ready::after {
+    animation: none;
+  }
+  .mobile-inbox-page .mobile-inbox-compose-row > button.mobile-inbox-tracking-ready::before { opacity: .85; transform: translateY(-5px); }
+}
+
+/* ORDER CONTROL KPI · theme-synced subsurface glass with etched PCB traces */
+.order-control-room .signal-metric.metric-glass {
+  --metric-primary: var(--global-primary, #8b72d8);
+  --metric-accent: var(--global-accent, #70e8ef);
+  --metric-trace: color-mix(in srgb, var(--metric-primary) 48%, transparent);
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 116px;
+  overflow: hidden;
+  padding: 14px 15px;
+  border: 1px solid color-mix(in srgb, var(--metric-primary) 38%, rgba(255,255,255,.16));
+  border-radius: calc(var(--global-radius, 16px) * 1.05);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--global-surface, #171525) 88%, transparent), color-mix(in srgb, var(--global-bg, #080911) 82%, var(--metric-primary) 12%));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -18px 32px color-mix(in srgb, var(--metric-accent) 5%, transparent), 0 10px 26px rgba(0,0,0,.24), 0 0 18px color-mix(in srgb, var(--metric-primary) 12%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  backdrop-filter: blur(14px) saturate(130%);
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.order-control-room .signal-metric.metric-glass::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  opacity: .34;
+  background-image: linear-gradient(90deg, transparent 24px, color-mix(in srgb, var(--metric-primary) 13%, transparent) 25px, transparent 26px), linear-gradient(0deg, transparent 24px, color-mix(in srgb, var(--metric-accent) 10%, transparent) 25px, transparent 26px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse at 88% 35%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(ellipse at 88% 35%, #000 0%, transparent 72%);
+}
+.order-control-room .signal-metric.metric-glass::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 8%;
+  left: 8%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--metric-primary) 76%, #fff), color-mix(in srgb, var(--metric-accent) 74%, #fff), transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--metric-accent) 55%, transparent);
+  opacity: .72;
+}
+.order-control-room .metric-glass-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  min-height: 86px;
+  flex-direction: column;
+}
+.order-control-room .metric-topline {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.order-control-room .metric-label {
+  min-width: 0;
+  padding-top: 2px;
+  color: color-mix(in srgb, var(--global-text, #fff) 78%, var(--metric-primary)) !important;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: .12em;
+}
+.order-control-room .metric-icon-depth {
+  position: relative;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--metric-primary) 66%, #fff 12%);
+  border-radius: 11px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--global-surface, #171525) 72%, var(--metric-primary) 20%), color-mix(in srgb, var(--global-bg, #080911) 74%, var(--metric-accent) 16%));
+  color: color-mix(in srgb, var(--metric-accent) 76%, #fff);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.30), inset 0 -5px 10px color-mix(in srgb, var(--metric-primary) 16%, transparent), 0 0 8px color-mix(in srgb, var(--metric-primary) 32%, transparent), 0 0 18px color-mix(in srgb, var(--metric-accent) 24%, transparent);
+  text-shadow: 0 0 9px color-mix(in srgb, var(--metric-accent) 82%, transparent);
+}
+.order-control-room .metric-icon-depth::before {
+  content: "";
+  position: absolute;
+  inset: 1px 2px auto;
+  height: 42%;
+  border-radius: 9px 9px 55% 55%;
+  background: linear-gradient(180deg, rgba(255,255,255,.22), transparent);
+  pointer-events: none;
+}
+.order-control-room .metric-icon-depth svg {
+  position: relative;
+  z-index: 1;
+  width: 17px;
+  height: 17px;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--metric-accent) 70%, transparent));
+}
+.order-control-room .metric-value {
+  margin-top: 9px;
+  color: var(--global-text, #fff) !important;
+  font-size: clamp(1.45rem, 1.8vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -.035em;
+  text-shadow: 0 1px 10px color-mix(in srgb, var(--metric-primary) 22%, transparent);
+  overflow-wrap: anywhere;
+}
+.order-control-room .metric-caption {
+  margin-top: auto;
+  padding-top: 7px;
+  color: color-mix(in srgb, var(--global-text-muted, #b9bccb) 78%, var(--metric-accent)) !important;
+  font-size: 9px;
+  line-height: 1.35;
+}
+.order-control-room .metric-circuit {
+  position: absolute;
+  z-index: 1;
+  width: 62px;
+  height: 38px;
+  pointer-events: none;
+  opacity: .42;
+  background: linear-gradient(90deg, var(--metric-trace) 0 13px, transparent 13px) 0 7px / 58px 1px no-repeat, linear-gradient(var(--metric-trace), var(--metric-trace)) 12px 7px / 1px 11px no-repeat, linear-gradient(90deg, var(--metric-trace) 0 29px, transparent 29px) 12px 18px / 44px 1px no-repeat, linear-gradient(var(--metric-trace), var(--metric-trace)) 40px 18px / 1px 15px no-repeat, radial-gradient(circle, var(--metric-accent) 0 1.5px, transparent 1.8px) 10px 5px / 5px 5px no-repeat, radial-gradient(circle, var(--metric-primary) 0 1.5px, transparent 1.8px) 38px 16px / 5px 5px no-repeat, radial-gradient(circle, var(--metric-accent) 0 1.5px, transparent 1.8px) 39px 31px / 5px 5px no-repeat;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--metric-primary) 58%, transparent));
+}
+.order-control-room .metric-circuit--upper { top: 9px; right: 9px; }
+.order-control-room .metric-circuit--lower { bottom: 7px; left: 11px; transform: rotate(180deg); opacity: .25; }
+.order-control-room .signal-metric.metric-glass:hover {
+  border-color: color-mix(in srgb, var(--metric-primary) 70%, #fff 18%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.20), inset 0 -18px 32px color-mix(in srgb, var(--metric-accent) 7%, transparent), 0 13px 30px rgba(0,0,0,.28), 0 0 24px color-mix(in srgb, var(--metric-primary) 22%, transparent);
+  transform: translateY(-1px);
+}
+.global-theme-runtime .order-control-room .signal-metric.metric-glass {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--global-surface) 88%, var(--global-primary) 7%), color-mix(in srgb, var(--global-bg) 80%, var(--global-accent) 9%)) !important;
+  border-color: color-mix(in srgb, var(--global-primary) 40%, rgba(255,255,255,.18)) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 16%, transparent), inset 0 -18px 32px color-mix(in srgb, var(--global-accent) 6%, transparent), 0 10px 26px color-mix(in srgb, #000 24%, transparent), 0 0 18px color-mix(in srgb, var(--global-primary) 13%, transparent) !important;
+}
+.global-theme-runtime .order-control-room .signal-metric.metric-glass:hover {
+  border-color: color-mix(in srgb, var(--global-primary) 68%, #fff 20%) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent), inset 0 -18px 32px color-mix(in srgb, var(--global-accent) 8%, transparent), 0 13px 30px color-mix(in srgb, #000 28%, transparent), 0 0 24px color-mix(in srgb, var(--global-primary) 22%, transparent) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .order-control-room .signal-metric.metric-glass { transition: none; }
+  .order-control-room .signal-metric.metric-glass:hover { transform: none; }
+}
+
+/* KPI refinement · deep transparent glass, half-density circuitry, quiet hologram icons */
+.order-control-room .signal-metric.metric-glass,
+.global-theme-runtime .order-control-room .signal-metric.metric-glass {
+  background: linear-gradient(145deg, rgba(11,13,21,.72), rgba(5,7,12,.84)) !important;
+  border-color: color-mix(in srgb, var(--global-primary, #8b72d8) 34%, rgba(255,255,255,.12)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -18px 34px color-mix(in srgb, var(--global-accent, #70e8ef) 4%, transparent), 0 12px 28px rgba(0,0,0,.3), 0 0 18px color-mix(in srgb, var(--global-primary, #8b72d8) 10%, transparent) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(118%);
+  backdrop-filter: blur(18px) saturate(118%);
+}
+.order-control-room .signal-metric.metric-glass::before {
+  opacity: .72;
+  background-image: radial-gradient(ellipse at 91% 4%, color-mix(in srgb, var(--global-accent, #70e8ef) 10%, transparent), transparent 47%), linear-gradient(132deg, rgba(255,255,255,.07), transparent 24% 76%, color-mix(in srgb, var(--global-primary, #8b72d8) 5%, transparent));
+  background-size: auto;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.order-control-room .metric-circuit {
+  width: 43px;
+  height: 25px;
+  opacity: .24;
+  background: linear-gradient(90deg, var(--metric-trace) 0 11px, transparent 11px) 0 5px / 40px 1px no-repeat, linear-gradient(var(--metric-trace), var(--metric-trace)) 10px 5px / 1px 9px no-repeat, linear-gradient(90deg, var(--metric-trace) 0 18px, transparent 18px) 10px 14px / 28px 1px no-repeat, radial-gradient(circle, var(--metric-accent) 0 1.4px, transparent 1.8px) 8px 3px / 5px 5px no-repeat, radial-gradient(circle, var(--metric-primary) 0 1.4px, transparent 1.8px) 36px 12px / 5px 5px no-repeat;
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--metric-primary) 46%, transparent));
+}
+.order-control-room .metric-circuit--upper { top: 10px; right: 11px; }
+.order-control-room .metric-circuit--lower { bottom: 9px; left: 12px; opacity: .12; }
+.order-control-room .metric-icon-depth {
+  width: 34px;
+  height: 34px;
+  flex-basis: 34px;
+  overflow: visible;
+  border: 0 !important;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--metric-primary) 14%, transparent), transparent 72%) !important;
+  color: color-mix(in srgb, var(--global-accent, #70e8ef) 68%, white) !important;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--metric-primary) 19%, transparent), inset 0 0 10px color-mix(in srgb, var(--metric-accent) 8%, transparent) !important;
+  text-shadow: none;
+}
+.order-control-room .metric-icon-depth::before {
+  inset: 4px;
+  height: auto;
+  border: 1px solid color-mix(in srgb, var(--metric-primary) 34%, transparent);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 24%, color-mix(in srgb, var(--metric-accent) 11%, transparent), transparent 68%);
+  box-shadow: inset 0 0 8px color-mix(in srgb, var(--metric-primary) 12%, transparent);
+}
+.order-control-room .metric-icon-depth::after { display: none !important; }
+.order-control-room .metric-icon-depth svg,
+.global-theme-runtime .order-control-room .metric-topline .metric-icon-depth > svg {
+  width: 18px;
+  height: 18px;
+  color: color-mix(in srgb, var(--global-accent, #70e8ef) 70%, white) !important;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--metric-accent) 52%, transparent));
+}
+
+
+/* KPI circuit: continuous alternating theme-colored light, with a sharper hover edge. */
+.order-control-room .signal-metric.metric-glass {
+  --metric-trace: color-mix(in srgb, var(--global-primary, #8b72d8) 54%, var(--global-accent, #70e8ef));
+}
+.order-control-room .metric-circuit {
+  opacity: .34;
+}
+.order-control-room .metric-circuit--lower {
+  opacity: .20;
+}
+.order-control-room .metric-circuit::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--global-accent, #70e8ef) 72%, white);
+  box-shadow: 0 0 7px 2px color-mix(in srgb, var(--global-accent, #70e8ef) 60%, transparent);
+  offset-path: path("M 0 5 H 10 V 14 H 38");
+  offset-anchor: center;
+  offset-rotate: 0deg;
+  animation: metric-circuit-run 3.2s linear infinite;
+}
+.order-control-room .metric-circuit--lower::after {
+  animation-delay: -1.6s;
+}
+@keyframes metric-circuit-run {
+  to { offset-distance: 100%; }
+}
+.global-theme-runtime .order-control-room .signal-metric.metric-glass:hover {
+  border-color: color-mix(in srgb, var(--global-primary, #8b72d8) 76%, white 26%) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 24%, transparent), inset 0 -12px 22px color-mix(in srgb, var(--global-accent, #70e8ef) 6%, transparent), 0 9px 18px rgba(0,0,0,.32), 0 0 0 1px color-mix(in srgb, var(--global-primary, #8b72d8) 30%, transparent) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(125%) !important;
+  backdrop-filter: blur(12px) saturate(125%) !important;
+  filter: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .order-control-room .metric-circuit::after {
+    animation: none;
+    offset-distance: 50%;
+  }
+}
+
+
+/* Theme-linked controls for the KPI glass surface. */
+.order-control-room .signal-metric.metric-glass {
+  --metric-trace: color-mix(in srgb, var(--global-primary, #8b72d8), var(--global-accent, #70e8ef) var(--kpi-color-mix, 50%));
+}
+.order-control-room .signal-metric.metric-glass::before {
+  opacity: var(--kpi-gloss-opacity, .72);
+  transition: opacity .2s ease;
+}
+.order-control-room .signal-metric.metric-glass::after {
+  opacity: var(--kpi-edge-highlight-opacity, .70);
+  transition: opacity .2s ease;
+}
+.order-control-room .metric-circuit::after {
+  background: color-mix(in srgb, var(--metric-trace), white 18%);
+  box-shadow: 0 0 7px 2px color-mix(in srgb, var(--metric-trace) 72%, transparent);
+  offset-path: path("M 0 5 H 10 V 14 H 28");
+}
+
+
+/* Full-card Cyber Glass Circuit surfaces for Order Control hero, clock and all KPI cards. */
+.order-control-room .cyber-glass-circuit-card {
+  --circuit-theme-color: color-mix(in srgb, var(--global-primary, #8b72d8), var(--global-accent, #70e8ef) var(--kpi-color-mix, 50%));
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: rgba(15, 20, 28, .65) !important;
+  border-color: color-mix(in srgb, var(--circuit-theme-color) 42%, rgba(255,255,255,.16)) !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,.56), inset 0 1px 1px rgba(255,255,255,.22), inset 0 0 22px color-mix(in srgb, var(--circuit-theme-color) 10%, transparent) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(132%) !important;
+  backdrop-filter: blur(12px) saturate(132%) !important;
+}
+.global-theme-runtime .order-control-room .blackbox-hero.cyber-glass-circuit-card,
+.global-theme-runtime .order-control-room .central-clock.cyber-glass-circuit-card {
+  background: rgba(15, 20, 28, .65) !important;
+  border-color: color-mix(in srgb, var(--circuit-theme-color) 42%, rgba(255,255,255,.16)) !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,.56), inset 0 1px 1px rgba(255,255,255,.22), inset 0 0 22px color-mix(in srgb, var(--circuit-theme-color) 10%, transparent) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(132%) !important;
+  backdrop-filter: blur(12px) saturate(132%) !important;
+}
+.global-theme-runtime .order-control-room .signal-metric.metric-glass.cyber-glass-circuit-card {
+  background: rgba(15, 20, 28, .65) !important;
+  border-color: color-mix(in srgb, var(--circuit-theme-color) 42%, rgba(255,255,255,.16)) !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,.56), inset 0 1px 1px rgba(255,255,255,.22), inset 0 0 22px color-mix(in srgb, var(--circuit-theme-color) 10%, transparent) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(132%) !important;
+  backdrop-filter: blur(12px) saturate(132%) !important;
+}
+.order-control-room .cyber-circuit-layer {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.order-control-room .cyber-circuit-base {
+  fill: none;
+  stroke: var(--circuit-theme-color);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .22;
+}
+.order-control-room .cyber-circuit-pulse {
+  fill: none;
+  stroke: var(--circuit-theme-color);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40 260;
+  stroke-dashoffset: 300;
+  opacity: .7;
+  filter: drop-shadow(0 0 6px var(--circuit-theme-color));
+  animation: cyber-circuit-flow 3.5s linear infinite;
+}
+.order-control-room .cyber-circuit-node {
+  fill: color-mix(in srgb, var(--circuit-theme-color) 86%, white);
+  opacity: .68;
+  filter: drop-shadow(0 0 4px var(--circuit-theme-color));
+}
+@keyframes cyber-circuit-flow {
+  from { stroke-dashoffset: 300; }
+  to { stroke-dashoffset: 0; }
+}
+.order-control-room .cyber-glass-reflection {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--kpi-gloss-opacity, .72);
+  background: linear-gradient(115deg, rgba(255,255,255,.12) 0%, rgba(255,255,255,.02) 35%, transparent 36%);
+}
+.order-control-room .signal-metric.metric-glass.cyber-glass-circuit-card::before {
+  z-index: 1;
+  background: none !important;
+  opacity: 0 !important;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.order-control-room .signal-metric.metric-glass.cyber-glass-circuit-card::after {
+  z-index: 1;
+  opacity: var(--kpi-edge-highlight-opacity, .70);
+}
+.order-control-room .metric-glass-content,
+.order-control-room .blackbox-hero.cyber-glass-circuit-card > .relative,
+.order-control-room .central-clock.cyber-glass-circuit-card > :not(.cyber-circuit-layer):not(.cyber-glass-reflection) {
+  position: relative;
+  z-index: 2;
+}
+.order-control-room .blackbox-hero.cyber-glass-circuit-card > .hero-scanline {
+  display: none;
+}
+.order-control-room .blackbox-hero.cyber-glass-circuit-card::after {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .order-control-room .cyber-circuit-pulse {
+    animation: none;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+    opacity: .28;
+    filter: none;
+  }
+}
+
+/* Appearance Control: reuse the real Order Control header as an editable live preview. */
+.appearance-control-room .appearance-order-preview {
+  min-width: 0;
+  background: transparent !important;
+}
+.appearance-control-room .appearance-order-preview .blackbox-hero.cyber-glass-circuit-card {
+  background-image: radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--circuit-theme-color) 10%, transparent), transparent 46%), linear-gradient(110deg, color-mix(in srgb, var(--circuit-theme-color) 4%, transparent), transparent 52%) !important;
+}
+.appearance-control-room .appearance-order-preview .blackbox-hero.cyber-glass-circuit-card,
+.appearance-control-room .appearance-order-preview .central-clock.cyber-glass-circuit-card {
+  -webkit-backdrop-filter: blur(var(--appearance-preview-blur, 12px)) saturate(132%) !important;
+  backdrop-filter: blur(var(--appearance-preview-blur, 12px)) saturate(132%) !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,.56), inset 0 1px 1px rgba(255,255,255,.22), inset 0 0 var(--appearance-preview-inset-glow, 22px) color-mix(in srgb, var(--circuit-theme-color) 10%, transparent), 0 0 var(--appearance-preview-glow-radius, 30px) color-mix(in srgb, var(--circuit-theme-color) 12%, transparent) !important;
+}
+
+/* Header Banner LED display modes. Scoped to the banner only; KPI cards and order panels are untouched. */
+.order-control-room .order-led-banner {
+  --led-primary: var(--global-primary, #8b72d8);
+  --led-accent: var(--global-accent, #70e8ef);
+}
+.order-control-room .order-led-scene,
+.order-control-room .order-led-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.order-control-room .order-led-scene {
+  z-index: 0;
+  overflow: hidden;
+  background: transparent;
+  opacity: .9;
+}
+.order-control-room .order-led-scene::before,
+.order-control-room .order-led-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.order-control-room .order-led-vignette {
+  z-index: 1;
+  background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,.20) 0%, rgba(0,0,0,.34) 58%, rgba(0,0,0,.52) 100%);
+}
+.order-control-room .order-led-banner > .cyber-glass-reflection {
+  z-index: 1;
+}
+.order-control-room .order-led-content {
+  z-index: 2 !important;
+  text-shadow: 0 1px 3px rgba(0,0,0,.82);
+}
+
+/* 0 · System Default: retain the original theme-linked glass surface. */
+.order-control-room .order-led-banner[data-led-mode="0"] .order-led-scene {
+  opacity: 0;
+}
+
+/* 1 · Cyber Grid: perspective mesh with a soft theme-colored horizon. */
+.order-control-room .order-led-banner[data-led-mode="1"] .order-led-scene {
+  background: radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--led-primary) 26%, transparent), transparent 62%), linear-gradient(180deg, color-mix(in srgb, var(--led-accent) 5%, transparent), transparent 72%);
+}
+.order-control-room .order-led-banner[data-led-mode="1"] .order-led-scene::before {
+  inset: -82% -8% -30%;
+  transform: perspective(480px) rotateX(57deg) scale(1.2);
+  transform-origin: 50% 100%;
+  background-image: linear-gradient(color-mix(in srgb, var(--led-primary) 38%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--led-accent) 30%, transparent) 1px, transparent 1px);
+  background-size: 34px 24px;
+  mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 82%, transparent);
+  animation: order-led-grid-drift 16s linear infinite;
+}
+.order-control-room .order-led-banner[data-led-mode="1"] .order-led-scene::after {
+  background: linear-gradient(180deg, transparent 15%, color-mix(in srgb, var(--led-primary) 12%, transparent) 70%, transparent);
+}
+@keyframes order-led-grid-drift { to { background-position: 0 48px, 0 48px; } }
+
+/* 2 · Deep Space: slow-moving star dust and distant theme nebulae. */
+.order-control-room .order-led-banner[data-led-mode="2"] .order-led-scene {
+  background: radial-gradient(ellipse at 22% 28%, color-mix(in srgb, var(--led-primary) 22%, transparent), transparent 42%), radial-gradient(ellipse at 83% 74%, color-mix(in srgb, var(--led-accent) 18%, transparent), transparent 38%), linear-gradient(120deg, rgba(3,7,18,.12), rgba(4,9,22,.68));
+}
+.order-control-room .order-led-banner[data-led-mode="2"] .order-led-scene::before {
+  opacity: .75;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--led-accent) 88%, white) 0 1px, transparent 1.6px), radial-gradient(circle, color-mix(in srgb, var(--led-primary) 80%, white) 0 1px, transparent 1.8px), radial-gradient(circle, rgba(255,255,255,.78) 0 .7px, transparent 1.4px);
+  background-size: 83px 77px, 137px 113px, 191px 163px;
+  background-position: 4px 12px, 42px 28px, 78px 64px;
+  animation: order-led-star-drift 52s linear infinite;
+}
+.order-control-room .order-led-banner[data-led-mode="2"] .order-led-scene::after {
+  opacity: .28;
+  background: radial-gradient(ellipse at 52% 45%, transparent 10%, color-mix(in srgb, var(--led-primary) 18%, transparent) 68%, transparent 100%);
+  animation: order-led-nebula-breathe 9s ease-in-out infinite alternate;
+}
+@keyframes order-led-star-drift { to { background-position: 74px 60px, -48px 86px, 112px -32px; } }
+@keyframes order-led-nebula-breathe { to { opacity: .52; transform: scale(1.08); } }
+
+/* 3 · Radar Scan: quiet coordinate dots with a slow sweeping beam. */
+.order-control-room .order-led-banner[data-led-mode="3"] .order-led-scene {
+  background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--led-primary) 13%, transparent), transparent 72%);
+}
+.order-control-room .order-led-banner[data-led-mode="3"] .order-led-scene::before {
+  opacity: .36;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--led-accent) 72%, white) 0 1px, transparent 1.5px), linear-gradient(90deg, color-mix(in srgb, var(--led-primary) 18%, transparent) 1px, transparent 1px), linear-gradient(color-mix(in srgb, var(--led-primary) 18%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px, 72px 72px, 72px 72px;
+  mask-image: radial-gradient(ellipse at center, #000, transparent 78%);
+}
+.order-control-room .order-led-banner[data-led-mode="3"] .order-led-scene::after {
+  inset: -45%;
+  opacity: .62;
+  background: conic-gradient(from 0deg at 50% 50%, transparent 0deg 302deg, color-mix(in srgb, var(--led-accent) 3%, transparent) 318deg, color-mix(in srgb, var(--led-primary) 26%, transparent) 350deg, transparent 360deg);
+  animation: order-led-radar-sweep 12s linear infinite;
+}
+@keyframes order-led-radar-sweep { to { transform: rotate(360deg); } }
+
+/* 4 · Hex Matrix: a glowing honeycomb lattice with a restrained pulse. */
+.order-control-room .order-led-banner[data-led-mode="4"] .order-led-scene {
+  background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--led-accent) 12%, transparent), transparent 74%);
+}
+.order-control-room .order-led-banner[data-led-mode="4"] .order-led-scene::before {
+  inset: -24px;
+  opacity: .38;
+  background-image: linear-gradient(30deg, transparent 46%, color-mix(in srgb, var(--led-primary) 48%, transparent) 48% 50%, transparent 52%), linear-gradient(150deg, transparent 46%, color-mix(in srgb, var(--led-accent) 44%, transparent) 48% 50%, transparent 52%), linear-gradient(90deg, transparent 46%, color-mix(in srgb, var(--led-primary) 30%, transparent) 48% 50%, transparent 52%);
+  background-size: 48px 82px;
+  mask-image: linear-gradient(120deg, transparent 2%, #000 28%, #000 72%, transparent 98%);
+  animation: order-led-hex-pulse 5s ease-in-out infinite alternate;
+}
+.order-control-room .order-led-banner[data-led-mode="4"] .order-led-scene::after {
+  background: linear-gradient(112deg, transparent 15%, color-mix(in srgb, var(--led-accent) 9%, transparent) 50%, transparent 78%);
+  transform: translateX(-100%);
+  animation: order-led-hex-glint 8s ease-in-out infinite;
+}
+@keyframes order-led-hex-pulse { to { opacity: .64; background-position: 24px 41px, 24px 41px, 24px 41px; } }
+@keyframes order-led-hex-glint { 55%, 100% { transform: translateX(100%); } }
+
+/* 5 · Aurora Wave: silky primary/accent ribbons drifting across the screen. */
+.order-control-room .order-led-banner[data-led-mode="5"] .order-led-scene {
+  background: radial-gradient(ellipse at 18% 78%, color-mix(in srgb, var(--led-primary) 38%, transparent), transparent 48%), radial-gradient(ellipse at 84% 20%, color-mix(in srgb, var(--led-accent) 34%, transparent), transparent 48%), linear-gradient(112deg, rgba(4,8,20,.42), rgba(3,7,16,.18) 48%, rgba(4,8,20,.46));
+}
+.order-control-room .order-led-banner[data-led-mode="5"] .order-led-scene::before {
+  inset: -55% -12%;
+  opacity: .46;
+  filter: blur(22px);
+  background: linear-gradient(110deg, transparent 24%, color-mix(in srgb, var(--led-primary) 48%, transparent) 42%, color-mix(in srgb, var(--led-accent) 40%, transparent) 53%, transparent 72%);
+  transform: rotate(-8deg) translateX(-22%);
+  animation: order-led-aurora 13s ease-in-out infinite alternate;
+}
+.order-control-room .order-led-banner[data-led-mode="5"] .order-led-scene::after {
+  inset: -70% -12%;
+  opacity: .34;
+  filter: blur(26px);
+  background: linear-gradient(78deg, transparent 25%, color-mix(in srgb, var(--led-accent) 38%, transparent) 48%, color-mix(in srgb, var(--led-primary) 35%, transparent) 60%, transparent 75%);
+  transform: rotate(8deg) translateX(18%);
+  animation: order-led-aurora 17s ease-in-out infinite alternate-reverse;
+}
+@keyframes order-led-aurora { to { transform: rotate(8deg) translateX(25%) scale(1.08); opacity: .62; } }
+
+.order-control-room .order-led-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 5px;
+  border: 1px solid color-mix(in srgb, var(--led-primary) 28%, rgba(255,255,255,.14));
+  border-radius: 999px;
+  background: rgba(3,7,14,.46);
+  backdrop-filter: blur(8px);
+}
+.order-control-room .order-led-picker-label {
+  margin: 0 3px 0 4px;
+  color: color-mix(in srgb, var(--led-accent) 70%, white);
+  font: 700 8px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .12em;
+}
+.order-control-room .order-led-mode-button {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(226,232,240,.68);
+  font: 700 9px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  cursor: pointer;
+  transition: color .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.order-control-room .order-led-mode-button:hover,
+.order-control-room .order-led-mode-button:focus-visible {
+  outline: none;
+  color: white;
+  border-color: color-mix(in srgb, var(--led-accent) 60%, transparent);
+}
+.order-control-room .order-led-mode-button.is-active {
+  color: #071018;
+  background: color-mix(in srgb, var(--led-primary) 72%, var(--led-accent));
+  border-color: color-mix(in srgb, var(--led-accent) 72%, white);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--led-primary) 62%, transparent);
+}
+.order-control-room .order-led-mode-name {
+  margin: 0 5px 0 4px;
+  color: rgba(226,232,240,.64);
+  font-size: 8px;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .order-control-room .order-led-mode-name { display: none; }
+  .order-control-room .order-led-status { gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .order-control-room .order-led-scene::before,
+  .order-control-room .order-led-scene::after { animation: none !important; }
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-open-room { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; margin-top:10px; padding:8px 10px; border:1px solid rgba(85,233,255,.38); border-radius:9px; background:linear-gradient(90deg,rgba(85,233,255,.12),rgba(255,90,203,.12)); color:#dffcff; font-size:11px; font-weight:700; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-open-room:hover { border-color:#ff76d5; box-shadow:0 0 14px rgba(255,90,203,.25); }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-open-room svg { width:14px; height:14px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-extra { margin-top:9px; border-top:1px solid rgba(125,231,238,.18); padding-top:7px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-extra summary { cursor:pointer; color:#8feeff; font-size:10px; font-weight:700; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-extra dl { margin-top:7px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-extra .mobile-inbox-parcel-address { grid-column:1 / -1; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-extra .mobile-inbox-parcel-address dd { white-space:normal; line-height:1.45; }

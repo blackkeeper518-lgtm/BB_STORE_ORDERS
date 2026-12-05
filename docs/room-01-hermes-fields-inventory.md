@@ -17,7 +17,7 @@
 | # | Field | ประเภท |
 |---:|---|---|
 | 1 | `upsert_key` | `text not null` |
-| 2 | `ST_express_send_route` | `text null` |
+| 2 | `express_send_route` | `text null` |
 | 3 | `currentthreadtotalbills` | `text null` |
 | 4 | `duplicate_count_th` | `text null` |
 | 5 | `balloonnotice` | `text null` |

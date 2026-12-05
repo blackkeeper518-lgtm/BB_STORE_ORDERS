@@ -1054,7 +1054,7 @@ export default function SystemManual() {
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-              <p className="font-mono text-xs font-semibold text-fuchsia-100">ST_express_send_route</p>
+              <p className="font-mono text-xs font-semibold text-fuchsia-100">express_send_route</p>
               <p className="mt-1 text-xs leading-5 text-slate-300/65">
                 ฟิวด์เส้นทางที่ n8n คัดจาก packer_obj เช่น ⚪/⚫ ห้ามหน้าเว็บเปลี่ยนความหมายเอง
               </p>
@@ -1111,7 +1111,7 @@ export default function SystemManual() {
             <div>
               <div className="flex items-center gap-3">
                 <Download className="h-5 w-5 text-cyan-300" />
-                <h2 className="text-lg font-semibold text-white">คู่มือแอดมิน · ติดตั้ง BB STORE Inbox เป็นแอป</h2>
+                <h2 className="text-lg font-semibold text-white">คู่มือแอดมิน · ติดตั้ง ST STORE Inbox เป็นแอป</h2>
               </div>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300/70">
                 เปิด Mobile Inbox ผ่าน Chrome บน Android หรือ Safari บน iPhone แล้วเพิ่มไว้ที่หน้าจอหลัก

@@ -603,7 +603,7 @@ function getChatStatusFromThaiDisplay(lastCustomerTime) {
       m.duplicate_count_th = duplicate_count_th;
       m.balloonNotice = balloonNotice;
 
-// ไม่มีการกำหนด ST_express_send_route / room routing / send decision ในชั้นนี้
+// ไม่มีการกำหนด express_send_route / room routing / send decision ในชั้นนี้
       // ===========================================================
       // 🎁 [DARKSIDE OUTPUT WINNER V3] พ่นก้อนดาต้า + ตัวแปรแยกสีส่งต่อ
       // ==========================================================
@@ -1491,7 +1491,7 @@ output.push({
     route_reason_label: darksideBillDataComplete
       ? "⚪ [COMPLETENESS] สินค้าและที่อยู่ผ่านเกณฑ์"
       : `⚫ [COMPLETENESS] ${darksideBillDataReason}`,
-    ST_express_send_route: bbExpressSendRoute,
+    express_send_route: bbExpressSendRoute,
     four1_decision: darksideBillDataComplete ? "ALLOW" : "BLACK_REVIEW",
     packer_obj: {
       cod_value: hascodAmount,

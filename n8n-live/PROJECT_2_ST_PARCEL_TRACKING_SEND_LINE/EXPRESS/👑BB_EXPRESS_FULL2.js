@@ -819,7 +819,7 @@
                 "conditions": [
                   {
                     "id": "43e7ccd4-eff3-429b-bdfb-bcdfc8fb5c8c",
-                    "leftValue": "={{ $json.bb_express_send_route }}",
+                    "leftValue": "={{ $json.express_send_route }}",
                     "rightValue": "⚪",
                     "operator": {
                       "type": "string",
@@ -843,7 +843,7 @@
                 "conditions": [
                   {
                     "id": "3f45f9a3-ab1a-4291-bcca-95a9019e3d1d",
-                    "leftValue": "={{ $json.bb_express_send_route }}",
+                    "leftValue": "={{ $json.express_send_route }}",
                     "rightValue": "🟦",
                     "operator": {
                       "type": "string",
@@ -867,7 +867,7 @@
                 "conditions": [
                   {
                     "id": "5ec59028-1923-4c09-8d97-123e567a9672",
-                    "leftValue": "={{ $json.bb_express_send_route }}",
+                    "leftValue": "={{ $json.express_send_route }}",
                     "rightValue": "🟨",
                     "operator": {
                       "type": "string",
@@ -891,7 +891,7 @@
                 "conditions": [
                   {
                     "id": "bc264af8-5ebc-46ca-bfec-55687302d37f",
-                    "leftValue": "={{ $json.bb_express_send_route }}",
+                    "leftValue": "={{ $json.express_send_route }}",
                     "rightValue": "🟠",
                     "operator": {
                       "type": "string",

@@ -1,4 +1,4 @@
-BB STORE — PROJECT_2_ST_PARCEL_TRACKING_SEND_LINE — NODE SOURCE BUNDLE
+ST STORE — PROJECT_2_ST_PARCEL_TRACKING_SEND_LINE — NODE SOURCE BUNDLE
 หมายเหตุ: ไฟล์นี้รวม source ของ Code/Function nodes เพื่ออ่าน ค้นหา และก๊อปทีละ node เท่านั้น
 ไม่ใช่ n8n workflow import เพราะไม่มี connections; ใช้ *_PASTE.json สำหรับ Import from Clipboard
 ====================================================================================================
@@ -432,7 +432,7 @@ NODE 05 | FILE: EXPRESS/👑BB_EXPRESS_FULL2.js | BYTES: 63047
                 "conditions": [
                   {
                     "id": "43e7ccd4-eff3-429b-bdfb-bcdfc8fb5c8c",
-                    "leftValue": "={{ $json.bb_express_send_route }}",
+                    "leftValue": "={{ $json.express_send_route }}",
                     "rightValue": "⚪",
                     "operator": {
                       "type": "string",
@@ -456,7 +456,7 @@ NODE 05 | FILE: EXPRESS/👑BB_EXPRESS_FULL2.js | BYTES: 63047
                 "conditions": [
                   {
                     "id": "3f45f9a3-ab1a-4291-bcca-95a9019e3d1d",
-                    "leftValue": "={{ $json.bb_express_send_route }}",
+                    "leftValue": "={{ $json.express_send_route }}",
                     "rightValue": "🟦",
                     "operator": {
                       "type": "string",
@@ -480,7 +480,7 @@ NODE 05 | FILE: EXPRESS/👑BB_EXPRESS_FULL2.js | BYTES: 63047
                 "conditions": [
                   {
                     "id": "5ec59028-1923-4c09-8d97-123e567a9672",
-                    "leftValue": "={{ $json.bb_express_send_route }}",
+                    "leftValue": "={{ $json.express_send_route }}",
                     "rightValue": "🟨",
                     "operator": {
                       "type": "string",
@@ -504,7 +504,7 @@ NODE 05 | FILE: EXPRESS/👑BB_EXPRESS_FULL2.js | BYTES: 63047
                 "conditions": [
                   {
                     "id": "bc264af8-5ebc-46ca-bfec-55687302d37f",
-                    "leftValue": "={{ $json.bb_express_send_route }}",
+                    "leftValue": "={{ $json.express_send_route }}",
                     "rightValue": "🟠",
                     "operator": {
                       "type": "string",

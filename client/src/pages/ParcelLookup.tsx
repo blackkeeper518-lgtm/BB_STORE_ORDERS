@@ -51,7 +51,7 @@ export default function ParcelLookup() {
           <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-cyan-300/30 bg-cyan-300/[.08] text-cyan-200 shadow-[0_0_35px_rgba(34,211,238,.12)]">
             <PackageSearch className="h-7 w-7" />
           </div>
-          <p className="font-mono text-[10px] tracking-[.28em] text-cyan-200/65">BB STORE · PARCEL RETURN</p>
+          <p className="font-mono text-[10px] tracking-[.28em] text-cyan-200/65">ST STORE · PARCEL RETURN</p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">เช็กสถานะพัสดุ</h1>
           <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-400">กรอกเบอร์โทรศัพท์ 10 หลักที่ใช้สั่งซื้อ เพื่อค้นหารายการพัสดุของคุณ</p>
         </header>

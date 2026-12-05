@@ -3,7 +3,7 @@ import { getSupabase } from "@/lib/canonical";
 import { refreshServerProjectStatus } from "@/lib/server-project-client";
 import { CYBER_THEME_PRESETS, DEFAULT_CYBER_THEME, type CyberTheme } from "@/lib/theme-lab";
 import { injectSkin, normalizeSkinRow, tacticalAudio, type SkinConfig, type SkinRow } from "@/lib/darkside-skin-engine";
-import { APPEARANCE_APP_KEY, APPEARANCE_SCOPE_KEY, normalizeAppearanceSettings, readAppearanceSettings, saveAppearanceSettings, type AppearanceLayer, type AppearanceSettings, type BackgroundScene } from "@/lib/appearance-control";
+import { APPEARANCE_APP_KEY, APPEARANCE_SCOPE_KEY, DEFAULT_APPEARANCE, normalizeAppearanceSettings, readAppearanceSettings, saveAppearanceSettings, type AppearanceLayer, type AppearanceSettings, type BackgroundScene } from "@/lib/appearance-control";
 
 const GLOBAL_THEME_KEY = "st-bb-global-theme-key-v1";
 const GLOBAL_THEME_EVENT = "st-bb-global-theme-change";
@@ -104,6 +104,9 @@ export function GlobalThemeRuntime({ children, pathname = "/" }: { children: Rea
   const chromePercent = Math.min(68, Math.max(0, Number.isFinite(chromeValue) ? chromeValue : 42));
   const glowScale = Math.min(1, Math.max(0, Number(appearance.glow) || 0));
   const blurScale = Math.min(1, Math.max(0, Number(appearance.blur) || 0));
+  const kpiGlossScale = Math.min(1, Math.max(0, Number(appearance.kpiGloss ?? DEFAULT_APPEARANCE.kpiGloss)));
+  const kpiEdgeHighlightOpacity = 0.18 + kpiGlossScale * 0.72;
+  const kpiColorMixPercent = Math.min(100, Math.max(0, Number(appearance.kpiColorMix ?? DEFAULT_APPEARANCE.kpiColorMix)));
   const effectsExcluded = excludesAppearanceEffects(pathname);
   const runtimeStyle = {
     "--appearance-chrome-opacity": `${chromePercent}%`,
@@ -115,6 +118,9 @@ export function GlobalThemeRuntime({ children, pathname = "/" }: { children: Rea
     "--appearance-glow-24": `${24 * glowScale}px`,
     "--appearance-glow-radius": `${22 * glowScale}px`,
     "--appearance-backdrop-blur": `${18 * blurScale}px`,
+    "--kpi-gloss-opacity": String(kpiGlossScale),
+    "--kpi-edge-highlight-opacity": String(kpiEdgeHighlightOpacity),
+    "--kpi-color-mix": `${kpiColorMixPercent}%`,
     ...(!effectsExcluded ? { "--global-glow": `${Math.max(0, Number(theme.glow) || 0) * glowScale}px` } : {}),
   } as CSSProperties;
   return <GlobalThemeContext.Provider value={{ theme, themes, loading, connected, selectTheme, refreshThemes, muted, setMuted, appearance, backgrounds, selectAppearance, selectAppearanceBundle, saveAppearanceBundle }}><div className="global-theme-runtime" style={runtimeStyle} data-global-theme={theme.themeKey} data-global-border={theme.border} data-global-button={theme.button} data-global-motion={theme.motion ? "on" : "off"} data-appearance-effects-excluded={effectsExcluded ? "true" : "false"} data-appearance-glow={appearance.glow ?? "0"} data-appearance-blur={appearance.blur ?? "0"} data-appearance-base={appearance.base} data-appearance-accent={appearance.accent} data-appearance-background={appearance.background} data-appearance-card={appearance.card} data-appearance-frame={appearance.frame} data-appearance-state={appearance.state} data-appearance-button={appearance.button} data-appearance-chrome={appearance.chrome} data-appearance-radius={appearance.radius} data-appearance-edge={appearance.edge} data-background-animation={backgrounds.find(item => item.backgroundKey === appearance.background)?.animationProfile || "none"}>{children}</div></GlobalThemeContext.Provider>;
