@@ -118,6 +118,8 @@ export function GlobalThemeRuntime({ children, pathname = "/" }: { children: Rea
     "--appearance-glow-24": `${24 * glowScale}px`,
     "--appearance-glow-radius": `${22 * glowScale}px`,
     "--appearance-backdrop-blur": `${18 * blurScale}px`,
+    "--appearance-chat-glow-scale": String(glowScale),
+    "--appearance-chat-blur": `${Math.round(14 * blurScale)}px`,
     "--kpi-gloss-opacity": String(kpiGlossScale),
     "--kpi-edge-highlight-opacity": String(kpiEdgeHighlightOpacity),
     "--kpi-color-mix": `${kpiColorMixPercent}%`,

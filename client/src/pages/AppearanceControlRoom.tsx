@@ -133,7 +133,7 @@ export default function AppearanceControlRoom() {
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[.22em] text-cyan-200/60">GLOW / BLUR · SAVED CONTROLS</p>
           <h2 className="mt-1 text-sm font-semibold">ปรับความฟุ้งและระยะเบลอ</h2>
-          <p className="mt-1 text-[11px] text-white/45">ช่วง 0–1 · 0 คือปิดเอฟเฟกต์, 1 คือเต็มระดับ · ค่าที่เลื่อนเป็น draft จนกดบันทึก</p>
+          <p className="mt-1 text-[11px] text-white/45">ช่วง 0–1 · 0 คือปิดแสงฟุ้ง, 1 คือเต็มระดับ · มีผลกับการ์ดกระจกและหัวการ์ดแชท · ค่าที่เลื่อนเป็น draft จนกดบันทึก</p>
         </div>
         <span className="appearance-range-value">{Math.round(draftGlow * 100)}% / {Math.round(draftBlur * 100)}%</span>
       </div>
