@@ -29,13 +29,13 @@ describe("ChatHub read contract v5", () => {
     });
 
     const rows = await fetchChatThreadRows();
-    expect(requests).toHaveLength(3);
+    expect(requests).toHaveLength(2);
     expect(requests.map(url => url.url)).toEqual(expect.arrayContaining([
       expect.stringContaining(`/rest/v1/${encodeURIComponent(CHAT_CUSTOMER_TABLE)}?`),
       expect.stringContaining(`/rest/v1/${encodeURIComponent(CHAT_PAGE_TABLE)}?`),
     ]));
     expect(requests.filter(({ url }) => new URL(url).searchParams.get("select") === "*")).toHaveLength(2);
-    expect(requests.some(({ url }) => url.includes(encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)) && new URL(url).searchParams.get("select") === "page_id,status,status_web")).toBe(true);
+    expect(requests.some(({ url }) => url.includes(encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)))).toBe(false);
     expect(rows.map(row => row._source_table)).toEqual([CHAT_CUSTOMER_TABLE, CHAT_PAGE_TABLE]);
     expect(requests.every(({ init }) => (init?.headers as Record<string, string>).Authorization === "Bearer test-chat-service-role-key")).toBe(true);
   });
@@ -47,14 +47,16 @@ describe("ChatHub read contract v5", () => {
     vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
       const url = String(input);
       requests.push(url);
-      if (url.includes(encodeURIComponent(CHAT_PAGE_TOKEN_TABLE))) return new Response("[{}]", { status: 200, headers: { "content-type": "application/json" } });
+      if (url.includes(encodeURIComponent(CHAT_PAGE_TOKEN_TABLE))) return new Response("[{\"page_id\":\"page-four\",\"status\":\"OFF\"}]", { status: 200, headers: { "content-type": "application/json" } });
       if (url.includes(encodeURIComponent(CHAT_CUSTOMER_TABLE))) return new Response(JSON.stringify([{ page_id: "page-four", thread_id: "thread-four", chat_link_key: "link-four", message_id: "c-four", message_text: "สวัสดี", occurred_at: "2026-11-26T03:00:00.000Z", order_time_display: "26/11/69 10:00:00", order_number_display: "ORD-FOUR-001", tracking_number: "TH-FOUR-001", drakside_tracking_message: "ข้อความดาร์กไซด์ TH-FOUR-001", facebook_tracking_message: "เลขพัสดุ TH-FOUR-001" }]), { status: 200, headers: { "content-type": "application/json" } });
       return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
     });
 
     const rows = await fetchChatThreadRows(undefined, "mobile");
+    expect(rows[0]).toMatchObject({ page_id: "page-four" });
     expect(rows[0]).toMatchObject({ tracking_number: "TH-FOUR-001", drakside_tracking_message: "ข้อความดาร์กไซด์ TH-FOUR-001", facebook_tracking_message: "เลขพัสดุ TH-FOUR-001" });
     expect(requests.some(url => url.includes(encodeURIComponent("xXx_🧿RDERCONTROL_xXx")))).toBe(false);
+    expect(requests.some(url => url.includes(encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)))).toBe(false);
     expect(requests.every(url => url.startsWith("https://zxmczmgmtbnammtljdls.supabase.co/rest/v1/"))).toBe(true);
   });
 
@@ -68,7 +70,7 @@ describe("ChatHub read contract v5", () => {
     });
 
     await fetchChatThreadRows({ url: "https://browser-chat.supabase.co", serviceRoleKey: "browser-chat-key" });
-    expect(requests).toHaveLength(3);
+    expect(requests).toHaveLength(2);
     expect(requests.every(({ url }) => url.startsWith("https://server-chat.supabase.co/rest/v1/"))).toBe(true);
     expect(requests.every(({ init }) => (init?.headers as Record<string, string>).Authorization === "Bearer server-chat-key")).toBe(true);
   });
@@ -83,8 +85,9 @@ describe("ChatHub read contract v5", () => {
     });
 
     await expect(fetchChatMessageRows({ pageId: "page-1", threadId: "thread-1" })).resolves.toEqual([]);
-    expect(requests).toHaveLength(3);
-    for (const request of requests.filter(request => !request.includes(encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)))) {
+    expect(requests).toHaveLength(2);
+    expect(requests.some(request => request.includes(encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)))).toBe(false);
+    for (const request of requests) {
       const url = new URL(request);
       expect(url.pathname).toContain("/rest/v1/");
       expect(url.searchParams.get("page_id")).toBe("eq.page-1");

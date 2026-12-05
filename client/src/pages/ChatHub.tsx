@@ -157,8 +157,8 @@ export default function ChatHub() {
     refetchOnReconnect: true,
     select: mapChatRowsToThreads,
   });
-  const pageCatalogQuery = trpc.chat.pages.useQuery(undefined, { enabled: hasServerChatConfig, staleTime: 0, refetchInterval: false, refetchOnWindowFocus: false, retry: false });
-  const setPageWebStatus = trpc.chat.setPageWebStatus.useMutation({ onSuccess: () => { void pageCatalogQuery.refetch(); void threadsQuery.refetch(); } });
+  const pageCatalogQuery = trpc.chat.pages.useQuery(undefined, { enabled: hasServerChatConfig && pageFilterOpen, staleTime: 60_000, refetchInterval: false, refetchOnWindowFocus: false, retry: false });
+  const setPageWebStatus = trpc.chat.setPageWebStatus.useMutation({ onSuccess: () => { void pageCatalogQuery.refetch(); } });
   const threads = threadsQuery.data ?? [];
   const availablePages = useMemo<Array<[string, string, boolean, boolean]>>(
     () => {

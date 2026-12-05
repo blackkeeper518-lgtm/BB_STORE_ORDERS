@@ -320,7 +320,6 @@ export default function MobileInbox() {
   const hasConfig = Boolean(chatConfiguredQuery.data?.configured);
   const threadsQuery = trpc.chat.threads.useQuery({ surface: "mobile" }, { enabled: hasConfig && platform === "facebook", staleTime: 0, refetchInterval: 15_000, refetchIntervalInBackground: false, refetchOnWindowFocus: true, refetchOnReconnect: true, select: mapChatRowsToThreads });
   const parcelSearchQuery = trpc.parcels.mobileSearch.useQuery({ term: isPhoneSearch ? search.trim() : "" }, { enabled: hasConfig && platform === "facebook" && isPhoneSearch, staleTime: 0, refetchOnWindowFocus: false, retry: false });
-  const pageCatalogQuery = trpc.chat.pages.useQuery(undefined, { enabled: hasConfig, staleTime: 0, refetchInterval: false, refetchOnWindowFocus: false, retry: false });
   const lineConversationsQuery = trpc.line.conversations.useQuery({ surface: "mobile" }, { enabled: hasConfig && platform === "line", staleTime: 60_000, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false });
   const threads = threadsQuery.data ?? [];
   const pollNotificationsMutation = trpc.chat.pollNotifications.useMutation();
@@ -360,10 +359,8 @@ export default function MobileInbox() {
     return () => { cancelled = true; window.clearInterval(timer); };
   }, []);
   const availablePages = useMemo(() => {
-    const catalog = pageCatalogQuery.data ?? [];
-    if (catalog.length) return catalog.filter(page => page.enabledMobile).map(page => [page.pageId, page.pageName] as [string, string]);
     return Array.from(new Map(threads.filter(thread => thread.pageId && thread.pageName && thread.pageName !== "ไม่ระบุเพจ").map(thread => [thread.pageId, thread.pageName])).entries());
-  }, [pageCatalogQuery.data, threads]);
+  }, [threads]);
   const unreadThreadKeys = useMemo(() => new Set(chatNotificationItems.map(item => item.threadKey)), [chatNotificationItems]);
   // Count only bot closed-bill blocks. The mapper deduplicates the signal per room
   // and business day, so compact/summary/tracking messages cannot inflate this badge.

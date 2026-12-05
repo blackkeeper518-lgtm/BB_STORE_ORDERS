@@ -519,10 +519,9 @@ export async function assertChatPageEnabled(pageId: string, credentials?: ChatSu
   const activeIds = await getActiveChatPageIds(credentials, surface);
   if (activeIds && !activeIds.has(pageId.trim())) throw new Error("เพจนี้ถูกปิดใช้งานโดยผู้ดูแลระบบ");
 }
-export async function fetchChatThreadRows(credentials?: ChatSupabaseCredentials, surface: "web" | "mobile" = "web") {
-  const [rows, activeIds] = await Promise.all([fetchChatRows({}, credentials), getActiveChatPageIds(credentials, surface)]);
-  const activeRows = activeIds ? rows.filter(row => activeIds.has(String(row.page_id ?? "").trim())) : rows;
-  return activeRows;
+export async function fetchChatThreadRows(credentials?: ChatSupabaseCredentials, _surface: "web" | "mobile" = "web") {
+  // Page ON/OFF is an admin control, not a prerequisite for loading chat rooms.
+  return fetchChatRows({}, credentials);
 }
 export async function fetchChatNotificationRows(afterRowId: string | null, credentials?: ChatSupabaseCredentials) {
   const relation = encodeURIComponent(CHAT_CUSTOMER_TABLE);
@@ -557,8 +556,8 @@ export async function fetchChatNotificationRows(afterRowId: string | null, crede
   const cursorRowId = String(rows[rows.length - 1]?.message_row_id ?? afterRowId);
   return { rows, cursorRowId };
 }
-export async function fetchChatMessageRows(input: { pageId: string; threadId: string }, credentials?: ChatSupabaseCredentials, surface: "web" | "mobile" = "web") {
-  await assertChatPageEnabled(input.pageId, credentials, surface);
+export async function fetchChatMessageRows(input: { pageId: string; threadId: string }, credentials?: ChatSupabaseCredentials, _surface: "web" | "mobile" = "web") {
+  // Keep room history readable even when the page toggle is OFF.
   return fetchChatRows({ pageId: input.pageId, threadId: input.threadId }, credentials, true);
 }
 const CHAT_CONNECTION_CHECKS = [
