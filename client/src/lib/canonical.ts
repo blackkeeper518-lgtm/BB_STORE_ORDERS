@@ -745,10 +745,6 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
       tracking_ready: row.tracking_ready === true,
       tracking_source: row.tracking_source || null,
       tracking_validated_at: row.tracking_validated_at || null,
-      four_signal_ready: row.four_signal_ready === true,
-      four_signal_original: row.four_signal_original || null,
-      four_signal_source: row.four_signal_source || null,
-      four_signal_order_time_display: row.four_signal_order_time_display || null,
       orderTodayActive: false,
       trackingAgeMs: null,
       _trackingSourceTimeMs: null,
@@ -800,15 +796,7 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
         if (value === true) current.tracking_ready = true;
         continue;
       }
-      if (source === "four_signal_ready") {
-        if (value === true) current.four_signal_ready = true;
-        continue;
-      }
       if (value != null && String(value).trim()) current[target] = value;
-    }
-    if (row.four_signal_ready === true && isCurrentBangkokBusinessDay(row.four_signal_order_time_display || row.order_time_display, now)) {
-      current.orderSignalCountToday = 1;
-      current.orderSignalFormatsToday.closed = true;
     }
     current.messageCount += 1;
     if (row._speaker === "customer" && (row._text || row._hasAttachment)) {

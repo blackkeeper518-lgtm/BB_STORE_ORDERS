@@ -40,33 +40,22 @@ describe("ChatHub read contract v5", () => {
     expect(requests.every(({ init }) => (init?.headers as Record<string, string>).Authorization === "Bearer test-chat-service-role-key")).toBe(true);
   });
 
-  it("uses ROOM 03 tracking_number and drakside message directly for MobileInbox", async () => {
+  it("keeps MobileInbox tracking data on the chat rows and never reads ROOM 03", async () => {
     vi.stubEnv("CHAT_SUPABASE_URL", "https://zxmczmgmtbnammtljdls.supabase.co");
     vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-chat-service-role-key");
-    vi.stubEnv("TRACKING_SUPABASE_URL", "https://tracking-room.supabase.co");
-    vi.stubEnv("TRACKING_SUPABASE_SERVICE_ROLE_KEY", "test-tracking-service-role-key");
     const requests: string[] = [];
     vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
       const url = String(input);
       requests.push(url);
-      if (url.includes(encodeURIComponent("xXx_🧿RDERCONTROL_xXx"))) {
-        return new Response(JSON.stringify([{
-          chat_link_key: "link-four",
-          order_time_display: "26/11/69 10:00:00",
-          order_number_display: "ORD-FOUR-001",
-          tracking_number: "TH-FOUR-001",
-          drakside_tracking_message: "ข้อความดาร์กไซด์ TH-FOUR-001",
-          pickup_date: "2026-11-26 11:00:00",
-        }]), { status: 200, headers: { "content-type": "application/json" } });
-      }
       if (url.includes(encodeURIComponent(CHAT_PAGE_TOKEN_TABLE))) return new Response("[{}]", { status: 200, headers: { "content-type": "application/json" } });
-      if (url.includes(encodeURIComponent(CHAT_CUSTOMER_TABLE))) return new Response(JSON.stringify([{ page_id: "page-four", thread_id: "thread-four", chat_link_key: "link-four", message_id: "c-four", message_text: "สวัสดี", occurred_at: "2026-11-26T03:00:00.000Z" }]), { status: 200, headers: { "content-type": "application/json" } });
+      if (url.includes(encodeURIComponent(CHAT_CUSTOMER_TABLE))) return new Response(JSON.stringify([{ page_id: "page-four", thread_id: "thread-four", chat_link_key: "link-four", message_id: "c-four", message_text: "สวัสดี", occurred_at: "2026-11-26T03:00:00.000Z", order_time_display: "26/11/69 10:00:00", order_number_display: "ORD-FOUR-001", tracking_number: "TH-FOUR-001", drakside_tracking_message: "ข้อความดาร์กไซด์ TH-FOUR-001", facebook_tracking_message: "เลขพัสดุ TH-FOUR-001" }]), { status: 200, headers: { "content-type": "application/json" } });
       return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
     });
 
     const rows = await fetchChatThreadRows(undefined, "mobile");
-    expect(rows[0]).toMatchObject({ tracking_number: "TH-FOUR-001", drakside_tracking_message: "ข้อความดาร์กไซด์ TH-FOUR-001", tracking_ready: true, tracking_source: "xXx_🧿RDERCONTROL_xXx.tracking_number" });
-    expect(requests.find(url => url.includes(encodeURIComponent("xXx_🧿RDERCONTROL_xXx")))).toContain("drakside_tracking_message");
+    expect(rows[0]).toMatchObject({ tracking_number: "TH-FOUR-001", drakside_tracking_message: "ข้อความดาร์กไซด์ TH-FOUR-001", facebook_tracking_message: "เลขพัสดุ TH-FOUR-001" });
+    expect(requests.some(url => url.includes(encodeURIComponent("xXx_🧿RDERCONTROL_xXx")))).toBe(false);
+    expect(requests.every(url => url.startsWith("https://zxmczmgmtbnammtljdls.supabase.co/rest/v1/"))).toBe(true);
   });
 
   it("cannot redirect Chat reads with a legacy credential argument", async () => {
@@ -602,14 +591,13 @@ describe("ChatHub read contract v5", () => {
 
     expect(thread.orderSignalCountToday).toBe(0);
   });
-  it("counts a ROOM 03 FOUR SIGNAL original once per chat room without parsing chat messages", () => {
+  it("counts a closed bill from the page message itself, without a ROOM 03 signal row", () => {
+    const closedBill = "✅ ปิดยอดสำเร็จ #BB_ORDER_05\nเลขออเดอร์: 261126-ABCDEF\nเวลาสั่งซื้อ: 26/11/2026 10:00:00\nCOD: 350 บาท\nรายการสินค้า:\nSEVIOS_GREEN x 1";
     const threads = mapChatRowsToThreads([
-      { _source_table: CHAT_CUSTOMER_TABLE, page_id: "page-four", thread_id: "thread-four", message_id: "c1", message_text: "สวัสดี", occurred_at: "2026-11-26T03:00:00.000Z", four_signal_ready: true, four_signal_original: null, four_signal_order_time_display: "26/11/69 10:00:00" },
-      { _source_table: CHAT_PAGE_TABLE, page_id: "page-four", thread_id: "thread-four", message_id: "p1", page_message_text: "ตอบกลับ", occurred_at: "2026-11-26T03:01:00.000Z", four_signal_ready: true, four_signal_original: null, four_signal_order_time_display: "26/11/69 10:00:00" },
-      { _source_table: CHAT_CUSTOMER_TABLE, page_id: "page-old-four", thread_id: "thread-old-four", message_id: "old1", message_text: "ข้อความเก่า", occurred_at: "2026-11-26T03:02:00.000Z", four_signal_ready: true, four_signal_original: null, four_signal_order_time_display: "25/11/69 13:59:00" },
+      { _source_table: CHAT_CUSTOMER_TABLE, page_id: "page-four", thread_id: "thread-four", message_id: "c1", message_text: "สวัสดี", occurred_at: "2026-11-26T03:00:00.000Z" },
+      { _source_table: CHAT_PAGE_TABLE, page_id: "page-four", thread_id: "thread-four", message_id: "p1", page_message_text: closedBill, occurred_at: "2026-11-26T03:01:00.000Z" },
     ], new Date("2026-11-26T03:00:00.000Z"));
-    expect(threads).toHaveLength(2);
-    expect(threads.find(thread => thread.key === "page-four:thread-four")).toMatchObject({ four_signal_ready: true, orderSignalCountToday: 1, orderSignalFormatsToday: { closed: true } });
-    expect(threads.find(thread => thread.key === "page-old-four:thread-old-four")).toMatchObject({ four_signal_ready: true, orderSignalCountToday: 0, orderSignalFormatsToday: { closed: false } });
+    expect(threads).toHaveLength(1);
+    expect(threads[0]).toMatchObject({ orderSignalCountToday: 1, orderSignalFormatsToday: { closed: true } });
   });
 });

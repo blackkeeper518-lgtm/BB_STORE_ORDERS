@@ -5897,3 +5897,68 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .global-theme-runtime .mobile-inbox-page .mobile-inbox-brand-mark { border-color: color-mix(in srgb, var(--mobile-primary) 82%, transparent) !important; box-shadow: 0 0 12px color-mix(in srgb, var(--mobile-primary) 36%, transparent) !important; }
 .global-theme-runtime .mobile-inbox-page .mobile-inbox-brand-mark img { position: relative; z-index: 2; }
 .global-theme-runtime .mobile-inbox-page .mobile-inbox-header-actions { position: relative; z-index: 10; }
+
+/* ROOM 02 · one brand lockup. The logo sits inline with BB STORE, the duplicate
+   header pseudo-label is removed, and the header keeps its glow instead of
+   clipping it. These rules intentionally come last so they settle the earlier
+   overlapping header experiments. */
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header {
+  min-height: 0;
+  padding: 14px 14px 12px;
+  gap: 12px;
+  overflow: visible;
+  align-items: center;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header::after { content: none; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header > div:first-child { min-width: 0; flex: 1 1 auto; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 2px;
+  letter-spacing: .14em;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  transform: none;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: none;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark::before {
+  inset: 0;
+  border-radius: 8px;
+  animation: none;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--depth-primary) 78%, white 8%), color-mix(in srgb, var(--depth-accent) 82%, black 12%));
+  box-shadow: none;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark::after {
+  inset: 1.5px;
+  border-radius: 6.5px;
+  background: var(--depth-bg);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark img {
+  inset: 1.5px;
+  width: 25px;
+  height: 25px;
+  border-radius: 6.5px;
+  object-fit: cover;
+  transform: none;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header h1 { font-size: 24px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-theme-name { margin-top: 2px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions { flex: 0 0 auto; gap: 6px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-bell-button { width: 38px; height: 38px; }
+.global-theme-runtime .mobile-inbox-page .mobile-inbox-header { overflow: visible; }
+@media (max-width: 480px) {
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header { padding: 13px 12px 11px; }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark { width: 26px; height: 26px; flex-basis: 26px; top: auto; }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark img { width: 23px; height: 23px; }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header h1 { font-size: 22px; }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-bell-button { width: 36px; height: 36px; }
+}

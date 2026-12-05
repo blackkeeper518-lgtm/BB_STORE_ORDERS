@@ -11,7 +11,6 @@ import { CYBER_THEME_PRESETS, readCyberTheme, saveCyberTheme, type CyberTheme } 
 import { CHAT_NOTIFICATION_EVENT, countUnreadChatMessages, isChatNotificationSoundEnabled, markChatNotificationsRead, playChatNotificationSound, readChatNotificationState, reconcileChatNotificationRows, setChatNotificationSound, setChatNotificationSoundEnabled, unlockChatNotificationAudio, writeChatNotificationState, type ChatNotification } from "@/lib/chat-notifications";
 import { metaTransientSendNotice } from "@/lib/meta-send-notice";
 import { buildMetaConversationUrl } from "@/lib/meta-inbox";
-import { isCurrentBangkokBusinessDay } from "@/lib/business-day";
 import { trpc } from "@/lib/trpc";
 import { OrderDeckFrame } from "@/components/chat/OrderDeckFrame";
 import { ChatReplyScriptPicker } from "@/components/chat/ChatReplyScriptPicker";
@@ -306,10 +305,9 @@ export default function MobileInbox() {
   const chatConfiguredQuery = trpc.chat.configured.useQuery(undefined, { staleTime: 60_000, retry: false });
   const hasConfig = Boolean(chatConfiguredQuery.data?.configured);
   const threadsQuery = trpc.chat.threads.useQuery({ surface: "mobile" }, { enabled: hasConfig && platform === "facebook", staleTime: 0, refetchInterval: 15_000, refetchIntervalInBackground: false, refetchOnWindowFocus: true, refetchOnReconnect: true, select: mapChatRowsToThreads });
-  const mobileOrderSignalsQuery = trpc.chat.mobileOrderSignals.useQuery(undefined, { enabled: hasConfig && platform === "facebook", staleTime: 0, refetchInterval: 15_000, refetchIntervalInBackground: false, retry: false });
   const parcelSearchQuery = trpc.parcels.mobileSearch.useQuery({ term: isPhoneSearch ? search.trim() : "" }, { enabled: hasConfig && platform === "facebook" && isPhoneSearch, staleTime: 0, refetchOnWindowFocus: false, retry: false });
   const pageCatalogQuery = trpc.chat.pages.useQuery(undefined, { enabled: hasConfig, staleTime: 0, refetchInterval: false, refetchOnWindowFocus: false, retry: false });
-  const lineConversationsQuery = trpc.line.conversations.useQuery({ surface: "mobile" }, { staleTime: 0, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false });
+  const lineConversationsQuery = trpc.line.conversations.useQuery({ surface: "mobile" }, { enabled: hasConfig && platform === "line", staleTime: 60_000, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false });
   const threads = threadsQuery.data ?? [];
   const pollNotificationsMutation = trpc.chat.pollNotifications.useMutation();
   const pollNotifications = pollNotificationsMutation.mutateAsync;
@@ -356,11 +354,8 @@ export default function MobileInbox() {
   // Count only bot closed-bill blocks. The mapper deduplicates the signal per room
   // and business day, so compact/summary/tracking messages cannot inflate this badge.
   const closedOrderCount = useMemo(() => {
-    const signals = mobileOrderSignalsQuery.data;
-    if (!Array.isArray(signals)) return threads.filter(thread => thread.orderSignalFormatsToday?.closed === true).length;
-    const keys = new Set(signals.filter(row => isCurrentBangkokBusinessDay(row.order_time_display)).map(row => String(row.chat_link_key ?? row.order_number_display ?? row.order_number ?? row.phone ?? "").trim()).filter(Boolean));
-    return keys.size;
-  }, [mobileOrderSignalsQuery.data, threads]);
+    return threads.filter(thread => thread.orderSignalFormatsToday?.closed === true).length;
+  }, [threads]);
   const trackingSentPeopleCount = useMemo(() => threads.filter(thread => Boolean(thread.tracking_ready || (String(thread.tracking_number ?? "").trim() && (String(thread.facebook_tracking_message ?? "").trim() || String(thread.drakside_tracking_message ?? "").trim())))).length, [threads]);
   const filteredThreads = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -409,7 +404,7 @@ export default function MobileInbox() {
   const selectedThreadId = selected?.threadId ?? "";
   const selectedMetaConversationUrl = buildMetaConversationUrl(selected?.chatLinkKey || (selectedPageId && selectedThreadId ? `${selectedPageId}_t_${selectedThreadId}` : ""));
   const selectedCustomerId = selected?.customerId ?? "";
-  const messagesQuery = trpc.chat.messages.useQuery({ pageId: selectedPageId, threadId: selectedThreadId, surface: "mobile" }, { enabled: hasConfig && platform === "facebook" && openRoom && Boolean(selectedPageId && selectedThreadId), staleTime: 0, refetchInterval: 8_000, refetchIntervalInBackground: false, refetchOnWindowFocus: true, refetchOnReconnect: true, select: mapChatRowsToMessages });
+  const messagesQuery = trpc.chat.messages.useQuery({ pageId: selectedPageId, threadId: selectedThreadId, surface: "mobile" }, { enabled: hasConfig && platform === "facebook" && openRoom && Boolean(selectedPageId && selectedThreadId), staleTime: 5 * 60_000, gcTime: 30 * 60_000, refetchInterval: 8_000, refetchIntervalInBackground: false, refetchOnWindowFocus: false, refetchOnReconnect: true, select: mapChatRowsToMessages });
   const refreshInbox = () => { void Promise.all([threadsQuery.refetch(), lineConversationsQuery.refetch(), messagesQuery.refetch()]); };
   const optimisticMessageIdRef = useRef<string | null>(null);
   const sendReply = trpc.chat.sendReply.useMutation({

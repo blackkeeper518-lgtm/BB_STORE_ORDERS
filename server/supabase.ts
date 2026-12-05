@@ -409,58 +409,6 @@ export function selectValidParcelForOrder(records: ParcelLookupRecord[], orderTi
     .filter(candidate => Boolean(candidate.tracking) && !candidate.sent && candidate.pickupMs !== null && candidate.pickupMs >= orderMs)
     .sort((a, b) => (b.pickupMs ?? 0) - (a.pickupMs ?? 0))[0]?.record ?? null;
 }
-const FOUR_SIGNAL_TABLE = "xXx_🧿RDERCONTROL_xXx";
-export async function fetchMobileOrderSignals() {
-  const query = new URLSearchParams({
-    select: "chat_link_key,order_time_display,order_number,order_number_display,phone,tracking_number,drakside_tracking_message,pickup_date,delivery_status,sent_at,customer_name,facebook_name,page_name",
-    order: "order_time_display.desc",
-    limit: "10000",
-  });
-  return supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(FOUR_SIGNAL_TABLE)}?${query.toString()}`, "tracking");
-}
-async function enrichChatRowsWithFourSignal(rows: Array<Record<string, unknown>>) {
-  try {
-    const query = new URLSearchParams({ select: "chat_link_key,original,order_time_display,order_number,order_number_display,phone,threadId,page_id,tracking_number,drakside_tracking_message,facebook_tracking_message,pickup_date,delivery_status,sent_at,shipping_carrier", order: "order_time_display.desc", limit: "10000" });
-    const signals = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(FOUR_SIGNAL_TABLE)}?${query.toString()}`, "tracking");
-    const byChatLink = new Map<string, Record<string, unknown>>();
-    const byPhone = new Map<string, Record<string, unknown>>();
-    for (const signal of signals) {
-      const chatLinkKey = String(signal.chat_link_key ?? "").trim();
-      const phone = normalizeLookupPhone(signal.phone);
-      if (!chatLinkKey && !phone) continue;
-      if (chatLinkKey && !byChatLink.has(chatLinkKey)) byChatLink.set(chatLinkKey, signal);
-      if (phone && !byPhone.has(phone)) byPhone.set(phone, signal);
-    }
-    return rows.map(row => {
-      const signal = byChatLink.get(String(row.chat_link_key ?? "").trim()) ?? byPhone.get(normalizeLookupPhone(row.phone ?? row.extracted_phone));
-      if (!signal) return row;
-      const trackingNumber = String(signal.tracking_number ?? "").trim();
-      return {
-        ...row,
-        four_signal_ready: true,
-        four_signal_original: String(signal.original ?? "").trim().slice(0, 12000) || null,
-        four_signal_source: FOUR_SIGNAL_TABLE,
-        four_signal_order_time_display: signal.order_time_display ?? null,
-        order_number_display: row.order_number_display || signal.order_number_display || signal.order_number || null,
-        ...(trackingNumber ? {
-          tracking_number: trackingNumber,
-          drakside_tracking_message: String(signal.drakside_tracking_message ?? "").trim() || null,
-          facebook_tracking_message: String(signal.facebook_tracking_message ?? "").trim() || null,
-          pickup_date: signal.pickup_date ?? null,
-          delivery_status: signal.delivery_status ?? null,
-          sent_at: signal.sent_at ?? null,
-          shipping_carrier: signal.shipping_carrier ?? null,
-          tracking_ready: true,
-          tracking_source: `${FOUR_SIGNAL_TABLE}.tracking_number`,
-          tracking_validated_at: new Date().toISOString(),
-        } : {}),
-      };
-    });
-  } catch {
-    // Keep the inbox usable if ROOM 03 is temporarily unavailable.
-    return rows;
-  }
-}
 export function getChatSupabaseConfig(credentials?: ChatSupabaseCredentials) {
   return config("chat");
 }
@@ -570,9 +518,7 @@ export async function assertChatPageEnabled(pageId: string, credentials?: ChatSu
 export async function fetchChatThreadRows(credentials?: ChatSupabaseCredentials, surface: "web" | "mobile" = "web") {
   const [rows, activeIds] = await Promise.all([fetchChatRows({}, credentials), getActiveChatPageIds(credentials, surface)]);
   const activeRows = activeIds ? rows.filter(row => activeIds.has(String(row.page_id ?? "").trim())) : rows;
-  if (surface !== "mobile") return activeRows;
-  const signalRows = await enrichChatRowsWithFourSignal(activeRows);
-  return activeRows.map((row, index) => ({ ...row, ...(signalRows[index]?.four_signal_ready ? signalRows[index] : {}) }));
+  return activeRows;
 }
 export async function fetchChatNotificationRows(afterRowId: string | null, credentials?: ChatSupabaseCredentials) {
   const relation = encodeURIComponent(CHAT_CUSTOMER_TABLE);
