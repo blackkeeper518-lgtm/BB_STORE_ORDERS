@@ -1,7 +1,7 @@
 {
-  "name": "ST STORE",
-  "short_name": "ST Inbox",
-  "description": "กล่องข้อความแอดมินสำหรับตอบแชทลูกค้า ST STORE",
+  "name": "BB STORE",
+  "short_name": "BB Inbox",
+  "description": "กล่องข้อความแอดมินสำหรับตอบแชทลูกค้า BB STORE",
   "lang": "th",
   "id": "/mobile-inbox",
   "start_url": "/mobile-inbox",

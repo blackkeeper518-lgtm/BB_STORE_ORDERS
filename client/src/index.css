@@ -1165,7 +1165,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-emoji { display:flex; gap:6px; margin-bottom:6px; }
 .mobile-inbox-emoji button { width:34px; height:34px; border:0; border-radius:9px; background:#edf4f3; font-size:18px; }
 @media (min-width:768px) { .mobile-inbox-page { max-width:520px; margin:0 auto; border-inline:1px solid #dce8e6; } }
-/* MOBILE INBOX DARK SKIN · Meta flow, ST STORE identity */
+/* MOBILE INBOX DARK SKIN · Meta flow, BB STORE identity */
 .mobile-inbox-page { background:#080b14; color:#eef5ff; }
 .mobile-inbox-header,.mobile-inbox-tabs,.mobile-inbox-list-panel { background:#080b14; }
 .mobile-inbox-kicker { color:#7f8da8; }
@@ -4745,7 +4745,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
     inset 0 1px color-mix(in srgb, #fff 5%, transparent) !important;
 }
 
-/* ST STORE STOCK TICKER — live product quantities / search radar */
+/* BB STORE STOCK TICKER — live product quantities / search radar */
 .mobile-inbox-led-hud { position:relative; margin:8px 14px 7px; padding:8px; overflow:hidden; border:1px solid color-mix(in srgb,var(--depth-primary,var(--mobile-primary)) 34%,transparent); border-radius:12px; background:linear-gradient(135deg,color-mix(in srgb,var(--depth-surface,var(--mobile-surface)) 94%,#05030d),color-mix(in srgb,var(--depth-bg,var(--mobile-bg)) 92%,#0b1530)); box-shadow:inset 0 0 16px rgba(45,190,255,.06),0 0 16px color-mix(in srgb,var(--depth-primary,var(--mobile-primary)) 10%,transparent); }
 .mobile-inbox-led-title { display:flex; align-items:center; gap:7px; min-height:18px; color:var(--depth-primary,var(--mobile-primary)); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; letter-spacing:.16em; text-transform:uppercase; }
 .mobile-inbox-led-title strong { color:#f3f7ff; font-size:11px; letter-spacing:.22em; text-shadow:0 0 9px color-mix(in srgb,var(--depth-primary,var(--mobile-primary)) 55%,transparent); }

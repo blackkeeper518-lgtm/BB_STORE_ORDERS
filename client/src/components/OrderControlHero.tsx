@@ -78,8 +78,8 @@ export function OrderControlHero({ clock, preview = false, previewThemeName = "A
       <div className="order-led-vignette" aria-hidden="true" />
       <div className="cyber-glass-reflection" aria-hidden="true" />
       <div className="order-led-content relative z-10 max-w-3xl">
-        <p className="orbit-kicker flex items-center gap-2 text-cyan-200/80"><Database className="h-3.5 w-3.5 text-cyan-300" /> {preview ? "ST STORE · APPEARANCE CONTROL ROOM ·" : "ศูนย์ควบคุมออเดอร์จาก n8n ·"}</p>
-        <h1 className="cyber-title mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">ORDER CONTROL <span className="text-cyan-300">✦</span> ST STORE</h1>
+        <p className="orbit-kicker flex items-center gap-2 text-cyan-200/80"><Database className="h-3.5 w-3.5 text-cyan-300" /> {preview ? "BB STORE · APPEARANCE CONTROL ROOM ·" : "ศูนย์ควบคุมออเดอร์จาก n8n ·"}</p>
+        <h1 className="cyber-title mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">ORDER CONTROL <span className="text-cyan-300">✦</span> BB STORE</h1>
         <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-300/75">{preview ? "พรีวิวหัวห้องออเดอร์จริง · ปรับธีมและค่ากระจกแล้วเห็นผลได้ทันที" : "เห็นต้นทาง สถานะ และเวลาจริงในจอเดียว"}</p>
         <div className="order-led-status mt-3 flex flex-wrap items-center gap-2">
           <span className="live-chip"><span className="live-dot" /> {preview ? "LIVE APPEARANCE PREVIEW" : "LIVE ORDER STREAM"}</span>
