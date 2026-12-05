@@ -409,41 +409,6 @@ export function selectValidParcelForOrder(records: ParcelLookupRecord[], orderTi
     .filter(candidate => Boolean(candidate.tracking) && !candidate.sent && candidate.pickupMs !== null && candidate.pickupMs >= orderMs)
     .sort((a, b) => (b.pickupMs ?? 0) - (a.pickupMs ?? 0))[0]?.record ?? null;
 }
-async function enrichChatRowsWithParcelLookup(rows: Array<Record<string, unknown>>) {
-  const phones = Array.from(new Set(rows.map(row => normalizeLookupPhone(row.phone ?? row.extracted_phone)).filter(phone => /^0\d{9}$/.test(phone))));
-  if (!phones.length) return rows;
-  const results = new Map<string, ParcelLookupRecord[]>();
-  let cursor = 0;
-  const worker = async () => {
-    while (cursor < phones.length) {
-      const phone = phones[cursor++];
-      try {
-        const raw = await lookupParcelByPhone(phone) as Record<string, unknown>;
-        const data = Array.isArray(raw?.data) ? raw.data.filter((item): item is ParcelLookupRecord => Boolean(item) && typeof item === "object") : [];
-        results.set(phone, data);
-      } catch {
-        // Keep chat available when the parcel lane is temporarily unavailable.
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(8, phones.length) }, () => worker()));
-  const validatedAt = new Date().toISOString();
-  return rows.map(row => {
-    const phone = normalizeLookupPhone(row.phone ?? row.extracted_phone);
-    const candidate = selectValidParcelForOrder(results.get(phone) ?? [], row.order_time_display);
-    if (!candidate) return row;
-    return {
-      ...row,
-      tracking_number: String(candidate.tracking_number ?? "").trim(),
-      pickup_date: String(candidate.pickup_date ?? "").trim() || null,
-      parcel_consignee: candidate.consignee ?? null,
-      parcel_cod_amount: candidate.cod_amount ?? null,
-      tracking_ready: true,
-      tracking_source: "parcels.phone_rpc",
-      tracking_validated_at: validatedAt,
-    };
-  });
-}
 const FOUR_SIGNAL_TABLE = "xXx_🧿RDERCONTROL_xXx";
 export async function fetchMobileOrderSignals() {
   const query = new URLSearchParams({
@@ -606,8 +571,8 @@ export async function fetchChatThreadRows(credentials?: ChatSupabaseCredentials,
   const [rows, activeIds] = await Promise.all([fetchChatRows({}, credentials), getActiveChatPageIds(credentials, surface)]);
   const activeRows = activeIds ? rows.filter(row => activeIds.has(String(row.page_id ?? "").trim())) : rows;
   if (surface !== "mobile") return activeRows;
-  const [parcelRows, signalRows] = await Promise.all([enrichChatRowsWithParcelLookup(activeRows), enrichChatRowsWithFourSignal(activeRows)]);
-  return parcelRows.map((row, index) => ({ ...row, ...(signalRows[index]?.four_signal_ready ? signalRows[index] : {}) }));
+  const signalRows = await enrichChatRowsWithFourSignal(activeRows);
+  return activeRows.map((row, index) => ({ ...row, ...(signalRows[index]?.four_signal_ready ? signalRows[index] : {}) }));
 }
 export async function fetchChatNotificationRows(afterRowId: string | null, credentials?: ChatSupabaseCredentials) {
   const relation = encodeURIComponent(CHAT_CUSTOMER_TABLE);
