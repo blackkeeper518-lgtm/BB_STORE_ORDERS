@@ -5877,15 +5877,11 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
     0 0 calc(14px + 18px * var(--appearance-chat-glow-scale, 0)) color-mix(in srgb, var(--global-accent) calc(4% + 8% * var(--appearance-chat-glow-scale, 0)), transparent) !important;
   backdrop-filter: blur(var(--appearance-chat-blur, 0px)) saturate(1.08) !important;
 }
-.global-theme-runtime .chat-cosmos-shell .neon-sign .warp-space-display { opacity: calc(.38 + .34 * var(--appearance-chat-glow-scale, 0)); mix-blend-mode: screen; }
 .global-theme-runtime .chat-cosmos-shell > div > [data-slot="card"],
 .global-theme-runtime .chat-cosmos-shell .chat-tools-panel {
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff calc(5% + 6% * var(--appearance-chat-glow-scale, 0)), transparent),
     0 12px 28px rgba(0,0,0,.25),
     0 0 calc(8px + 12px * var(--appearance-chat-glow-scale, 0)) color-mix(in srgb, var(--global-primary) calc(5% + 7% * var(--appearance-chat-glow-scale, 0)), transparent) !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  .global-theme-runtime .chat-cosmos-shell .warp-space-display { display: none; }
 }
 
 
@@ -5898,7 +5894,6 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   background: linear-gradient(135deg, color-mix(in srgb, var(--mobile-bg) 84%, var(--mobile-primary)), color-mix(in srgb, var(--mobile-surface) 88%, var(--mobile-accent))) !important;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--mobile-primary) 15%, transparent), 0 8px 24px color-mix(in srgb, var(--mobile-primary) 15%, transparent) !important;
 }
-.global-theme-runtime .mobile-inbox-page .mobile-inbox-header > .warp-space-display { z-index: 0; opacity: .92; mix-blend-mode: screen; }
 .global-theme-runtime .mobile-inbox-page .mobile-inbox-brand-mark { border-color: color-mix(in srgb, var(--mobile-primary) 82%, transparent) !important; box-shadow: 0 0 12px color-mix(in srgb, var(--mobile-primary) 36%, transparent) !important; }
 .global-theme-runtime .mobile-inbox-page .mobile-inbox-brand-mark img { position: relative; z-index: 2; }
 .global-theme-runtime .mobile-inbox-page .mobile-inbox-header-actions { position: relative; z-index: 10; }
