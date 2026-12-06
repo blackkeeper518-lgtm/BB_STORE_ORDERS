@@ -1,8 +1,11 @@
+// ⭐⭐⭐V14 · PROGRESS BAR CATALOG RUNTIME
+// อ่าน 76 สไตล์จาก ROOM 04 และส่ง activeProgressBarId ให้ทุกห้อง
 import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { getSupabase } from "@/lib/canonical";
 import { refreshServerProjectStatus } from "@/lib/server-project-client";
 import { CYBER_THEME_PRESETS, DEFAULT_CYBER_THEME, type CyberTheme } from "@/lib/theme-lab";
 import { injectSkin, normalizeSkinRow, tacticalAudio, type SkinConfig, type SkinRow } from "@/lib/darkside-skin-engine";
+import { DEFAULT_PROGRESS_BAR_ID, normalizeProgressBarId, PROGRESS_BAR_CATALOG, type ProgressBarStyle } from "@/lib/progress-bar-catalog";
 import { APPEARANCE_APP_KEY, APPEARANCE_SCOPE_KEY, DEFAULT_APPEARANCE, normalizeAppearanceSettings, readAppearanceSettings, saveAppearanceSettings, type AppearanceLayer, type AppearanceSettings, type BackgroundScene } from "@/lib/appearance-control";
 
 const GLOBAL_THEME_KEY = "st-bb-global-theme-key-v1";
@@ -10,7 +13,7 @@ const GLOBAL_THEME_EVENT = "st-bb-global-theme-change";
 const GLOBAL_THEME_PAYLOAD_KEY = "st-bb-global-theme-payload-v1";
 
 type GlobalTheme = CyberTheme & SkinConfig & { themeKey: string; description: string; textPrimary: string; textSecondary: string; fontBody: string; fontHeading: string; graphicUrl: string };
-type GlobalThemeContextValue = { theme: GlobalTheme; themes: GlobalTheme[]; loading: boolean; connected: boolean; muted: boolean; selectTheme: (theme: GlobalTheme) => Promise<boolean>; refreshThemes: () => Promise<void>; setMuted: (value: boolean) => void; appearance: AppearanceSettings; backgrounds: BackgroundScene[]; selectAppearance: (layer: AppearanceLayer, key: string) => void; selectAppearanceBundle: (settings: Partial<AppearanceSettings>) => void; saveAppearanceBundle: (settings: Partial<AppearanceSettings>) => Promise<boolean> };
+type GlobalThemeContextValue = { progressBars: ProgressBarStyle[]; activeProgressBarId: string; selectProgressBar: (id: string) => Promise<boolean>; theme: GlobalTheme; themes: GlobalTheme[]; loading: boolean; connected: boolean; muted: boolean; selectTheme: (theme: GlobalTheme) => Promise<boolean>; refreshThemes: () => Promise<void>; setMuted: (value: boolean) => void; appearance: AppearanceSettings; backgrounds: BackgroundScene[]; selectAppearance: (layer: AppearanceLayer, key: string) => void; selectAppearanceBundle: (settings: Partial<AppearanceSettings>) => void; saveAppearanceBundle: (settings: Partial<AppearanceSettings>) => Promise<boolean> };
 const GlobalThemeContext = createContext<GlobalThemeContextValue | null>(null);
 
 function fallbackTheme(): GlobalTheme {
@@ -40,6 +43,7 @@ export function GlobalThemeRuntime({ children, pathname = "/" }: { children: Rea
   const [muted, setMutedState] = useState(() => { try { return localStorage.getItem("darkside-audio-muted-v1") === "true"; } catch { return false; } });
   const [appearance, setAppearance] = useState<AppearanceSettings>(() => readAppearanceSettings());
   const [backgrounds, setBackgrounds] = useState<BackgroundScene[]>([]);
+  const [progressBars, setProgressBars] = useState<ProgressBarStyle[]>(PROGRESS_BAR_CATALOG);
 
   const persistSelection = async (assetType: "theme" | "background" | "other", assetKey: string): Promise<boolean> => {
     try {
@@ -66,6 +70,10 @@ export function GlobalThemeRuntime({ children, pathname = "/" }: { children: Rea
       next.forEach(item => tacticalAudio.preload(item));
       const backgroundResult = await api.from("app_backgrounds").select("background_key,name,description,scene_type,scene_config,animation_profile,motion_enabled,sort_order").eq("is_enabled", true).order("sort_order", { ascending: true });
       if (!backgroundResult.error) setBackgrounds((backgroundResult.data ?? []).map((row, index) => fromBackgroundRow(row as Record<string, unknown>, index)));
+      const progressResult = await api.from("app_progress_bars").select("id,name,category,css_class,sort_order,is_active").eq("is_active", true).order("sort_order", { ascending: true });
+      if (!progressResult.error && Array.isArray(progressResult.data) && progressResult.data.length) {
+        setProgressBars(progressResult.data.map((row, index) => ({ id: String(row.id || `pb-${String(index + 1).padStart(2, "0")}`), name: String(row.name || "Progress Bar"), category: String(row.category || "NEON"), cssClass: String(row.css_class || row.id || DEFAULT_PROGRESS_BAR_ID), sortOrder: Number(row.sort_order) || index + 1 })));
+      }
       const selection = await api.from("app_customization_selections").select("asset_key").eq("app_key", APPEARANCE_APP_KEY).eq("scope_key", APPEARANCE_SCOPE_KEY).eq("asset_type", "theme").eq("is_active", true).maybeSingle();
       const selectedFromRoom = String(selection.data?.asset_key || "");
       // Keep the browser's explicit choice across refreshes. The ROOM 04 row is
@@ -82,6 +90,11 @@ export function GlobalThemeRuntime({ children, pathname = "/" }: { children: Rea
       const otherSelection = await api.from("app_customization_selections").select("asset_key").eq("app_key", APPEARANCE_APP_KEY).eq("scope_key", APPEARANCE_SCOPE_KEY).eq("asset_type", "other").eq("is_active", true).maybeSingle();
       if (otherSelection.data?.asset_key) { try { const saved = JSON.parse(String(otherSelection.data.asset_key)) as Partial<AppearanceSettings>; const merged = normalizeAppearanceSettings({ ...saved, ...(selectedBackground ? { background: selectedBackground } : {}) }); setAppearance(merged); saveAppearanceSettings(merged); } catch { /* keep local */ } }
       else if (selectedBackground) setAppearance(current => normalizeAppearanceSettings({ ...current, background: selectedBackground }));
+      const progressSetting = await api.from("appearance_settings").select("id,active_progress_bar_id,updated_at").eq("id", 1).maybeSingle();
+      const databaseProgressId = normalizeProgressBarId(progressSetting.data?.active_progress_bar_id);
+      if (!progressSetting.error && progressSetting.data?.active_progress_bar_id) {
+        setAppearance(current => normalizeAppearanceSettings({ ...current, activeProgressBarId: databaseProgressId }));
+      }
     } catch { setConnected(false); } finally { setLoading(false); }
   };
   useEffect(() => { void refreshThemes(); }, []);
@@ -97,6 +110,21 @@ export function GlobalThemeRuntime({ children, pathname = "/" }: { children: Rea
     try { saveAppearanceSettings(next); } catch { /* Vault remains the shared source when available */ }
     const saved = await persistSelection("other", JSON.stringify(next));
     if (next.background !== appearance.background) await persistSelection("background", next.background);
+    return saved;
+  };
+  const activeProgressBarId = normalizeProgressBarId(appearance.activeProgressBarId);
+  const selectProgressBar = async (id: string) => {
+    const nextId = normalizeProgressBarId(id);
+    const next = normalizeAppearanceSettings({ ...appearance, activeProgressBarId: nextId });
+    setAppearance(next);
+    try { saveAppearanceSettings(next); } catch { /* local fallback */ }
+    let saved = false;
+    try {
+      const api = getSupabase("vault");
+      const result = await api.from("appearance_settings").upsert({ id: 1, active_progress_bar_id: nextId }, { onConflict: "id" });
+      saved = !result.error;
+    } catch { /* selection remains local */ }
+    if (!saved) saved = await persistSelection("other", JSON.stringify(next));
     return saved;
   };
   const setMuted = (value: boolean) => { setMutedState(value); tacticalAudio.setMuted(value); };
@@ -125,6 +153,6 @@ export function GlobalThemeRuntime({ children, pathname = "/" }: { children: Rea
     "--kpi-color-mix": `${kpiColorMixPercent}%`,
     ...(!effectsExcluded ? { "--global-glow": `${Math.max(0, Number(theme.glow) || 0) * glowScale}px` } : {}),
   } as CSSProperties;
-  return <GlobalThemeContext.Provider value={{ theme, themes, loading, connected, selectTheme, refreshThemes, muted, setMuted, appearance, backgrounds, selectAppearance, selectAppearanceBundle, saveAppearanceBundle }}><div className="global-theme-runtime" style={runtimeStyle} data-global-theme={theme.themeKey} data-global-border={theme.border} data-global-button={theme.button} data-global-motion={theme.motion ? "on" : "off"} data-appearance-effects-excluded={effectsExcluded ? "true" : "false"} data-appearance-glow={appearance.glow ?? "0"} data-appearance-blur={appearance.blur ?? "0"} data-appearance-base={appearance.base} data-appearance-accent={appearance.accent} data-appearance-background={appearance.background} data-appearance-card={appearance.card} data-appearance-frame={appearance.frame} data-appearance-state={appearance.state} data-appearance-button={appearance.button} data-appearance-chrome={appearance.chrome} data-appearance-radius={appearance.radius} data-appearance-edge={appearance.edge} data-background-animation={backgrounds.find(item => item.backgroundKey === appearance.background)?.animationProfile || "none"}>{children}</div></GlobalThemeContext.Provider>;
+  return <GlobalThemeContext.Provider value={{ progressBars, activeProgressBarId, selectProgressBar, theme, themes, loading, connected, selectTheme, refreshThemes, muted, setMuted, appearance, backgrounds, selectAppearance, selectAppearanceBundle, saveAppearanceBundle }}><div className="global-theme-runtime" style={runtimeStyle} data-global-theme={theme.themeKey} data-global-border={theme.border} data-global-button={theme.button} data-global-motion={theme.motion ? "on" : "off"} data-appearance-effects-excluded={effectsExcluded ? "true" : "false"} data-appearance-glow={appearance.glow ?? "0"} data-appearance-blur={appearance.blur ?? "0"} data-appearance-base={appearance.base} data-appearance-accent={appearance.accent} data-appearance-background={appearance.background} data-appearance-card={appearance.card} data-appearance-frame={appearance.frame} data-appearance-state={appearance.state} data-appearance-button={appearance.button} data-appearance-chrome={appearance.chrome} data-appearance-radius={appearance.radius} data-appearance-edge={appearance.edge} data-background-animation={backgrounds.find(item => item.backgroundKey === appearance.background)?.animationProfile || "none"}>{children}</div></GlobalThemeContext.Provider>;
 }
 export function useGlobalThemeRuntime() { const value = useContext(GlobalThemeContext); if (!value) throw new Error("useGlobalThemeRuntime must be used inside GlobalThemeRuntime"); return value; }

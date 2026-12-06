@@ -1,3 +1,5 @@
+// ⭐⭐⭐V14 · PROGRESS BAR SELECTION PERSISTENCE
+// เพิ่ม activeProgressBarId ใน appearance settings และ fallback pb-01
 export const APPEARANCE_EVENT = "bb-appearance-control-change";
 export const APPEARANCE_STORAGE_KEY = "bb-appearance-control-v1";
 export const APPEARANCE_APP_KEY = "ST_STORE_ORDERS";
@@ -5,7 +7,7 @@ export const APPEARANCE_SCOPE_KEY = "global";
 
 export type AppearanceLayer = "base" | "accent" | "background" | "card" | "frame" | "state" | "button" | "chrome" | "radius" | "edge";
 export const APPEARANCE_LAYERS: AppearanceLayer[] = ["base", "accent", "background", "card", "frame", "state", "button", "chrome", "radius", "edge"];
-export type AppearanceSettings = Record<AppearanceLayer, string> & { glow?: string; blur?: string; kpiGloss?: string; kpiColorMix?: string };
+export type AppearanceSettings = Record<AppearanceLayer, string> & { glow?: string; blur?: string; kpiGloss?: string; kpiColorMix?: string; activeProgressBarId?: string };
 export type BackgroundScene = {
   backgroundKey: string;
   name: string;
@@ -31,6 +33,7 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   blur: "0",
   kpiGloss: "0.72",
   kpiColorMix: "50",
+  activeProgressBarId: "pb-01",
 };
 
 export const APPEARANCE_OPTIONS: Record<AppearanceLayer, Array<{ key: string; name: string; description: string }>> = {
@@ -122,7 +125,9 @@ export function normalizeAppearanceSettings(input: Partial<AppearanceSettings> |
     const fallback = Number(DEFAULT_APPEARANCE.kpiColorMix);
     return String(Math.round(Number.isFinite(numeric) ? Math.min(100, Math.max(0, numeric)) : fallback));
   };
-  return { ...layers, glow: normalizeScale(input?.glow), blur: normalizeScale(input?.blur), kpiGloss: normalizeKpiGloss(input?.kpiGloss), kpiColorMix: normalizeKpiColorMix(input?.kpiColorMix) };
+  const rawProgressBar = String(input?.activeProgressBarId ?? DEFAULT_APPEARANCE.activeProgressBarId);
+  const activeProgressBarId = /^pb-(?:0[1-9]|[1-6][0-9]|70|71|72|73|74|75|76)$/.test(rawProgressBar) ? rawProgressBar : DEFAULT_APPEARANCE.activeProgressBarId;
+  return { ...layers, glow: normalizeScale(input?.glow), blur: normalizeScale(input?.blur), kpiGloss: normalizeKpiGloss(input?.kpiGloss), kpiColorMix: normalizeKpiColorMix(input?.kpiColorMix), activeProgressBarId };
 }
 
 export function readAppearanceSettings(): AppearanceSettings {

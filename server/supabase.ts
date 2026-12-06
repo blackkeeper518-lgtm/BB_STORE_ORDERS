@@ -1,3 +1,5 @@
+// ⭐⭐⭐V14 · PROGRESS BAR VAULT ALLOWLIST
+// อนุญาตเฉพาะการอ่าน catalog และ appearance setting ผ่าน server-side proxy
 export type LiveOrderItem = { id?: number; order_id?: number | null; product_id?: number | null; sku?: string | null; th_name?: string | null; product_name?: string | null; label_display?: string | null; emoji?: string | null; extracted_emoji?: string | null; display_for_packer?: string | null; telegram_final_mapped?: string | null; quantity?: number | null; qty?: number | null; extracted_qty?: number | null; unit_price?: number | null; expected_cod?: number | null; stock_qty?: number | null; stock_status?: string | null; raw_product_text?: string | null; raw_product_text_norm?: string | null; mapping_status?: string | null; parser_confidence?: number | null; match_method?: string | null; candidate_skus?: unknown; evidence_sources?: unknown; reject_reason?: string | null };
 export type LiveOrder = { id: number; upsert_key: string | null; order_number: string; order_date: string | null; order_time: string | null; order_time_display?: string | null; created_at: string | null; updated_at: string | null; customer_name: string | null; facebook_name: string | null; phone: string | null; full_address: string | null; address_line_1?: string | null; address_line_2?: string | null; district?: string | null; amphoe?: string | null; province?: string | null; zipcode?: string | null; address_display_packer: string | null; page_name: string | null; page_id: string | null; thread_id: string | null; threadId: string | null; recipient_id: string | null; cod_amount: number | null; expected_cod: number | null; sku: string | null; th_name: string | null; emoji: string | null; display_for_packer: string | null; label_display: string | null; telegram_status: string | null; order_status: string | null; audit_status: string | null; audit_flags: string | null; cod_check_status: string | null; is_ready_to_pack: boolean; telegram_message: string | null; telegram_copy_text: string | null; telegram_chat_id: string | null; source_text: string | null; raw_text_with_phone: string | null; raw_text_with_phone_timed: string | null; full_chunk_text: string | null; chat_timeline: string[]; items_json?: unknown; items_text?: string | null; items_count?: number | null; total_quantity?: number | null; items: LiveOrderItem[] };
 export type LiveOrderStats = { total: number; mapped: number; review: number; codCheck: number; sent: number; pages: number };
@@ -66,7 +68,7 @@ const PROJECT_TABLES: Record<SupabaseProject, ReadonlySet<string>> = {
   ]),
   vault: new Set([
     "🛒product_master", "inventory", "product_aliases", "product_map_master",
-    "app_chat_frames", "app_customization_selections", "app_sounds", "app_themes", "chat_product_highlights",
+    "app_chat_frames", "app_customization_selections", "app_progress_bars", "appearance_settings", "app_sounds", "app_themes", "chat_product_highlights",
     "sales_script_cards", "order_deck_customer_scripts", "thailand_address_master",
   ]),
   chat: new Set([
@@ -82,6 +84,8 @@ const STAFF_READ_COLUMNS: Record<string, ReadonlySet<string>> = {
   "vault:thailand_address_master": new Set(["district", "amphoe", "province", "zipcode"]),
   "vault:sales_script_cards": new Set(["id", "sku", "title", "subtitle", "script_text", "ai_context", "ai_instruction", "blocks_json", "status", "version", "updated_at"]),
   "vault:order_deck_customer_scripts": new Set(["id", "app_key", "legacy_id", "title", "script_text", "stage", "situation", "situation_tags", "product_sku", "status", "sort_order", "created_at", "updated_at"]),
+  "vault:app_progress_bars": new Set(["id", "name", "category", "css_class", "sort_order", "is_active"]),
+  "vault:appearance_settings": new Set(["id", "active_progress_bar_id", "updated_at"]),
 };
 export function canStaffExecuteProjectQuery(input: { project: SupabaseProject; table: string; method: string; params?: Record<string, string> }) {
   if (input.method !== "GET" && input.method !== "HEAD") return false;

@@ -6492,3 +6492,97 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .image-load-meter.is-error .image-load-meter__label { color:#fecdd3; text-shadow:0 0 6px rgba(251,113,133,.8); }
 @keyframes image-load-meter-scan { 0% { transform:translateX(-135%); } 100% { transform:translateX(335%); } }
 @media (prefers-reduced-motion:reduce) { .image-load-meter__beam { animation:none; width:62%; } }
+
+/* ⭐⭐⭐V14 · 76 NEON PROGRESS BAR STYLES · เลือกจาก Appearance Control Room */
+.image-load-meter { --progress-a:#67e8f9; --progress-b:#f0abfc; --progress-c:#f9a8d4; }
+.image-load-meter__beam { background:linear-gradient(90deg,var(--progress-a),var(--progress-b),var(--progress-c)); }
+.image-load-meter.is-ready .image-load-meter__beam { background:linear-gradient(90deg,var(--progress-a),var(--progress-b)); }
+.image-load-meter.is-error .image-load-meter__beam { background:linear-gradient(90deg,#fb7185,#fecdd3); }
+.image-load-meter.pb-01 { --progress-a:#67e8f9; --progress-b:#f0abfc; --progress-c:#f9a8d4; } .image-load-meter.pb-01 .image-load-meter__beam { width:31%; animation-duration:0.59s;  }
+.image-load-meter.pb-02 { --progress-a:#a78bfa; --progress-b:#22d3ee; --progress-c:#f0abfc; } .image-load-meter.pb-02 .image-load-meter__beam { width:38%; animation-duration:0.72s;  }
+.image-load-meter.pb-03 { --progress-a:#fb7185; --progress-b:#facc15; --progress-c:#fda4af; } .image-load-meter.pb-03 .image-load-meter__beam { width:45%; animation-duration:0.85s;  }
+.image-load-meter.pb-04 { --progress-a:#f9a8d4; --progress-b:#c084fc; --progress-c:#67e8f9; } .image-load-meter.pb-04 .image-load-meter__beam { width:52%; animation-duration:0.98s;  }
+.image-load-meter.pb-05 { --progress-a:#22d3ee; --progress-b:#818cf8; --progress-c:#f472b6; } .image-load-meter.pb-05 .image-load-meter__beam { width:59%; animation-duration:1.11s;  }
+.image-load-meter.pb-06 { --progress-a:#34d399; --progress-b:#22d3ee; --progress-c:#a78bfa; } .image-load-meter.pb-06 .image-load-meter__beam { width:66%; animation-duration:0.54s;  }
+.image-load-meter.pb-07 { --progress-a:#facc15; --progress-b:#fb7185; --progress-c:#f0abfc; } .image-load-meter.pb-07 .image-load-meter__beam { width:28%; animation-duration:0.67s;  }
+.image-load-meter.pb-08 { --progress-a:#c084fc; --progress-b:#67e8f9; --progress-c:#f9a8d4; } .image-load-meter.pb-08 .image-load-meter__beam { width:35%; animation-duration:0.80s;  }
+.image-load-meter.pb-09 { --progress-a:#67e8f9; --progress-b:#f0abfc; --progress-c:#f9a8d4; } .image-load-meter.pb-09 .image-load-meter__beam { width:42%; animation-duration:0.93s;  }
+.image-load-meter.pb-10 { --progress-a:#a78bfa; --progress-b:#22d3ee; --progress-c:#f0abfc; } .image-load-meter.pb-10 .image-load-meter__beam { width:49%; animation-duration:1.06s;  }
+.image-load-meter.pb-11 { --progress-a:#fb7185; --progress-b:#facc15; --progress-c:#fda4af; } .image-load-meter.pb-11 .image-load-meter__beam { width:56%; animation-duration:0.49s;  }
+.image-load-meter.pb-12 { --progress-a:#f9a8d4; --progress-b:#c084fc; --progress-c:#67e8f9; } .image-load-meter.pb-12 .image-load-meter__beam { width:63%; animation-duration:0.62s;  }
+.image-load-meter.pb-13 { --progress-a:#22d3ee; --progress-b:#818cf8; --progress-c:#f472b6; } .image-load-meter.pb-13 .image-load-meter__beam { width:25%; animation-duration:0.75s;  }
+.image-load-meter.pb-14 { --progress-a:#34d399; --progress-b:#22d3ee; --progress-c:#a78bfa; } .image-load-meter.pb-14 .image-load-meter__beam { width:32%; animation-duration:0.88s;  }
+.image-load-meter.pb-15 { --progress-a:#facc15; --progress-b:#fb7185; --progress-c:#f0abfc; } .image-load-meter.pb-15 .image-load-meter__beam { width:39%; animation-duration:1.01s;  }
+.image-load-meter.pb-16 { --progress-a:#c084fc; --progress-b:#67e8f9; --progress-c:#f9a8d4; } .image-load-meter.pb-16 .image-load-meter__beam { width:46%; animation-duration:1.14s; background-size:9px 100%; }
+.image-load-meter.pb-17 { --progress-a:#67e8f9; --progress-b:#f0abfc; --progress-c:#f9a8d4; } .image-load-meter.pb-17 .image-load-meter__beam { width:53%; animation-duration:0.57s; background-size:9px 100%; }
+.image-load-meter.pb-18 { --progress-a:#a78bfa; --progress-b:#22d3ee; --progress-c:#f0abfc; } .image-load-meter.pb-18 .image-load-meter__beam { width:60%; animation-duration:0.70s; background-size:9px 100%; }
+.image-load-meter.pb-19 { --progress-a:#fb7185; --progress-b:#facc15; --progress-c:#fda4af; } .image-load-meter.pb-19 .image-load-meter__beam { width:67%; animation-duration:0.83s; background-size:9px 100%; }
+.image-load-meter.pb-20 { --progress-a:#f9a8d4; --progress-b:#c084fc; --progress-c:#67e8f9; } .image-load-meter.pb-20 .image-load-meter__beam { width:29%; animation-duration:0.96s; background-size:9px 100%; }
+.image-load-meter.pb-21 { --progress-a:#22d3ee; --progress-b:#818cf8; --progress-c:#f472b6; } .image-load-meter.pb-21 .image-load-meter__beam { width:36%; animation-duration:1.09s; background-size:9px 100%; }
+.image-load-meter.pb-22 { --progress-a:#34d399; --progress-b:#22d3ee; --progress-c:#a78bfa; } .image-load-meter.pb-22 .image-load-meter__beam { width:43%; animation-duration:0.52s; background-size:9px 100%; }
+.image-load-meter.pb-23 { --progress-a:#facc15; --progress-b:#fb7185; --progress-c:#f0abfc; } .image-load-meter.pb-23 .image-load-meter__beam { width:50%; animation-duration:0.65s; background-size:9px 100%; }
+.image-load-meter.pb-24 { --progress-a:#c084fc; --progress-b:#67e8f9; --progress-c:#f9a8d4; } .image-load-meter.pb-24 .image-load-meter__beam { width:57%; animation-duration:0.78s; background-size:9px 100%; }
+.image-load-meter.pb-25 { --progress-a:#67e8f9; --progress-b:#f0abfc; --progress-c:#f9a8d4; } .image-load-meter.pb-25 .image-load-meter__beam { width:64%; animation-duration:0.91s; background-size:9px 100%; }
+.image-load-meter.pb-26 { --progress-a:#a78bfa; --progress-b:#22d3ee; --progress-c:#f0abfc; } .image-load-meter.pb-26 .image-load-meter__beam { width:26%; animation-duration:1.04s; background-size:9px 100%; }
+.image-load-meter.pb-27 { --progress-a:#fb7185; --progress-b:#facc15; --progress-c:#fda4af; } .image-load-meter.pb-27 .image-load-meter__beam { width:33%; animation-duration:0.47s; background-size:9px 100%; }
+.image-load-meter.pb-28 { --progress-a:#f9a8d4; --progress-b:#c084fc; --progress-c:#67e8f9; } .image-load-meter.pb-28 .image-load-meter__beam { width:40%; animation-duration:0.60s; background-size:9px 100%; }
+.image-load-meter.pb-29 { --progress-a:#22d3ee; --progress-b:#818cf8; --progress-c:#f472b6; } .image-load-meter.pb-29 .image-load-meter__beam { width:47%; animation-duration:0.73s; background-size:9px 100%; }
+.image-load-meter.pb-30 { --progress-a:#34d399; --progress-b:#22d3ee; --progress-c:#a78bfa; } .image-load-meter.pb-30 .image-load-meter__beam { width:54%; animation-duration:0.86s; background-size:9px 100%; }
+.image-load-meter.pb-31 { --progress-a:#facc15; --progress-b:#fb7185; --progress-c:#f0abfc; } .image-load-meter.pb-31 .image-load-meter__beam { width:61%; animation-duration:0.99s; background-size:5px 100%; }
+.image-load-meter.pb-32 { --progress-a:#c084fc; --progress-b:#67e8f9; --progress-c:#f9a8d4; } .image-load-meter.pb-32 .image-load-meter__beam { width:68%; animation-duration:1.12s; background-size:5px 100%; }
+.image-load-meter.pb-33 { --progress-a:#67e8f9; --progress-b:#f0abfc; --progress-c:#f9a8d4; } .image-load-meter.pb-33 .image-load-meter__beam { width:30%; animation-duration:0.55s; background-size:5px 100%; }
+.image-load-meter.pb-34 { --progress-a:#a78bfa; --progress-b:#22d3ee; --progress-c:#f0abfc; } .image-load-meter.pb-34 .image-load-meter__beam { width:37%; animation-duration:0.68s; background-size:5px 100%; }
+.image-load-meter.pb-35 { --progress-a:#fb7185; --progress-b:#facc15; --progress-c:#fda4af; } .image-load-meter.pb-35 .image-load-meter__beam { width:44%; animation-duration:0.81s; background-size:5px 100%; }
+.image-load-meter.pb-36 { --progress-a:#f9a8d4; --progress-b:#c084fc; --progress-c:#67e8f9; } .image-load-meter.pb-36 .image-load-meter__beam { width:51%; animation-duration:0.94s; background-size:5px 100%; }
+.image-load-meter.pb-37 { --progress-a:#22d3ee; --progress-b:#818cf8; --progress-c:#f472b6; } .image-load-meter.pb-37 .image-load-meter__beam { width:58%; animation-duration:1.07s; background-size:5px 100%; }
+.image-load-meter.pb-38 { --progress-a:#34d399; --progress-b:#22d3ee; --progress-c:#a78bfa; } .image-load-meter.pb-38 .image-load-meter__beam { width:65%; animation-duration:0.50s; background-size:5px 100%; }
+.image-load-meter.pb-39 { --progress-a:#facc15; --progress-b:#fb7185; --progress-c:#f0abfc; } .image-load-meter.pb-39 .image-load-meter__beam { width:27%; animation-duration:0.63s; background-size:5px 100%; }
+.image-load-meter.pb-40 { --progress-a:#c084fc; --progress-b:#67e8f9; --progress-c:#f9a8d4; } .image-load-meter.pb-40 .image-load-meter__beam { width:34%; animation-duration:0.76s; background-size:5px 100%; }
+.image-load-meter.pb-41 { --progress-a:#67e8f9; --progress-b:#f0abfc; --progress-c:#f9a8d4; } .image-load-meter.pb-41 .image-load-meter__beam { width:41%; animation-duration:0.89s; background-size:5px 100%; }
+.image-load-meter.pb-42 { --progress-a:#a78bfa; --progress-b:#22d3ee; --progress-c:#f0abfc; } .image-load-meter.pb-42 .image-load-meter__beam { width:48%; animation-duration:1.02s; background-size:5px 100%; }
+.image-load-meter.pb-43 { --progress-a:#fb7185; --progress-b:#facc15; --progress-c:#fda4af; } .image-load-meter.pb-43 .image-load-meter__beam { width:55%; animation-duration:1.15s; background-size:12px 100%; }
+.image-load-meter.pb-44 { --progress-a:#f9a8d4; --progress-b:#c084fc; --progress-c:#67e8f9; } .image-load-meter.pb-44 .image-load-meter__beam { width:62%; animation-duration:0.58s; background-size:12px 100%; }
+.image-load-meter.pb-45 { --progress-a:#22d3ee; --progress-b:#818cf8; --progress-c:#f472b6; } .image-load-meter.pb-45 .image-load-meter__beam { width:24%; animation-duration:0.71s; background-size:12px 100%; }
+.image-load-meter.pb-46 { --progress-a:#34d399; --progress-b:#22d3ee; --progress-c:#a78bfa; } .image-load-meter.pb-46 .image-load-meter__beam { width:31%; animation-duration:0.84s; background-size:12px 100%; }
+.image-load-meter.pb-47 { --progress-a:#facc15; --progress-b:#fb7185; --progress-c:#f0abfc; } .image-load-meter.pb-47 .image-load-meter__beam { width:38%; animation-duration:0.97s; background-size:12px 100%; }
+.image-load-meter.pb-48 { --progress-a:#c084fc; --progress-b:#67e8f9; --progress-c:#f9a8d4; } .image-load-meter.pb-48 .image-load-meter__beam { width:45%; animation-duration:1.10s; background-size:12px 100%; }
+.image-load-meter.pb-49 { --progress-a:#67e8f9; --progress-b:#f0abfc; --progress-c:#f9a8d4; } .image-load-meter.pb-49 .image-load-meter__beam { width:52%; animation-duration:0.53s; background-size:12px 100%; }
+.image-load-meter.pb-50 { --progress-a:#a78bfa; --progress-b:#22d3ee; --progress-c:#f0abfc; } .image-load-meter.pb-50 .image-load-meter__beam { width:59%; animation-duration:0.66s; background-size:12px 100%; }
+.image-load-meter.pb-51 { --progress-a:#fb7185; --progress-b:#facc15; --progress-c:#fda4af; } .image-load-meter.pb-51 .image-load-meter__beam { width:66%; animation-duration:0.79s; background-size:12px 100%; }
+.image-load-meter.pb-52 { --progress-a:#f9a8d4; --progress-b:#c084fc; --progress-c:#67e8f9; } .image-load-meter.pb-52 .image-load-meter__beam { width:28%; animation-duration:0.92s; background-size:12px 100%; }
+.image-load-meter.pb-53 { --progress-a:#22d3ee; --progress-b:#818cf8; --progress-c:#f472b6; } .image-load-meter.pb-53 .image-load-meter__beam { width:35%; animation-duration:1.05s; background-size:12px 100%; }
+.image-load-meter.pb-54 { --progress-a:#34d399; --progress-b:#22d3ee; --progress-c:#a78bfa; } .image-load-meter.pb-54 .image-load-meter__beam { width:42%; animation-duration:0.48s; background-size:12px 100%; }
+.image-load-meter.pb-55 { --progress-a:#facc15; --progress-b:#fb7185; --progress-c:#f0abfc; } .image-load-meter.pb-55 .image-load-meter__beam { width:49%; animation-duration:0.61s; filter:saturate(1.35); }
+.image-load-meter.pb-56 { --progress-a:#c084fc; --progress-b:#67e8f9; --progress-c:#f9a8d4; } .image-load-meter.pb-56 .image-load-meter__beam { width:56%; animation-duration:0.74s; filter:saturate(1.35); }
+.image-load-meter.pb-57 { --progress-a:#67e8f9; --progress-b:#f0abfc; --progress-c:#f9a8d4; } .image-load-meter.pb-57 .image-load-meter__beam { width:63%; animation-duration:0.87s; filter:saturate(1.35); }
+.image-load-meter.pb-58 { --progress-a:#a78bfa; --progress-b:#22d3ee; --progress-c:#f0abfc; } .image-load-meter.pb-58 .image-load-meter__beam { width:25%; animation-duration:1.00s; filter:saturate(1.35); }
+.image-load-meter.pb-59 { --progress-a:#fb7185; --progress-b:#facc15; --progress-c:#fda4af; } .image-load-meter.pb-59 .image-load-meter__beam { width:32%; animation-duration:1.13s; filter:saturate(1.35); }
+.image-load-meter.pb-60 { --progress-a:#f9a8d4; --progress-b:#c084fc; --progress-c:#67e8f9; } .image-load-meter.pb-60 .image-load-meter__beam { width:39%; animation-duration:0.56s; filter:saturate(1.35); }
+.image-load-meter.pb-61 { --progress-a:#22d3ee; --progress-b:#818cf8; --progress-c:#f472b6; } .image-load-meter.pb-61 .image-load-meter__beam { width:46%; animation-duration:0.69s; filter:saturate(1.35); }
+.image-load-meter.pb-62 { --progress-a:#34d399; --progress-b:#22d3ee; --progress-c:#a78bfa; } .image-load-meter.pb-62 .image-load-meter__beam { width:53%; animation-duration:0.82s; filter:saturate(1.35); }
+.image-load-meter.pb-63 { --progress-a:#facc15; --progress-b:#fb7185; --progress-c:#f0abfc; } .image-load-meter.pb-63 .image-load-meter__beam { width:60%; animation-duration:0.95s; filter:saturate(1.35); }
+.image-load-meter.pb-64 { --progress-a:#c084fc; --progress-b:#67e8f9; --progress-c:#f9a8d4; } .image-load-meter.pb-64 .image-load-meter__beam { width:67%; animation-duration:1.08s; filter:saturate(1.35); }
+.image-load-meter.pb-65 { --progress-a:#67e8f9; --progress-b:#f0abfc; --progress-c:#f9a8d4; } .image-load-meter.pb-65 .image-load-meter__beam { width:29%; animation-duration:0.51s; filter:saturate(1.35); }
+.image-load-meter.pb-66 { --progress-a:#a78bfa; --progress-b:#22d3ee; --progress-c:#f0abfc; } .image-load-meter.pb-66 .image-load-meter__beam { width:36%; animation-duration:0.64s; filter:saturate(1.35); }
+.image-load-meter.pb-67 { --progress-a:#fb7185; --progress-b:#facc15; --progress-c:#fda4af; } .image-load-meter.pb-67 .image-load-meter__beam { width:43%; animation-duration:0.77s; border-radius:1px; }
+.image-load-meter.pb-68 { --progress-a:#f9a8d4; --progress-b:#c084fc; --progress-c:#67e8f9; } .image-load-meter.pb-68 .image-load-meter__beam { width:50%; animation-duration:0.90s; border-radius:1px; }
+.image-load-meter.pb-69 { --progress-a:#22d3ee; --progress-b:#818cf8; --progress-c:#f472b6; } .image-load-meter.pb-69 .image-load-meter__beam { width:57%; animation-duration:1.03s; border-radius:1px; }
+.image-load-meter.pb-70 { --progress-a:#34d399; --progress-b:#22d3ee; --progress-c:#a78bfa; } .image-load-meter.pb-70 .image-load-meter__beam { width:64%; animation-duration:0.46s; border-radius:1px; }
+.image-load-meter.pb-71 { --progress-a:#facc15; --progress-b:#fb7185; --progress-c:#f0abfc; } .image-load-meter.pb-71 .image-load-meter__beam { width:26%; animation-duration:0.59s; border-radius:1px; }
+.image-load-meter.pb-72 { --progress-a:#c084fc; --progress-b:#67e8f9; --progress-c:#f9a8d4; } .image-load-meter.pb-72 .image-load-meter__beam { width:33%; animation-duration:0.72s; border-radius:1px; }
+.image-load-meter.pb-73 { --progress-a:#67e8f9; --progress-b:#f0abfc; --progress-c:#f9a8d4; } .image-load-meter.pb-73 .image-load-meter__beam { width:40%; animation-duration:0.85s; border-radius:1px; }
+.image-load-meter.pb-74 { --progress-a:#a78bfa; --progress-b:#22d3ee; --progress-c:#f0abfc; } .image-load-meter.pb-74 .image-load-meter__beam { width:47%; animation-duration:0.98s; border-radius:1px; }
+.image-load-meter.pb-75 { --progress-a:#fb7185; --progress-b:#facc15; --progress-c:#fda4af; } .image-load-meter.pb-75 .image-load-meter__beam { width:54%; animation-duration:1.11s; border-radius:1px; }
+.image-load-meter.pb-76 { --progress-a:#f9a8d4; --progress-b:#c084fc; --progress-c:#67e8f9; } .image-load-meter.pb-76 .image-load-meter__beam { width:61%; animation-duration:0.54s; border-radius:1px; }
+.appearance-progress-grid { display:grid; grid-template-columns:repeat(1,minmax(0,1fr)); gap:8px; max-height:560px; overflow-y:auto; padding-right:3px; }
+.appearance-progress-option { display:flex; min-width:0; align-items:center; gap:9px; padding:8px; border:1px solid rgba(255,255,255,.10); border-radius:12px; background:rgba(0,0,0,.18); color:#fff; text-align:left; transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
+.appearance-progress-option:hover { transform:translateY(-1px); border-color:rgba(240,171,252,.55); box-shadow:0 0 18px rgba(217,70,239,.15); }
+.appearance-progress-option.is-active { border-color:rgba(103,232,249,.72); background:linear-gradient(105deg,rgba(34,211,238,.10),rgba(217,70,239,.10)); box-shadow:0 0 18px rgba(34,211,238,.15),inset 0 0 14px rgba(217,70,239,.06); }
+.appearance-progress-option strong,.appearance-progress-option small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.appearance-progress-option strong { font-size:11px; } .appearance-progress-option small { margin-top:3px; color:rgba(255,255,255,.42); font:9px 'IBM Plex Mono',monospace; }
+.appearance-progress-preview { display:block; width:102px; height:34px; flex:none; overflow:hidden; border:1px solid rgba(255,255,255,.10); border-radius:8px; background:rgba(4,9,18,.82); }
+.appearance-progress-preview .image-load-meter { display:block; width:100%; height:100%; }
+.appearance-progress-preview .image-load-meter__hud { right:4px; bottom:5px; left:4px; padding:2px 3px; }
+.appearance-progress-preview .image-load-meter__label { font-size:7px; }
+@media (min-width:640px) { .appearance-progress-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (min-width:1280px) { .appearance-progress-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }

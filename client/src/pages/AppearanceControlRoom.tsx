@@ -1,3 +1,5 @@
+// ⭐⭐⭐V14 · PROGRESS BAR CONTROL ROOM
+// เพิ่มตัวเลือกแถบโหลด 76 แบบจาก catalog/database โดยไม่แตะสายส่ง Meta
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { Check, Copy, ExternalLink, Palette, RotateCcw, Save, Sparkles } from "lucide-react";
@@ -31,7 +33,7 @@ function swatchColor(theme: { primary: string; accent: string; bg: string }) {
 }
 
 export default function AppearanceControlRoom() {
-  const { theme, themes, appearance, backgrounds, selectTheme, selectAppearance, selectAppearanceBundle, saveAppearanceBundle, connected, loading } = useGlobalThemeRuntime();
+  const { theme, themes, appearance, backgrounds, progressBars, activeProgressBarId, selectProgressBar, selectTheme, selectAppearance, selectAppearanceBundle, saveAppearanceBundle, connected, loading } = useGlobalThemeRuntime();
   const [chatFrame, setChatFrame] = useState(() => readCyberFrame() || "f03");
   const [previewClock, setPreviewClock] = useState(() => new Date());
   const [draftGlow, setDraftGlow] = useState(() => Number(appearance.glow ?? "0"));
@@ -191,6 +193,11 @@ export default function AppearanceControlRoom() {
           <Button type="button" disabled={loading || kpiGlassSaving} onClick={() => void saveKpiGlassControls()} className="bg-lime-300 text-slate-950 hover:bg-lime-200"><Save className="mr-2 h-3.5 w-3.5" />{kpiGlassSaving ? "กำลังบันทึก…" : "บันทึกค่าการ์ด"}</Button>
         </div>
       </div>
+    </section>
+
+    <section className={`appearance-progress-bar-lab ${frameSurface} rounded-2xl border p-4`}>
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-fuchsia-200/70">PROGRESS BAR LAB · V14</p><h2 className="mt-1 text-sm font-semibold">เลือกแถบโหลด Neon จำนวน 76 แบบ</h2><p className="mt-1 text-[11px] text-white/45">ใช้ร่วมกันทั้ง ChatHub, MobileInbox, Product Dock และ Product Deck · เวลาโหลดจริงของ V13 ยังทำงานเหมือนเดิม</p></div><span className="rounded-full border border-fuchsia-300/25 bg-fuchsia-400/[.06] px-3 py-1 font-mono text-[10px] text-fuchsia-100">{activeProgressBarId.toUpperCase()}</span></div>
+      <div className="appearance-progress-grid mt-4">{progressBars.map(item => <button type="button" key={item.id} onClick={() => void selectProgressBar(item.id)} className={`appearance-progress-option ${activeProgressBarId === item.id ? "is-active" : ""}`} aria-pressed={activeProgressBarId === item.id}><span className="appearance-progress-preview"><span className={`image-load-meter ${item.cssClass} is-ready`} data-progress-bar={item.id}><span className="image-load-meter__hud"><span className="image-load-meter__track"><span className="image-load-meter__beam" /></span><span className="image-load-meter__label">READY · 76 ms</span></span></span></span><span className="min-w-0 text-left"><strong>{item.name}</strong><small>{item.category} · {item.id.toUpperCase()}</small></span>{activeProgressBarId === item.id ? <Check className="ml-auto h-4 w-4 shrink-0" /> : null}</button>)}</div>
     </section>
 
     <section className={`appearance-theme-bar ${frameSurface} rounded-2xl border p-4`}><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-cyan-200/60">ACTIVE THEME CATALOG</p><h2 className="mt-1 text-sm font-semibold">ถาดสีจริงจาก app_themes</h2><p className="mt-1 text-[11px] text-white/45">เลือกชุดสีที่มีอยู่แล้วใน ROOM 04 · ไม่สร้างสีใหม่ทับของเดิม</p></div><span className="rounded-full border border-emerald-300/20 bg-emerald-400/[.06] px-3 py-1 text-[10px] text-emerald-200">{connected ? "เชื่อม ROOM 04" : "ใช้ค่าที่จำไว้"}</span></div><div className="appearance-theme-tray mt-3">{themes.map(item => <button type="button" key={item.themeKey} onClick={() => selectTheme(item)} className={`appearance-theme-option ${item.themeKey === theme.themeKey ? "is-active" : ""}`}><span className="appearance-theme-swatch-stack"><span className="appearance-swatch" style={swatchColor(item)} /><i style={{ background: item.bg }} /><i style={{ background: item.surface }} /><i style={{ background: item.primary }} /><i style={{ background: item.accent }} /></span><span className="min-w-0 text-left"><b className="block truncate text-xs">{item.name}</b><small className="block truncate text-[10px] text-white/45">{item.themeKey}</small><em className="block truncate text-[9px] text-white/30">BG · SURFACE · PRIMARY · ACCENT</em></span>{item.themeKey === theme.themeKey ? <Check className="ml-auto h-4 w-4 shrink-0" /> : null}</button>)}</div></section>
