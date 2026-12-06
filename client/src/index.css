@@ -6323,3 +6323,19 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock strong { font-size: 23px; }
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock-date { font-size: 9px; }
 }
+
+/* BB Mobile Inbox · use the selected app theme for DISPLAY and join the header
+   surface through the platform tabs, leaving one divider below FB/LINE. */
+.mobile-inbox-page.mobile-inbox-themed .order-control-room .order-led-banner {
+  --led-primary: var(--mobile-primary);
+  --led-accent: var(--mobile-accent);
+}
+.mobile-inbox-page.mobile-inbox-themed > .mobile-inbox-header-scope,
+.mobile-inbox-page.mobile-inbox-themed > .mobile-inbox-tabs {
+  background-color: color-mix(in srgb, var(--mobile-bg) 92%, var(--mobile-primary) 8%) !important;
+}
+.mobile-inbox-page.mobile-inbox-themed > .mobile-inbox-tabs {
+  border-top: 0 !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--mobile-primary) 42%, transparent) !important;
+  box-shadow: none !important;
+}
