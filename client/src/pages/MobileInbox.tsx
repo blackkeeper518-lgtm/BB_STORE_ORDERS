@@ -22,6 +22,7 @@ import { trpc } from "@/lib/trpc";
 import { ORDER_CONTROL_LED_MODE_STORAGE_KEY, readOrderControlLedMode } from "@/components/OrderControlHero";
 import { OrderDeckFrame } from "@/components/chat/OrderDeckFrame";
 import { ImageLoadMeter } from "@/components/chat/ImageLoadMeter";
+import { ChatFrameAccent, ProgressCapsule } from "@/components/chat/ProgressCapsule";
 import { ChatReplyScriptPicker } from "@/components/chat/ChatReplyScriptPicker";
 import { MobileInboxProductDock } from "@/components/chat/MobileInboxProductDock";
 import MobileStockPanel from "@/components/chat/MobileStockPanel";
@@ -224,6 +225,7 @@ export default function MobileInbox() {
   const replyTextareaRef = useRef<HTMLTextAreaElement>(null);
   const [replyImages, setReplyImages] = useState<Array<{ url: string; sendUrl: string; name: string }>>([]);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [notice, setNotice] = useState("");
   const [copiedParcelTracking, setCopiedParcelTracking] = useState("");
   const [optimisticMessages, setOptimisticMessages] = useState<any[]>([]);
@@ -706,20 +708,21 @@ export default function MobileInbox() {
     if (!files.length) { setNotice("แนบภาพได้สูงสุด 4 ภาพต่อข้อความ"); return; }
     const vault = getSupabase("vault");
     if (!vault) { setNotice("ยังไม่ได้ตั้งค่า PRIVATE VAULT สำหรับอัปโหลดภาพ"); return; }
-    setUploading(true); setNotice(`กำลังอัปโหลด ${files.length} ภาพ…`);
+    setUploading(true); setUploadProgress(0); setNotice(`กำลังอัปโหลด ${files.length} ภาพ…`);
     const uploaded: Array<{ url: string; sendUrl: string; name: string }> = [];
     try {
-      for (const file of files) {
+      for (const [fileIndex, file] of files.entries()) {
         const extension = file.type.split("/")[1] || "png";
         const normalizedFile = file.name ? file : new File([file], `pasted-image-${Date.now()}-${uploaded.length + 1}.${extension}`, { type: file.type });
         if (!["image/jpeg", "image/png", "image/gif", "image/webp"].includes(normalizedFile.type) || normalizedFile.size > 6_000_000) continue;
         const result = await uploadChatImageToVault(vault, normalizedFile);
         uploaded.push({ url: result.url, sendUrl: result.url, name: normalizedFile.name });
+        setUploadProgress(Math.round(((fileIndex + 1) / files.length) * 100));
       }
       setReplyImages(current => [...current, ...uploaded].slice(0, 4));
       if (uploaded.length) setNotice(`${uploaded.length} ภาพพร้อมส่ง · สูงสุด 4 ภาพต่อข้อความ`);
       else setNotice("รองรับ JPG, PNG, GIF หรือ WebP ขนาดไม่เกิน 6 MB ต่อภาพ");
-    } catch (error) { setNotice(`อัปโหลดไม่สำเร็จ: ${error instanceof Error ? error.message : String(error)}`); } finally { setUploading(false); }
+    } catch (error) { setNotice(`อัปโหลดไม่สำเร็จ: ${error instanceof Error ? error.message : String(error)}`); } finally { setUploading(false); setUploadProgress(0); }
   };
   const send = () => {
     const text = replyText.trim();
@@ -981,9 +984,10 @@ export default function MobileInbox() {
                   {!mediaOnly && text ? <p>{text}</p> : null}
                   {images.map(url => <img key={url} src={url} alt="รูปภาพจากแชท" />)}
                   <time>{timeLabel(message.occurredAt)}</time>
+                  <ChatFrameAccent active={outgoing && (uploading || sendReply.isPending)} />
                 </div>
               </div>
-            ); }) : <div className="mobile-inbox-empty"><MessageCircle /><p>{selected.preview || "ยังไม่มีข้อความ"}</p></div>}</div><div className="mobile-inbox-composer"><MobileInboxProductDock products={featuredImageProducts} visible={productDockVisible || Boolean(loadingProduct)} collapsed={productDockCollapsed} disabled={uploading || sendReply.isPending || replyImages.length >= 4 || Boolean(loadingProduct)} loadingProduct={loadingProduct} onSelect={requestProductImagesFromDeck} onToggleCollapsed={() => setProductDockCollapsed(value => !value)} />{emojiOpen ? <div className="mobile-inbox-emoji">{["😊", "👍", "🙏", "❤️", "📦"].map(emoji => <button type="button" key={emoji} onClick={() => { addEmoji(emoji); setEmojiOpen(false); }}>{emoji}</button>)}</div> : null}{replyImages.length ? <div className="mobile-inbox-attachment">{replyImages.map((image, index) => <span key={image.url} className="relative inline-flex items-center gap-1"><ImageLoadMeter src={image.url} alt={`ภาพแนบ ${index + 1}`} loading="eager" fetchPriority="high" imgClassName="h-10 w-10 rounded-md object-cover" /><button type="button" aria-label={`เอาภาพที่ ${index + 1} ออก`} onClick={() => setReplyImages(current => current.filter((_, imageIndex) => imageIndex !== index))}><X /></button></span>)}<small>{replyImages.length}/4</small></div> : null}{notice ? <div className="mobile-inbox-notice">{notice}</div> : null}<div className="mobile-inbox-compose-row"><input ref={fileRef} hidden multiple type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={event => { void handleUpload(Array.from(event.target.files ?? [])); event.currentTarget.value = ""; }} /><button type="button" aria-label="แนบภาพ" onClick={() => fileRef.current?.click()} disabled={uploading || replyImages.length >= 4}><Paperclip /></button><button type="button" aria-label="จ่อเลขพัสดุเข้าช่องแชท" title="ใส่เลขพัสดุลงช่องรอส่ง ยังไม่ส่ง" className={String(selected.tracking_number ?? "").trim() ? "mobile-inbox-tracking-ready" : undefined} onClick={stageTrackingNumber} disabled={!String(selected.tracking_number ?? "").trim()}><PackageSearch /></button><ChatReplyScriptPicker disabled={!selectedCustomerId} onSelect={(text, title) => { setReplyText(current => current.trim() ? `${current.trim()}\n${text}` : text); setNotice(`ใส่สคริปต์ “${title}” ลงช่องแล้ว · ตรวจและกดส่งเอง`); }} /><Textarea ref={replyTextareaRef} value={replyText} onChange={event => setReplyText(event.target.value)} placeholder="พิมพ์ข้อความ…" disabled={!selectedCustomerId} className="field-sizing-fixed min-h-[38px] max-h-[256px] resize-none overflow-y-auto leading-6" onPaste={handleComposerPaste} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); } }} /><button type="button" aria-label="อีโมจิ" onClick={() => setEmojiOpen(value => !value)}><Smile /></button><Button type="button" aria-label="ส่งข้อความ" onClick={send} disabled={sendReply.isPending || uploading || !selectedCustomerId || (!replyText.trim() && replyImages.length === 0)}>{sendReply.isPending ? <LoaderCircle className="animate-spin" /> : <Send />}</Button></div></div></div></div> : null}
+            ); }) : <div className="mobile-inbox-empty"><MessageCircle /><p>{selected.preview || "ยังไม่มีข้อความ"}</p></div>}</div><div className="mobile-inbox-composer"><MobileInboxProductDock products={featuredImageProducts} visible={productDockVisible || Boolean(loadingProduct)} collapsed={productDockCollapsed} disabled={uploading || sendReply.isPending || replyImages.length >= 4 || Boolean(loadingProduct)} loadingProduct={loadingProduct} onSelect={requestProductImagesFromDeck} onToggleCollapsed={() => setProductDockCollapsed(value => !value)} />{emojiOpen ? <div className="mobile-inbox-emoji">{["😊", "👍", "🙏", "❤️", "📦"].map(emoji => <button type="button" key={emoji} onClick={() => { addEmoji(emoji); setEmojiOpen(false); }}>{emoji}</button>)}</div> : null}{replyImages.length ? <div className="mobile-inbox-attachment">{replyImages.map((image, index) => <span key={image.url} className="relative inline-flex items-center gap-1"><ImageLoadMeter src={image.url} alt={`ภาพแนบ ${index + 1}`} loading="eager" fetchPriority="high" imgClassName="h-10 w-10 rounded-md object-cover" showHud={false} /><button type="button" aria-label={`เอาภาพที่ ${index + 1} ออก`} onClick={() => setReplyImages(current => current.filter((_, imageIndex) => imageIndex !== index))}><X /></button></span>)}<small>{replyImages.length}/4</small></div> : null}<ProgressCapsule active={uploading || sendReply.isPending || Boolean(loadingProduct)} label={uploading ? "กำลังอัปโหลดรายการภาพ" : loadingProduct ? "กำลังเตรียมสินค้า" : "กำลังส่งข้อความ"} percent={uploading ? uploadProgress : 0} className="mobile-inbox-progress" />{notice ? <div className="mobile-inbox-notice">{notice}</div> : null}<div className="mobile-inbox-compose-row"><input ref={fileRef} hidden multiple type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={event => { void handleUpload(Array.from(event.target.files ?? [])); event.currentTarget.value = ""; }} /><button type="button" aria-label="แนบภาพ" onClick={() => fileRef.current?.click()} disabled={uploading || replyImages.length >= 4}><Paperclip /></button><button type="button" aria-label="จ่อเลขพัสดุเข้าช่องแชท" title="ใส่เลขพัสดุลงช่องรอส่ง ยังไม่ส่ง" className={String(selected.tracking_number ?? "").trim() ? "mobile-inbox-tracking-ready" : undefined} onClick={stageTrackingNumber} disabled={!String(selected.tracking_number ?? "").trim()}><PackageSearch /></button><ChatReplyScriptPicker disabled={!selectedCustomerId} onSelect={(text, title) => { setReplyText(current => current.trim() ? `${current.trim()}\n${text}` : text); setNotice(`ใส่สคริปต์ “${title}” ลงช่องแล้ว · ตรวจและกดส่งเอง`); }} /><Textarea ref={replyTextareaRef} value={replyText} onChange={event => setReplyText(event.target.value)} placeholder="พิมพ์ข้อความ…" disabled={!selectedCustomerId} className="field-sizing-fixed min-h-[38px] max-h-[256px] resize-none overflow-y-auto leading-6" onPaste={handleComposerPaste} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); } }} /><button type="button" aria-label="อีโมจิ" onClick={() => setEmojiOpen(value => !value)}><Smile /></button><Button type="button" aria-label="ส่งข้อความ" onClick={send} disabled={sendReply.isPending || uploading || !selectedCustomerId || (!replyText.trim() && replyImages.length === 0)}>{sendReply.isPending ? <LoaderCircle className="animate-spin" /> : <Send />}</Button></div></div></div></div> : null}
     {orderDeckOpen && selected && typeof document !== "undefined" ? createPortal(
       <div className="mobile-inbox-order-deck" role="presentation" onClick={() => setOrderDeckOpen(false)}>
         <div ref={orderDeckDialogRef} tabIndex={-1} className="mobile-inbox-order-deck-panel" role="dialog" aria-modal="true" aria-label={`สรุปออเดอร์ · ${selected.customerName || "ลูกค้า"}`} onClick={event => event.stopPropagation()}>

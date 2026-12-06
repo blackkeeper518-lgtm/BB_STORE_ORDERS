@@ -81,7 +81,7 @@ export function MobileInboxProductDock({
               aria-busy={loadingProduct === item.product}
             >
               <span className="mobile-inbox-product-dock__thumb">
-                <ImageLoadMeter src={item.imageUrls[0]} alt="" loading="lazy" fetchPriority="low" imgClassName="" />
+                <ImageLoadMeter src={item.imageUrls[0]} alt="" loading="lazy" fetchPriority="low" imgClassName="" showHud={false} />
                 {loadingProduct === item.product ? (
                   <LoaderCircle className="mobile-inbox-product-dock__loader" aria-label="กำลังโหลดภาพสินค้า" />
                 ) : null}

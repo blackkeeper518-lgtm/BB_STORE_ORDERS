@@ -15,9 +15,10 @@ type ImageLoadMeterProps = {
   imgClassName?: string;
   loading?: "eager" | "lazy";
   fetchPriority?: "high" | "low" | "auto";
+  showHud?: boolean;
 };
 
-export function ImageLoadMeter({ src, alt, imgClassName = "", loading = "lazy", fetchPriority = "low" }: ImageLoadMeterProps) {
+export function ImageLoadMeter({ src, alt, imgClassName = "", loading = "lazy", fetchPriority = "low", showHud = true }: ImageLoadMeterProps) {
   const { activeProgressBarId } = useGlobalThemeRuntime();
   const progressBarId = normalizeProgressBarId(activeProgressBarId);
   const startedAtRef = useRef(typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -46,7 +47,7 @@ export function ImageLoadMeter({ src, alt, imgClassName = "", loading = "lazy", 
   };
 
   return (
-    <span className={`image-load-meter ${progressBarId} ${state === "ready" ? "is-ready" : ""} ${state === "error" ? "is-error" : ""}`} data-progress-bar={progressBarId} data-load-state={state}>
+    <span className={`image-load-meter ${progressBarId} ${state === "ready" ? "is-ready" : ""} ${state === "error" ? "is-error" : ""}`} data-progress-bar={progressBarId} data-load-state={state} data-load-ms={elapsedMs} title={showHud ? undefined : `Image ${state} · ${elapsedMs} ms`}>
       <img
         src={src}
         alt={alt}
@@ -57,10 +58,10 @@ export function ImageLoadMeter({ src, alt, imgClassName = "", loading = "lazy", 
         onLoad={() => finish("ready")}
         onError={() => finish("error")}
       />
-      <span className="image-load-meter__hud" aria-live="polite">
+      {showHud ? <span className="image-load-meter__hud" aria-live="polite">
         <span className="image-load-meter__track" aria-hidden="true"><span className="image-load-meter__beam" /></span>
         <span className="image-load-meter__label">{state === "loading" ? `LOADING · ${elapsedMs} ms` : state === "ready" ? `READY · ${elapsedMs} ms` : `LOAD ERROR · ${elapsedMs} ms`}</span>
-      </span>
+      </span> : null}
     </span>
   );
 }
