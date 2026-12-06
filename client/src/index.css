@@ -6153,3 +6153,144 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner::before,
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner::after { right: 16px; left: 16px; }
 }
+
+
+/* Mobile Inbox: keep the selected DISPLAY scene, but show the clock as plain text. */
+.mobile-inbox-page.mobile-inbox-themed > .mobile-inbox-header-scope {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  width: 100%;
+  margin: 0;
+  background: transparent !important;
+  background-image: none !important;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 9px 14px 10px;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner::before,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner::after {
+  content: none !important;
+  display: none !important;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-hero-copy {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 !important;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-hero-copy .mobile-inbox-kicker {
+  margin: 0;
+  color: var(--led-accent, var(--mobile-accent));
+  font: 700 10px/1.15 "Noto Sans Thai", sans-serif;
+  letter-spacing: .14em;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock-refresh {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: max-content;
+  max-width: 100%;
+  min-width: 0;
+  justify-items: start;
+  align-content: start;
+  gap: 1px;
+  margin: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity .18s ease;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock-refresh:hover,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock-refresh:active {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock-refresh:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--led-accent, var(--mobile-accent)) 65%, white 15%);
+  outline-offset: 3px;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock-refresh.is-fetching { opacity: .72; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock {
+  display: block;
+  width: auto;
+  margin: 0;
+  line-height: 1;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock strong {
+  display: block;
+  color: var(--led-primary, var(--mobile-primary));
+  font: 700 clamp(18px, 5.2vw, 22px)/1.05 "IBM Plex Mono", monospace;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock-date {
+  display: block;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--led-accent, var(--mobile-accent)) 78%, white 22%);
+  font: 500 clamp(8px, 2.45vw, 10px)/1.2 "Noto Sans Thai", sans-serif;
+  letter-spacing: .01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex: 0 0 auto;
+  width: auto !important;
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-update-button:disabled {
+  cursor: progress;
+  opacity: .84;
+}
+@media (max-width: 360px) {
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner { padding-right: 9px; padding-left: 9px; gap: 6px; }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock strong { font-size: 17px; }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock-date { font-size: 8px; }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions { gap: 4px; }
+}
+
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header-actions > .mobile-inbox-install-button { align-self: center !important; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-update-check-button {
+  height: 31px;
+  padding: 0 7px;
+  font-size: 9px;
+  animation: none !important;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.10) inset, 0 0 9px rgba(25,211,174,.18);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-update-check-button::before { display: none !important; animation: none !important; }

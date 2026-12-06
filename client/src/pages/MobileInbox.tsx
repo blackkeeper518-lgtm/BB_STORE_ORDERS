@@ -70,6 +70,11 @@ function ParcelSearchCard({ row, thread, copied, onCopy, onOpen }: { row: Parcel
   </article>;
 }
 
+function isAppleMobileDevice() {
+  if (typeof navigator === "undefined") return false;
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
 function BangkokInboxClock({ isFetching, onRefresh }: { isFetching: boolean; onRefresh: () => void }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -78,8 +83,8 @@ function BangkokInboxClock({ isFetching, onRefresh }: { isFetching: boolean; onR
   }, []);
   const time = now.toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
   const date = now.toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  return <button type="button" onClick={onRefresh} className="mobile-inbox-clock-refresh" aria-label={`เวลาไทย ${time} ${date} · รีเฟรชรายการแชท`}>
-    <div className="mobile-inbox-clock" role="timer"><strong>{time}</strong>{isFetching ? <LoaderCircle className="mobile-inbox-clock-spinner animate-spin" aria-hidden="true" /> : null}</div>
+  return <button type="button" onClick={onRefresh} className={`mobile-inbox-clock-refresh${isFetching ? " is-fetching" : ""}`} aria-busy={isFetching} aria-label={`เวลาไทย ${time} ${date} · รีเฟรชรายการแชท`}>
+    <span className="mobile-inbox-clock" role="timer"><strong>{time}</strong></span>
     <time className="mobile-inbox-clock-date" dateTime={now.toISOString()}>{date}</time>
   </button>;
 }
@@ -109,19 +114,18 @@ function MobileInboxHeroHeader({ isFetching, onRefresh, unreadCount, notificatio
   }, []);
 
   return <div className="mobile-inbox-header-scope order-control-room">
-    <header className="mobile-inbox-header mobile-inbox-hero-banner blackbox-hero cyber-glow cyber-glass-circuit-card order-led-banner" data-led-mode={ledMode}>
-      <div className="relative z-10">
-        <p className="mobile-inbox-kicker"><span className="mobile-inbox-brand-mark" aria-hidden="true"><img src="/bb-app-icon-192.png" alt="" /></span>BB STORE</p>
+    <header className="mobile-inbox-header mobile-inbox-hero-banner order-led-banner" data-led-mode={ledMode}>
+      <div className="mobile-inbox-hero-copy relative z-10">
+        <p className="mobile-inbox-kicker">BB STORE</p>
         <BangkokInboxClock isFetching={isFetching} onRefresh={onRefresh} />
       </div>
       <div className="mobile-inbox-header-actions relative z-10">
+        {!appInstalled ? <button type="button" aria-label="ติดตั้งแอป BB STORE Inbox" onClick={onInstall} className="mobile-inbox-install-button mobile-inbox-download-button"><Download /><span>{isAppleMobileDevice() ? "เพิ่มหน้าจอหลัก" : "ติดตั้งแอป"}</span></button> : null}
+        <button type="button" aria-label={appUpdateBusy ? "กำลังอัปเดตแอป BB STORE Inbox" : appUpdateReady ? "อัปเดตแอป BB STORE Inbox" : "ตรวจสอบอัปเดตแอป BB STORE Inbox"} title={appUpdateBusy ? "กำลังอัปเดต" : appUpdateReady ? "มีเวอร์ชันใหม่ · กดเพื่ออัปเดต" : "กดเพื่อตรวจและโหลดเวอร์ชันล่าสุด"} disabled={appUpdateBusy} onClick={onUpdate} className={`mobile-inbox-install-button mobile-inbox-update-button${!appUpdateReady && !appUpdateBusy ? " mobile-inbox-update-check-button" : ""}`}>{appUpdateBusy ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}<span>{appUpdateBusy ? "กำลังอัปเดต" : appUpdateReady ? "อัปเดต" : "เช็ก"}</span></button>
         <button type="button" aria-label={notificationLabel} className="mobile-inbox-bell-button" onClick={onToggleNotifications}><Bell /><span>{unreadCount > 99 ? "99+" : unreadCount}</span></button>
-        {appUpdateReady && !appUpdateBusy ? <button type="button" aria-label="อัปเดตแอป BB STORE Inbox" onClick={onUpdate} className="mobile-inbox-install-button mobile-inbox-update-button"><RefreshCw /><span>อัปเดต</span></button> : !appInstalled && !appUpdateBusy ? <button type="button" aria-label="ติดตั้งแอป BB STORE Inbox" onClick={onInstall} className="mobile-inbox-install-button mobile-inbox-download-button"><Download /><span>ติดตั้งแอป</span></button> : null}
       </div>
-      <div className="hero-scanline" aria-hidden="true" />
       <div className="order-led-scene" aria-hidden="true" />
       <div className="order-led-vignette" aria-hidden="true" />
-      <div className="cyber-glass-reflection" aria-hidden="true" />
     </header>
   </div>;
 }
@@ -318,13 +322,28 @@ export default function MobileInbox() {
     void loadSounds();
     return () => { cancelled = true; };
   }, []);
+  useLayoutEffect(() => {
+    const captureInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+      setInstallGuideOpen(false);
+    };
+    const markInstalled = () => { setAppInstalled(true); setInstallPrompt(null); setInstallGuideOpen(false); };
+    window.addEventListener("beforeinstallprompt", captureInstall);
+    window.addEventListener("appinstalled", markInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", captureInstall);
+      window.removeEventListener("appinstalled", markInstalled);
+    };
+  }, []);
   useEffect(() => {
-    if (!navigator.serviceWorker) return;
-    const hadController = Boolean(navigator.serviceWorker.controller);
-    const registrationPromise = navigator.serviceWorker.register("/mobile-inbox-sw.js", { scope: "/mobile-inbox" });
+    if (!("serviceWorker" in navigator)) return;
+    const serviceWorker = navigator.serviceWorker;
+    const hadController = Boolean(serviceWorker.controller);
+    const registrationPromise = serviceWorker.register("/mobile-inbox-sw.js", { scope: "/mobile-inbox" });
     const refreshAfterUpdate = () => { if (hadController && updateRequestedRef.current) window.location.reload(); };
     const watchRegistration = (registration: ServiceWorkerRegistration) => {
-      const markReady = () => { if (registration.waiting && (hadController || navigator.serviceWorker.controller)) setAppUpdateReady(true); };
+      const markReady = () => { if (registration.waiting && (hadController || serviceWorker.controller)) setAppUpdateReady(true); };
       registration.addEventListener("updatefound", () => {
         const installing = registration.installing;
         installing?.addEventListener("statechange", () => {
@@ -334,21 +353,13 @@ export default function MobileInbox() {
       markReady();
       window.setTimeout(markReady, 250);
     };
-    navigator.serviceWorker.addEventListener("controllerchange", refreshAfterUpdate);
+    serviceWorker.addEventListener("controllerchange", refreshAfterUpdate);
     void registrationPromise.then(async registration => {
       watchRegistration(registration);
       await registration.update();
       watchRegistration(registration);
     }).catch(() => undefined);
-    const captureInstall = (event: Event) => { event.preventDefault(); setInstallPrompt(event as BeforeInstallPromptEvent); };
-    const markInstalled = () => { setAppInstalled(true); setInstallPrompt(null); setInstallGuideOpen(false); };
-    window.addEventListener("beforeinstallprompt", captureInstall);
-    window.addEventListener("appinstalled", markInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", captureInstall);
-      window.removeEventListener("appinstalled", markInstalled);
-      navigator.serviceWorker.removeEventListener("controllerchange", refreshAfterUpdate);
-    };
+    return () => serviceWorker.removeEventListener("controllerchange", refreshAfterUpdate);
   }, []);
   useEffect(() => {
     const handlePopState = () => {
@@ -630,16 +641,21 @@ export default function MobileInbox() {
     }
     const prompt = installPrompt;
     setInstallPrompt(null);
-    await prompt.prompt();
-    const choice = await prompt.userChoice.catch(() => ({ outcome: "dismissed" as const }));
-    if (choice.outcome === "accepted") setAppInstalled(true);
+    try {
+      await prompt.prompt();
+      const choice = await prompt.userChoice;
+      if (choice.outcome === "accepted") setAppInstalled(true);
+    } catch {
+      setInstallGuideOpen(true);
+    }
   };
   const updateApp = async () => {
     if (appUpdateBusy) return;
     setAppUpdateBusy(true);
     setAppUpdateReady(false);
     updateRequestedRef.current = true;
-    const registration = await navigator.serviceWorker.ready.catch(() => null);
+    const serviceWorker = "serviceWorker" in navigator ? navigator.serviceWorker : null;
+    const registration = serviceWorker ? await serviceWorker.ready.catch(() => null) : null;
     if (!registration) { window.location.reload(); return; }
     await registration.update().catch(() => undefined);
     const activateWaitingWorker = (worker: ServiceWorker | null) => {
@@ -793,14 +809,14 @@ export default function MobileInbox() {
     if (notificationOpen && !(event.target as HTMLElement).closest(".mobile-inbox-notification-panel,.mobile-inbox-bell-button")) setNotificationOpen(false);
     void unlockChatNotificationAudio();
   };
-  if (platform === "line") return <main onPointerDown={event => { handlePagePointerDown(event); void enableBrowserNotifications(); }} onTouchStart={event => { const touch = event.touches[0]; menuTouchStartXRef.current = touch && touch.clientX <= 28 ? touch.clientX : null; }} onTouchEnd={event => { const start = menuTouchStartXRef.current; const touch = event.changedTouches[0]; menuTouchStartXRef.current = null; if (start !== null && touch && touch.clientX - start > 72) openDrawer(); }} className="mobile-inbox-page chat-visual-scope mobile-inbox-themed" style={{ "--mobile-bg": cyberTheme.bg, "--mobile-surface": cyberTheme.surface, "--mobile-primary": cyberTheme.primary, "--mobile-accent": cyberTheme.accent, "--mobile-radius": `${cyberTheme.radius}px`, "--mobile-glow": `${cyberTheme.glow}px` } as React.CSSProperties}><MobileInboxHeroHeader isFetching={lineConversationsQuery.isFetching} onRefresh={() => { void lineConversationsQuery.refetch(); }} unreadCount={visibleChatUnreadCount + orderUnreadCount} notificationLabel="การแจ้งเตือน" onToggleNotifications={() => setNotificationOpen(value => !value)} appUpdateReady={appUpdateReady} appUpdateBusy={appUpdateBusy} appInstalled={appInstalled} onUpdate={() => { void updateApp(); }} onInstall={() => { void installApp(); }} />{installGuideOpen ? <section className="mobile-inbox-install-guide"><div><strong>ติดตั้ง BB Inbox</strong><small>กดปุ่มเมนูของเบราว์เซอร์ แล้วเลือก “ติดตั้งแอป” หรือ “เพิ่มไปยังหน้าจอหลัก”</small></div><button type="button" onClick={() => setInstallGuideOpen(false)} aria-label="ปิดคำแนะนำ">ปิด</button></section> : null}<div className="mobile-inbox-tabs"><button type="button" className="platform-facebook" onClick={() => setPlatform("facebook")}><Facebook /><span>FB</span><b className="mobile-inbox-tab-count">{filteredThreads.length}</b></button><button type="button" className="platform-line is-active"><MessageCircle /><span>LINE</span><b className="mobile-inbox-tab-count">{lineConversationsQuery.data?.length ?? 0}</b></button></div><div className="mobile-line-embedded"><LineChat compact surface="mobile" /></div>
+  if (platform === "line") return <main onPointerDown={event => { handlePagePointerDown(event); void enableBrowserNotifications(); }} onTouchStart={event => { const touch = event.touches[0]; menuTouchStartXRef.current = touch && touch.clientX <= 28 ? touch.clientX : null; }} onTouchEnd={event => { const start = menuTouchStartXRef.current; const touch = event.changedTouches[0]; menuTouchStartXRef.current = null; if (start !== null && touch && touch.clientX - start > 72) openDrawer(); }} className="mobile-inbox-page chat-visual-scope mobile-inbox-themed" style={{ "--mobile-bg": cyberTheme.bg, "--mobile-surface": cyberTheme.surface, "--mobile-primary": cyberTheme.primary, "--mobile-accent": cyberTheme.accent, "--mobile-radius": `${cyberTheme.radius}px`, "--mobile-glow": `${cyberTheme.glow}px` } as React.CSSProperties}><MobileInboxHeroHeader isFetching={lineConversationsQuery.isFetching} onRefresh={() => { void lineConversationsQuery.refetch(); }} unreadCount={visibleChatUnreadCount + orderUnreadCount} notificationLabel="การแจ้งเตือน" onToggleNotifications={() => setNotificationOpen(value => !value)} appUpdateReady={appUpdateReady} appUpdateBusy={appUpdateBusy} appInstalled={appInstalled} onUpdate={() => { void updateApp(); }} onInstall={() => { void installApp(); }} />{installGuideOpen ? <section className="mobile-inbox-install-guide"><div><strong>{isAppleMobileDevice() ? "เพิ่ม BB Inbox บนหน้าจอหลัก" : "ติดตั้ง BB Inbox"}</strong><small>{isAppleMobileDevice() ? "ใน Safari แตะ แชร์ → เพิ่มไปยังหน้าจอโฮม → เปิด “Open as Web App” → เพิ่ม" : "เปิดหน้านี้ด้วย Chrome หรือ Edge แล้วกด “ติดตั้งแอป” เพื่อเปิดหน้าต่างติดตั้งจากเบราว์เซอร์"}</small></div><button type="button" onClick={() => setInstallGuideOpen(false)} aria-label="ปิดคำแนะนำ">ปิด</button></section> : null}<div className="mobile-inbox-tabs"><button type="button" className="platform-facebook" onClick={() => setPlatform("facebook")}><Facebook /><span>FB</span><b className="mobile-inbox-tab-count">{filteredThreads.length}</b></button><button type="button" className="platform-line is-active"><MessageCircle /><span>LINE</span><b className="mobile-inbox-tab-count">{lineConversationsQuery.data?.length ?? 0}</b></button></div><div className="mobile-line-embedded"><LineChat compact surface="mobile" /></div>
     {drawerOpen && !customPanel ? <><button type="button" aria-label="ปิดเมนู" className="mobile-inbox-drawer-scrim" onClick={() => setDrawerOpen(false)} /><aside className="mobile-inbox-drawer"><div className="mobile-inbox-drawer-head"><strong>เมนูจัดการแชท</strong><button type="button" onClick={() => setDrawerOpen(false)}><X /></button></div><button type="button" onClick={() => openCustomizer("theme")}><Palette /><span>ธีม</span></button><button type="button" onClick={() => openCustomizer("stock")}><Boxes /><span>คลังสินค้า · Product Master</span></button></aside></> : null}
     {customPanel === "theme" ? <section className="mobile-inbox-custom-panel"><div className="mobile-inbox-theme-panel-head"><div><strong>ธีมแอป</strong><small>จาก app_themes · เลือกแล้วเห็นผลทันที</small></div><button type="button" onClick={() => setCustomPanel(null)}><X /></button></div><div className="mobile-inbox-theme-grid">{themeOptions.map(preset => <button type="button" key={`${preset.name}-${preset.preset}`} className={`mobile-inbox-theme-swatch ${cyberTheme.name === preset.name ? "is-active" : ""}`} style={{ "--swatch-bg": preset.bg, "--swatch-primary": preset.primary, "--swatch-accent": preset.accent } as React.CSSProperties} onClick={() => chooseTheme(preset)}><span className="mobile-inbox-theme-swatch-light" /><span>{preset.name}</span>{cyberTheme.name === preset.name ? <Check /> : null}</button>)}</div></section> : null}
     {customPanel === "stock" ? <MobileStockPanel onClose={() => setCustomPanel(null)} /> : null}
     <nav className="mobile-inbox-bottom-nav"><button type="button" className="is-active" onClick={() => { setPlatform("line"); }}><MessagesSquare /><span>ข้อความ</span></button><button type="button" onClick={() => { document.querySelector<HTMLInputElement>(".line-mobile-search input")?.focus(); }}><Search /><span>ค้นหา</span></button><button type="button" onClick={openDrawer}><Menu /><span>เมนู</span></button></nav></main>
   return <main onPointerDown={handlePagePointerDown} className="mobile-inbox-page chat-visual-scope mobile-inbox-themed" style={{ "--mobile-bg": cyberTheme.bg, "--mobile-surface": cyberTheme.surface, "--mobile-primary": cyberTheme.primary, "--mobile-accent": cyberTheme.accent, "--mobile-radius": `${cyberTheme.radius}px`, "--mobile-glow": `${cyberTheme.glow}px` } as React.CSSProperties}>
     <MobileInboxHeroHeader isFetching={threadsQuery.isFetching} onRefresh={refreshInbox} unreadCount={visibleChatUnreadCount + orderUnreadCount} notificationLabel="เปิดการแจ้งเตือน" onToggleNotifications={() => setNotificationOpen(value => !value)} appUpdateReady={appUpdateReady} appUpdateBusy={appUpdateBusy} appInstalled={appInstalled} onUpdate={() => { void updateApp(); }} onInstall={() => { void installApp(); }} />
-    {installGuideOpen ? <section className="mobile-inbox-install-guide"><div><strong>ติดตั้ง BB Inbox</strong><small>กดปุ่มเมนูของเบราว์เซอร์ แล้วเลือก “ติดตั้งแอป” หรือ “เพิ่มไปยังหน้าจอหลัก”</small></div><button type="button" onClick={() => setInstallGuideOpen(false)} aria-label="ปิดคำแนะนำ">ปิด</button></section> : null}
+    {installGuideOpen ? <section className="mobile-inbox-install-guide"><div><strong>{isAppleMobileDevice() ? "เพิ่ม BB Inbox บนหน้าจอหลัก" : "ติดตั้ง BB Inbox"}</strong><small>{isAppleMobileDevice() ? "ใน Safari แตะ แชร์ → เพิ่มไปยังหน้าจอโฮม → เปิด “Open as Web App” → เพิ่ม" : "เปิดหน้านี้ด้วย Chrome หรือ Edge แล้วกด “ติดตั้งแอป” เพื่อเปิดหน้าต่างติดตั้งจากเบราว์เซอร์"}</small></div><button type="button" onClick={() => setInstallGuideOpen(false)} aria-label="ปิดคำแนะนำ">ปิด</button></section> : null}
     {notificationOpen ? <section className="mobile-inbox-notification-panel"><div className="mobile-inbox-notification-head"><strong>การแจ้งเตือน</strong><div className="mobile-inbox-notification-actions"><button type="button" className="mobile-inbox-notification-read" onClick={markAllNotificationsRead}><Check /><span>อ่านแล้ว</span></button><button type="button" className="mobile-inbox-notification-sound" onClick={toggleNotificationSound}>{notificationSoundEnabled ? <Volume2 /> : <VolumeX />}<span>{notificationSoundEnabled ? "เปิดเสียง" : "ปิดเสียง"}</span></button></div></div><div className="mobile-inbox-notification-summary"><span>ข้อความใหม่ <b>{visibleChatUnreadCount}</b></span><span>ออเดอร์ใหม่ <b>{orderUnreadCount}</b></span></div>{visibleChatNotifications.length ? <div className="mobile-inbox-notification-list">{visibleChatNotifications.slice(0, 8).map(item => <button type="button" key={item.threadKey} onClick={() => { setNotificationOpen(false); setPlatform("facebook"); setPageFilter(item.pageId); const room = threads.find(thread => thread.key === item.threadKey); if (room) selectRoom(room); }}><strong>{item.customerName || "ลูกค้า"}</strong><small><Facebook /> {item.pageName || "ไม่ระบุเพจ"} · {timeLabel(item.messageAt)}</small><small>{item.message}</small></button>)}</div> : <p className="mobile-inbox-notification-empty">ยังไม่มีข้อความใหม่สำหรับเพจนี้</p>}</section> : null}
     {drawerOpen && !customPanel ? <><button type="button" aria-label="ปิดเมนู" className="mobile-inbox-drawer-scrim" onClick={() => setDrawerOpen(false)} /><aside className="mobile-inbox-drawer"><div className="mobile-inbox-drawer-head"><strong>เมนูจัดการแชท</strong><button type="button" onClick={() => setDrawerOpen(false)}><X /></button></div><button type="button" onClick={() => openCustomizer("theme")}><Palette /><span>ธีม</span></button><button type="button" onClick={() => openCustomizer("stock")}><Boxes /><span>คลังสินค้า · Product Master</span></button><button type="button" onClick={() => openCustomizer("frame")}><MessagesSquare /><span>กรอบแชท</span></button><button type="button" onClick={() => openCustomizer("sound")}><Volume2 /><span>เสียง</span></button><a className="mobile-inbox-drawer-link" href="https://bbstorefullv-1.vercel.app/" target="_blank" rel="noreferrer"><ExternalLink /><span>เช็คเลขพัสดุ</span><small>กรอกเบอร์โทรลูกค้า</small></a></aside></> : null}
     {customPanel === "theme" ? <section className="mobile-inbox-custom-panel"><div className="mobile-inbox-theme-panel-head"><div><strong>ธีมแอป</strong><small>จาก app_themes · เลือกแล้วเห็นผลทันที</small></div><button type="button" onClick={() => setCustomPanel(null)}><X /></button></div><div className="mobile-inbox-theme-grid">{themeOptions.map(preset => <button type="button" key={`${preset.name}-${preset.preset}`} className={`mobile-inbox-theme-swatch ${cyberTheme.name === preset.name ? "is-active" : ""}`} style={{ "--swatch-bg": preset.bg, "--swatch-primary": preset.primary, "--swatch-accent": preset.accent } as React.CSSProperties} onClick={() => chooseTheme(preset)}><span className="mobile-inbox-theme-swatch-light" /><span>{preset.name}</span>{cyberTheme.name === preset.name ? <Check /> : null}</button>)}</div></section> : null}
