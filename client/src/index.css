@@ -1,3 +1,4 @@
+/* ⭐⭐⭐V13 · REAL IMAGE LOAD METER · neon HUD ไม่บล็อกการส่งรูป */
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -6474,3 +6475,20 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 @media (prefers-reduced-motion: reduce) {
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark::before { animation: none !important; }
 }
+
+/* ⭐⭐⭐V13 · REAL IMAGE LOAD METER */
+.image-load-meter { position:relative; display:inline-flex; min-width:0; overflow:visible; }
+.image-load-meter > img { display:block; }
+.image-load-meter__hud { position:absolute; right:2px; bottom:2px; left:2px; z-index:2; display:flex; flex-direction:column; gap:2px; padding:2px 3px; border:1px solid rgba(125,231,238,.32); border-radius:5px; background:rgba(4,9,18,.78); box-shadow:0 0 10px rgba(34,211,238,.18); backdrop-filter:blur(4px); pointer-events:none; }
+.image-load-meter__track { display:block; height:2px; overflow:hidden; border-radius:999px; background:rgba(255,255,255,.14); }
+.image-load-meter__beam { display:block; width:42%; height:100%; border-radius:inherit; background:linear-gradient(90deg,#67e8f9,#f0abfc,#f9a8d4); box-shadow:0 0 8px rgba(103,232,249,.95),0 0 12px rgba(240,171,252,.75); animation:image-load-meter-scan .82s ease-in-out infinite; }
+.image-load-meter__label { color:#cffafe; font-family:'IBM Plex Mono',monospace; font-size:7px; font-weight:700; line-height:1; letter-spacing:.02em; text-align:center; text-shadow:0 0 6px rgba(103,232,249,.9); white-space:nowrap; }
+.image-load-meter.is-ready .image-load-meter__hud { border-color:rgba(110,231,183,.38); box-shadow:0 0 10px rgba(52,211,153,.16); }
+.image-load-meter.is-ready .image-load-meter__track { background:rgba(52,211,153,.42); }
+.image-load-meter.is-ready .image-load-meter__beam { width:100%; background:linear-gradient(90deg,#34d399,#a7f3d0); animation:none; box-shadow:0 0 7px rgba(52,211,153,.8); }
+.image-load-meter.is-ready .image-load-meter__label { color:#a7f3d0; text-shadow:0 0 6px rgba(52,211,153,.8); }
+.image-load-meter.is-error .image-load-meter__hud { border-color:rgba(251,113,133,.62); }
+.image-load-meter.is-error .image-load-meter__beam { width:100%; background:#fb7185; animation:none; box-shadow:0 0 8px rgba(251,113,133,.9); }
+.image-load-meter.is-error .image-load-meter__label { color:#fecdd3; text-shadow:0 0 6px rgba(251,113,133,.8); }
+@keyframes image-load-meter-scan { 0% { transform:translateX(-135%); } 100% { transform:translateX(335%); } }
+@media (prefers-reduced-motion:reduce) { .image-load-meter__beam { animation:none; width:62%; } }

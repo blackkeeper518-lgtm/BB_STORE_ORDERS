@@ -1,11 +1,13 @@
 // ⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘
-// ⭐⭐⭐V12 · WARP WEBP FAST SEND
+// ⭐⭐⭐V13 · REAL IMAGE LOAD METER
+// ต่อจาก V12: แสดงเวลาโหลดรูปจริงแบบ neon โดยไม่บล็อกการส่ง URL WebP
 // ใช้ URL รูป WebP จาก blocks_json ส่งตรงเข้า Meta
 // แยกการแสดง thumbnail ออกจากการเตรียม/ส่งรูป ไม่รอโหลดภาพก่อนส่ง
 // ⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘
 
 import type { DeckImageProduct } from "@/lib/order-deck-product-index";
 import { LoaderCircle } from "lucide-react";
+import { ImageLoadMeter } from "@/components/chat/ImageLoadMeter";
 
 type MobileInboxProductDockProps = {
   products: DeckImageProduct[];
@@ -79,7 +81,7 @@ export function MobileInboxProductDock({
               aria-busy={loadingProduct === item.product}
             >
               <span className="mobile-inbox-product-dock__thumb">
-                <img src={item.imageUrls[0]} alt="" loading="lazy" decoding="async" fetchPriority="low" />
+                <ImageLoadMeter src={item.imageUrls[0]} alt="" loading="lazy" fetchPriority="low" imgClassName="" />
                 {loadingProduct === item.product ? (
                   <LoaderCircle className="mobile-inbox-product-dock__loader" aria-label="กำลังโหลดภาพสินค้า" />
                 ) : null}
