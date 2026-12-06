@@ -76,8 +76,8 @@ export const appRouter = router({
   }),
 
   chat: router({
-    productHighlights: protectedProcedure.query(() => fetchChatProductHighlights("ST_STORE_ORDERS")),
-    saveProductHighlights: adminProcedure.input(z.object({ productNames: z.array(z.string().trim().min(1).max(120)).max(30) })).mutation(({ input }) => saveChatProductHighlights("ST_STORE_ORDERS", input.productNames)),
+    productHighlights: protectedProcedure.query(() => fetchChatProductHighlights("SNIPER_ORDERS")),
+    saveProductHighlights: adminProcedure.input(z.object({ productNames: z.array(z.string().trim().min(1).max(120)).max(30) })).mutation(({ input }) => saveChatProductHighlights("SNIPER_ORDERS", input.productNames)),
     configured: publicProcedure.query(({ ctx }) => ({ configured: Boolean(process.env.CHAT_SUPABASE_URL?.trim() && process.env.CHAT_SUPABASE_SERVICE_ROLE_KEY?.trim()) })),
     // Connection test only verifies the configured Supabase objects. Reading rooms
     // and sending replies remain protected below, but saving/testing config must not

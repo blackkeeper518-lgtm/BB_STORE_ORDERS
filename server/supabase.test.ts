@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getLiveOrderStats, recordOutgoingChatMessage, type LiveOrder } from "./supabase";
+import { fetchChatProductHighlights, getLiveOrderStats, recordOutgoingChatMessage, saveChatProductHighlights, type LiveOrder } from "./supabase";
 
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
@@ -29,6 +29,31 @@ describe("getLiveOrderStats", () => {
 
     expect(getLiveOrderStats(orders).sent).toBe(1);
     expect(getLiveOrderStats(orders).total).toBe(2);
+  });
+});
+
+describe("chat product highlights", () => {
+  it("reads and saves the shared SNIPER_ORDERS app key", async () => {
+    vi.stubEnv("VAULT_SUPABASE_URL", "https://vault-project.supabase.co");
+    vi.stubEnv("VAULT_SUPABASE_SERVICE_ROLE_KEY", "test-vault-key");
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ product_names: ["Pinned product"] }]), { status: 200, headers: { "Content-Type": "application/json" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ product_names: ["Updated product"] }]), { status: 201, headers: { "Content-Type": "application/json" } }));
+
+    try {
+      const loaded = await fetchChatProductHighlights("SNIPER_ORDERS");
+      const saved = await saveChatProductHighlights("SNIPER_ORDERS", ["Updated product"]);
+
+      expect(loaded).toEqual({ configured: true, productNames: ["Pinned product"] });
+      expect(saved).toEqual({ configured: true, productNames: ["Updated product"] });
+      const readUrl = new URL(String(fetchSpy.mock.calls[0]?.[0]));
+      const writeUrl = new URL(String(fetchSpy.mock.calls[1]?.[0]));
+      expect(readUrl.searchParams.get("app_key")).toBe("eq.SNIPER_ORDERS");
+      expect(writeUrl.pathname).toBe("/rest/v1/chat_product_highlights");
+      expect(JSON.parse(String(fetchSpy.mock.calls[1]?.[1]?.body))).toEqual({ app_key: "SNIPER_ORDERS", product_names: ["Updated product"] });
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });
 
