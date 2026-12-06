@@ -537,6 +537,26 @@ export async function fetchChatThreadRows(credentials?: ChatSupabaseCredentials,
   // Page ON/OFF is an admin control, not a prerequisite for loading chat rooms.
   return fetchChatRows({}, credentials);
 }
+const CHAT_THREAD_PAGE_ROWS = 500;
+export async function fetchChatThreadRowsPage(offset: number, credentials?: ChatSupabaseCredentials) {
+  const safeOffset = Math.max(0, Math.min(CHAT_READ_MAX_ROWS - CHAT_THREAD_PAGE_ROWS, Math.floor(offset / CHAT_THREAD_PAGE_ROWS) * CHAT_THREAD_PAGE_ROWS));
+  const [customerRows, pageRows] = await Promise.all([
+    supabaseGet<Array<Record<string, unknown>>>(chatReadPath(CHAT_CUSTOMER_TABLE, {}, false, CHAT_THREAD_PAGE_ROWS, safeOffset), "chat", credentials),
+    supabaseGet<Array<Record<string, unknown>>>(chatReadPath(CHAT_PAGE_TABLE, {}, false, CHAT_THREAD_PAGE_ROWS, safeOffset), "chat", credentials),
+  ]);
+  if (!Array.isArray(customerRows) || !Array.isArray(pageRows)) throw new Error("Chat thread page response is not an array");
+  const nextOffset = safeOffset + CHAT_THREAD_PAGE_ROWS < CHAT_READ_MAX_ROWS
+    && (customerRows.length === CHAT_THREAD_PAGE_ROWS || pageRows.length === CHAT_THREAD_PAGE_ROWS)
+    ? safeOffset + CHAT_THREAD_PAGE_ROWS
+    : null;
+  return {
+    rows: [
+      ...customerRows.map(row => ({ ...row, _source_table: CHAT_CUSTOMER_TABLE })),
+      ...pageRows.map(row => ({ ...row, _source_table: CHAT_PAGE_TABLE })),
+    ],
+    nextOffset,
+  };
+}
 export async function fetchChatNotificationRows(afterRowId: string | null, credentials?: ChatSupabaseCredentials) {
   const relation = encodeURIComponent(CHAT_CUSTOMER_TABLE);
   if (afterRowId === null) {

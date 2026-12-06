@@ -114,4 +114,21 @@ describe("Chat server-only credentials", () => {
       expect((request.init?.headers as Record<string, string>).Authorization).toBe("Bearer server-chat-key");
     }
   });
+
+  it("serves Mobile Inbox thread pages through server CHAT credentials", async () => {
+    vi.stubEnv("CHAT_SUPABASE_URL", "https://server-chat.supabase.co");
+    vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "server-chat-key");
+    const requests: Array<{ url: string; init?: RequestInit }> = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      requests.push({ url: String(input), init });
+      return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+    });
+
+    const result = await appRouter.createCaller(context()).chat.threadsPage({ offset: 0 });
+
+    expect(result).toEqual({ rows: [], nextOffset: null });
+    expect(requests).toHaveLength(2);
+    expect(requests.every(request => request.url.includes("https://server-chat.supabase.co/rest/v1/"))).toBe(true);
+    expect(requests.every(request => (request.init?.headers as Record<string, string>).Authorization === "Bearer server-chat-key")).toBe(true);
+  });
 });

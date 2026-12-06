@@ -6,6 +6,7 @@ import {
   checkChatConnection,
   fetchChatMessageRows,
   fetchChatThreadRows,
+  fetchChatThreadRowsPage,
 } from "../../../server/supabase";
 import { extractChatImageUrls, mapChatRowsToMessages, mapChatRowsToThreads, reconcileOptimisticMessages } from "./canonical";
 
@@ -59,6 +60,42 @@ describe("ChatHub read contract v5", () => {
     expect(rows).toHaveLength(1001);
     expect(requests.every(request => new URL(request).searchParams.get("limit") === "1000")).toBe(true);
     expect(requests.some(request => new URL(request).searchParams.get("offset") === "1000")).toBe(true);
+  });
+
+  it("loads a lightweight Mobile Inbox chunk and returns the next offset", async () => {
+    vi.stubEnv("CHAT_SUPABASE_URL", "https://zxmczmgmtbnammtljdls.supabase.co");
+    vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-chat-service-role-key");
+    const requests: string[] = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input);
+      requests.push(url);
+      const isCustomer = url.includes(encodeURIComponent(CHAT_CUSTOMER_TABLE));
+      const rows = isCustomer
+        ? Array.from({ length: 500 }, (_, index) => ({ page_id: "page-1", thread_id: `thread-${index}`, occurred_at: "2026-12-06T00:00:00.000Z" }))
+        : [{ page_id: "page-2", thread_id: "page-page", occurred_at: "2026-12-06T00:00:00.000Z" }];
+      return new Response(JSON.stringify(rows), { status: 200, headers: { "content-type": "application/json" } });
+    });
+
+    const result = await fetchChatThreadRowsPage(0);
+
+    expect(requests).toHaveLength(2);
+    expect(requests.every(request => new URL(request).searchParams.get("limit") === "500")).toBe(true);
+    expect(requests.every(request => new URL(request).searchParams.get("offset") === null)).toBe(true);
+    expect(result.rows).toHaveLength(501);
+    expect(result.rows[0]._source_table).toBe(CHAT_CUSTOMER_TABLE);
+    expect(result.rows.at(-1)?._source_table).toBe(CHAT_PAGE_TABLE);
+    expect(result.nextOffset).toBe(500);
+  });
+
+  it("stops Mobile Inbox pagination when both table chunks are shorter than the batch size", async () => {
+    vi.stubEnv("CHAT_SUPABASE_URL", "https://zxmczmgmtbnammtljdls.supabase.co");
+    vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-chat-service-role-key");
+    vi.stubGlobal("fetch", async () => new Response("[]", { status: 200, headers: { "content-type": "application/json" } }));
+
+    const result = await fetchChatThreadRowsPage(500);
+
+    expect(result.rows).toEqual([]);
+    expect(result.nextOffset).toBeNull();
   });
 
   it("keeps MobileInbox tracking data on the chat rows and never reads ROOM 03", async () => {
