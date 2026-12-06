@@ -6605,3 +6605,55 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 @media (prefers-reduced-motion:reduce) { .progress-capsule .image-load-meter__beam,.chat-frame-accent__beam { animation:none; } }
 
 .chat-message-bubble.chat-bubble-frame,.mobile-inbox-message.chat-bubble-frame { position:relative; }
+
+
+/* BB mobile inbox · visible feedback for manual refresh and first room load. */
+.mobile-inbox-page .mobile-inbox-header { position: relative; }
+.mobile-inbox-page .mobile-inbox-header .mobile-inbox-refresh-beam {
+  position: absolute;
+  z-index: 20;
+  top: 1px;
+  right: 12px;
+  left: 12px;
+  display: block;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--led-primary, var(--mobile-primary, #67e8f9)) 16%, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--led-primary, var(--mobile-primary, #67e8f9)) 35%, transparent);
+  pointer-events: none;
+}
+.mobile-inbox-page .mobile-inbox-refresh-beam::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 34%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, var(--led-primary, var(--mobile-primary, #67e8f9)) 22%, #fff 50%, var(--led-accent, var(--mobile-accent, #f0abfc)) 78%, transparent);
+  box-shadow: 0 0 8px var(--led-primary, var(--mobile-primary, #67e8f9)), 0 0 14px var(--led-accent, var(--mobile-accent, #f0abfc));
+  content: "";
+  animation: mobile-inbox-refresh-run 1s cubic-bezier(.45, 0, .55, 1) infinite;
+}
+@keyframes mobile-inbox-refresh-run {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(410%); }
+}
+.mobile-inbox-room-loader {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  padding: 28px 22px;
+  text-align: center;
+}
+.mobile-inbox-room-progress { width: min(100%, 320px); min-height: 30px; flex: 0 1 auto; margin: 0; }
+.mobile-inbox-room-loader > span {
+  color: var(--mobile-muted, rgba(220, 235, 255, .68));
+  font: 500 11px/1.45 "Noto Sans Thai", sans-serif;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-inbox-page .mobile-inbox-refresh-beam::after { width: 62%; animation: none; }
+}
