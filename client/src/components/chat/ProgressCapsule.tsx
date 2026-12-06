@@ -1,5 +1,41 @@
+import { useEffect, useRef, useState } from "react";
 import { useGlobalThemeRuntime } from "@/contexts/GlobalThemeRuntime";
 import { normalizeProgressBarId, PROGRESS_BAR_CATALOG } from "@/lib/progress-bar-catalog";
+
+export function useEstimatedSendProgress(active: boolean, workUnits: number, succeeded: boolean) {
+  const [visible, setVisible] = useState(false);
+  const [percent, setPercent] = useState(0);
+  const wasActive = useRef(false);
+
+  useEffect(() => {
+    if (active) {
+      wasActive.current = true;
+      setVisible(true);
+      setPercent(current => Math.max(current, 6));
+      const startedAt = Date.now();
+      const estimateMs = Math.max(1600, Math.min(9000, Math.max(1, workUnits) * 1400));
+      const timer = window.setInterval(() => {
+        const elapsed = Date.now() - startedAt;
+        setPercent(Math.min(92, 6 + (elapsed / estimateMs) * 86));
+      }, 100);
+      return () => window.clearInterval(timer);
+    }
+
+    if (!wasActive.current) return;
+    wasActive.current = false;
+    if (!succeeded) {
+      setVisible(false);
+      setPercent(0);
+      return;
+    }
+    setVisible(true);
+    setPercent(100);
+    const hideTimer = window.setTimeout(() => { setVisible(false); setPercent(0); }, 650);
+    return () => window.clearTimeout(hideTimer);
+  }, [active, workUnits, succeeded]);
+
+  return { visible, percent };
+}
 
 type ProgressCapsuleProps = {
   active: boolean;
