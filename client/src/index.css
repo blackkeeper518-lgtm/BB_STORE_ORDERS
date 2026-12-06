@@ -6324,18 +6324,43 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock-date { font-size: 9px; }
 }
 
-/* BB Mobile Inbox · use the selected app theme for DISPLAY and join the header
-   surface through the platform tabs, leaving one divider below FB/LINE. */
-.mobile-inbox-page.mobile-inbox-themed .order-control-room .order-led-banner {
-  --led-primary: var(--mobile-primary);
-  --led-accent: var(--mobile-accent);
+/* BB Mobile Inbox · mobile theme drives its text/rails; the selected desktop
+   DISPLAY palette and motion extend behind FB/LINE through the lower divider. */
+.mobile-inbox-page.mobile-inbox-themed > .mobile-inbox-header-scope {
+  background-color: var(--mobile-bg) !important;
 }
-.mobile-inbox-page.mobile-inbox-themed > .mobile-inbox-header-scope,
-.mobile-inbox-page.mobile-inbox-themed > .mobile-inbox-tabs {
-  background-color: color-mix(in srgb, var(--mobile-bg) 92%, var(--mobile-primary) 8%) !important;
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner {
+  overflow: visible !important;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner .order-led-scene,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner .order-led-vignette {
+  bottom: -57px;
 }
 .mobile-inbox-page.mobile-inbox-themed > .mobile-inbox-tabs {
+  position: relative;
+  z-index: 3;
+  background: transparent !important;
   border-top: 0 !important;
   border-bottom: 1px solid color-mix(in srgb, var(--mobile-primary) 42%, transparent) !important;
   box-shadow: none !important;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-hero-copy .mobile-inbox-kicker {
+  color: var(--mobile-accent);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--mobile-accent) 45%, transparent);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock strong {
+  color: var(--mobile-primary);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--mobile-primary) 58%, transparent), 0 0 22px color-mix(in srgb, var(--mobile-accent) 32%, transparent);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock-date {
+  color: color-mix(in srgb, var(--mobile-accent) 78%, white 22%);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--mobile-accent) 24%, transparent);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner::before,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner::after {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--mobile-accent) 46%, transparent) 12%, color-mix(in srgb, var(--mobile-primary) 55%, transparent) 50%, color-mix(in srgb, var(--mobile-accent) 46%, transparent) 88%, transparent) !important;
+}
+@media (max-width: 767px) {
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner .order-led-scene,
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner .order-led-vignette { bottom: -57px; }
 }
