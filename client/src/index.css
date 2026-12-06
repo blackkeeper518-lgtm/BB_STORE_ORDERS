@@ -6364,3 +6364,110 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner .order-led-scene,
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner .order-led-vignette { bottom: -57px; }
 }
+
+
+/* BB Mobile Inbox · restore the BB mark, animated rim, and exact left alignment. */
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner {
+  width: 100% !important;
+  margin: 8px 0 5px !important;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-hero-copy {
+  padding-left: 58px !important;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark {
+  z-index: 3;
+  width: 50px !important;
+  height: 50px !important;
+  flex-basis: 50px !important;
+  border-radius: 50% !important;
+  background: color-mix(in srgb, var(--mobile-bg) 82%, #000);
+  box-shadow: 0 0 13px color-mix(in srgb, var(--mobile-primary) 34%, transparent) !important;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  animation: bb-logo-border-spin 3.6s linear infinite;
+  background: conic-gradient(from 0deg, #ff3cac, #784ba0, #2b86c5, #21d4fd, #b721ff, #ff3cac);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--mobile-primary) 48%, transparent), 0 0 18px color-mix(in srgb, var(--mobile-accent) 24%, transparent);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--mobile-bg) 90%, #000);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark img {
+  position: absolute;
+  z-index: 2;
+  inset: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  border-radius: 50%;
+  object-fit: contain;
+}
+.order-control-room .order-led-banner[data-led-palette-source="mobile"] {
+  --led-primary: var(--mobile-primary);
+  --led-accent: var(--mobile-accent);
+}
+.mobile-inbox-display-palette {
+  margin: 0 0 12px;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--mobile-primary) 25%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--mobile-surface) 86%, transparent);
+}
+.mobile-inbox-display-palette-heading strong,
+.mobile-inbox-display-palette-heading small { display: block; }
+.mobile-inbox-display-palette-heading strong { color: var(--mobile-text); font-size: 12px; }
+.mobile-inbox-display-palette-heading small { margin-top: 3px; color: var(--mobile-muted); font-size: 10px; }
+.mobile-inbox-display-palette-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 9px;
+}
+.mobile-inbox-display-palette-options button {
+  min-width: 0;
+  min-height: 34px;
+  padding: 5px 4px;
+  border: 1px solid color-mix(in srgb, var(--mobile-primary) 24%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--mobile-bg) 80%, transparent);
+  color: var(--mobile-muted);
+  font-size: 10px;
+}
+.mobile-inbox-display-palette-options button[aria-pressed="true"] {
+  border-color: var(--mobile-primary);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--mobile-primary) 22%, var(--mobile-surface)), color-mix(in srgb, var(--mobile-accent) 16%, var(--mobile-surface)));
+  color: var(--mobile-text);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--mobile-primary) 18%, transparent);
+}
+.mobile-inbox-display-palette-colors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 10px;
+}
+.mobile-inbox-display-palette-colors label { display: grid; gap: 5px; color: var(--mobile-muted); font-size: 10px; }
+.mobile-inbox-display-palette-colors input[type="color"] {
+  width: 100%;
+  height: 32px;
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--mobile-primary) 32%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--mobile-bg) 84%, transparent);
+}
+@media (max-width: 480px) {
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-hero-copy { padding-left: 54px !important; }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark { width: 46px !important; height: 46px !important; flex-basis: 46px !important; }
+}
+@media (max-width: 360px) {
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-hero-copy { padding-left: 48px !important; }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark { width: 42px !important; height: 42px !important; flex-basis: 42px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-brand-mark::before { animation: none !important; }
+}

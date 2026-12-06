@@ -31,6 +31,35 @@ type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoic
 type SelectedOrderMessage = { id: string; threadKey: string; text: string };
 type ParcelSearchRow = Record<string, unknown>;
 
+const DISPLAY_PALETTE_STORAGE_KEY = "bb-mobile-inbox-display-palette-v1";
+const DISPLAY_PALETTE_CHANGE_EVENT = "bb-mobile-inbox-display-palette-change";
+type DisplayPaletteSource = "website" | "mobile" | "custom";
+type DisplayPaletteSettings = { source: DisplayPaletteSource; primary: string; accent: string };
+
+function readDisplayPalette(theme: CyberTheme): DisplayPaletteSettings {
+  const fallback: DisplayPaletteSettings = { source: "website", primary: theme.primary, accent: theme.accent };
+  if (typeof window === "undefined") return fallback;
+  try {
+    const value = JSON.parse(window.localStorage.getItem(DISPLAY_PALETTE_STORAGE_KEY) || "null") as Partial<DisplayPaletteSettings> | null;
+    if (!value) return fallback;
+    const source: DisplayPaletteSource = value.source === "mobile" || value.source === "custom" ? value.source : "website";
+    const color = (input: unknown, defaultColor: string) => typeof input === "string" && /^#[\da-f]{6}$/i.test(input) ? input : defaultColor;
+    return { source, primary: color(value.primary, theme.primary), accent: color(value.accent, theme.accent) };
+  } catch {
+    return fallback;
+  }
+}
+
+function saveDisplayPalette(settings: DisplayPaletteSettings) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(DISPLAY_PALETTE_STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // Keep the live choice usable if storage is unavailable.
+  }
+  window.dispatchEvent(new CustomEvent(DISPLAY_PALETTE_CHANGE_EVENT, { detail: settings }));
+}
+
 function timeLabel(value: string | null | undefined) {
   if (!value) return "";
   const date = new Date(value);
@@ -104,6 +133,7 @@ type MobileInboxHeroHeaderProps = {
 
 function MobileInboxHeroHeader({ isFetching, onRefresh, unreadCount, notificationLabel, onToggleNotifications, appUpdateReady, appUpdateBusy, appInstalled, onUpdate, onInstall }: MobileInboxHeroHeaderProps) {
   const [ledMode, setLedMode] = useState(readOrderControlLedMode);
+  const [displayPalette, setDisplayPalette] = useState(() => readDisplayPalette(readCyberTheme()));
 
   useEffect(() => {
     const syncDisplayMode = (event: StorageEvent) => {
@@ -113,9 +143,26 @@ function MobileInboxHeroHeader({ isFetching, onRefresh, unreadCount, notificatio
     return () => window.removeEventListener("storage", syncDisplayMode);
   }, []);
 
+  useEffect(() => {
+    const syncDisplayPalette = (event: Event) => {
+      const detail = (event as CustomEvent<DisplayPaletteSettings>).detail;
+      setDisplayPalette(detail ?? readDisplayPalette(readCyberTheme()));
+    };
+    const syncStoredPalette = (event: StorageEvent) => {
+      if (event.key === null || event.key === DISPLAY_PALETTE_STORAGE_KEY) setDisplayPalette(readDisplayPalette(readCyberTheme()));
+    };
+    window.addEventListener(DISPLAY_PALETTE_CHANGE_EVENT, syncDisplayPalette);
+    window.addEventListener("storage", syncStoredPalette);
+    return () => {
+      window.removeEventListener(DISPLAY_PALETTE_CHANGE_EVENT, syncDisplayPalette);
+      window.removeEventListener("storage", syncStoredPalette);
+    };
+  }, []);
+
   return <div className="mobile-inbox-header-scope order-control-room">
-    <header className="mobile-inbox-header mobile-inbox-hero-banner order-led-banner" data-led-mode={ledMode}>
+    <header className="mobile-inbox-header mobile-inbox-hero-banner order-led-banner" data-led-mode={ledMode} data-led-palette-source={displayPalette.source} style={displayPalette.source === "custom" ? { "--led-primary": displayPalette.primary, "--led-accent": displayPalette.accent } as React.CSSProperties : undefined}>
       <div className="mobile-inbox-hero-copy relative z-10">
+        <span className="mobile-inbox-brand-mark" aria-hidden="true"><img src="/bb-app-icon-192.png" alt="" /></span>
         <p className="mobile-inbox-kicker">BB STORE</p>
         <BangkokInboxClock isFetching={isFetching} onRefresh={onRefresh} />
       </div>
@@ -126,6 +173,24 @@ function MobileInboxHeroHeader({ isFetching, onRefresh, unreadCount, notificatio
       <div className="order-led-scene" aria-hidden="true" />
       <div className="order-led-vignette" aria-hidden="true" />
     </header>
+  </div>;
+}
+
+function MobileInboxDisplayPaletteControl({ palette, onChange }: { palette: DisplayPaletteSettings; onChange: (patch: Partial<DisplayPaletteSettings>) => void }) {
+  const options: Array<{ source: DisplayPaletteSource; label: string }> = [
+    { source: "website", label: "ธีมเว็บ" },
+    { source: "mobile", label: "ธีมมือถือ" },
+    { source: "custom", label: "ปรับเอง" },
+  ];
+  return <div className="mobile-inbox-display-palette">
+    <div className="mobile-inbox-display-palette-heading"><strong>สีฉาก DISPLAY</strong><small>เลือกให้ตามเว็บ ซิงก์มือถือ หรือกำหนดเอง</small></div>
+    <div className="mobile-inbox-display-palette-options" role="group" aria-label="แหล่งสีฉาก DISPLAY">
+      {options.map(option => <button key={option.source} type="button" aria-pressed={palette.source === option.source} onClick={() => onChange({ source: option.source })}>{option.label}</button>)}
+    </div>
+    {palette.source === "custom" ? <div className="mobile-inbox-display-palette-colors">
+      <label>สีหลัก<input aria-label="สีหลักของฉาก DISPLAY" type="color" value={palette.primary} onChange={event => onChange({ primary: event.target.value })} /></label>
+      <label>สีรอง<input aria-label="สีรองของฉาก DISPLAY" type="color" value={palette.accent} onChange={event => onChange({ accent: event.target.value })} /></label>
+    </div> : null}
   </div>;
 }
 
@@ -154,6 +219,7 @@ export default function MobileInbox() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [customPanel, setCustomPanel] = useState<"theme" | "frame" | "sound" | "stock" | null>(null);
   const [cyberTheme, setCyberTheme] = useState<CyberTheme>(() => readCyberTheme());
+  const [displayPalette, setDisplayPalette] = useState<DisplayPaletteSettings>(() => readDisplayPalette(cyberTheme));
   const [themeOptions, setThemeOptions] = useState<CyberTheme[]>(CYBER_THEME_PRESETS);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
@@ -624,6 +690,11 @@ export default function MobileInbox() {
     saveCyberTheme(next);
     returnToInbox();
   };
+  const updateDisplayPalette = (patch: Partial<DisplayPaletteSettings>) => {
+    const next = { ...displayPalette, ...patch };
+    setDisplayPalette(next);
+    saveDisplayPalette(next);
+  };
   const returnToInbox = () => {
     setDrawerOpen(false);
     setCustomPanel(null);
@@ -810,7 +881,7 @@ export default function MobileInbox() {
   };
   if (platform === "line") return <main onPointerDown={event => { handlePagePointerDown(event); void enableBrowserNotifications(); }} onTouchStart={event => { const touch = event.touches[0]; menuTouchStartXRef.current = touch && touch.clientX <= 28 ? touch.clientX : null; }} onTouchEnd={event => { const start = menuTouchStartXRef.current; const touch = event.changedTouches[0]; menuTouchStartXRef.current = null; if (start !== null && touch && touch.clientX - start > 72) openDrawer(); }} className="mobile-inbox-page chat-visual-scope mobile-inbox-themed" style={{ "--mobile-bg": cyberTheme.bg, "--mobile-surface": cyberTheme.surface, "--mobile-primary": cyberTheme.primary, "--mobile-accent": cyberTheme.accent, "--mobile-radius": `${cyberTheme.radius}px`, "--mobile-glow": `${cyberTheme.glow}px` } as React.CSSProperties}><MobileInboxHeroHeader isFetching={lineConversationsQuery.isFetching} onRefresh={() => { void lineConversationsQuery.refetch(); }} unreadCount={visibleChatUnreadCount + orderUnreadCount} notificationLabel="การแจ้งเตือน" onToggleNotifications={() => setNotificationOpen(value => !value)} appUpdateReady={appUpdateReady} appUpdateBusy={appUpdateBusy} appInstalled={appInstalled} onUpdate={() => { void updateApp(); }} onInstall={() => { void installApp(); }} />{installGuideOpen ? <section className="mobile-inbox-install-guide"><div><strong>{isAppleMobileDevice() ? "เพิ่ม BB Inbox บนหน้าจอหลัก" : "ติดตั้ง BB Inbox"}</strong><small>{isAppleMobileDevice() ? "ใน Safari แตะ แชร์ → เพิ่มไปยังหน้าจอโฮม → เปิด “Open as Web App” → เพิ่ม" : "เปิดหน้านี้ด้วย Chrome หรือ Edge แล้วกด “ติดตั้งแอป” เพื่อเปิดหน้าต่างติดตั้งจากเบราว์เซอร์"}</small></div><button type="button" onClick={() => setInstallGuideOpen(false)} aria-label="ปิดคำแนะนำ">ปิด</button></section> : null}<div className="mobile-inbox-tabs"><button type="button" className="platform-facebook" onClick={() => setPlatform("facebook")}><Facebook /><span>FB</span><b className="mobile-inbox-tab-count">{filteredThreads.length}</b></button><button type="button" className="platform-line is-active"><MessageCircle /><span>LINE</span><b className="mobile-inbox-tab-count">{lineConversationsQuery.data?.length ?? 0}</b></button></div><div className="mobile-line-embedded"><LineChat compact surface="mobile" /></div>
     {drawerOpen && !customPanel ? <><button type="button" aria-label="ปิดเมนู" className="mobile-inbox-drawer-scrim" onClick={() => setDrawerOpen(false)} /><aside className="mobile-inbox-drawer"><div className="mobile-inbox-drawer-head"><strong>เมนูจัดการแชท</strong><button type="button" onClick={() => setDrawerOpen(false)}><X /></button></div><button type="button" onClick={() => openCustomizer("theme")}><Palette /><span>ธีม</span></button><button type="button" onClick={() => openCustomizer("stock")}><Boxes /><span>คลังสินค้า · Product Master</span></button></aside></> : null}
-    {customPanel === "theme" ? <section className="mobile-inbox-custom-panel"><div className="mobile-inbox-theme-panel-head"><div><strong>ธีมแอป</strong><small>จาก app_themes · เลือกแล้วเห็นผลทันที</small></div><button type="button" onClick={() => setCustomPanel(null)}><X /></button></div><div className="mobile-inbox-theme-grid">{themeOptions.map(preset => <button type="button" key={`${preset.name}-${preset.preset}`} className={`mobile-inbox-theme-swatch ${cyberTheme.name === preset.name ? "is-active" : ""}`} style={{ "--swatch-bg": preset.bg, "--swatch-primary": preset.primary, "--swatch-accent": preset.accent } as React.CSSProperties} onClick={() => chooseTheme(preset)}><span className="mobile-inbox-theme-swatch-light" /><span>{preset.name}</span>{cyberTheme.name === preset.name ? <Check /> : null}</button>)}</div></section> : null}
+    {customPanel === "theme" ? <section className="mobile-inbox-custom-panel"><div className="mobile-inbox-theme-panel-head"><div><strong>ธีมแอป</strong><small>จาก app_themes · เลือกแล้วเห็นผลทันที</small></div><button type="button" onClick={() => setCustomPanel(null)}><X /></button></div><MobileInboxDisplayPaletteControl palette={displayPalette} onChange={updateDisplayPalette} /><div className="mobile-inbox-theme-grid">{themeOptions.map(preset => <button type="button" key={`${preset.name}-${preset.preset}`} className={`mobile-inbox-theme-swatch ${cyberTheme.name === preset.name ? "is-active" : ""}`} style={{ "--swatch-bg": preset.bg, "--swatch-primary": preset.primary, "--swatch-accent": preset.accent } as React.CSSProperties} onClick={() => chooseTheme(preset)}><span className="mobile-inbox-theme-swatch-light" /><span>{preset.name}</span>{cyberTheme.name === preset.name ? <Check /> : null}</button>)}</div></section> : null}
     {customPanel === "stock" ? <MobileStockPanel onClose={() => setCustomPanel(null)} /> : null}
     <nav className="mobile-inbox-bottom-nav"><button type="button" className="is-active" onClick={() => { setPlatform("line"); }}><MessagesSquare /><span>ข้อความ</span></button><button type="button" onClick={() => { document.querySelector<HTMLInputElement>(".line-mobile-search input")?.focus(); }}><Search /><span>ค้นหา</span></button><button type="button" onClick={openDrawer}><Menu /><span>เมนู</span></button></nav></main>
   return <main onPointerDown={handlePagePointerDown} className="mobile-inbox-page chat-visual-scope mobile-inbox-themed" style={{ "--mobile-bg": cyberTheme.bg, "--mobile-surface": cyberTheme.surface, "--mobile-primary": cyberTheme.primary, "--mobile-accent": cyberTheme.accent, "--mobile-radius": `${cyberTheme.radius}px`, "--mobile-glow": `${cyberTheme.glow}px` } as React.CSSProperties}>
@@ -818,7 +889,7 @@ export default function MobileInbox() {
     {installGuideOpen ? <section className="mobile-inbox-install-guide"><div><strong>{isAppleMobileDevice() ? "เพิ่ม BB Inbox บนหน้าจอหลัก" : "ติดตั้ง BB Inbox"}</strong><small>{isAppleMobileDevice() ? "ใน Safari แตะ แชร์ → เพิ่มไปยังหน้าจอโฮม → เปิด “Open as Web App” → เพิ่ม" : "เปิดหน้านี้ด้วย Chrome หรือ Edge แล้วกด “ติดตั้งแอป” เพื่อเปิดหน้าต่างติดตั้งจากเบราว์เซอร์"}</small></div><button type="button" onClick={() => setInstallGuideOpen(false)} aria-label="ปิดคำแนะนำ">ปิด</button></section> : null}
     {notificationOpen ? <section className="mobile-inbox-notification-panel"><div className="mobile-inbox-notification-head"><strong>การแจ้งเตือน</strong><div className="mobile-inbox-notification-actions"><button type="button" className="mobile-inbox-notification-read" onClick={markAllNotificationsRead}><Check /><span>อ่านแล้ว</span></button><button type="button" className="mobile-inbox-notification-sound" onClick={toggleNotificationSound}>{notificationSoundEnabled ? <Volume2 /> : <VolumeX />}<span>{notificationSoundEnabled ? "เปิดเสียง" : "ปิดเสียง"}</span></button></div></div><div className="mobile-inbox-notification-summary"><span>ข้อความใหม่ <b>{visibleChatUnreadCount}</b></span><span>ออเดอร์ใหม่ <b>{orderUnreadCount}</b></span></div>{visibleChatNotifications.length ? <div className="mobile-inbox-notification-list">{visibleChatNotifications.slice(0, 8).map(item => <button type="button" key={item.threadKey} onClick={() => { setNotificationOpen(false); setPlatform("facebook"); setPageFilter(item.pageId); const room = threads.find(thread => thread.key === item.threadKey); if (room) selectRoom(room); }}><strong>{item.customerName || "ลูกค้า"}</strong><small><Facebook /> {item.pageName || "ไม่ระบุเพจ"} · {timeLabel(item.messageAt)}</small><small>{item.message}</small></button>)}</div> : <p className="mobile-inbox-notification-empty">ยังไม่มีข้อความใหม่สำหรับเพจนี้</p>}</section> : null}
     {drawerOpen && !customPanel ? <><button type="button" aria-label="ปิดเมนู" className="mobile-inbox-drawer-scrim" onClick={() => setDrawerOpen(false)} /><aside className="mobile-inbox-drawer"><div className="mobile-inbox-drawer-head"><strong>เมนูจัดการแชท</strong><button type="button" onClick={() => setDrawerOpen(false)}><X /></button></div><button type="button" onClick={() => openCustomizer("theme")}><Palette /><span>ธีม</span></button><button type="button" onClick={() => openCustomizer("stock")}><Boxes /><span>คลังสินค้า · Product Master</span></button><button type="button" onClick={() => openCustomizer("frame")}><MessagesSquare /><span>กรอบแชท</span></button><button type="button" onClick={() => openCustomizer("sound")}><Volume2 /><span>เสียง</span></button><a className="mobile-inbox-drawer-link" href="https://bbstorefullv-1.vercel.app/" target="_blank" rel="noreferrer"><ExternalLink /><span>เช็คเลขพัสดุ</span><small>กรอกเบอร์โทรลูกค้า</small></a></aside></> : null}
-    {customPanel === "theme" ? <section className="mobile-inbox-custom-panel"><div className="mobile-inbox-theme-panel-head"><div><strong>ธีมแอป</strong><small>จาก app_themes · เลือกแล้วเห็นผลทันที</small></div><button type="button" onClick={() => setCustomPanel(null)}><X /></button></div><div className="mobile-inbox-theme-grid">{themeOptions.map(preset => <button type="button" key={`${preset.name}-${preset.preset}`} className={`mobile-inbox-theme-swatch ${cyberTheme.name === preset.name ? "is-active" : ""}`} style={{ "--swatch-bg": preset.bg, "--swatch-primary": preset.primary, "--swatch-accent": preset.accent } as React.CSSProperties} onClick={() => chooseTheme(preset)}><span className="mobile-inbox-theme-swatch-light" /><span>{preset.name}</span>{cyberTheme.name === preset.name ? <Check /> : null}</button>)}</div></section> : null}
+    {customPanel === "theme" ? <section className="mobile-inbox-custom-panel"><div className="mobile-inbox-theme-panel-head"><div><strong>ธีมแอป</strong><small>จาก app_themes · เลือกแล้วเห็นผลทันที</small></div><button type="button" onClick={() => setCustomPanel(null)}><X /></button></div><MobileInboxDisplayPaletteControl palette={displayPalette} onChange={updateDisplayPalette} /><div className="mobile-inbox-theme-grid">{themeOptions.map(preset => <button type="button" key={`${preset.name}-${preset.preset}`} className={`mobile-inbox-theme-swatch ${cyberTheme.name === preset.name ? "is-active" : ""}`} style={{ "--swatch-bg": preset.bg, "--swatch-primary": preset.primary, "--swatch-accent": preset.accent } as React.CSSProperties} onClick={() => chooseTheme(preset)}><span className="mobile-inbox-theme-swatch-light" /><span>{preset.name}</span>{cyberTheme.name === preset.name ? <Check /> : null}</button>)}</div></section> : null}
     {customPanel === "frame" ? <section className="mobile-inbox-custom-panel"><div className="mobile-inbox-theme-panel-head"><div><strong>กรอบแชท</strong><small>พรีวิว · กดเพื่อใช้เป็นกรอบหลักทุกห้อง</small></div><button type="button" onClick={() => setCustomPanel(null)}><X /></button></div><div className="mobile-inbox-frame-grid">{frameOptions.map(option => <button type="button" key={option.id} onClick={() => { saveCyberFrame(option.id); saveCyberFrameRoom("__default__", option.id); setCyberFrame(option.id); setCyberFrameRooms(readCyberFrameRooms()); setCustomPanel(null); }} className={`mobile-inbox-frame-preview cyber-frame-card cyber-frame-${option.id} ${frameForRoom(selectedKey) === option.id ? "is-active" : ""}`}><strong>{option.name}</strong><small>{option.id.toUpperCase()}</small></button>)}</div></section> : null}
     {customPanel === "sound" ? <section className="mobile-inbox-custom-panel mobile-inbox-sound-panel"><div className="mobile-inbox-theme-panel-head"><div><strong>เสียงแจ้งเตือน</strong><small>เสียงที่เลือกจาก Secret Gallery · ROOM 04</small></div><button type="button" onClick={() => setCustomPanel(null)}><X /></button></div><Volume2 className="mx-auto my-4 h-12 w-12 text-[var(--mobile-primary)]" /><p>เลือกเสียงแจ้งเตือนจาก ROOM 04</p><select className="mobile-inbox-sound-select" value={selectedSoundKey} onChange={event => { const option = soundOptions.find(item => item.key === event.target.value); setSelectedSoundKey(event.target.value); setChatNotificationSound(event.target.value, option?.volume); }}><option value="">เสียงเริ่มต้น</option>{soundOptions.map(option => <option key={option.key} value={option.key}>{option.name} · {option.key}</option>)}</select><button type="button" className="mobile-inbox-sound-test" onClick={() => { void unlockChatNotificationAudio(); playChatNotificationSound(); }}>ทดลองเล่นเสียง</button></section> : null}
     {customPanel === "stock" ? <MobileStockPanel onClose={() => setCustomPanel(null)} /> : null}
