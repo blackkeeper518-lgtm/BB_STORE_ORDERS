@@ -26,7 +26,7 @@ import { type ClipboardEvent, useEffect, useLayoutEffect, useMemo, useRef, useSt
 import { useLocation } from "wouter";
 import { OrderDeckFrame } from "@/components/chat/OrderDeckFrame";
 import { ImageLoadMeter } from "@/components/chat/ImageLoadMeter";
-import { ChatFrameAccent, ProgressCapsule, useEstimatedSendProgress } from "@/components/chat/ProgressCapsule";
+import { ChatFrameAccent, ProgressCapsule } from "@/components/chat/ProgressCapsule";
 import { ChatReplyScriptPicker } from "@/components/chat/ChatReplyScriptPicker";
 
 function timeLabel(value: string | null | undefined) {
@@ -323,10 +323,6 @@ export default function ChatHub() {
       void Promise.all([messagesQuery.refetch(), threadsQuery.refetch()]);
     },
   });
-  const sendVariables = sendReply.variables as { imageUrls?: string[]; imageUrl?: string; text?: string } | undefined;
-  const sendImageCount = sendVariables?.imageUrls?.length ?? (sendVariables?.imageUrl ? 1 : 0);
-  const sendWorkUnits = sendImageCount + (sendVariables?.text?.trim() ? 1 : 0);
-  const sendProgress = useEstimatedSendProgress(sendReply.isPending, Math.max(1, sendWorkUnits), sendReply.isSuccess);
   const generateSummary = trpc.orders.generateSummary.useMutation({ onSuccess: result => { setSummary(result); setSummaryText(""); setReplyText(result.copyText); } });
   const summaryTimingsQuery = trpc.orders.summaryTimings.useQuery({ limit: 8 }, { enabled: summaryOpen, refetchInterval: false });
   const metaErrorsQuery = trpc.chat.metaErrors.useQuery(undefined, { refetchInterval: 60_000 });
@@ -637,7 +633,7 @@ export default function ChatHub() {
     <input ref={fileInputRef} type="file" multiple accept="image/jpeg,image/png,image/gif,image/webp" className="hidden" onChange={event => { handleImageUpload(Array.from(event.target.files ?? [])); event.currentTarget.value = ""; }} />
     {emojiPickerOpen ? <div role="group" aria-label="เลือกอีโมจิ" className="mb-2 flex flex-wrap gap-1 rounded-xl border border-cyan-300/15 bg-[#0a111b] p-2">{["😊", "😂", "😍", "🥰", "👍", "🙏", "❤️", "🎉", "📦", "✨"].map(emoji => <button key={emoji} type="button" onClick={() => { addEmoji(emoji); setEmojiPickerOpen(false); }} className="flex h-9 w-9 items-center justify-center rounded-lg text-xl hover:bg-cyan-300/10" aria-label={`เพิ่มอีโมจิ ${emoji}`}>{emoji}</button>)}</div> : null}
     {productSuggestions.length ? <div role="list" aria-label="ปุ่มส่งรูปสินค้าที่ตรงกับข้อความ" className="mb-1 flex max-w-full flex-wrap justify-start gap-1.5">{productSuggestions.map(item => <button key={item.product} type="button" role="listitem" onClick={() => void requestDeckProductImages(item.product, item.imageUrls)} disabled={imageUploading || sendReply.isPending || replyImages.length >= 4 || Boolean(loadingProduct)} className={`chat-product-suggestion flex max-w-[220px] items-center gap-2 rounded-xl border border-cyan-300/25 bg-[#0b1924]/95 px-2.5 py-1.5 text-left shadow-[0_0_16px_rgba(34,211,238,.12)] transition hover:border-cyan-200/60 hover:bg-cyan-300/10 disabled:opacity-50 ${loadingProduct === item.product ? "is-loading" : ""}`} title={`เพิ่มภาพ ${item.product} ลงช่องรอส่ง`} aria-busy={loadingProduct === item.product}>{loadingProduct === item.product ? <LoaderCircle className="h-7 w-7 shrink-0 animate-spin text-cyan-200 drop-shadow-[0_0_8px_rgba(255,98,206,.95)]" aria-label="กำลังโหลดภาพ" /> : item.imageUrls[0] ? <ImageLoadMeter src={item.imageUrls[0]} alt="" loading="lazy" fetchPriority="low" imgClassName="h-7 w-7 shrink-0 rounded-lg object-cover" showHud={false} /> : <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-300/20 bg-emerald-300/[0.07] text-[10px] text-emerald-200">IMG</span>}<span className="min-w-0"><span className="block truncate text-[11px] font-semibold text-cyan-50">{item.product}</span><span className="block text-[9px] text-cyan-100/80">{loadingProduct === item.product ? "กำลังโหลดภาพ…" : "แตะเพื่อเตรียมรูป · ยังไม่ส่ง"}</span></span>{loadingProduct === item.product ? <span className="chat-product-loading-sparkle" aria-hidden="true">✦</span> : null}</button>)}</div> : null}
-
+    <ProgressCapsule active={imageUploading || sendReply.isPending || Boolean(loadingProduct)} label={imageUploading ? "กำลังอัปโหลดรายการภาพ" : loadingProduct ? "กำลังเตรียมสินค้า" : "กำลังส่งข้อความ"} percent={imageUploading ? uploadProgress : 0} className="chat-hub-progress" />
     <div className="flex min-w-0 items-end gap-1.5 rounded-xl border border-cyan-300/20 bg-[#0a111b] p-1.5 sm:gap-2 sm:p-2">
       <Button type="button" aria-label="แนบรูปภาพ" title={imageUploading ? "กำลังอัปโหลด…" : "แนบรูปภาพ"} variant="ghost" onClick={() => fileInputRef.current?.click()} disabled={imageUploading || sendReply.isPending || replyImages.length >= 4} className="h-10 w-10 shrink-0 rounded-lg p-0 text-cyan-100/75 hover:bg-cyan-300/10 hover:text-cyan-100"><Paperclip className="h-5 w-5" /></Button>
       <ChatReplyScriptPicker disabled={!selectedCustomerId} onSelect={(text, title) => { setReplyText(current => current.trim() ? `${current.trim()}\n${text}` : text); setReplyNotice(`ใส่สคริปต์ “${title}” ลงช่องแล้ว · ตรวจและกดส่งเอง`); setDeliveryStatus("idle"); }} />
@@ -645,7 +641,6 @@ export default function ChatHub() {
       <Button type="button" aria-label="เลือกอีโมจิ" title="เลือกอีโมจิ" variant="ghost" aria-expanded={emojiPickerOpen} onClick={() => setEmojiPickerOpen(value => !value)} className="h-10 w-10 shrink-0 rounded-lg p-0 text-cyan-100/75 hover:bg-cyan-300/10 hover:text-cyan-100"><Smile className="h-5 w-5" /></Button>
       <Button aria-label="ส่งข้อความ" title="ส่งข้อความ" disabled={sendReply.isPending || imageUploading || !selectedCustomerId || (!replyText.trim() && replyImages.length === 0)} onClick={sendCurrentReply} className="h-10 min-w-10 shrink-0 rounded-lg bg-gradient-to-br from-cyan-300 to-violet-400 px-3 text-[#07101a] shadow-[0_0_14px_rgba(34,211,238,.22)] transition hover:brightness-110">{sendReply.isPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button>
     </div>
-    <ProgressCapsule active={sendProgress.visible} label={sendReply.isPending ? (sendImageCount > 0 ? `ส่งภาพ ${sendImageCount} ภาพ · ประเมิน` : "ส่งข้อความ · ประเมิน") : "ส่งสำเร็จ"} percent={sendProgress.percent} className="chat-hub-progress" />
   </div>;
 
   const conversation = selected ? <div className="chat-cosmos-conversation relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -678,7 +673,7 @@ export default function ChatHub() {
             {(!attachments.length || !isImagePlaceholder) ? <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{displayMessageText(message)}</p> : null}
             {attachments.map(url => <button key={url} type="button" onClick={() => setLightboxUrl(url)} className="mt-1 block cursor-zoom-in text-left"><img src={url} alt="ไฟล์แนบจากแชท คลิกเพื่อขยาย" className="block max-h-[min(52vh,420px)] max-w-[min(72vw,360px)] rounded-lg object-contain transition hover:brightness-110" /></button>)}
             <p className="mt-1 text-[10px] opacity-50">{senderName} · {messageTimeLabel(message)}</p>
-            <ChatFrameAccent active={isRight && sendReply.isPending} />
+            <ChatFrameAccent active={isRight && (imageUploading || sendReply.isPending)} />
           </div>
           {isCustomerMessage && !isRight && text ? <button type="button" className={`mobile-inbox-message-select ${isSelected ? "is-selected" : ""}`} aria-pressed={isSelected} aria-label={isSelected ? "ยกเลิกเลือกข้อความนี้" : "เลือกข้อความนี้สำหรับสรุปออเดอร์"} title="เลือกได้ครั้งละหนึ่งข้อความ · การเลือกยังไม่ดึงข้อมูลเข้า Order Deck" onClick={() => toggleOrderMessageSelection(message)}>{isSelected ? <><Check className="h-3 w-3" /> เลือกแล้ว</> : <><Clipboard className="h-3 w-3" /> เลือกข้อความ</>}</button> : null}
         </div>;
