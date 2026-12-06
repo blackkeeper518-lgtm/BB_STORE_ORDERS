@@ -33,16 +33,17 @@ type ParcelSearchRow = Record<string, unknown>;
 
 const DISPLAY_PALETTE_STORAGE_KEY = "bb-mobile-inbox-display-palette-v1";
 const DISPLAY_PALETTE_CHANGE_EVENT = "bb-mobile-inbox-display-palette-change";
-type DisplayPaletteSource = "website" | "mobile" | "custom";
+type DisplayPaletteSource = "mobile" | "custom";
 type DisplayPaletteSettings = { source: DisplayPaletteSource; primary: string; accent: string };
 
 function readDisplayPalette(theme: CyberTheme): DisplayPaletteSettings {
-  const fallback: DisplayPaletteSettings = { source: "website", primary: theme.primary, accent: theme.accent };
+  const fallback: DisplayPaletteSettings = { source: "mobile", primary: theme.primary, accent: theme.accent };
   if (typeof window === "undefined") return fallback;
   try {
-    const value = JSON.parse(window.localStorage.getItem(DISPLAY_PALETTE_STORAGE_KEY) || "null") as Partial<DisplayPaletteSettings> | null;
+    const value = JSON.parse(window.localStorage.getItem(DISPLAY_PALETTE_STORAGE_KEY) || "null") as { source?: string; primary?: unknown; accent?: unknown } | null;
     if (!value) return fallback;
-    const source: DisplayPaletteSource = value.source === "mobile" || value.source === "custom" ? value.source : "website";
+    // The old "website" option is intentionally retired; migrate it to mobile.
+    const source: DisplayPaletteSource = value.source === "custom" ? "custom" : "mobile";
     const color = (input: unknown, defaultColor: string) => typeof input === "string" && /^#[\da-f]{6}$/i.test(input) ? input : defaultColor;
     return { source, primary: color(value.primary, theme.primary), accent: color(value.accent, theme.accent) };
   } catch {
@@ -178,12 +179,11 @@ function MobileInboxHeroHeader({ isFetching, onRefresh, unreadCount, notificatio
 
 function MobileInboxDisplayPaletteControl({ palette, onChange }: { palette: DisplayPaletteSettings; onChange: (patch: Partial<DisplayPaletteSettings>) => void }) {
   const options: Array<{ source: DisplayPaletteSource; label: string }> = [
-    { source: "website", label: "ธีมเว็บ" },
     { source: "mobile", label: "ธีมมือถือ" },
     { source: "custom", label: "ปรับเอง" },
   ];
   return <div className="mobile-inbox-display-palette">
-    <div className="mobile-inbox-display-palette-heading"><strong>สีฉาก DISPLAY</strong><small>เลือกให้ตามเว็บ ซิงก์มือถือ หรือกำหนดเอง</small></div>
+    <div className="mobile-inbox-display-palette-heading"><strong>สีฉาก DISPLAY</strong><small>ซิงก์สีตามธีมมือถือ หรือกำหนดเอง</small></div>
     <div className="mobile-inbox-display-palette-options" role="group" aria-label="แหล่งสีฉาก DISPLAY">
       {options.map(option => <button key={option.source} type="button" aria-pressed={palette.source === option.source} onClick={() => onChange({ source: option.source })}>{option.label}</button>)}
     </div>
