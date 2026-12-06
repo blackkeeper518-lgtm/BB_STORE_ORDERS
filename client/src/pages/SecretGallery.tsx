@@ -46,6 +46,7 @@ import { CyberFrameVault } from "@/components/CyberFrameVault";
 import { CustomizationAdmin } from "@/components/CustomizationAdmin";
 
 type CodeLanguage = "sql" | "java" | "md";
+type GalleryView = "vault" | "images" | "connect" | "cyber" | "theme" | "sound";
 type VaultDoc = {
   id: string;
   title: string;
@@ -90,6 +91,15 @@ const readLocal = <T,>(key: string, fallback: T): T => {
     return fallback;
   }
 };
+
+function galleryViewFromLocation(location: string): GalleryView {
+  if (location === "/secret-gallery/images") return "images";
+  if (location === "/secret-gallery/connect") return "connect";
+  if (location.includes("tab=cyber-frames")) return "cyber";
+  if (location.includes("tab=sound")) return "sound";
+  if (location.includes("tab=theme")) return "theme";
+  return "theme";
+}
 
 export default function SecretGallery() {
   const [location, setLocation] = useLocation();
@@ -142,7 +152,7 @@ export default function SecretGallery() {
   );
   const [draggedDocId, setDraggedDocId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [view, setView] = useState<"vault" | "images" | "connect" | "cyber" | "theme" | "sound">("theme");
+  const [view, setView] = useState<GalleryView>(() => galleryViewFromLocation(location));
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
   const [preview, setPreview] = useState<GalleryItem | null>(null);
@@ -150,7 +160,7 @@ export default function SecretGallery() {
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const highlightRef = useRef<HTMLPreElement>(null);
   const [imageMessage, setImageMessage] = useState("");
-  const setGalleryView = (next: "vault" | "images" | "connect" | "cyber" | "theme" | "sound") => {
+  const setGalleryView = (next: GalleryView) => {
     setView(next);
     setLocation(
       next === "images"
@@ -167,19 +177,7 @@ export default function SecretGallery() {
     );
   };
   useEffect(() => {
-    setView(
-        location === "/secret-gallery/images"
-          ? "images"
-        : location === "/secret-gallery/connect"
-          ? "connect"
-          : location.includes("tab=cyber-frames")
-            ? "cyber"
-            : location.includes("tab=theme")
-              ? "theme"
-              : location.includes("tab=sound")
-                ? "sound"
-                : "theme"
-    );
+    setView(galleryViewFromLocation(location));
   }, [location]);
   const activeDoc = docs.find(doc => doc.id === activeId) ?? null;
   const highlightedCode = useMemo(() => {

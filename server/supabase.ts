@@ -445,23 +445,41 @@ export async function supabaseGet<T>(path: string, project: SupabaseProject = "m
 }
 // สัญญาอ่าน ChatHub: อ่านสองฝั่งต้นทางโดยตรง แล้วให้ canonical layer รวมเป็นห้องเดียว
 const CHAT_READ_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
+const CHAT_READ_MAX_ROWS = 10_000;
+const CHAT_READ_PAGE_SIZE = 1_000;
 type ChatReadFilter = { pageId?: string; threadId?: string };
-function chatReadPath(table: string, filter: ChatReadFilter = {}, history = false) {
+function chatReadPath(table: string, filter: ChatReadFilter = {}, history = false, limit = CHAT_READ_MAX_ROWS, offset = 0) {
   const query = new URLSearchParams();
   query.set("select", "*");
   // รายการห้องใช้ recent window เพื่อลดภาระ แต่ห้องที่เปิดอยู่ต้องเห็นประวัติทั้ง thread
   if (!history) query.set("occurred_at", `gte.${new Date(Date.now() - CHAT_READ_WINDOW_MS).toISOString()}`);
   query.set("order", "occurred_at.desc");
-  query.set("limit", "10000");
+  query.set("limit", String(limit));
+  if (offset > 0) query.set("offset", String(offset));
   if (filter.pageId) query.set("page_id", `eq.${filter.pageId}`);
   if (filter.threadId) query.set("thread_id", `eq.${filter.threadId}`);
   return `${encodeURIComponent(table)}?${query.toString()}`;
 }
+async function fetchRecentChatTableRows(table: string, credentials?: ChatSupabaseCredentials) {
+  const rows: Array<Record<string, unknown>> = [];
+  for (let offset = 0; offset < CHAT_READ_MAX_ROWS; offset += CHAT_READ_PAGE_SIZE) {
+    const page = await supabaseGet<Array<Record<string, unknown>>>(chatReadPath(table, {}, false, CHAT_READ_PAGE_SIZE, offset), "chat", credentials);
+    if (!Array.isArray(page)) throw new Error(`Chat rows response is not an array for ${table}`);
+    rows.push(...page);
+    if (page.length < CHAT_READ_PAGE_SIZE) break;
+  }
+  return rows;
+}
 async function fetchChatRows(filter: ChatReadFilter = {}, credentials?: ChatSupabaseCredentials, history = false): Promise<Array<Record<string, unknown>>> {
-  const [customerRows, pageRows] = await Promise.all([
-    supabaseGet<Array<Record<string, unknown>>>(chatReadPath(CHAT_CUSTOMER_TABLE, filter, history), "chat", credentials),
-    supabaseGet<Array<Record<string, unknown>>>(chatReadPath(CHAT_PAGE_TABLE, filter, history), "chat", credentials),
-  ]);
+  const [customerRows, pageRows] = history || filter.pageId || filter.threadId
+    ? await Promise.all([
+        supabaseGet<Array<Record<string, unknown>>>(chatReadPath(CHAT_CUSTOMER_TABLE, filter, history), "chat", credentials),
+        supabaseGet<Array<Record<string, unknown>>>(chatReadPath(CHAT_PAGE_TABLE, filter, history), "chat", credentials),
+      ])
+    : await Promise.all([
+        fetchRecentChatTableRows(CHAT_CUSTOMER_TABLE, credentials),
+        fetchRecentChatTableRows(CHAT_PAGE_TABLE, credentials),
+      ]);
   return [
     ...customerRows.map(row => ({ ...row, _source_table: CHAT_CUSTOMER_TABLE })),
     ...pageRows.map(row => ({ ...row, _source_table: CHAT_PAGE_TABLE })),

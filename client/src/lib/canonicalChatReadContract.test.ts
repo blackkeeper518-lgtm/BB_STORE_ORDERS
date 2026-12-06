@@ -40,6 +40,27 @@ describe("ChatHub read contract v5", () => {
     expect(requests.every(({ init }) => (init?.headers as Record<string, string>).Authorization === "Bearer test-chat-service-role-key")).toBe(true);
   });
 
+  it("loads recent chat rows in bounded pages without truncating the 10000-row window", async () => {
+    vi.stubEnv("CHAT_SUPABASE_URL", "https://zxmczmgmtbnammtljdls.supabase.co");
+    vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-chat-service-role-key");
+    const requests: string[] = [];
+    const firstCustomerPage = Array.from({ length: 1000 }, (_, index) => ({ page_id: "page-customer", thread_id: `thread-${index}`, occurred_at: "2026-12-06T00:00:00.000Z" }));
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input);
+      requests.push(url);
+      const parsed = new URL(url);
+      if (!url.includes(encodeURIComponent(CHAT_CUSTOMER_TABLE))) return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify(parsed.searchParams.get("offset") === "1000" ? [{ page_id: "page-customer", thread_id: "thread-extra", occurred_at: "2026-12-05T23:59:00.000Z" }] : firstCustomerPage), { status: 200, headers: { "content-type": "application/json" } });
+    });
+
+    const rows = await fetchChatThreadRows();
+
+    expect(requests).toHaveLength(3);
+    expect(rows).toHaveLength(1001);
+    expect(requests.every(request => new URL(request).searchParams.get("limit") === "1000")).toBe(true);
+    expect(requests.some(request => new URL(request).searchParams.get("offset") === "1000")).toBe(true);
+  });
+
   it("keeps MobileInbox tracking data on the chat rows and never reads ROOM 03", async () => {
     vi.stubEnv("CHAT_SUPABASE_URL", "https://zxmczmgmtbnammtljdls.supabase.co");
     vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-chat-service-role-key");
