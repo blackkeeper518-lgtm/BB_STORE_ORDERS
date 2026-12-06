@@ -6602,12 +6602,6 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .chat-frame-accent__beam { display:block; width:100%; height:100%; border-radius:inherit; background:linear-gradient(90deg,transparent,var(--progress-a,#67e8f9),var(--progress-b,#f0abfc),var(--progress-c,#f9a8d4),transparent); box-shadow:0 0 7px var(--progress-a,#67e8f9),0 0 12px var(--progress-b,#f0abfc); animation:chat-frame-accent-run 1.1s linear infinite; }
 @keyframes chat-frame-accent-run { from { transform:translateX(-55%); } to { transform:translateX(55%); } }
 .mobile-inbox-progress,.chat-hub-progress { margin:0 0 6px; flex:none; }
-.mobile-inbox-product-dock { position:relative !important; inset:auto !important; z-index:1 !important; width:100% !important; margin:0 0 6px; animation:none !important; }
-.mobile-inbox-product-dock__panel { max-height:30dvh; overflow:hidden auto; }
-.mobile-inbox-product-dock__items { max-height:20dvh; }
-.mobile-inbox-product-dock__reopen { position:relative !important; inset:auto !important; z-index:1 !important; width:100%; justify-content:center; margin:0 0 6px; }
-.chat-cosmos-conversation > .chat-product-float { position:relative !important; inset:auto !important; z-index:1 !important; width:100% !important; max-width:100%; margin:4px 0; animation:none !important; }
-.chat-product-float > div { max-width:100% !important; }
 @media (prefers-reduced-motion:reduce) { .progress-capsule .image-load-meter__beam,.chat-frame-accent__beam { animation:none; } }
 
 .chat-message-bubble.chat-bubble-frame,.mobile-inbox-message.chat-bubble-frame { position:relative; }
