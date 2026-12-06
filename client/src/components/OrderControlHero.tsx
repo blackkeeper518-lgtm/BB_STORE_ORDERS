@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { Database } from "lucide-react";
 import { useState } from "react";
 
-const LED_MODE_STORAGE_KEY = "st-order-control-led-mode-v1";
+export const ORDER_CONTROL_LED_MODE_STORAGE_KEY = "st-order-control-led-mode-v1";
 const LED_MODES = [
   { id: "0", name: "System Default" },
   { id: "1", name: "Cyber Grid" },
@@ -13,9 +13,9 @@ const LED_MODES = [
 ] as const;
 type LedMode = (typeof LED_MODES)[number]["id"];
 
-function readLedMode(): LedMode {
+export function readOrderControlLedMode(): LedMode {
   try {
-    const saved = window.localStorage.getItem(LED_MODE_STORAGE_KEY);
+    const saved = window.localStorage.getItem(ORDER_CONTROL_LED_MODE_STORAGE_KEY);
     if (LED_MODES.some(mode => mode.id === saved)) return saved as LedMode;
   } catch { /* use system default when storage is unavailable */ }
   return "0";
@@ -64,11 +64,11 @@ type OrderControlHeroProps = {
 };
 
 export function OrderControlHero({ clock, preview = false, previewThemeName = "ACTIVE THEME", previewColorMix = 50, style }: OrderControlHeroProps) {
-  const [ledMode, setLedMode] = useState<LedMode>(readLedMode);
+  const [ledMode, setLedMode] = useState<LedMode>(readOrderControlLedMode);
 
   function chooseLedMode(nextMode: LedMode) {
     setLedMode(nextMode);
-    try { window.localStorage.setItem(LED_MODE_STORAGE_KEY, nextMode); } catch { /* the display still updates for this session */ }
+    try { window.localStorage.setItem(ORDER_CONTROL_LED_MODE_STORAGE_KEY, nextMode); } catch { /* the display still updates for this session */ }
   }
 
   return (

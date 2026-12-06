@@ -6102,3 +6102,54 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock strong { font-size: 20px; }
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-clock-date { font-size: 9px; }
 }
+
+
+/* MOBILE INBOX · Order Control hero treatment, with the existing chat controls intact. */
+.mobile-inbox-page.mobile-inbox-themed > .mobile-inbox-header-scope {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  width: 100%;
+  background: transparent !important;
+  background-image: none !important;
+}
+.mobile-inbox-header-scope::before,
+.mobile-inbox-header-scope::after { display: none !important; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner {
+  box-sizing: border-box;
+  width: calc(100% - 20px);
+  min-height: 0;
+  margin: 8px 10px 0;
+  padding: 9px 10px;
+  gap: 8px;
+  align-items: center;
+  overflow: visible;
+  border: 0 !important;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 14% 0%, color-mix(in srgb, var(--led-primary) 11%, transparent), transparent 52%), linear-gradient(112deg, color-mix(in srgb, var(--mobile-surface) 90%, #05040a), color-mix(in srgb, var(--mobile-bg) 90%, #05040a) 68%, color-mix(in srgb, var(--mobile-surface) 86%, #04030a)) !important;
+  box-shadow: 0 8px 22px rgba(0,0,0,.26), inset 0 0 18px color-mix(in srgb, var(--led-accent) 5%, transparent) !important;
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner::before,
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  right: 22px;
+  left: 22px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--led-accent) 48%, transparent) 18%, color-mix(in srgb, var(--led-primary) 58%, transparent) 50%, color-mix(in srgb, var(--led-accent) 48%, transparent) 82%, transparent);
+}
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner::before { top: 0; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner::after { bottom: 0; }
+.mobile-inbox-header-scope .mobile-inbox-hero-banner > .cyber-glass-reflection { opacity: .24; }
+@media (max-width: 480px) {
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner {
+    width: calc(100% - 14px);
+    margin: 7px 7px 0;
+    padding: 8px 9px;
+    gap: 6px;
+  }
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner::before,
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-header.mobile-inbox-hero-banner::after { right: 16px; left: 16px; }
+}
