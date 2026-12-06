@@ -1,3 +1,9 @@
+// ⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘
+// ⭐⭐⭐V12 · WARP WEBP FAST SEND
+// ใช้ URL รูป WebP จาก blocks_json ส่งตรงเข้า Meta
+// แยกการแสดง thumbnail ออกจากการเตรียม/ส่งรูป ไม่รอโหลดภาพก่อนส่ง
+// ⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -855,7 +861,7 @@ export default function MobileInbox() {
     setNotice(`เตรียมสินค้า ${product} ลงช่องรอส่งแล้ว · ${textVariants.length ? "เลือกข้อความแรกเป็นร่าง" : "ไม่มีรูปก็ใช้ได้"}`);
   };
   const receiveProductImages = async (urls: string[], productName?: string) => {
-    setLoadingProduct(productName ?? "สินค้า");
+    const productLabel = productName ?? "สินค้า";
     const isAllowedProductImage = (url: string) => /^https?:\/\//i.test(url) || (url.length <= 8_100_000 && /^data:image\/(?:png|jpeg|gif|webp);base64,/i.test(url));
     const existing = new Set(replyImages.map(image => image.sendUrl || image.url));
     const candidates = [...new Set(urls.filter(isAllowedProductImage).filter(url => !existing.has(url)))].slice(0, Math.max(0, 4 - replyImages.length));
@@ -865,18 +871,40 @@ export default function MobileInbox() {
       return;
     }
 
-    setUploading(true);
-    setNotice(`กำลังเตรียมภาพ${productName ? ` ${productName}` : "สินค้า"}…`);
     const additions: Array<{ url: string; sendUrl: string; name: string }> = [];
+    const remoteCandidates = candidates.filter(url => /^https?:\/\//i.test(url));
+    const embeddedCandidates = candidates.filter(url => !/^https?:\/\//i.test(url));
+    for (const [index, url] of remoteCandidates.entries()) {
+      const name = productName ? `${productName}${remoteCandidates.length > 1 ? `-${index + 1}` : ""}` : `ภาพสินค้า ${replyImages.length + index + 1}`;
+      // URL WebP จาก Warp Drive ถูกปักหมุดไว้แล้ว ส่งตรงเข้า Meta ไม่ต้อง fetch หรืออัปโหลดซ้ำ
+      additions.push({ url, sendUrl: url, name });
+    }
+    if (additions.length) {
+      setReplyImages(current => {
+        const next = [...current];
+        const currentUrls = new Set(current.map(image => image.sendUrl || image.url));
+        for (const image of additions) {
+          if (next.length >= 4 || currentUrls.has(image.sendUrl)) continue;
+          currentUrls.add(image.sendUrl);
+          next.push(image);
+        }
+        return next;
+      });
+      setNotice(`ภาพ WebP ของ ${productLabel} พร้อมส่งแล้ว · กดส่งได้ทันที`);
+    }
+    if (!embeddedCandidates.length) {
+      setLoadingProduct(null);
+      return;
+    }
+
+    setLoadingProduct(productLabel);
+    setUploading(true);
+    setNotice(`กำลังอัปโหลดภาพฝังตัวของ ${productLabel}…`);
     try {
       const vault = getSupabase("vault");
-      for (const [index, url] of candidates.entries()) {
-        const name = productName ? `${productName}${candidates.length > 1 ? `-${index + 1}` : ""}` : `ภาพสินค้า ${replyImages.length + index + 1}`;
-        if (/^https?:\/\//i.test(url)) {
-          additions.push({ url, sendUrl: url, name });
-          continue;
-        }
-        if (!vault) throw new Error("ยังไม่ได้ตั้งค่า Vault สำหรับเตรียมภาพสินค้า");
+      if (!vault) throw new Error("ยังไม่ได้ตั้งค่า Vault สำหรับเตรียมภาพสินค้า");
+      for (const [index, url] of embeddedCandidates.entries()) {
+        const name = productName ? `${productName}-${index + 1}` : `ภาพสินค้า ${replyImages.length + index + 1}`;
         const response = await fetch(url);
         if (!response.ok) throw new Error("อ่านภาพสินค้าไม่สำเร็จ");
         const blob = await response.blob();

@@ -1,3 +1,9 @@
+// ⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘
+// ⭐⭐⭐V12 · WARP WEBP FAST SEND
+// ใช้ URL รูป WebP จาก blocks_json ส่งตรงเข้า Meta
+// แยกการแสดง thumbnail ออกจากการเตรียม/ส่งรูป ไม่รอโหลดภาพก่อนส่ง
+// ⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘⫘
+
 import type { DeckImageProduct } from "@/lib/order-deck-product-index";
 import { LoaderCircle } from "lucide-react";
 
@@ -73,7 +79,7 @@ export function MobileInboxProductDock({
               aria-busy={loadingProduct === item.product}
             >
               <span className="mobile-inbox-product-dock__thumb">
-                <img src={item.imageUrls[0]} alt="" loading="lazy" />
+                <img src={item.imageUrls[0]} alt="" loading="lazy" decoding="async" fetchPriority="low" />
                 {loadingProduct === item.product ? (
                   <LoaderCircle className="mobile-inbox-product-dock__loader" aria-label="กำลังโหลดภาพสินค้า" />
                 ) : null}
