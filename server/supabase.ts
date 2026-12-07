@@ -420,7 +420,10 @@ async function fetchSupabaseWithTimeout(input: RequestInfo | URL, init: RequestI
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(input, { ...init, signal: controller.signal });
+    const headers = new Headers(init.headers);
+    // กัน Render/undici นำ keep-alive socket ที่ค้างกับ Supabase กลับมาใช้ซ้ำ
+    headers.set("Connection", "close");
+    return await fetch(input, { ...init, headers, cache: "no-store", signal: controller.signal });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw new Error(`Supabase request timed out after ${timeoutMs / 1000}s`);
     throw error;
@@ -432,8 +435,8 @@ export async function supabaseGet<T>(path: string, project: SupabaseProject = "m
   const { baseUrl, key } = config(project);
   const target = `${baseUrl}/rest/v1/${path.replace(/^\/+/, "")}`;
   let lastError: unknown = null;
-  const attempts = project === "chat" ? 1 : 3;
-  const timeoutMs = project === "chat" ? 15_000 : 30_000;
+  const attempts = project === "chat" ? 3 : 3;
+  const timeoutMs = project === "chat" ? 5_000 : 30_000;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
       const response = await fetchSupabaseWithTimeout(target, { headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json", "Cache-Control": "no-cache" } }, timeoutMs);
