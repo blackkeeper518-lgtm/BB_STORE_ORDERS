@@ -770,14 +770,43 @@ export async function fetchParcelMappingQueue(input: { status: "all" | "sent"; l
   // n8n owns the pipeline mutations. This room only reads the queue and history.
   const activeView = encodeURIComponent("🦅ROGUE_xXx_SHIPPINGz");
   const sentView = encodeURIComponent("📓DEAD_xXx_NOTE");
+  const importedParcels = encodeURIComponent("parcels");
   const activeQuery = `select=*&limit=${input.limit}`;
   const sentQuery = `select=*&limit=${input.limit}`;
+  const importedQuery = new URLSearchParams({
+    select: "pickup_date,tracking_number,consignee,phone_number,address,cod_amount",
+    order: "pickup_date.desc.nullslast",
+    limit: String(input.limit),
+  }).toString();
   const active = input.status === "sent" ? [] : await supabaseGet<Array<Record<string, unknown>>>(`${activeView}?${activeQuery}`, "parcel");
   const sent = input.status === "sent" ? await supabaseGet<Array<Record<string, unknown>>>(`${sentView}?${sentQuery}`, "parcel") : [];
+  const imported = input.status === "sent" ? [] : await supabaseGet<Array<Record<string, unknown>>>(`${importedParcels}?${importedQuery}`, "parcel");
   // One order owns one tracking number per day. Do not dedupe by chat,
   // tracking, or order number here: the room must show every row returned by
   // the canonical views, including separate daily orders from the same chat.
-  return [...sent, ...active].slice(0, input.limit);
+  const viewRows = [...sent, ...active];
+  const viewTrackingNumbers = new Set(viewRows.map(row => String(row.tracking_number ?? "").trim()).filter(Boolean));
+  // Room 3 writes the uploaded carrier file to public.parcels first. If n8n
+  // has not projected that row into the tracking views yet, expose the raw
+  // imported row as a read-only mapping candidate instead of showing an empty
+  // room. Never replace a projected row with this fallback and never mutate it.
+  const fallbackRows = imported
+    .filter(row => {
+      const tracking = String(row.tracking_number ?? "").trim();
+      return Boolean(tracking) && !viewTrackingNumbers.has(tracking);
+    })
+    .map(row => ({
+      ...row,
+      customer_name: row.consignee ?? null,
+      recipient_name: row.consignee ?? null,
+      matched_phone: row.phone_number ?? null,
+      parcel_address: row.address ?? null,
+      pickup_date: row.pickup_date ?? null,
+      cod_amount: row.cod_amount ?? null,
+      source_lane: "ROOM_3_PUBLIC_PARCELS",
+      parcel_queue_source: "PUBLIC_PARCELS",
+    }));
+  return [...viewRows, ...fallbackRows].slice(0, input.limit);
 }
 export async function purgeOldParcels() {
   const deleted = await supabasePost<number>("rpc/ST_purge_old_parcels_3day", {}, "parcel");
