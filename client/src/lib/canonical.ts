@@ -879,7 +879,8 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
 
     map.set(key, current);
   }
-  return Array.from(map.values()).filter(thread => customerThreadKeys.has(thread.key)).map(({ _customerNamePriority, _searchTokens, _latestSortAtMs, _latestSortRowId, _latestCustomerAtMs, _latestCustomerRowId, _latestPageAtMs, _latestPageRowId, _trackingSourceTimeMs, ...thread }) => {
+  const isChatHubSnapshot = rows.some(row => row._source_table === "🌠BINARY_xXx_CHAT_HUB");
+  return Array.from(map.values()).filter(thread => isChatHubSnapshot || customerThreadKeys.has(thread.key)).map(({ _customerNamePriority, _searchTokens, _latestSortAtMs, _latestSortRowId, _latestCustomerAtMs, _latestCustomerRowId, _latestPageAtMs, _latestPageRowId, _trackingSourceTimeMs, ...thread }) => {
     // If the newest order in this room is newer than the parcel candidate, do
     // not expose the old parcel to the compose button. It is safer to require a
     // fresh mapping than to risk staging/sending a previous customer's number.

@@ -14,6 +14,7 @@ export type ChatSupabaseCredentials = { url: string; serviceRoleKey: string };
 export const CHAT_CUSTOMER_TABLE = "Cust_Chat⭐BINARY_xXx_STAR";
 export const CHAT_PAGE_TABLE = "Pg_Chat⭐BINARY_xXx_STAR";
 export const CHAT_PAGE_TOKEN_TABLE = "🌈MILKY_WAY_xXx_TOKEN _PAGE";
+export const CHAT_HUB_VIEW = "🌠BINARY_xXx_CHAT_HUB";
 
 function config(project: SupabaseProject = "main") {
   // Tracking and Parcel are two functional lanes backed by the same SB parcel account.
@@ -544,28 +545,46 @@ export async function assertChatPageEnabled(pageId: string, credentials?: ChatSu
   const activeIds = await getActiveChatPageIds(credentials, surface);
   if (activeIds && !activeIds.has(pageId.trim())) throw new Error("เพจนี้ถูกปิดใช้งานโดยผู้ดูแลระบบ");
 }
+const CHAT_HUB_SELECT = [
+  "source_table", "speaker", "page_id", "thread_id", "chat_link_key", "page_name", "portal_key",
+  "customer_id", "customer_name", "facebook_name", "recipient_id", "recipient_name", "profile_picture_url",
+  "message_id", "dedupe_key", "message_row_id", "occurred_at", "time", "time_th", "message_time_display",
+  "preview", "customer_message_text", "page_message_text", "message_text", "has_attachment", "attachment_type",
+  "attachment_url", "attachment_urls", "attachments_raw", "sticker_url", "is_sent", "sync_status",
+  "order_number", "order_number_display", "order_time", "order_time_display", "cod_amount", "phone",
+  "manus_for_packer", "tracking_number", "parcel_status_emoji", "delivery_status", "shipping_carrier",
+  "facebook_tracking_message", "drakside_tracking_message", "created_at",
+].join(",");
+const CHAT_HUB_MAX_ROOMS = 200;
+type ChatHubPageInput = { limit: number; afterOccurredAt?: string | null };
 export async function fetchChatThreadRows(credentials?: ChatSupabaseCredentials, _surface: "web" | "mobile" = "web") {
-  // Page ON/OFF is an admin control, not a prerequisite for loading chat rooms.
-  return fetchChatRows({}, credentials);
+  const result = await fetchChatThreadRowsPage({ limit: CHAT_HUB_MAX_ROOMS }, credentials);
+  return result.rows;
 }
-const CHAT_THREAD_PAGE_ROWS = 500;
-export async function fetchChatThreadRowsPage(offset: number, credentials?: ChatSupabaseCredentials) {
-  const safeOffset = Math.max(0, Math.min(CHAT_READ_MAX_ROWS - CHAT_THREAD_PAGE_ROWS, Math.floor(offset / CHAT_THREAD_PAGE_ROWS) * CHAT_THREAD_PAGE_ROWS));
-  const [customerRows, pageRows] = await Promise.all([
-    supabaseGet<Array<Record<string, unknown>>>(chatReadPath(CHAT_CUSTOMER_TABLE, {}, false, CHAT_THREAD_PAGE_ROWS, safeOffset), "chat", credentials),
-    supabaseGet<Array<Record<string, unknown>>>(chatReadPath(CHAT_PAGE_TABLE, {}, false, CHAT_THREAD_PAGE_ROWS, safeOffset), "chat", credentials),
-  ]);
-  if (!Array.isArray(customerRows) || !Array.isArray(pageRows)) throw new Error("Chat thread page response is not an array");
-  const nextOffset = safeOffset + CHAT_THREAD_PAGE_ROWS < CHAT_READ_MAX_ROWS
-    && (customerRows.length === CHAT_THREAD_PAGE_ROWS || pageRows.length === CHAT_THREAD_PAGE_ROWS)
-    ? safeOffset + CHAT_THREAD_PAGE_ROWS
-    : null;
+export async function fetchChatThreadRowsPage(input: ChatHubPageInput | number, credentials?: ChatSupabaseCredentials) {
+  // The inbox room list is deliberately served by the single-room-per-key view.
+  // Messages for an opened room still use the source tables below.
+  const requestedLimit = typeof input === "number" ? CHAT_HUB_MAX_ROOMS : input.limit;
+  const limit = Math.max(1, Math.min(CHAT_HUB_MAX_ROOMS, Math.floor(requestedLimit)));
+  const afterOccurredAt = typeof input === "number" ? null : input.afterOccurredAt;
+  const query = new URLSearchParams({ select: CHAT_HUB_SELECT, order: "occurred_at.desc,message_row_id.desc", limit: String(limit) });
+  if (afterOccurredAt) query.set("occurred_at", `lt.${afterOccurredAt}`);
+  const startedAt = Date.now();
+  const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_HUB_VIEW)}?${query.toString()}`, "chat", credentials);
+  const elapsedMs = Date.now() - startedAt;
+  if (!Array.isArray(rows)) throw new Error("CHAT_HUB response is not an array");
   return {
-    rows: [
-      ...customerRows.map(row => ({ ...row, _source_table: CHAT_CUSTOMER_TABLE })),
-      ...pageRows.map(row => ({ ...row, _source_table: CHAT_PAGE_TABLE })),
-    ],
-    nextOffset,
+    rows: rows.map(row => ({ ...row, _source_table: CHAT_HUB_VIEW })),
+    nextOffset: null,
+    telemetry: {
+      source: CHAT_HUB_VIEW,
+      requestedLimit: limit,
+      returnedRows: rows.length,
+      queryTimeMs: elapsedMs,
+      serverProcessingTimeMs: null,
+      networkPayloadTimeMs: elapsedMs,
+      totalTimeMs: elapsedMs,
+    },
   };
 }
 export async function fetchChatNotificationRows(afterRowId: string | null, credentials?: ChatSupabaseCredentials) {

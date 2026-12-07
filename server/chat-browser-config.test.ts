@@ -25,7 +25,7 @@ describe("Chat server-only credentials", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await appRouter.createCaller(context()).chat.threads();
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     for (const [url, init] of fetchMock.mock.calls) {
       expect(String(url)).toContain("https://server-chat.supabase.co/rest/v1/");
       expect((init?.headers as Record<string, string>).Authorization).toBe("Bearer server-chat-key");
@@ -108,7 +108,7 @@ describe("Chat server-only credentials", () => {
     });
 
     await appRouter.createCaller(context()).chat.threads();
-    expect(requests).toHaveLength(3);
+    expect(requests).toHaveLength(1);
     for (const request of requests) {
       expect(request.url).toContain("https://server-chat.supabase.co/rest/v1/");
       expect((request.init?.headers as Record<string, string>).Authorization).toBe("Bearer server-chat-key");
@@ -124,11 +124,11 @@ describe("Chat server-only credentials", () => {
       return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
     });
 
-    const result = await appRouter.createCaller(context()).chat.threadsPage({ offset: 0 });
+    const result = await appRouter.createCaller(context()).chat.threadsPage({ limit: 20 });
 
-    expect(result).toEqual({ rows: [], nextOffset: null });
-    expect(requests).toHaveLength(2);
-    expect(requests.every(request => request.url.includes("https://server-chat.supabase.co/rest/v1/"))).toBe(true);
+    expect(result).toEqual(expect.objectContaining({ rows: [], nextOffset: null, telemetry: expect.objectContaining({ source: "🌠BINARY_xXx_CHAT_HUB", requestedLimit: 20 }) }));
+    expect(requests).toHaveLength(1);
+    expect(requests.every(request => request.url.includes("https://server-chat.supabase.co/rest/v1/%F0%9F%8C%A0BINARY_xXx_CHAT_HUB"))).toBe(true);
     expect(requests.every(request => (request.init?.headers as Record<string, string>).Authorization === "Bearer server-chat-key")).toBe(true);
   });
 });
