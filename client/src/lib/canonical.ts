@@ -419,21 +419,19 @@ const GENESIS_HISTORY_COLUMNS = [
   "telegram_sent", "sent_at", "telegram_sent_at"
 ].join(",");
 
-export async function readGenesisOrderHistory(date: string) {
+export async function readGenesisOrderHistory(date?: string) {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
-  const match = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!match) return { orders: [], total: 0, sourceView: "🌌MULTIVERSE_xXx_NEXUS", fetchedAt: new Date().toISOString() };
   const { data, error } = await api.from("🌌MULTIVERSE_xXx_NEXUS")
     .select(GENESIS_HISTORY_COLUMNS)
     .order("order_time_display", { ascending: false })
     .limit(ORDER_OPERATIONAL_LIMIT);
   if (error) fail(error);
-  const shortThaiYear = String(Number(match[1]) - 1957).padStart(2, "0");
-  const prefixes = new Set([date, `${match[3]}/${match[2]}/${match[1]}`, `${match[3]}/${match[2]}/${String(Number(match[1]) + 543)}`, `${match[3]}/${match[2]}/${shortThaiYear}`]);
   const isSent = (row: any) => String(row.delivery_status ?? row.telegram_status ?? "").trim().toUpperCase().replace(/^🔥\s*/, "") === "SENT"
     || Boolean(String(row.sent_at ?? row.telegram_sent_at ?? "").trim());
-  const orders = (data ?? []).filter((row: any) => isSent(row) && Array.from(prefixes).some(prefix => String(row.order_time_display ?? "").startsWith(prefix)));
+  const match = date?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const prefixes = match ? new Set([date!, `${match[3]}/${match[2]}/${match[1]}`, `${match[3]}/${match[2]}/${String(Number(match[1]) + 543)}`, `${match[3]}/${match[2]}/${String(Number(match[1]) - 1957).padStart(2, "0")}`]) : null;
+  const orders = (data ?? []).filter((row: any) => isSent(row) && (!prefixes || Array.from(prefixes).some(prefix => String(row.order_time_display ?? "").startsWith(prefix))));
   return { orders, total: orders.length, sourceView: "🌌MULTIVERSE_xXx_NEXUS", fetchedAt: new Date().toISOString() };
 }
 

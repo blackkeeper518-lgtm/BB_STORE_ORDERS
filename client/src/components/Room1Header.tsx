@@ -39,6 +39,8 @@ export type Room1HeaderProps = {
   toolbar?: ReactNode;
   /** ส่งเฉพาะตอนที่มีข้อมูลจริงเท่านั้น */
   kpis?: Room1Kpi[];
+  /** ช่องเสริมสำหรับการ์ดควบคุมที่เป็นข้อมูลจริงของห้องนั้น */
+  kpiExtras?: ReactNode;
   className?: string;
 };
 
@@ -47,6 +49,7 @@ const KPI_COLUMNS: Record<number, string> = {
   2: "lg:grid-cols-2",
   3: "lg:grid-cols-3",
   4: "lg:grid-cols-4",
+  5: "lg:grid-cols-5",
 };
 
 export function Room1Metric({ label, value, suffix, tone = "violet" }: Room1Kpi & { tone?: Room1MetricTone }) {
@@ -65,7 +68,7 @@ export function Room1Metric({ label, value, suffix, tone = "violet" }: Room1Kpi 
   );
 }
 
-export function Room1Header({ room, kicker, title, subtitle, statusLabel, metaLabel, contextText, guideHref, guideLabel, actions, toolbar, kpis, className }: Room1HeaderProps) {
+export function Room1Header({ room, kicker, title, subtitle, statusLabel, metaLabel, contextText, guideHref, guideLabel, actions, toolbar, kpis, kpiExtras, className }: Room1HeaderProps) {
   const [clock, setClock] = useState(() => new Date());
 
   useEffect(() => {
@@ -74,7 +77,8 @@ export function Room1Header({ room, kicker, title, subtitle, statusLabel, metaLa
   }, []);
 
   const visibleKpis = (kpis ?? []).filter((kpi) => kpi.value !== undefined && kpi.value !== null && String(kpi.value).trim() !== "");
-  const kpiColumns = KPI_COLUMNS[Math.min(visibleKpis.length, 4)] ?? KPI_COLUMNS[4];
+  const metricCount = visibleKpis.length + (kpiExtras ? 1 : 0);
+  const kpiColumns = KPI_COLUMNS[Math.min(metricCount, 5)] ?? KPI_COLUMNS[5];
   const kpiWidth = visibleKpis.length === 1 ? "max-w-md" : visibleKpis.length === 2 ? "max-w-3xl" : visibleKpis.length === 3 ? "max-w-5xl" : "";
 
   return (
@@ -95,9 +99,10 @@ export function Room1Header({ room, kicker, title, subtitle, statusLabel, metaLa
         ) : null}
       </div>
 
-      {visibleKpis.length ? (
+      {metricCount ? (
         <section className={`grid gap-3 sm:grid-cols-2 ${kpiColumns} ${kpiWidth}`} aria-label={`ตัวเลขสรุป ${room}`}>
           {visibleKpis.map((kpi) => <Room1Metric key={kpi.label} {...kpi} />)}
+          {kpiExtras}
         </section>
       ) : null}
     </div>

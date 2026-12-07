@@ -2,7 +2,7 @@ const BANGKOK_TIME_ZONE = "Asia/Bangkok";
 /** System-wide business-day boundary: every room rolls over at 14:00 Bangkok time. */
 export const SYSTEM_CUTOFF_HOUR_BANGKOK = 14;
 
-function orderDisplayTimestamp(value: unknown): number | null {
+export function orderDisplayTimestamp(value: unknown): number | null {
   const match = String(value ?? "").trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
   if (!match) return null;
 
