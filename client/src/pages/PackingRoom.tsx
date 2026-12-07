@@ -1,0 +1,50 @@
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { trpc } from "@/lib/trpc";
+import { Archive, Check, ClipboardList, PackageCheck, RefreshCw, Search, Undo2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Link, useLocation } from "wouter";
+
+type PackingOrder = Record<string, any> & { upsert_key: string };
+type PackedRow = { upsert_key: string; order_number?: string | null; packed_at?: string | null; packed_by?: string | null; order: PackingOrder };
+
+function text(value: unknown, fallback = "—") { const result = String(value ?? "").trim(); return result || fallback; }
+function money(value: unknown) { const amount = Number(String(value ?? "").replace(/,/g, "")); return Number.isFinite(amount) ? `${amount.toLocaleString("th-TH")} บาท` : text(value); }
+function productText(order: PackingOrder) { return text(order.telegram_product_display || order.final_display_for_packer || order.for_packer_st_display || order.manus_for_packer || order.order_fibo_product || order.sku, "ไม่พบรายการสินค้า"); }
+function quantityText(order: PackingOrder) { return text(order.qty_display_th || order.final_order_qty || order.extracted_text_qty, "—"); }
+function packedTime(value: unknown) { return value ? new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "short", timeStyle: "medium" }).format(new Date(String(value))) : "—"; }
+
+function OrderCard({ order, onPacked, busy }: { order: PackingOrder; onPacked: () => void; busy: boolean }) {
+  return <article className="rounded-3xl border border-violet-300/20 bg-[#111027]/95 p-4 shadow-[0_8px_26px_rgba(0,0,0,.25)]">
+    <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-mono text-lg font-bold text-cyan-100">{text(order.order_number_display || order.order_number)}</p><p className="mt-1 truncate text-xs text-violet-100/55">{text(order.order_time_display, "ไม่พบเวลาออเดอร์")} · {text(order.page_name, "ไม่ระบุเพจ")}</p></div><span className="shrink-0 rounded-full border border-amber-300/25 bg-amber-400/10 px-2 py-1 text-[10px] font-semibold text-amber-200">รอแพ็ก</span></div>
+    <div className="mt-4 grid grid-cols-2 gap-2 text-xs"><div className="rounded-2xl border border-white/10 bg-black/20 p-3"><p className="text-[10px] text-violet-100/45">ลูกค้า</p><p className="mt-1 font-semibold text-white">{text(order.customer_name || order.facebook_name, "ไม่ระบุชื่อ")}</p><p className="mt-1 text-violet-100/60">{text(order.phone || order.extracted_phone, "ไม่มีเบอร์")}</p></div><div className="rounded-2xl border border-fuchsia-300/15 bg-fuchsia-400/[.06] p-3"><p className="text-[10px] text-violet-100/45">COD</p><p className="mt-1 text-lg font-bold text-orange-200">{money(order.cod_amount)}</p></div></div>
+    <div className="mt-3 rounded-2xl border border-cyan-300/15 bg-cyan-400/[.04] p-3"><p className="text-[10px] text-cyan-100/45">สินค้า · จำนวน</p><p className="mt-1 whitespace-pre-wrap break-words text-sm font-semibold text-cyan-50">{productText(order)}</p><p className="mt-1 text-xs text-emerald-200/80">จำนวน: {quantityText(order)}</p></div>
+    <div className="mt-3 rounded-2xl border border-white/10 bg-black/15 p-3"><p className="text-[10px] text-violet-100/45">ที่อยู่จัดส่ง</p><p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-violet-50/80">{text(order.final_address_for_bill || order.address_display_packer || order.full_address, "ไม่ระบุที่อยู่")}</p><p className="mt-2 text-xs text-cyan-100/65">ขนส่ง: {text(order.shipping_carrier, "ไม่ระบุ")}</p></div>
+    <Button type="button" onClick={onPacked} disabled={busy} className="mt-4 h-12 w-full rounded-2xl bg-emerald-600/85 text-base font-bold text-white shadow-[0_0_18px_rgba(16,185,129,.18)] hover:bg-emerald-500">{busy ? <RefreshCw className="mr-2 h-5 w-5 animate-spin" /> : <Check className="mr-2 h-5 w-5" />}{busy ? "กำลังบันทึก…" : "แพ็กแล้ว · เอาออกจากคิว"}</Button>
+  </article>;
+}
+
+export default function PackingRoom({ historyOnly = false }: { historyOnly?: boolean }) {
+  const [, setLocation] = useLocation();
+  const [search, setSearch] = useState("");
+  const [busyKey, setBusyKey] = useState("");
+  const queueQuery = trpc.packing.queue.useQuery({ search }, { enabled: !historyOnly, refetchInterval: 30_000, refetchOnWindowFocus: true });
+  const historyQuery = trpc.packing.history.useQuery({ search }, { enabled: historyOnly, refetchInterval: 30_000, refetchOnWindowFocus: true });
+  const markPacked = trpc.packing.markPacked.useMutation({ onSuccess: () => { void queueQuery.refetch(); void historyQuery.refetch(); }, onError: error => window.alert(`บันทึกแพ็กไม่สำเร็จ: ${error.message}`) });
+  const unmarkPacked = trpc.packing.unmarkPacked.useMutation({ onSuccess: () => { void queueQuery.refetch(); void historyQuery.refetch(); }, onError: error => window.alert(`นำกลับเข้าคิวไม่สำเร็จ: ${error.message}`) });
+  const rows = useMemo(() => historyOnly ? ((historyQuery.data ?? []) as PackedRow[]) : ((queueQuery.data ?? []) as PackingOrder[]), [historyOnly, historyQuery.data, queueQuery.data]);
+  const loading = historyOnly ? historyQuery.isLoading : queueQuery.isLoading;
+  const error = historyOnly ? historyQuery.error : queueQuery.error;
+  const refresh = () => void (historyOnly ? historyQuery.refetch() : queueQuery.refetch());
+
+  return <main className="min-h-screen bg-[#070716] px-3 pb-8 pt-3 text-white sm:px-5">
+    <div className="mx-auto w-full max-w-2xl space-y-3">
+      <header className="rounded-3xl border border-violet-300/20 bg-[radial-gradient(ellipse_at_top_left,_rgba(168,85,247,.22),_transparent_55%),#0e0b20] p-4 shadow-[0_10px_35px_rgba(0,0,0,.3)] sm:p-6"><div className="flex items-start justify-between gap-3"><div><p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-cyan-200"><PackageCheck className="h-4 w-4" /> ROOM 01 · ORDER OPERATIONS</p><h1 className="mt-2 text-2xl font-bold text-white">{historyOnly ? "ประวัติแพ็ก" : "คิวรอแพ็ก"}</h1><p className="mt-1 text-xs leading-5 text-violet-100/55">ออเดอร์ผ่านการคัดจาก N8N แล้ว · หน้านี้มีเฉพาะงานแพ็ก</p></div><Button size="icon" variant="outline" onClick={refresh} disabled={loading} aria-label="รีเฟรช" className="h-10 w-10 shrink-0 border-cyan-300/25 bg-cyan-400/[.06] text-cyan-100"><RefreshCw className={loading ? "animate-spin" : ""} /></Button></div><div className="mt-4 flex gap-2"><Button type="button" onClick={() => setLocation("/packing")} className={`flex-1 rounded-xl ${!historyOnly ? "bg-amber-500/80 text-white" : "border-violet-300/20 bg-transparent text-violet-100/70"}`}><ClipboardList className="mr-2 h-4 w-4" />รอแพ็ก</Button><Button type="button" onClick={() => setLocation("/packing-history")} className={`flex-1 rounded-xl ${historyOnly ? "bg-cyan-600/80 text-white" : "border-violet-300/20 bg-transparent text-violet-100/70"}`}><Archive className="mr-2 h-4 w-4" />ประวัติแพ็ก</Button></div><div className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3"><Search className="h-4 w-4 shrink-0 text-violet-100/45" /><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="ค้นหาเลขออเดอร์ / ลูกค้า / เบอร์" className="h-10 border-0 bg-transparent text-white placeholder:text-violet-100/30 focus-visible:ring-0" /></div></header>
+      {error ? <div className="rounded-2xl border border-rose-300/20 bg-rose-500/[.08] p-4 text-sm text-rose-100">โหลดข้อมูลไม่สำเร็จ: {error.message}<p className="mt-1 text-xs text-rose-100/60">ถ้ายังไม่ได้รัน migration ตาราง order_packing_status ให้รันไฟล์ migration ก่อน</p></div> : null}
+      {!loading && !error && rows.length === 0 ? <div className="rounded-3xl border border-white/10 bg-black/20 p-12 text-center text-sm text-violet-100/50">{historyOnly ? "ยังไม่มีประวัติแพ็ก" : "ไม่มีออเดอร์รอแพ็ก"}</div> : null}
+      {loading ? <div className="flex items-center justify-center gap-2 rounded-3xl border border-white/10 bg-black/20 p-12 text-sm text-violet-100/55"><RefreshCw className="h-4 w-4 animate-spin" />กำลังโหลด…</div> : null}
+      <section className="space-y-3">{historyOnly ? (rows as PackedRow[]).map(row => { const order = row.order; return <article key={row.upsert_key} className="rounded-3xl border border-cyan-300/15 bg-[#101526]/95 p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-mono text-lg font-bold text-cyan-100">{text(order.order_number_display || order.order_number || row.order_number)}</p><p className="mt-1 text-xs text-violet-100/55">{text(order.customer_name || order.facebook_name, "ไม่ระบุชื่อ")} · {packedTime(row.packed_at)}</p></div><span className="rounded-full border border-emerald-300/25 bg-emerald-400/10 px-2 py-1 text-[10px] text-emerald-200">แพ็กแล้ว</span></div><p className="mt-3 whitespace-pre-wrap text-sm text-violet-50/80">{productText(order)}</p><div className="mt-3 grid grid-cols-2 gap-2 text-xs"><span className="rounded-xl bg-black/20 p-2 text-violet-100/60">COD {money(order.cod_amount)}</span><span className="rounded-xl bg-black/20 p-2 text-violet-100/60">โดย {text(row.packed_by, "ไม่ระบุ")}</span></div><Button type="button" variant="outline" onClick={() => { if (window.confirm("นำออเดอร์นี้กลับเข้าคิวรอแพ็กหรือไม่?")) { setBusyKey(row.upsert_key); unmarkPacked.mutate({ upsertKey: row.upsert_key }); } }} disabled={busyKey === row.upsert_key || unmarkPacked.isPending} className="mt-3 w-full border-amber-300/25 bg-amber-400/[.06] text-amber-100"><Undo2 className="mr-2 h-4 w-4" />นำกลับเข้าคิว</Button></article>; }) : (rows as PackingOrder[]).map(order => <OrderCard key={order.upsert_key} order={order} busy={busyKey === order.upsert_key || markPacked.isPending} onPacked={() => { setBusyKey(order.upsert_key); markPacked.mutate({ upsertKey: order.upsert_key, orderNumber: order.order_number_display || order.order_number || null }); }} />)}</section>
+      <p className="pb-4 text-center text-[10px] text-violet-100/30">ข้อมูลออเดอร์อ่านจาก Room 1 · สถานะแพ็กเก็บแยก ไม่แก้ข้อมูล N8N</p>
+    </div>
+  </main>;
+}

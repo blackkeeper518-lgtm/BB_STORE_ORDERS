@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { COOKIE_NAME } from "../shared/const";
 import { sendMetaMessage } from "./meta";
-import { assertChatPageEnabled, canStaffExecuteProjectQuery, canStaffUploadVaultStorage, checkChatConnection, checkServerProject, deleteChatPage, executeProjectQuery, executeVaultStorage, fetchChatMessageRows, fetchChatNotificationRows, fetchChatPages, fetchChatThreadRows, fetchChatThreadRowsPage, fetchParcelMappingQueue, getServerProjectStatus, lookupParcelByPhone, searchChatTrackingMessages, searchMobileParcels, purgeOldParcels, recordOutgoingChatMessage, saveChatPage, setChatPageAppStatus, setChatPageWebStatus, supabaseDelete, supabaseGet, supabasePatch, supabasePost, fetchChatProductHighlights, saveChatProductHighlights } from "./supabase";
+import { assertChatPageEnabled, canStaffExecuteProjectQuery, canStaffUploadVaultStorage, checkChatConnection, checkServerProject, deleteChatPage, executeProjectQuery, executeVaultStorage, fetchChatMessageRows, fetchChatNotificationRows, fetchChatPages, fetchChatThreadRows, fetchChatThreadRowsPage, fetchParcelMappingQueue, fetchPackingHistory, fetchPackingQueue, getServerProjectStatus, lookupParcelByPhone, markOrderPacked, searchChatTrackingMessages, searchMobileParcels, purgeOldParcels, recordOutgoingChatMessage, saveChatPage, setChatPageAppStatus, setChatPageWebStatus, supabaseDelete, supabaseGet, supabasePatch, supabasePost, unmarkOrderPacked, fetchChatProductHighlights, saveChatProductHighlights } from "./supabase";
 import { checkLineConnection, fetchLineConversations, fetchLineMessages, sendLineText } from "./line";
 import * as db from "./db";
 import { generateOrderSummary } from "./order-summary";
@@ -37,6 +37,13 @@ export const appRouter = router({
 
   orders: router({
     generateSummary: protectedProcedure.input(z.object({ rawText: z.string().trim().min(1).max(12000), customerName: z.string().optional(), product: z.string().optional(), cod: z.string().optional() })).mutation(({ input }) => generateOrderSummary(input)),
+  }),
+
+  packing: router({
+    queue: protectedProcedure.input(z.object({ search: z.string().trim().max(200).default("") }).optional()).query(({ input }) => fetchPackingQueue(input?.search ?? "")),
+    history: protectedProcedure.input(z.object({ search: z.string().trim().max(200).default("") }).optional()).query(({ input }) => fetchPackingHistory(input?.search ?? "")),
+    markPacked: protectedProcedure.input(z.object({ upsertKey: z.string().trim().min(1).max(300), orderNumber: z.string().trim().max(160).nullable().optional() })).mutation(({ input, ctx }) => markOrderPacked(input.upsertKey, input.orderNumber ?? null, ctx.user?.name ?? null)),
+    unmarkPacked: adminProcedure.input(z.object({ upsertKey: z.string().trim().min(1).max(300) })).mutation(({ input }) => unmarkOrderPacked(input.upsertKey)),
   }),
 
   auth: router({

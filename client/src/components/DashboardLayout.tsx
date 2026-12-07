@@ -3,7 +3,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { startLogin } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import { Activity, Archive, Bell, Boxes, CalendarDays, Database, FileUp, LayoutDashboard, LockKeyhole, MessageCircle, PanelLeft, Palette, Search, Send, Skull, Truck, UploadCloud, WandSparkles } from "lucide-react";
+import { Activity, Archive, Bell, Boxes, ClipboardCheck, CalendarDays, Database, FileUp, LayoutDashboard, LockKeyhole, MessageCircle, PanelLeft, Palette, Search, Send, Skull, Truck, UploadCloud, WandSparkles } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
@@ -24,6 +24,8 @@ const menuSections = [
       { icon: Bell, label: "ROOM 01 · CHANGE HISTORY", path: "/alert-room" },
       { icon: Skull, label: "⚫ ห้องดำ ✦ BLACKBOX", path: "/blackbox" },
       { icon: Archive, label: "ROOM 01 · SENT HISTORY", path: "/order-history" },
+      { icon: ClipboardCheck, label: "คิวรอแพ็ก", path: "/packing" },
+      { icon: Archive, label: "ประวัติแพ็ก", path: "/packing-history" },
       { icon: Boxes, label: "แยกออเดอร์ตามจำนวนคอต", path: "/order-buckets" },
       { icon: CalendarDays, label: "สรุปออเดอร์รายวัน", path: "/daily-order-summary" },
     ],

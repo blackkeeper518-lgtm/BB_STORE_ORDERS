@@ -13,6 +13,7 @@ import MappingDashboard from "./pages/MappingDashboard";
 import OrderBuckets from "./pages/OrderBuckets";
 import DailyOrderSummary from "./pages/DailyOrderSummary";
 import OrderHistory from "./pages/OrderHistory";
+import PackingRoom from "./pages/PackingRoom";
 import SystemManual from "./pages/SystemManual";
 import TelegramDeliveryRoom from "@/lib/TelegramDeliveryRoom";
 import AlertRoom from "./pages/AlertRoom";
@@ -76,6 +77,8 @@ function Router() {
     <Route path="/order-buckets"><Shell><OrderBuckets /></Shell></Route>
     <Route path="/daily-order-summary"><Shell><DailyOrderSummary /></Shell></Route>
     <Route path="/order-history"><Shell><OrderHistory /></Shell></Route>
+    <Route path="/packing"><PackingRoom /></Route>
+    <Route path="/packing-history"><PackingRoom historyOnly /></Route>
     <Route path="/"><HomeRoute /></Route>
     <Route path="/404" component={NotFound} />
     <Route component={NotFound} />

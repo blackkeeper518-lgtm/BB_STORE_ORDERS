@@ -864,6 +864,65 @@ export async function updateStockProduct(id: number, input: { stockQty?: number;
 export async function updateProductMapAlias(sku: string, alias: string) { const products = await supabaseGet<Array<{ id: number }>>(`product_master?select=id&sku=eq.${encodeURIComponent(sku)}&limit=1`); const product = products[0]; if (!product) throw new Error(`SKU not found: ${sku}`); const { baseUrl, key } = config(); await fetch(`${baseUrl}/rest/v1/product_aliases`, { method: "POST", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ product_id: product.id, alias_text: alias.trim(), alias_norm: alias.trim().toLowerCase(), mapping_status: "APPROVED" }) }); return { ok: true, sku, alias: alias.trim() }; }
 export async function fetchOrdersForThread(pageId: string, threadId: string) { return (await fetchLiveOrders()).filter(o => o.page_id === pageId && o.thread_id === threadId); }
 
+export type PackingStatusRow = {
+  upsert_key: string;
+  order_number?: string | null;
+  status: "READY_TO_PACK" | "PACKED";
+  packed_at?: string | null;
+  packed_by?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+};
+
+const PACKING_STATUS_TABLE = "order_packing_status";
+const PACKING_STATUS_SELECT = "upsert_key,order_number,status,packed_at,packed_by,created_at,updated_at";
+
+async function fetchPackingStatusRows(status?: "READY_TO_PACK" | "PACKED") {
+  const filter = status ? `&status=eq.${status}` : "";
+  return supabaseGet<PackingStatusRow[]>(`${PACKING_STATUS_TABLE}?select=${PACKING_STATUS_SELECT}&order=updated_at.desc&limit=10000${filter}`);
+}
+
+function packingKey(order: LiveOrder) { return String(order.upsert_key ?? "").trim(); }
+
+export async function fetchPackingQueue(search = "") {
+  const [orders, packedRows] = await Promise.all([fetchLiveOrders(search), fetchPackingStatusRows("PACKED")]);
+  const packed = new Set(packedRows.map(row => row.upsert_key));
+  return orders.filter(order => Boolean(packingKey(order)) && !packed.has(packingKey(order)));
+}
+
+export async function fetchPackingHistory(search = "") {
+  const [orders, packedRows] = await Promise.all([fetchLiveOrders(search), fetchPackingStatusRows("PACKED")]);
+  const ordersByKey = new Map(orders.map(order => [packingKey(order), order]));
+  return packedRows.map(row => ({ ...row, order: ordersByKey.get(row.upsert_key) ?? null })).filter(row => row.order !== null);
+}
+
+export async function markOrderPacked(upsertKey: string, orderNumber: string | null, packedBy: string | null) {
+  const key = upsertKey.trim();
+  if (!key) throw new Error("ไม่พบ upsert_key ของออเดอร์");
+  const now = new Date().toISOString();
+  const rows = await supabasePost<PackingStatusRow[]>(`${PACKING_STATUS_TABLE}?on_conflict=upsert_key`, {
+    upsert_key: key,
+    order_number: orderNumber?.trim() || null,
+    status: "PACKED",
+    packed_at: now,
+    packed_by: packedBy?.trim() || "ไม่ระบุผู้แพ็ก",
+    updated_at: now,
+  }, "main", "resolution=merge-duplicates,return=representation");
+  return rows[0] ?? { upsert_key: key, order_number: orderNumber ?? null, status: "PACKED", packed_at: now, packed_by: packedBy ?? null };
+}
+
+export async function unmarkOrderPacked(upsertKey: string) {
+  const key = upsertKey.trim();
+  if (!key) throw new Error("ไม่พบ upsert_key ของออเดอร์");
+  const rows = await supabasePatch<PackingStatusRow[]>(`${PACKING_STATUS_TABLE}?upsert_key=eq.${encodeURIComponent(key)}`, {
+    status: "READY_TO_PACK",
+    packed_at: null,
+    packed_by: null,
+    updated_at: new Date().toISOString(),
+  }, "main");
+  return rows[0] ?? { upsert_key: key, status: "READY_TO_PACK" };
+}
+
 export type ProductAlienTerm = Record<string, unknown>;
 export async function listProductAlienTerms(search = "") {
   const filter = search.trim() ? `&or=(raw_text.ilike.*${encodeURIComponent(search.trim())}*,alias_text.ilike.*${encodeURIComponent(search.trim())}*,order_number.ilike.*${encodeURIComponent(search.trim())}*)` : "";
