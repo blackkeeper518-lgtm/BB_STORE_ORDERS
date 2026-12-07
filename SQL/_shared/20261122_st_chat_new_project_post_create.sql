@@ -47,15 +47,18 @@ create index if not exists "Pg_Chat⭐BINARY_xXx_STAR_message_idx"
   using btree (message_id)
   where message_id is not null;
 
+-- n8n/PostgREST calls on_conflict=message_id. A partial unique index
+-- (with WHERE) does not match that conflict target, so use plain unique
+-- indexes. PostgreSQL still allows multiple NULL values in a unique index.
+drop index if exists public."Cust_Chat⭐BINARY_xXx_STAR_message_id_uidx";
 create unique index if not exists "Cust_Chat⭐BINARY_xXx_STAR_message_id_uidx"
   on public."Cust_Chat⭐BINARY_xXx_STAR"
-  using btree (message_id)
-  where nullif(btrim(message_id), '') is not null;
+  using btree (message_id);
 
+drop index if exists public."Pg_Chat⭐BINARY_xXx_STAR_message_id_uidx";
 create unique index if not exists "Pg_Chat⭐BINARY_xXx_STAR_message_id_uidx"
   on public."Pg_Chat⭐BINARY_xXx_STAR"
-  using btree (message_id)
-  where nullif(btrim(message_id), '') is not null;
+  using btree (message_id);
 
 create index if not exists "Cust_Chat⭐BINARY_xXx_STAR_occurred_at_row_idx"
   on public."Cust_Chat⭐BINARY_xXx_STAR"
