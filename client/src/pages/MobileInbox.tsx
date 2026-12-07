@@ -489,6 +489,8 @@ export default function MobileInbox() {
   useEffect(() => {
     if (!hasConfig) return;
     let cancelled = false;
+    let timer: number | null = null;
+    let consecutiveFailures = 0;
     const poll = async () => {
       try {
         const current = readChatNotificationState();
@@ -499,11 +501,18 @@ export default function MobileInbox() {
         setChatNotificationItems(result.state.pending);
         const changedForPage = pageFilter === "all" ? result.changed : result.changed.filter(item => item.pageId === pageFilter);
         if (changedForPage.length) { playChatNotificationSound(); void showChatNotifications(changedForPage); }
-      } catch { /* the inbox remains usable if notification polling is unavailable */ }
+        consecutiveFailures = 0;
+      } catch {
+        consecutiveFailures = Math.min(consecutiveFailures + 1, 4);
+      } finally {
+        if (!cancelled) {
+          const delay = consecutiveFailures === 0 ? 8_000 : Math.min(60_000, 15_000 * 2 ** (consecutiveFailures - 1));
+          timer = window.setTimeout(() => { void poll(); }, delay);
+        }
+      }
     };
     void poll();
-    const timer = window.setInterval(() => void poll(), 8000);
-    return () => { cancelled = true; window.clearInterval(timer); };
+    return () => { cancelled = true; if (timer !== null) window.clearTimeout(timer); };
   }, [hasConfig, pageFilter, pollNotifications]);
   // ROOM 02 ไม่อ่าน HERMES เพื่อทำตัวนับออเดอร์; ลดการอ่านข้าม Room และ polling ซ้ำ
   useEffect(() => {
@@ -615,7 +624,12 @@ export default function MobileInbox() {
       if (manualRefreshRequestIdRef.current === requestId) setManualRefreshActive(false);
     });
   };
-  const refreshInbox = () => runManualRefresh(() => Promise.all([threadsQuery.refetch(), lineConversationsQuery.refetch(), messagesQuery.refetch()]));
+  const refreshInbox = () => runManualRefresh(() => {
+    const requests: Array<Promise<unknown>> = [threadsQuery.refetch()];
+    if (openRoom && selectedPageId && selectedThreadId) requests.push(messagesQuery.refetch());
+    if (isPhoneSearch) requests.push(parcelSearchQuery.refetch());
+    return Promise.all(requests);
+  });
   const refreshLineInbox = () => runManualRefresh(() => lineConversationsQuery.refetch());
   const optimisticMessageIdRef = useRef<string | null>(null);
   const sendReply = trpc.chat.sendReply.useMutation({

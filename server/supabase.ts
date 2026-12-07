@@ -442,10 +442,10 @@ export async function supabaseGet<T>(path: string, project: SupabaseProject = "m
       try { return JSON.parse(body) as T; } catch { throw new Error(`Supabase returned non-JSON for ${path}: ${body.slice(0, 300)}`); }
     } catch (error) {
       lastError = error;
-      if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 500));
+      if (attempt < attempts) await new Promise(resolve => setTimeout(resolve, attempt * 500));
     }
   }
-  throw new Error(`Supabase connection failed after 3 attempts (${path}): ${lastError instanceof Error ? lastError.message : String(lastError)}. Target=${target}`);
+  throw new Error(`Supabase connection failed after ${attempts} attempt${attempts === 1 ? "" : "s"} (${path}): ${lastError instanceof Error ? lastError.message : String(lastError)}. Target=${target}`);
 }
 // สัญญาอ่าน ChatHub: อ่านสองฝั่งต้นทางโดยตรง แล้วให้ canonical layer รวมเป็นห้องเดียว
 const CHAT_READ_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
@@ -516,11 +516,15 @@ export async function saveChatPage(input: { pageId: string; pageName: string; ac
   const pageId = input.pageId.trim();
   const body: Record<string, unknown> = { page_id: pageId, page_name: input.pageName.trim(), status: input.enabledMobile ? "ON" : "OFF", status_web: input.enabledWeb ? "ON" : "OFF", updated_at: new Date().toISOString() };
   if (input.accessToken?.trim()) body.access_token = input.accessToken.trim();
-  const query = `${encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)}?page_id=eq.${encodeURIComponent(pageId)}`;
-  const existing = await supabaseGet<Array<Record<string, unknown>>>(`${query}&select=page_id`, "chat", credentials);
-  if (existing.length) return (await supabasePatch<Array<Record<string, unknown>>>(query, body, "chat", credentials))[0] ?? null;
-  if (!body.access_token) throw new Error("เพิ่มเพจใหม่ต้องใส่ Page Access Token");
-  return (await supabasePost<Array<Record<string, unknown>>>(encodeURIComponent(CHAT_PAGE_TOKEN_TABLE), body, "chat", "return=representation", credentials))[0] ?? null;
+  const table = encodeURIComponent(CHAT_PAGE_TOKEN_TABLE);
+  if (typeof body.access_token === "string") {
+    const rows = await supabasePost<Array<Record<string, unknown>>>(`${table}?on_conflict=page_id`, body, "chat", "resolution=merge-duplicates,return=representation", credentials);
+    return rows[0] ?? null;
+  }
+  const query = `${table}?page_id=eq.${encodeURIComponent(pageId)}`;
+  const rows = await supabasePatch<Array<Record<string, unknown>>>(query, body, "chat", credentials);
+  if (rows.length) return rows[0];
+  throw new Error("เพิ่มเพจใหม่ต้องใส่ Page Access Token");
 }
 export async function deleteChatPage(pageId: string, credentials?: ChatSupabaseCredentials) {
   return supabaseDelete<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)}?page_id=eq.${encodeURIComponent(pageId)}`, "chat", credentials);

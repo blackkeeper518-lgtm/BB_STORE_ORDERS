@@ -58,52 +58,47 @@ describe("chat product highlights", () => {
 });
 
 describe("saveChatPage", () => {
-  it("reads first and PATCHes an existing page without replacing its token", async () => {
+  it("PATCHes an existing page directly without a preflight read or replacing its token", async () => {
     vi.stubEnv("CHAT_SUPABASE_URL", "https://chat-project.supabase.co");
     vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-key");
     const fetchSpy = vi.spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(new Response(JSON.stringify([{ page_id: "page-existing" }]), { status: 200, headers: { "Content-Type": "application/json" } }))
       .mockResolvedValueOnce(new Response(JSON.stringify([{ page_id: "page-existing", page_name: "Updated page" }]), { status: 200, headers: { "Content-Type": "application/json" } }));
 
     try {
       const saved = await saveChatPage({ pageId: "page-existing", pageName: "Updated page", enabledMobile: true, enabledWeb: false }, { url: "https://chat-project.supabase.co", serviceRoleKey: "test-key" });
 
       expect(saved).toEqual({ page_id: "page-existing", page_name: "Updated page" });
-      expect(fetchSpy).toHaveBeenCalledTimes(2);
-      expect(fetchSpy.mock.calls.map(([, init]) => init?.method ?? "GET")).toEqual(["GET", "PATCH"]);
-      const existingUrl = new URL(String(fetchSpy.mock.calls[0]?.[0]));
-      expect(existingUrl.searchParams.get("page_id")).toBe("eq.page-existing");
-      expect(existingUrl.searchParams.get("select")).toBe("page_id");
-      expect(fetchSpy.mock.calls[1]?.[1]?.method).toBe("PATCH");
-      expect(JSON.parse(String(fetchSpy.mock.calls[1]?.[1]?.body))).not.toHaveProperty("access_token");
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(fetchSpy.mock.calls[0]?.[1]?.method).toBe("PATCH");
+      const updateUrl = new URL(String(fetchSpy.mock.calls[0]?.[0]));
+      expect(updateUrl.searchParams.get("page_id")).toBe("eq.page-existing");
+      expect(JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body))).not.toHaveProperty("access_token");
     } finally {
       fetchSpy.mockRestore();
     }
   });
 
-  it("reads first and POSTs a new page only when an access token is supplied", async () => {
+  it("upserts a new page directly when an access token is supplied", async () => {
     vi.stubEnv("CHAT_SUPABASE_URL", "https://chat-project.supabase.co");
     vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-key");
     const fetchSpy = vi.spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } }))
       .mockResolvedValueOnce(new Response(JSON.stringify([{ page_id: "page-new", page_name: "New page" }]), { status: 201, headers: { "Content-Type": "application/json" } }));
 
     try {
       const saved = await saveChatPage({ pageId: "page-new", pageName: "New page", accessToken: "test-page-token", enabledMobile: true, enabledWeb: true }, { url: "https://chat-project.supabase.co", serviceRoleKey: "test-key" });
 
       expect(saved).toEqual({ page_id: "page-new", page_name: "New page" });
-      expect(fetchSpy).toHaveBeenCalledTimes(2);
-      expect(fetchSpy.mock.calls.map(([, init]) => init?.method ?? "GET")).toEqual(["GET", "POST"]);
-      expect(fetchSpy.mock.calls[1]?.[1]?.method).toBe("POST");
-      expect(String(fetchSpy.mock.calls[1]?.[0])).not.toContain("on_conflict");
-      expect(fetchSpy.mock.calls[1]?.[1]?.headers).toMatchObject({ Prefer: "return=representation" });
-      expect(JSON.parse(String(fetchSpy.mock.calls[1]?.[1]?.body))).toMatchObject({ page_id: "page-new", access_token: "test-page-token" });
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(fetchSpy.mock.calls[0]?.[1]?.method).toBe("POST");
+      expect(new URL(String(fetchSpy.mock.calls[0]?.[0])).searchParams.get("on_conflict")).toBe("page_id");
+      expect(fetchSpy.mock.calls[0]?.[1]?.headers).toMatchObject({ Prefer: "resolution=merge-duplicates,return=representation" });
+      expect(JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body))).toMatchObject({ page_id: "page-new", access_token: "test-page-token" });
     } finally {
       fetchSpy.mockRestore();
     }
   });
 
-  it("does not POST a new page when no access token is supplied", async () => {
+  it("does not create a new page without an access token", async () => {
     vi.stubEnv("CHAT_SUPABASE_URL", "https://chat-project.supabase.co");
     vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-key");
     const fetchSpy = vi.spyOn(globalThis, "fetch")
@@ -112,7 +107,8 @@ describe("saveChatPage", () => {
     try {
       await expect(saveChatPage({ pageId: "page-new", pageName: "New page", enabledMobile: true, enabledWeb: true }, { url: "https://chat-project.supabase.co", serviceRoleKey: "test-key" })).rejects.toThrow("เพิ่มเพจใหม่ต้องใส่ Page Access Token");
       expect(fetchSpy).toHaveBeenCalledTimes(1);
-      expect(fetchSpy.mock.calls[0]?.[1]?.method).toBeUndefined();
+      expect(fetchSpy.mock.calls[0]?.[1]?.method).toBe("PATCH");
+      expect(new URL(String(fetchSpy.mock.calls[0]?.[0])).searchParams.get("page_id")).toBe("eq.page-new");
     } finally {
       fetchSpy.mockRestore();
     }
