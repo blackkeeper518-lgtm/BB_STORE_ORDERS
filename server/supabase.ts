@@ -508,7 +508,7 @@ async function getActiveChatPageIds(credentials?: ChatSupabaseCredentials, surfa
   return new Set(rows.filter(row => isChatStatusEnabled(effectiveChatStatus(row, surface))).map(row => String(row.page_id ?? "").trim()).filter(Boolean));
 }
 export async function fetchChatPages(credentials?: ChatSupabaseCredentials) {
-  const query = new URLSearchParams({ select: "page_id,page_name,status,status_web,updated_at", order: "updated_at.desc.nullslast", limit: "5000" });
+  const query = new URLSearchParams({ select: "page_id,page_name,status,status_web,updated_at", order: "page_id.asc", limit: "5000" });
   const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)}?${query.toString()}`, "chat", credentials);
   return rows.map(row => ({ pageId: String(row.page_id ?? "").trim(), pageName: String(row.page_name ?? "ไม่ระบุเพจ").trim() || "ไม่ระบุเพจ", status: row.status ?? null, statusWeb: row.status_web ?? row.status ?? null, updatedAt: row.updated_at ?? null, enabledMobile: isChatStatusEnabled(row.status), enabledWeb: isChatStatusEnabled(effectiveWebStatus(row)) })).filter(row => row.pageId);
 }

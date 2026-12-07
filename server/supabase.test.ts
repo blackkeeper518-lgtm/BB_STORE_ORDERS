@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchChatProductHighlights, getLiveOrderStats, recordOutgoingChatMessage, saveChatPage, saveChatProductHighlights, type LiveOrder } from "./supabase";
+import { fetchChatPages, fetchChatProductHighlights, getLiveOrderStats, recordOutgoingChatMessage, saveChatPage, saveChatProductHighlights, type LiveOrder } from "./supabase";
 
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
@@ -51,6 +51,29 @@ describe("chat product highlights", () => {
       expect(readUrl.searchParams.get("app_key")).toBe("eq.SNIPER_ORDERS");
       expect(writeUrl.pathname).toBe("/rest/v1/chat_product_highlights");
       expect(JSON.parse(String(fetchSpy.mock.calls[1]?.[1]?.body))).toEqual({ app_key: "SNIPER_ORDERS", product_names: ["Updated product"] });
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+});
+
+describe("fetchChatPages", () => {
+  it("keeps 5,000-row coverage and orders by the page ID primary key", async () => {
+    vi.stubEnv("CHAT_SUPABASE_URL", "https://chat-project.supabase.co");
+    vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-key");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify([
+      { page_id: "page-001", page_name: "Example Page", status: "ON", status_web: "OFF", updated_at: "2026-12-07T00:00:00Z" },
+    ]), { status: 200, headers: { "Content-Type": "application/json" } }));
+
+    try {
+      const pages = await fetchChatPages({ url: "https://chat-project.supabase.co", serviceRoleKey: "test-key" });
+
+      expect(pages[0]).toMatchObject({ pageId: "page-001", pageName: "Example Page", enabledMobile: true, enabledWeb: false });
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const requestUrl = new URL(String(fetchSpy.mock.calls[0]?.[0]));
+      expect(requestUrl.searchParams.get("limit")).toBe("5000");
+      expect(requestUrl.searchParams.get("order")).toBe("page_id.asc");
+      expect(requestUrl.searchParams.get("select")).toBe("page_id,page_name,status,status_web,updated_at");
     } finally {
       fetchSpy.mockRestore();
     }
