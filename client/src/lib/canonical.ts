@@ -825,7 +825,8 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
     // the current order. order_time_display is the primary clock for choosing
     // the newest parcel candidate, with tracking timestamps as a fallback.
     const trackingNumber = String(row.tracking_number ?? "").trim();
-    if (trackingNumber) {
+    const darksideTrackingMessage = String(row.drakside_tracking_message ?? "").trim();
+    if (trackingNumber || darksideTrackingMessage) {
       const trackingSourceTime = [
         row.order_time_display, row.tracking_created_at, row.tracking_number_created_at,
         row.tracking_time, row.tracking_at, row.tracking_sent_at,
