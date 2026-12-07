@@ -398,7 +398,7 @@ with source_rows as (
     nullif(l.event_id, '') as dedupe_key,
     l.id::text as message_row_id,
     l.created_at as occurred_at,
-    null::text as time,
+    null::timestamptz as time,
     null::text as time_th,
     null::text as message_time_display,
     coalesce(nullif(l.message_text, ''), nullif(l.text, '')) as preview,

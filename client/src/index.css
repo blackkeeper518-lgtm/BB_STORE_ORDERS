@@ -1360,10 +1360,11 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .line-mobile-composer button { min-width:44px; border:0; border-radius:12px; background:var(--mobile-primary); color:#07121c; }
 .mobile-inbox-tabs button.platform-facebook { color:#1877f2; }
 .mobile-inbox-tabs button.platform-facebook.is-active { border-bottom-color:#1877f2; color:#4d9cff; }
-.mobile-inbox-tabs button.platform-line { color:#06c755; }
-.mobile-inbox-tabs button.platform-line:hover { color:#35e77c; }
+.mobile-inbox-tabs button.platform-line { color:#facc15; }
+.mobile-inbox-tabs button.platform-line.is-active { border-bottom-color:#facc15; color:#fde047; }
+.mobile-inbox-tabs button.platform-line:hover { color:#fde047; }
 .mobile-inbox-tabs button.platform-facebook .mobile-inbox-tab-count { background:rgba(24,119,242,.18); color:#72b0ff; }
-.mobile-inbox-tabs button.platform-line .mobile-inbox-tab-count { background:rgba(6,199,85,.18); color:#62ef9a; }
+.mobile-inbox-tabs button.platform-line .mobile-inbox-tab-count { background:rgba(250,204,21,.18); color:#fde68a; }
 .mobile-inbox-themed .mobile-inbox-composer { border-color:color-mix(in srgb,var(--mobile-primary) 20%,transparent); background:var(--mobile-surface); }
 .mobile-inbox-themed .mobile-inbox-compose-row > button { background:color-mix(in srgb,var(--mobile-primary) 13%,var(--mobile-surface)); color:var(--mobile-primary); }
 .mobile-inbox-themed .mobile-inbox-compose-row > button:last-child { background:linear-gradient(135deg,var(--mobile-primary),var(--mobile-accent)); color:#07121c; }
