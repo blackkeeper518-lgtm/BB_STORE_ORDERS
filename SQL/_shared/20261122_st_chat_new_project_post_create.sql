@@ -5,6 +5,56 @@
 
 begin;
 
+-- Meta/Facebook page registry used by Connect and the send path.
+-- access_token remains server-only; anon/authenticated receive no access.
+create table if not exists public."🌈MILKY_WAY_xXx_TOKEN _PAGE" (
+  page_id text not null,
+  page_name text null,
+  access_token text null,
+  brand_name text null,
+  app_identity text null,
+  admin_name text null,
+  "Sheets_name" text null,
+  sheets_id text null,
+  spread_sheets_id text null,
+  status text null,
+  warehouse text null,
+  page_label text null,
+  "assigned_Hashtag" text null,
+  portal_key text null,
+  status_web text not null default 'ON',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint milky_way_token_page_pkey primary key (page_id)
+) TABLESPACE pg_default;
+
+alter table public."🌈MILKY_WAY_xXx_TOKEN _PAGE"
+  add column if not exists status_web text not null default 'ON',
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+
+create or replace function public.touch_milky_way_token_page_updated_at()
+returns trigger language plpgsql as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists milky_way_token_page_touch_updated_at
+on public."🌈MILKY_WAY_xXx_TOKEN _PAGE";
+create trigger milky_way_token_page_touch_updated_at
+before update on public."🌈MILKY_WAY_xXx_TOKEN _PAGE"
+for each row execute function public.touch_milky_way_token_page_updated_at();
+
+grant select, insert, update, delete on table
+  public."🌈MILKY_WAY_xXx_TOKEN _PAGE"
+to service_role;
+
+revoke insert, update, delete, references, trigger
+on table public."🌈MILKY_WAY_xXx_TOKEN _PAGE"
+from anon, authenticated;
+
 -- ============================================================
 -- 1) สร้างคีย์ประจำข้อความแบบ BB
 -- ============================================================
