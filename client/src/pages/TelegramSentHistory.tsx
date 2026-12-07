@@ -33,34 +33,24 @@ export default function TelegramSentHistory() {
   const orders = (query.data?.orders ?? []) as Array<Record<string, any>>;
 
   return (
-    <div className="st-runtime-room telegram-history-runtime-room min-h-full space-y-5 text-white"><Room1Header />
-      <header className="rounded-3xl border border-emerald-300/25 bg-[#081713] p-6 shadow-2xl shadow-emerald-950/20">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-emerald-300"><Send className="mr-2 inline h-4 w-4" />TELEGRAM SENT HISTORY</p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white">ประวัติ Telegram · ส่งสำเร็จ</h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-emerald-100/65">ห้องประวัติแยกสำหรับรายการ Telegram ที่ส่งสำเร็จและผ่านการบันทึกเป็นประวัติดี อ่านจาก GENESIS โดยตรง ไม่รวมคิว PIONEER หรือรายการปฏิบัติการของ ANDROMEDA</p>
-          </div>
-          <div className="flex flex-wrap items-start justify-end gap-2">
-            <Link href="/telegram-delivery"><button type="button" className="rounded-xl border border-fuchsia-300/25 bg-fuchsia-400/10 px-3 py-2 text-xs text-fuchsia-100 hover:bg-fuchsia-400/20">กลับห้อง Telegram</button></Link>
-            <div className="rounded-2xl border border-emerald-300/20 bg-emerald-400/10 px-4 py-3 text-right">
-            <p className="text-[10px] uppercase tracking-[0.18em] text-emerald-200/60">SOURCE ROOM</p>
-            <p className="mt-1 font-mono text-xs text-emerald-100">🌟GENESIS_xXx_HISTORY</p>
-            </div>
-          </div>
-        </div>
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-200/45" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ค้นหาเลขออเดอร์ เบอร์โทร ชื่อลูกค้า หรือ upsert_key" className="border-emerald-300/20 bg-black/25 pl-9 text-white placeholder:text-emerald-100/30" /></div>
-          <button type="button" onClick={() => void query.refetch()} className="inline-flex items-center justify-center rounded-xl border border-emerald-300/25 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-100 hover:bg-emerald-400/20"><RefreshCw className={`mr-2 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`} />รีเฟรช</button>
-        </div>
-      </header>
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-emerald-300/15 bg-emerald-400/[0.06] p-4"><CheckCircle2 className="h-5 w-5 text-emerald-300" /><p className="mt-3 text-2xl font-semibold text-white">{orders.length}</p><p className="text-xs text-emerald-100/55">รายการส่งสำเร็จที่อ่านได้</p></div>
-        <div className="rounded-2xl border border-cyan-300/15 bg-cyan-400/[0.06] p-4"><Clock3 className="h-5 w-5 text-cyan-300" /><p className="mt-3 text-sm font-semibold text-white">{query.data?.fetchedAt ? new Date(query.data.fetchedAt).toLocaleTimeString("th-TH") : "-"}</p><p className="text-xs text-cyan-100/55">เวลาอ่านข้อมูลล่าสุด</p></div>
-        <div className="rounded-2xl border border-violet-300/15 bg-violet-400/[0.06] p-4"><Send className="h-5 w-5 text-violet-300" /><p className="mt-3 text-sm font-semibold text-white">GENESIS</p><p className="text-xs text-violet-100/55">แหล่งประวัติดีที่ส่งสำเร็จ</p></div>
-      </div>
-
+    <div className="st-runtime-room telegram-history-runtime-room min-h-full space-y-5 text-white">
+      <Room1Header
+        room="ROOM 01 · SENT HISTORY"
+        kicker="TELEGRAM SENT HISTORY · GENESIS ·"
+        title={<>ประวัติ Telegram <span className="text-cyan-300">✦</span> ส่งสำเร็จ</>}
+        subtitle="ห้องประวัติแยกสำหรับรายการ Telegram ที่ส่งสำเร็จและผ่านการบันทึกเป็นประวัติดี อ่านจาก GENESIS โดยตรง ไม่รวมคิว PIONEER"
+        statusLabel="LIVE · SENT ARCHIVE"
+        metaLabel="SOURCE · GENESIS_xXx_HISTORY"
+        contextText="รายการ Telegram ที่ส่งสำเร็จ · อ่านจาก GENESIS โดยตรง · ไม่รวมคิว PIONEER หรือรายการปฏิบัติการ · "
+        guideHref="/system-manual#room-01"
+        actions={<Link href="/telegram-delivery"><button type="button" className="rounded-xl border border-fuchsia-300/25 bg-fuchsia-400/10 px-3 py-2 text-xs text-fuchsia-100 hover:bg-fuchsia-400/20">กลับห้อง Telegram</button></Link>}
+        toolbar={<div className="flex flex-col gap-2 sm:flex-row"><div className="relative flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-200/45" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ค้นหาเลขออเดอร์ เบอร์โทร ชื่อลูกค้า หรือ upsert_key" className="border-emerald-300/20 bg-black/25 pl-9 text-white placeholder:text-emerald-100/35" /></div><button type="button" onClick={() => void query.refetch()} className="inline-flex items-center justify-center rounded-xl border border-emerald-300/25 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-100 hover:bg-emerald-400/20"><RefreshCw className={`mr-2 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`} />รีเฟรช</button></div>}
+        kpis={query.data ? [
+          { label: "ส่งสำเร็จ", value: orders.length, suffix: "รายการที่อ่านได้", tone: "green" },
+          { label: "เวลาอ่านล่าสุด", value: query.data?.fetchedAt ? new Date(query.data.fetchedAt).toLocaleTimeString("th-TH") : "-", suffix: "เวลาอ่านข้อมูล", tone: "cyan" },
+          { label: "SOURCE ROOM", value: "GENESIS", suffix: "แหล่งประวัติดีที่ส่งแล้ว", tone: "violet" },
+        ] : undefined}
+      />
       <section className="overflow-hidden rounded-3xl border border-emerald-300/15 bg-[#0b1512] shadow-xl shadow-emerald-950/10">
         <div className="border-b border-white/10 px-5 py-4"><h2 className="text-base font-semibold text-emerald-50">รายการที่ส่ง Telegram สำเร็จ</h2><p className="mt-1 text-xs text-emerald-100/45">ระบบแสดงข้อมูลตามที่บันทึกจากห้องต้นทาง โดยไม่สร้างข้อความหรือสถานะขึ้นใหม่</p></div>
         {query.isLoading ? <p className="p-10 text-center text-sm text-emerald-100/50">กำลังอ่านประวัติการส่งสำเร็จ...</p> : null}

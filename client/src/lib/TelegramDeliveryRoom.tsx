@@ -501,24 +501,22 @@ export default function TelegramDeliveryRoom() {
   }
 
   return (
-    <div className="bb-telegram-room st-runtime-room telegram-runtime-room min-h-full space-y-5 text-white"><Room1Header />
-      <header className="relative overflow-hidden rounded-3xl border border-fuchsia-400/30 bg-[#10091c] p-6 shadow-2xl shadow-fuchsia-950/30">
-        <div className="bb-running-line pointer-events-none absolute inset-x-0 top-0 h-1" />
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-fuchsia-300"><Send className="mr-2 inline h-4 w-4" />{room === "sent" ? "ROOM 01 · SENT" : "ROOM 01 · HOLD QUEUE"}</p>
-            <h1 className="cyber-title mt-3 text-3xl font-semibold">{room === "sent" ? "ห้องส่ง Telegram" : "คิวพัก · ดักสองชั้น"}</h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-cyan-100/75">{room === "sent" ? "รายการที่เข้าสายส่ง Telegram และอยู่ในสถานะส่งแล้ว" : "คิวพักก่อนส่งสำหรับตรวจบิลและดักข้อมูลสองชั้น"}</p>
-            <div className="mt-4 flex max-w-2xl flex-col gap-2 sm:flex-row sm:items-center"><span className="whitespace-nowrap text-xs font-semibold text-fuchsia-200">หัวบิลสำรอง</span><Input value={header} onChange={(event) => setHeader(event.target.value)} aria-label="หัวบิลสำรอง ใช้เมื่อ stock_notice ว่าง" className="border-fuchsia-400/30 bg-black/30 text-fuchsia-50 placeholder:text-fuchsia-200/30" /><span className="whitespace-nowrap text-[10px] text-fuchsia-200/50">ใช้เมื่อ stock_notice ว่างเท่านั้น</span></div>
-          </div>
-          <div className="bb-clock-panel flex items-center gap-2 rounded-2xl border px-3 py-2 text-xs"><span className="bb-running-light h-2 w-2 rounded-full" />{liveClockLabel(now)}</div>
-        </div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-orange-400/15 bg-black/25 p-3"><p className="text-[10px] uppercase tracking-[0.18em] text-orange-200/50">รอส่ง</p><p className="mt-1 text-2xl font-semibold text-orange-200">{waiting.length}</p></div>
-          <div className="rounded-2xl border border-cyan-400/15 bg-cyan-400/5 p-3"><p className="text-[10px] uppercase tracking-[0.18em] text-cyan-200/50">ส่งแล้วในข้อมูลที่อ่าน</p><p className="mt-1 text-2xl font-semibold text-cyan-200">{allOrders.filter(isSent).length}</p></div>
-          <div className="rounded-2xl border border-fuchsia-400/15 bg-fuchsia-400/5 p-3"><p className="text-[10px] uppercase tracking-[0.18em] text-fuchsia-200/50">อัปเดตล่าสุด</p><p className="mt-1 text-sm font-medium text-fuchsia-100">{query.data?.fetchedAt ? new Date(query.data.fetchedAt).toLocaleTimeString("th-TH") : "ยังไม่อ่าน"}</p></div>
-        </div>
-      </header>
+    <div className="bb-telegram-room st-runtime-room telegram-runtime-room min-h-full space-y-5 text-white">
+      <Room1Header
+        room={room === "sent" ? "ROOM 01 · SENT" : "ROOM 01 · HOLD QUEUE"}
+        kicker={room === "sent" ? "ROOM 01 · SENT · TELEGRAM DELIVERY ·" : "ROOM 01 · HOLD QUEUE · TELEGRAM DELIVERY ·"}
+        title={room === "sent" ? <>ห้องส่ง <span className="text-cyan-300">✦</span> TELEGRAM</> : <>คิวพัก <span className="text-cyan-300">✦</span> ดักสองชั้น</>}
+        subtitle={room === "sent" ? "รายการที่เข้าสายส่ง Telegram และอยู่ในสถานะส่งแล้ว" : "คิวพักก่อนส่งสำหรับตรวจบิลและดักข้อมูลสองชั้น"}
+        statusLabel={room === "sent" ? "LIVE · SENT LANE" : "LIVE · HOLD QUEUE"}
+        metaLabel={query.data?.fetchedAt ? `อัปเดตล่าสุด ${new Date(query.data.fetchedAt).toLocaleTimeString("th-TH")}` : "ยังไม่อ่านข้อมูล"}
+        contextText={room === "sent" ? "รายการส่งแล้วในสาย Telegram · ตรวจบิลย้อนหลัง · อ่านจากแหล่งเดียวกับ ROOM 01 · " : "คิวพักก่อนส่ง · ดักข้อมูลสองชั้น · ตรวจบิลและสถานะก่อนยิง · "}
+        guideHref="/system-manual#room-01"
+        kpis={[
+          { label: "รอส่ง", value: waiting.length, suffix: "บิลในคิวพัก", tone: "amber" },
+          { label: "ส่งแล้วในข้อมูลที่อ่าน", value: allOrders.filter(isSent).length, suffix: "สถานะส่งแล้ว", tone: "cyan" },
+        ]}
+        toolbar={<div className="flex flex-col gap-2 sm:flex-row sm:items-center"><span className="whitespace-nowrap text-xs font-semibold text-fuchsia-200">หัวบิลสำรอง</span><Input value={header} onChange={(event) => setHeader(event.target.value)} aria-label="หัวบิลสำรอง ใช้เมื่อ stock_notice ว่าง" className="border-fuchsia-400/30 bg-black/30 text-fuchsia-50 placeholder:text-fuchsia-200/30" /><span className="whitespace-nowrap text-[10px] text-fuchsia-200/50">ใช้เมื่อ stock_notice ว่างเท่านั้น</span></div>}
+      />
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className={`relative overflow-hidden rounded-2xl border border-fuchsia-300/35 bg-[#0b0715]/90 px-4 py-4 text-center text-fuchsia-100 shadow-[inset_0_0_30px_rgba(168,85,247,.12),0_0_28px_rgba(168,85,247,.12)] ${lane.tone}`}><div className="pointer-events-none absolute inset-0 opacity-20 [background-image:linear-gradient(rgba(255,255,255,.12)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.12)_1px,transparent_1px)] [background-size:18px_18px]" /><div className="bb-running-line absolute inset-x-0 top-0 h-px" /><p className="relative text-[10px] font-bold tracking-[0.28em] opacity-70">PACKING ZONE</p><div className="relative mx-auto mt-2 flex h-16 w-16 items-center justify-center rounded-full border-2 border-fuchsia-300/70 text-3xl shadow-[0_0_24px_rgba(217,70,239,.55)] animate-pulse">▣</div><p className="relative mt-2 text-2xl font-black tracking-tight">{lane.label}</p><p className="relative text-[10px] font-bold tracking-[0.35em] opacity-70">{lane.mark}</p></div>

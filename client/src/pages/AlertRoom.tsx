@@ -45,24 +45,24 @@ export default function AlertRoom() {
   const people = useMemo(() => new Set(rows.map((r: any) => r.person_key).filter(Boolean)).size, [rows]);
   const hotRows = rows.filter((r: any) => r.is_bot_summary || Number(r.duplicate_signature_count) > 1).slice(0, 5);
 
-  return <div className="telegram-alert-room blackbox-room min-h-full space-y-5 p-2 text-white sm:p-4 lg:p-6"><Room1Header />
-    <header className="blackbox-hero relative overflow-hidden rounded-[2rem] border border-fuchsia-300/25 bg-[#13091d]/90 p-5 shadow-[0_0_70px_rgba(215,45,220,.12)] sm:p-7">
-      <div className="hero-scanline" />
-      <div className="relative z-10 flex flex-wrap items-start justify-between gap-5">
-        <div>
-          <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.32em] text-fuchsia-300"><GitCompareArrows className="h-4 w-4" /> ROOM 01 · CHANGE ALERT <span className="text-cyan-300/80">/ CHANGE HISTORY</span></div>
-          <h1 className="mt-3 font-mono text-3xl font-semibold tracking-tight text-white sm:text-5xl">ประวัติเปลี่ยนข้อมูล · ROOM 01</h1>
-          <p className="mt-3 max-w-3xl text-sm leading-6 text-fuchsia-100/60">อ่านจาก ROOM 01 canonical view · แสดงเฉพาะออเดอร์ที่ลูกค้าเปลี่ยนข้อมูล และเทียบรายการเดิม → รายการใหม่</p>
-        </div>
-        <div className="flex items-center gap-2"><div className="live-chip"><span className="live-dot" />LIVE · 30s</div><Button variant="outline" onClick={() => query.refetch()} className="border-fuchsia-300/35 bg-fuchsia-500/10 text-fuchsia-100 hover:bg-fuchsia-500/20"><RefreshCw className={query.isFetching ? "mr-2 h-4 w-4 animate-spin" : "mr-2 h-4 w-4"} />สแกนใหม่</Button></div>
-      </div>
-      <div className="relative z-10 mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <SignalMetric icon={<Radio />} label="รายการในห้อง" value={rows.length} color="pink" hint="หลักฐานที่ยังมองเห็น" />
-        <SignalMetric icon={<Waypoints />} label="เส้นทางลูกค้า" value={people} color="violet" hint="กลุ่มตัวตนที่ระบบพบ" />
-        <SignalMetric icon={<Bot />} label="รอยมือบอท" value={botCount} color="cyan" hint="ข้อความสรุปที่ต้องเทียบ" />
-        <SignalMetric icon={<Zap />} label="จุดร้อน" value={duplicateCount} color="fuchsia" hint="ลายเซ็นที่กำลังซ้อน" />
-      </div>
-    </header>
+  return <div className="telegram-alert-room blackbox-room min-h-full space-y-5 p-2 text-white sm:p-4 lg:p-6">
+    <Room1Header
+      room="ROOM 01 · CHANGE ALERT"
+      kicker="ROOM 01 · CHANGE ALERT / CHANGE HISTORY ·"
+      title={<>ประวัติเปลี่ยนข้อมูล <span className="text-cyan-300">✦</span> ROOM 01</>}
+      subtitle="อ่านจาก ROOM 01 canonical view · แสดงเฉพาะออเดอร์ที่ลูกค้าเปลี่ยนข้อมูล และเทียบรายการเดิม → รายการใหม่"
+      statusLabel="LIVE · 30s"
+      metaLabel="CANONICAL VIEW · CHANGE TRACE"
+      contextText="ออเดอร์ที่ลูกค้าเปลี่ยนข้อมูล · เทียบรายการเดิมกับรายการใหม่ · เก็บหลักฐานการเปลี่ยนไว้ตรวจย้อนหลัง · "
+      guideHref="/system-manual#room-01"
+      actions={<Button variant="outline" onClick={() => query.refetch()} className="border-fuchsia-300/35 bg-fuchsia-500/10 text-fuchsia-100 hover:bg-fuchsia-500/20"><RefreshCw className={query.isFetching ? "mr-2 h-4 w-4 animate-spin" : "mr-2 h-4 w-4"} />สแกนใหม่</Button>}
+      kpis={query.data ? [
+        { label: "รายการในห้อง", value: rows.length, suffix: "หลักฐานที่ยังมองเห็น", tone: "pink" },
+        { label: "เส้นทางลูกค้า", value: people, suffix: "กลุ่มตัวตนที่ระบบพบ", tone: "violet" },
+        { label: "รอยมือบอท", value: botCount, suffix: "ข้อความสรุปที่ต้องเทียบ", tone: "cyan" },
+        { label: "จุดร้อน", value: duplicateCount, suffix: "ลายเซ็นที่กำลังซ้อน", tone: "fuchsia" },
+      ] : undefined}
+    />
 
     <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
       <div className="alert-audit-panel min-w-0 rounded-[1.75rem] border border-fuchsia-300/20 bg-[#0f0919]/90 shadow-[0_0_40px_rgba(141,50,220,.08)]">

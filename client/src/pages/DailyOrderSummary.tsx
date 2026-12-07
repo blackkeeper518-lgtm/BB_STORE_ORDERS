@@ -52,18 +52,27 @@ export default function DailyOrderSummary() {
     const link = document.createElement("a"); link.href = url; link.download = `genesis-daily-summary-${date}.csv`; link.click(); URL.revokeObjectURL(url);
   };
 
-  return <div className="st-runtime-room daily-order-summary-room min-h-[calc(100vh-2rem)] space-y-4 bg-[#070716] p-2 text-white sm:p-4 lg:p-6"><Room1Header />
-    <header className="relative overflow-hidden rounded-3xl border border-fuchsia-400/25 bg-[radial-gradient(ellipse_at_top_left,_rgba(168,85,247,0.20),_transparent_50%),linear-gradient(120deg,_#120d28,_#09091a)] p-4 shadow-[0_0_22px_rgba(168,85,247,.16)] sm:p-6">
-      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-cyan-400/10 blur-3xl" />
-      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div><div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.22em] text-cyan-200"><Archive className="h-4 w-4" /> ห้องสรุปออเดอร์รายวัน <Sparkles className="h-3.5 w-3.5 text-fuchsia-300" /></div><h1 className="mt-2 text-2xl font-semibold sm:text-3xl">สรุปออเดอร์รายวัน</h1><p className="mt-1 text-xs leading-5 text-violet-100/60">ข้อมูลมาจาก ROOM 01 canonical view · เลือกวันแล้วดูยอดรวมกับรายการออเดอร์ได้ทันที</p></div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"><Input aria-label="เลือกวันที่" type="date" value={date} onChange={event => setDate(event.target.value)} className="col-span-2 w-full border-cyan-300/25 bg-[#09091a]/80 text-white [color-scheme:dark] sm:w-40" /><Button variant="outline" onClick={() => void query.refetch()} className="border-cyan-300/25 bg-cyan-400/10 text-cyan-100"><RefreshCw className={`mr-1.5 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`} />รีเฟรช</Button><Button variant="outline" onClick={exportCsv} disabled={!orders.length} className="border-emerald-300/25 bg-emerald-400/10 text-emerald-100"><Download className="mr-1.5 h-4 w-4" />CSV</Button></div>
-      </div>
-      <div className="relative mt-4 flex items-center gap-2 rounded-2xl border border-cyan-300/20 bg-black/25 px-3"><Search className="h-4 w-4 shrink-0 text-cyan-200/70" /><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="ค้นหาออเดอร์ / ลูกค้า / เบอร์ / เพจ" className="border-0 bg-transparent text-sm text-white placeholder:text-violet-100/35 focus-visible:ring-0" /></div>
-      <div className="relative mt-3 flex flex-wrap gap-2"><Link href="/orders"><Button size="sm" variant="outline" className="border-fuchsia-300/25 bg-fuchsia-400/[.07] text-fuchsia-100">เปิดหน้าจัดการออเดอร์</Button></Link><Link href="/mobile-inbox"><Button size="sm" variant="outline" className="border-cyan-300/25 bg-cyan-400/[.07] text-cyan-100">เปิดแอปแชท Mobile Inbox</Button></Link></div>
-    </header>
+  return <div className="st-runtime-room daily-order-summary-room min-h-[calc(100vh-2rem)] space-y-4 bg-[#070716] p-2 text-white sm:p-4 lg:p-6">
+    <Room1Header
+      room="ROOM 01 · DAILY SUMMARY"
+      kicker="ROOM 01 · DAILY ORDER SUMMARY ·"
+      title={<>สรุปออเดอร์ <span className="text-cyan-300">✦</span> รายวัน</>}
+      subtitle="ข้อมูลมาจาก ROOM 01 canonical view · เลือกวันแล้วดูยอดรวมกับรายการออเดอร์ได้ทันที"
+      statusLabel="LIVE · DAILY VIEW"
+      metaLabel="CANONICAL VIEW · DAY TOTAL"
+      contextText="สรุปยอดออเดอร์รายวัน · เลือกวันแล้วเห็นยอดรวมทันที · อ่านจาก canonical view เดียวกับ ROOM 01 · "
+      guideHref="/system-manual#room-01"
+      actions={<><Input aria-label="เลือกวันที่" type="date" value={date} onChange={event => setDate(event.target.value)} className="w-40 border-cyan-300/25 bg-[#09091a]/80 text-white [color-scheme:dark]" /><Button variant="outline" onClick={() => void query.refetch()} className="border-cyan-300/25 bg-cyan-400/10 text-cyan-100"><RefreshCw className={`mr-1.5 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`} />รีเฟรช</Button><Button variant="outline" onClick={exportCsv} disabled={!orders.length} className="border-emerald-300/25 bg-emerald-400/10 text-emerald-100"><Download className="mr-1.5 h-4 w-4" />CSV</Button></>}
+      toolbar={<div className="space-y-2"><div className="flex items-center gap-2 rounded-2xl border border-cyan-300/20 bg-black/25 px-3"><Search className="h-4 w-4 shrink-0 text-cyan-200/70" /><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="ค้นหาออเดอร์ / ลูกค้า / เบอร์ / เพจ" className="border-0 bg-transparent text-sm text-white placeholder:text-violet-100/35 focus-visible:ring-0" /></div><div className="flex flex-wrap gap-2"><Link href="/orders"><Button size="sm" variant="outline" className="border-fuchsia-300/25 bg-fuchsia-400/[.07] text-fuchsia-100">เปิดหน้าจัดการออเดอร์</Button></Link><Link href="/mobile-inbox"><Button size="sm" variant="outline" className="border-cyan-300/25 bg-cyan-400/[.07] text-cyan-100">เปิดแอปแชท Mobile Inbox</Button></Link></div></div>}
+      kpis={query.data ? [
+        { label: "ส่งแล้ว", value: stats.total.toLocaleString("th-TH"), suffix: "บิลในวันที่เลือก", tone: "green" },
+        { label: "COD รวม", value: `${stats.cod.toLocaleString("th-TH")} ฿`, suffix: "ยอดเก็บปลายทาง", tone: "amber" },
+        { label: "จำนวนเพจ", value: stats.pages.toLocaleString("th-TH"), suffix: "เพจที่มีออเดอร์", tone: "fuchsia" },
+        { label: "ขนส่ง", value: stats.carriers.toLocaleString("th-TH"), suffix: "ขนส่งที่ใช้งาน", tone: "cyan" },
+      ] : undefined}
+    />
 
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3"><SummaryStat icon={CheckCircle2} label="ส่งแล้ว" value={stats.total.toLocaleString("th-TH")} tone="text-emerald-300" /><SummaryStat icon={WalletCards} label="COD รวม" value={`${stats.cod.toLocaleString("th-TH")} ฿`} tone="text-orange-300" /><SummaryStat icon={Store} label="จำนวนเพจ" value={stats.pages.toLocaleString("th-TH")} tone="text-fuchsia-200" /><SummaryStat icon={Send} label="ขนส่ง" value={stats.carriers.toLocaleString("th-TH")} tone="text-cyan-200" /></div>
+
 
     {query.isError ? <Card className="rounded-2xl border-rose-400/30 bg-rose-950/20"><CardContent className="p-4 text-sm text-rose-100"><p className="font-semibold">อ่าน ROOM 01 ไม่สำเร็จ</p><p className="mt-1 break-words text-xs text-rose-100/70">{query.error instanceof Error ? query.error.message : "ตรวจการเชื่อมต่อ ROOM 01 canonical view"}</p></CardContent></Card> : null}
 

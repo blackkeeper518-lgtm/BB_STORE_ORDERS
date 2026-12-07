@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Database } from "lucide-react";
 import { useState } from "react";
 
@@ -61,15 +61,33 @@ type OrderControlHeroProps = {
   previewThemeName?: string;
   previewColorMix?: number;
   style?: CSSProperties;
+  kicker?: ReactNode;
+  title?: ReactNode;
+  subtitle?: ReactNode;
+  statusLabel?: ReactNode;
+  metaLabel?: ReactNode;
+  actions?: ReactNode;
+  toolbar?: ReactNode;
 };
 
-export function OrderControlHero({ clock, preview = false, previewThemeName = "ACTIVE THEME", previewColorMix = 50, style }: OrderControlHeroProps) {
+export function OrderControlHero({ clock, preview = false, previewThemeName = "ACTIVE THEME", previewColorMix = 50, style, kicker, title, subtitle, statusLabel, metaLabel, actions, toolbar }: OrderControlHeroProps) {
   const [ledMode, setLedMode] = useState<LedMode>(readOrderControlLedMode);
 
   function chooseLedMode(nextMode: LedMode) {
     setLedMode(nextMode);
     try { window.localStorage.setItem(ORDER_CONTROL_LED_MODE_STORAGE_KEY, nextMode); } catch { /* the display still updates for this session */ }
   }
+
+  const clockCard = (
+    <div className="central-clock hero-clock cyber-glass-circuit-card relative z-10">
+      <CircuitLayer />
+      <div className="cyber-glass-reflection" aria-hidden="true" />
+      <span className="central-clock-label">ORDER_TIME_DISPLAY · BANGKOK</span>
+      <strong>{clock.toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</strong>
+      <span className="central-clock-date">{clock.toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
+      <small>{preview ? "เวลาไทย · LIVE PREVIEW" : "ศูนย์เวลาออเดอร์จาก n8n · ไม่ใช้เวลาระบบ"}</small>
+    </div>
+  );
 
   return (
     <header className="blackbox-hero cyber-glow cyber-glass-circuit-card order-led-banner relative flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-2xl border border-fuchsia-400/20 p-4 sm:p-5" data-led-mode={ledMode} style={style}>
@@ -78,12 +96,12 @@ export function OrderControlHero({ clock, preview = false, previewThemeName = "A
       <div className="order-led-vignette" aria-hidden="true" />
       <div className="cyber-glass-reflection" aria-hidden="true" />
       <div className="order-led-content relative z-10 max-w-3xl">
-        <p className="orbit-kicker flex items-center gap-2 text-cyan-200/80"><Database className="h-3.5 w-3.5 text-cyan-300" /> {preview ? "BB STORE · APPEARANCE CONTROL ROOM ·" : "ศูนย์ควบคุมออเดอร์จาก n8n ·"}</p>
-        <h1 className="cyber-title mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">ORDER CONTROL <span className="text-cyan-300">✦</span> BB STORE</h1>
-        <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-300/75">{preview ? "พรีวิวหัวห้องออเดอร์จริง · ปรับธีมและค่ากระจกแล้วเห็นผลได้ทันที" : "เห็นต้นทาง สถานะ และเวลาจริงในจอเดียว"}</p>
+        <p className="orbit-kicker flex items-center gap-2 text-cyan-200/80"><Database className="h-3.5 w-3.5 text-cyan-300" /> {kicker ?? (preview ? "BB STORE · APPEARANCE CONTROL ROOM ·" : "ศูนย์ควบคุมออเดอร์จาก n8n ·")}</p>
+        <h1 className="cyber-title mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">{title ?? <>ORDER CONTROL <span className="text-cyan-300">✦</span> BB STORE</>}</h1>
+        <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-300/75">{subtitle ?? (preview ? "พรีวิวหัวห้องออเดอร์จริง · ปรับธีมและค่ากระจกแล้วเห็นผลได้ทันที" : "เห็นต้นทาง สถานะ และเวลาจริงในจอเดียว")}</p>
         <div className="order-led-status mt-3 flex flex-wrap items-center gap-2">
-          <span className="live-chip"><span className="live-dot" /> {preview ? "LIVE APPEARANCE PREVIEW" : "LIVE ORDER STREAM"}</span>
-          <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300/70">{preview ? `${previewThemeName} · PRIMARY ${100 - Math.round(previewColorMix)}% / ACCENT ${Math.round(previewColorMix)}%` : "HERMES ARCHIVE · SECURE LINK"}</span>
+          <span className="live-chip"><span className="live-dot" /> {statusLabel ?? (preview ? "LIVE APPEARANCE PREVIEW" : "LIVE ORDER STREAM")}</span>
+          <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300/70">{metaLabel ?? (preview ? `${previewThemeName} · PRIMARY ${100 - Math.round(previewColorMix)}% / ACCENT ${Math.round(previewColorMix)}%` : "HERMES ARCHIVE · SECURE LINK")}</span>
           <div className="order-led-picker" role="group" aria-label="เลือกภาพพื้นหลังจอ LED ของแบนเนอร์">
             <span className="order-led-picker-label">DISPLAY</span>
             {LED_MODES.map(mode => (
@@ -100,15 +118,14 @@ export function OrderControlHero({ clock, preview = false, previewThemeName = "A
             <span className="order-led-mode-name" aria-live="polite">{LED_MODES.find(mode => mode.id === ledMode)?.name}</span>
           </div>
         </div>
+        {toolbar ? <div className="mt-3 w-full max-w-2xl min-w-0">{toolbar}</div> : null}
       </div>
-      <div className="central-clock hero-clock cyber-glass-circuit-card relative z-10">
-        <CircuitLayer />
-        <div className="cyber-glass-reflection" aria-hidden="true" />
-        <span className="central-clock-label">ORDER_TIME_DISPLAY · BANGKOK</span>
-        <strong>{clock.toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</strong>
-        <span className="central-clock-date">{clock.toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
-        <small>{preview ? "เวลาไทย · LIVE PREVIEW" : "ศูนย์เวลาออเดอร์จาก n8n · ไม่ใช้เวลาระบบ"}</small>
-      </div>
+      {actions ? (
+        <div className="relative z-10 flex w-full min-w-0 flex-col gap-3 sm:w-auto sm:items-end">
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">{actions}</div>
+          {clockCard}
+        </div>
+      ) : clockCard}
     </header>
   );
 }

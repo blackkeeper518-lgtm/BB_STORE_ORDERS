@@ -1,7 +1,71 @@
-import { useEffect, useState } from "react";
-import { OrderControlHero } from "@/components/OrderControlHero";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link } from "wouter";
+import { Database, ExternalLink } from "lucide-react";
+import { CircuitLayer, OrderControlHero } from "@/components/OrderControlHero";
 
-export function Room1Header() {
+/**
+ * Shared header ของ ROOM 1
+ * ------------------------------------------------------------------
+ * คัดลอกแผงหัวห้องของ ORDER CONTROL มาเป็น component กลาง
+ * - โครง/เอฟเฟกต์/นาฬิกา/LED display มาจาก OrderControlHero ตัวเดียว
+ * - เนื้อหา (kicker / title / subtitle / status) รับเข้ามาต่อห้อง
+ * - แถบบริบทห้อง (.room-context-bar) อยู่ในแผงเดียวกัน
+ * - KPI (.signal-metric) แสดงเฉพาะห้องที่ส่งข้อมูลจริงเข้ามา
+ *   ห้องไหนไม่มีข้อมูลจริง ก็ไม่ต้องส่ง kpis แล้วใช้เฉพาะ header
+ * ห้อง ORDER / ORDER CONTROL ยังใช้ OrderControlHero ตรง ๆ ไม่ถูกแตะ
+ */
+
+export type Room1MetricTone = "pink" | "violet" | "cyan" | "green" | "fuchsia" | "amber" | "sky" | "rose";
+
+export type Room1Kpi = {
+  label: string;
+  value: string | number;
+  suffix?: string;
+  tone?: Room1MetricTone;
+};
+
+export type Room1HeaderProps = {
+  /** ป้ายห้องบนแถบบริบท เช่น "ROOM 01 · HOLD QUEUE" */
+  room: string;
+  kicker: ReactNode;
+  title: ReactNode;
+  subtitle?: ReactNode;
+  statusLabel?: ReactNode;
+  metaLabel?: ReactNode;
+  contextText?: ReactNode;
+  guideHref?: string;
+  guideLabel?: string;
+  actions?: ReactNode;
+  toolbar?: ReactNode;
+  /** ส่งเฉพาะตอนที่มีข้อมูลจริงเท่านั้น */
+  kpis?: Room1Kpi[];
+  className?: string;
+};
+
+const KPI_COLUMNS: Record<number, string> = {
+  1: "lg:grid-cols-1",
+  2: "lg:grid-cols-2",
+  3: "lg:grid-cols-3",
+  4: "lg:grid-cols-4",
+};
+
+export function Room1Metric({ label, value, suffix, tone = "violet" }: Room1Kpi & { tone?: Room1MetricTone }) {
+  return (
+    <div className={`signal-metric metric-glass cyber-glass-circuit-card signal-${tone}`}>
+      <CircuitLayer />
+      <div className="cyber-glass-reflection" aria-hidden="true" />
+      <div className="metric-glass-content">
+        <div className="metric-topline">
+          <p className="metric-label">{label}</p>
+        </div>
+        <p className="metric-value">{value}</p>
+        {suffix ? <p className="metric-caption">{suffix}</p> : null}
+      </div>
+    </div>
+  );
+}
+
+export function Room1Header({ room, kicker, title, subtitle, statusLabel, metaLabel, contextText, guideHref, guideLabel, actions, toolbar, kpis, className }: Room1HeaderProps) {
   const [clock, setClock] = useState(() => new Date());
 
   useEffect(() => {
@@ -9,5 +73,33 @@ export function Room1Header() {
     return () => window.clearInterval(timer);
   }, []);
 
-  return <OrderControlHero clock={clock} />;
+  const visibleKpis = (kpis ?? []).filter((kpi) => kpi.value !== undefined && kpi.value !== null && String(kpi.value).trim() !== "");
+  const kpiColumns = KPI_COLUMNS[Math.min(visibleKpis.length, 4)] ?? KPI_COLUMNS[4];
+  const kpiWidth = visibleKpis.length === 1 ? "max-w-md" : visibleKpis.length === 2 ? "max-w-3xl" : visibleKpis.length === 3 ? "max-w-5xl" : "";
+
+  return (
+    // scope "order-control-room" ทำให้แผงหัวห้องใช้สไตล์ชุดเดียวกับ ORDER CONTROL
+    // (LED display / นาฬิกา / live chip / KPI) โดยไม่ต้องคัดลอก CSS ซ้ำ
+    <div className={`room1-shared-header order-control-room min-w-0 space-y-3 ${className ?? ""}`} data-room1-header={room}>
+      <OrderControlHero clock={clock} kicker={kicker} title={title} subtitle={subtitle} statusLabel={statusLabel} metaLabel={metaLabel} actions={actions} toolbar={toolbar} />
+
+      <div className="room-context-bar rounded-xl" aria-label={`บริบทของ ${room}`}>
+        <strong className="room-context-label">{room}</strong>
+        <div className="room-context-marquee" aria-label={`หน้าที่ของ ${room}`}>
+          <span>{contextText ?? subtitle ?? ""}</span>
+        </div>
+        {guideHref ? (
+          <Link href={guideHref} className="room-context-guide" aria-label={`เปิดคู่มือ ${room}`}>
+            <Database className="h-3.5 w-3.5" /> {guideLabel ?? "คู่มือห้องนี้"} <ExternalLink className="h-3 w-3 opacity-70" />
+          </Link>
+        ) : null}
+      </div>
+
+      {visibleKpis.length ? (
+        <section className={`grid gap-3 sm:grid-cols-2 ${kpiColumns} ${kpiWidth}`} aria-label={`ตัวเลขสรุป ${room}`}>
+          {visibleKpis.map((kpi) => <Room1Metric key={kpi.label} {...kpi} />)}
+        </section>
+      ) : null}
+    </div>
+  );
 }

@@ -6777,3 +6777,15 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .line-sound-actions button svg { width:16px; height:16px; }
 .line-sound-actions button:disabled { opacity:.4; }
 @media (prefers-reduced-motion: reduce) { .line-runtime-room::before { animation:none; } }
+
+/* ROOM 1 shared header · ใช้ scope สไตล์เดียวกับ ORDER CONTROL แต่ไม่ทาสีพื้นทั้งก้อน */
+.room1-shared-header.order-control-room {
+  background: transparent !important;
+  background-image: none !important;
+  background-color: transparent !important;
+}
+.room1-shared-header.order-control-room::before,
+.room1-shared-header.order-control-room::after {
+  content: none !important;
+  display: none !important;
+}

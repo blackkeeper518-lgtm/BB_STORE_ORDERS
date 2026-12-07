@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Room1Header } from "@/components/Room1Header";
 import { readBlackboxRoom } from "@/lib/canonical";
 import { AlertTriangle, ArrowUpRight, Bot, CheckCircle2, Database, ExternalLink, FileSearch, Fingerprint, Inbox, RefreshCw, Search, ShieldAlert, Skull, Sparkles, Waypoints, XCircle, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -255,11 +256,6 @@ export default function BlackboxRoom() {
   const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<BlackboxFilter>("ALL");
-  const [clock, setClock] = useState(() => new Date());
-  useEffect(() => {
-    const timer = window.setInterval(() => setClock(new Date()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
   const query = useQuery({ queryKey: ["blackbox-room", search], queryFn: () => readBlackboxRoom(search), refetchInterval: BLACKBOX_AUTO_REFRESH_MS });
   // Death Note may retain historical rows from before the route override.
   // Blackbox must only expose the five dark/review routes; ⚪/unknown rows stay out.
@@ -302,24 +298,16 @@ export default function BlackboxRoom() {
   return (
     <div className="cosmic-stage order-control-room order-visual-scope blackbox-v2-room min-h-full space-y-3 p-2 text-white sm:p-3 lg:p-4">
       <span className="cosmic-corner tl" /><span className="cosmic-corner br" />
-      <header className="blackbox-hero cyber-glow relative flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-2xl border border-fuchsia-400/20 p-4 sm:p-5">
-        <div className="hero-scanline" />
-        <div className="relative z-10 max-w-3xl">
-          <p className="orbit-kicker flex items-center gap-2 text-cyan-200/80"><Database className="h-3.5 w-3.5 text-cyan-300" /> ⚫ ห้องดำ · ออเดอร์ต้องตรวจ</p>
-          <h1 className="cyber-title mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">⚫ ห้องดำ <span className="text-cyan-300">✦</span> BLACKBOX</h1>
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-300/75">ดูออเดอร์ที่ต้องตรวจ · อ่านชื่อ เบอร์ COD ที่อยู่ และสินค้าได้ในใบเดียว</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2"><span className="live-chip"><span className="live-dot" /> LIVE · อัปเดตทุก 30 นาที</span><span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300/70">ข้อมูลจาก n8n · อ่านอย่างเดียว</span></div>
-        </div>
-        <div className="central-clock hero-clock relative z-10"><span className="central-clock-label">เวลารายการ · กรุงเทพฯ</span><strong>{clock.toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</strong><span className="central-clock-date">{clock.toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span><small>เวลาอ้างอิงจากข้อมูลออเดอร์</small></div>
-        <div className="blackbox-v2-heading-row relative z-10 w-full">
-        </div>
-      </header>
-
-      <div className="room-context-bar rounded-xl" aria-label="บริบทของ BLACKBOX · DEATH NOTE">
-        <strong className="room-context-label">⚫ ห้องดำ</strong>
-        <div className="room-context-marquee" aria-label="หน้าที่ของห้องดำ"><span>ออเดอร์ที่ต้องตรวจ · ดูที่อยู่จริง สินค้าจริง COD และสถานะในใบเดียว · </span></div>
-        <span className="room-context-guide"><Skull className="h-3.5 w-3.5" /> อ่านข้อมูลออเดอร์ <Zap className="h-3 w-3 opacity-70" /></span>
-      </div>
+      <Room1Header
+        room="⚫ BLACKBOX"
+        kicker="⚫ ห้องดำ · ออเดอร์ต้องตรวจ ·"
+        title={<>⚫ ห้องดำ <span className="text-cyan-300">✦</span> BLACKBOX</>}
+        subtitle="ดูออเดอร์ที่ต้องตรวจ · อ่านชื่อ เบอร์ COD ที่อยู่ และสินค้าได้ในใบเดียว"
+        statusLabel="LIVE · อัปเดตทุก 30 นาที"
+        metaLabel="ข้อมูลจาก n8n · อ่านอย่างเดียว"
+        contextText="ออเดอร์ที่ต้องตรวจ · ดูที่อยู่จริง สินค้าจริง COD และสถานะในใบเดียว · "
+        guideHref="/system-manual#room-01"
+      />
 
       <div className="blackbox-v2-stats">
         <Metric icon={<Skull />} label="⚫ ทั้งหมด" value={rows.length} hint="กดเพื่อกรอง · รีเฟรช" tone="danger" active={activeFilter === "ALL"} onClick={() => applyFilter("ALL")} />
