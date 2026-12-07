@@ -351,6 +351,7 @@ with source_rows as (
     c.message_time_display,
     coalesce(nullif(c.customer_message_text, ''), nullif(c.message_text, '')) as preview,
     c.customer_message_text,
+    null::text as page_message_text,
     c.message_text,
     c.has_attachment,
     c.attachment_type,
@@ -405,6 +406,7 @@ with source_rows as (
     p.message_time_display,
     coalesce(nullif(p.page_message_text, ''), nullif(p.message_text, ''), nullif(p.customer_message_text, '')) as preview,
     p.customer_message_text,
+    coalesce(nullif(p.page_message_text, ''), nullif(p.message_text, '')) as page_message_text,
     coalesce(nullif(p.page_message_text, ''), nullif(p.message_text, '')) as message_text,
     p.has_attachment,
     p.attachment_type,
@@ -470,6 +472,10 @@ with source_rows as (
     case when lower(coalesce(l.direction, l.speaker, l.source, '')) like '%out%'
       or lower(coalesce(l.direction, l.speaker, l.source, '')) like '%page%'
       or lower(coalesce(l.direction, l.speaker, l.source, '')) like '%admin%'
+      then coalesce(nullif(l.message_text, ''), nullif(l.text, '')) else null end as page_message_text,
+    case when lower(coalesce(l.direction, l.speaker, l.source, '')) like '%out%'
+      or lower(coalesce(l.direction, l.speaker, l.source, '')) like '%page%'
+      or lower(coalesce(l.direction, l.speaker, l.source, '')) like '%admin%'
       then coalesce(nullif(l.message_text, ''), nullif(l.text, '')) else null end as message_text,
     false as has_attachment,
     null::text as attachment_type,
@@ -524,6 +530,7 @@ latest_room_row as (
     message_time_display,
     preview,
     customer_message_text,
+    page_message_text,
     message_text,
     has_attachment,
     attachment_type,
