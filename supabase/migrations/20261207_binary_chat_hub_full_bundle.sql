@@ -77,9 +77,12 @@ create table if not exists public."Cust_Chat⭐BINARY_xXx_STAR" (
   shipping_carrier text null
 ) TABLESPACE pg_default;
 
-create unique INDEX IF not exists ux_cust_chat_message_id on public."Cust_Chat⭐BINARY_xXx_STAR" using btree (message_id) TABLESPACE pg_default
-where
-  (NULLIF(btrim(message_id), ''::text) is not null);
+-- PostgREST/n8n uses on_conflict=message_id. A partial index cannot satisfy
+-- that specification, so this must be a plain unique index. NULL remains
+-- allowed by PostgreSQL and does not collide with another NULL.
+drop index if exists public.ux_cust_chat_message_id;
+create unique index if not exists ux_cust_chat_message_id
+  on public."Cust_Chat⭐BINARY_xXx_STAR" using btree (message_id) TABLESPACE pg_default;
 
 create index IF not exists ix_cust_chat_phone on public."Cust_Chat⭐BINARY_xXx_STAR" using btree (phone) TABLESPACE pg_default;
 alter table public."Cust_Chat⭐BINARY_xXx_STAR" add column if not exists message_row_id bigint;
@@ -151,7 +154,10 @@ create table if not exists public."Pg_Chat⭐BINARY_xXx_STAR" (
   shipping_carrier text null
 ) TABLESPACE pg_default;
 
--- Pg writer ใช้ dedupe_key เป็นคีย์ upsert; ไม่สร้าง unique message_id ซ้อนอีกชั้น
+-- n8n/PostgREST also writes this table with on_conflict=message_id.
+drop index if exists public.ux_pg_chat_message_id;
+create unique index if not exists ux_pg_chat_message_id
+  on public."Pg_Chat⭐BINARY_xXx_STAR" using btree (message_id) TABLESPACE pg_default;
 create index IF not exists ix_pg_chat_phone on public."Pg_Chat⭐BINARY_xXx_STAR" using btree (phone) TABLESPACE pg_default;
 alter table public."Pg_Chat⭐BINARY_xXx_STAR" add column if not exists message_row_id bigint;
 alter table public."Pg_Chat⭐BINARY_xXx_STAR" add column if not exists customer_message_text text;
@@ -238,8 +244,11 @@ alter table public.line_messages
 create index if not exists line_messages_line_user_idx on public.line_messages (line_user_id);
 create index if not exists line_messages_destination_idx on public.line_messages (destination);
 create index if not exists line_messages_conversation_idx on public.line_messages (conversation_id);
+-- Keep this non-partial because PostgREST on_conflict=event_id must match
+-- the unique index without an additional predicate.
+drop index if exists public.line_messages_event_id_uidx;
 create unique index if not exists line_messages_event_id_uidx
-  on public.line_messages (event_id) where nullif(btrim(event_id), '') is not null;
+  on public.line_messages (event_id);
 alter table public.line_messages enable row level security;
 alter table public.line_messages force row level security;
 drop policy if exists line_messages_service_role_only on public.line_messages;
