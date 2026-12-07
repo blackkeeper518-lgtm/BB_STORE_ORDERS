@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { RiskHeaderOverride } from "@/components/RiskHeaderOverride";
+import { Room1Header } from "@/components/Room1Header";
 import { Input } from "@/components/ui/input";
 import { trpc } from "@/lib/trpc";
 import { Archive, Check, ClipboardList, PackageCheck, RefreshCw, Search, Undo2 } from "lucide-react";
@@ -39,6 +40,7 @@ export default function PackingRoom({ historyOnly = false }: { historyOnly?: boo
   const refresh = () => void (historyOnly ? historyQuery.refetch() : queueQuery.refetch());
 
   return <main className="min-h-screen bg-[#070716] px-3 pb-8 pt-3 text-white sm:px-5">
+    <Room1Header />
     <div className="mx-auto w-full max-w-2xl space-y-3">
       <header className="rounded-3xl border border-violet-300/20 bg-[radial-gradient(ellipse_at_top_left,_rgba(168,85,247,.22),_transparent_55%),#0e0b20] p-4 shadow-[0_10px_35px_rgba(0,0,0,.3)] sm:p-6"><div className="flex items-start justify-between gap-3"><div><p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-cyan-200"><PackageCheck className="h-4 w-4" /> ROOM 01 · ORDER OPERATIONS</p><h1 className="mt-2 text-2xl font-bold text-white">{historyOnly ? "ประวัติแพ็ก" : "คิวรอแพ็ก"}</h1><p className="mt-1 text-xs leading-5 text-violet-100/55">ออเดอร์ผ่านการคัดจาก N8N แล้ว · หน้านี้มีเฉพาะงานแพ็ก</p></div><Button size="icon" variant="outline" onClick={refresh} disabled={loading} aria-label="รีเฟรช" className="h-10 w-10 shrink-0 border-cyan-300/25 bg-cyan-400/[.06] text-cyan-100"><RefreshCw className={loading ? "animate-spin" : ""} /></Button></div><div className="mt-4 flex gap-2"><Button type="button" onClick={() => setLocation("/packing")} className={`flex-1 rounded-xl ${!historyOnly ? "bg-amber-500/80 text-white" : "border-violet-300/20 bg-transparent text-violet-100/70"}`}><ClipboardList className="mr-2 h-4 w-4" />รอแพ็ก</Button><Button type="button" onClick={() => setLocation("/packing-history")} className={`flex-1 rounded-xl ${historyOnly ? "bg-cyan-600/80 text-white" : "border-violet-300/20 bg-transparent text-violet-100/70"}`}><Archive className="mr-2 h-4 w-4" />ประวัติแพ็ก</Button></div><div className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3"><Search className="h-4 w-4 shrink-0 text-violet-100/45" /><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="ค้นหาเลขออเดอร์ / ลูกค้า / เบอร์" className="h-10 border-0 bg-transparent text-white placeholder:text-violet-100/30 focus-visible:ring-0" /></div></header>
       {error ? <div className="rounded-2xl border border-rose-300/20 bg-rose-500/[.08] p-4 text-sm text-rose-100">โหลดข้อมูลไม่สำเร็จ: {error.message}<p className="mt-1 text-xs text-rose-100/60">ถ้ายังไม่ได้รัน migration ตาราง order_packing_status ให้รันไฟล์ migration ก่อน</p></div> : null}

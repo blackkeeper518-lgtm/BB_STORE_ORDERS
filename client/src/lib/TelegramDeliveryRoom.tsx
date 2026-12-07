@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Room1Header } from "@/components/Room1Header";
 import { markBbOrderSentByKey, readTelegramDeliveryOrders, searchThailandPostalMaster, updateBbOrderByKey, type PostalMasterMatch } from "@/lib/canonical";
 import { CheckCircle2, Clipboard, Clock3, Eye, MessageSquareText, RefreshCw, Send, ShieldAlert, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
@@ -500,7 +501,7 @@ export default function TelegramDeliveryRoom() {
   }
 
   return (
-    <div className="bb-telegram-room st-runtime-room telegram-runtime-room min-h-full space-y-5 text-white">
+    <div className="bb-telegram-room st-runtime-room telegram-runtime-room min-h-full space-y-5 text-white"><Room1Header />
       <header className="relative overflow-hidden rounded-3xl border border-fuchsia-400/30 bg-[#10091c] p-6 shadow-2xl shadow-fuchsia-950/30">
         <div className="bb-running-line pointer-events-none absolute inset-x-0 top-0 h-1" />
         <div className="flex flex-wrap items-start justify-between gap-4">

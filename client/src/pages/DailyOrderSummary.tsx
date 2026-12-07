@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { RiskHeaderOverride } from "@/components/RiskHeaderOverride";
+import { Room1Header } from "@/components/Room1Header";
 import { Input } from "@/components/ui/input";
 import { readGenesisOrderHistory } from "@/lib/canonical";
 import { Archive, CheckCircle2, Clipboard, Download, ExternalLink, RefreshCw, Search, Send, Sparkles, Store, WalletCards } from "lucide-react";
@@ -51,7 +52,7 @@ export default function DailyOrderSummary() {
     const link = document.createElement("a"); link.href = url; link.download = `genesis-daily-summary-${date}.csv`; link.click(); URL.revokeObjectURL(url);
   };
 
-  return <div className="st-runtime-room daily-order-summary-room min-h-[calc(100vh-2rem)] space-y-4 bg-[#070716] p-2 text-white sm:p-4 lg:p-6">
+  return <div className="st-runtime-room daily-order-summary-room min-h-[calc(100vh-2rem)] space-y-4 bg-[#070716] p-2 text-white sm:p-4 lg:p-6"><Room1Header />
     <header className="relative overflow-hidden rounded-3xl border border-fuchsia-400/25 bg-[radial-gradient(ellipse_at_top_left,_rgba(168,85,247,0.20),_transparent_50%),linear-gradient(120deg,_#120d28,_#09091a)] p-4 shadow-[0_0_22px_rgba(168,85,247,.16)] sm:p-6">
       <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-cyan-400/10 blur-3xl" />
       <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
