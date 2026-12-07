@@ -4770,7 +4770,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-led-empty { padding:7px; color:#8796ab; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; text-align:center; }
 .mobile-inbox-led-hud.is-searching { animation:bb-led-lock 1.15s steps(2,end) 1; }
 .mobile-inbox-themed .mobile-inbox-led-hud { border-color:color-mix(in srgb,var(--depth-accent,var(--mobile-accent)) 42%,transparent); }
-.mobile-inbox-themed .mobile-inbox-compose-row button[aria-label="จ่อเลขพัสดุเข้าช่องแชท"] { color:#9effc2; border-color:rgba(91,255,171,.36); box-shadow:0 0 12px rgba(91,255,171,.15); }
+.mobile-inbox-themed .mobile-inbox-compose-row button[aria-label="จ่อเลขพัสดุเข้าช่องแชท"] { color:color-mix(in srgb,var(--mobile-accent) 78%,white); border-color:color-mix(in srgb,var(--mobile-accent) 42%,transparent); box-shadow:0 0 12px color-mix(in srgb,var(--mobile-accent) 18%,transparent); }
 @keyframes bb-led-travel { 0%,100% { opacity:.42; filter:brightness(.8); transform:translateX(-2px); } 50% { opacity:1; filter:brightness(1.6); transform:translateX(2px); } }
 @keyframes bb-stock-marquee { from { transform:translateX(0); } to { transform:translateX(-50%); } }
 @keyframes bb-led-lock { 0%,100% { border-color:rgba(111,232,255,.34); box-shadow:0 0 0 rgba(111,232,255,0); } 18%,36%,54% { border-color:#b7fff4; box-shadow:0 0 18px rgba(111,232,255,.68),inset 0 0 16px rgba(111,232,255,.2); } }
