@@ -409,7 +409,6 @@ const GENESIS_HISTORY_COLUMNS = [
   "address_display_packer", "addressclean", "province", "zipcode", "sku",
   "final_product", "final_display_for_packer", "final_order_qty", "extracted_text_qty", "qty_display_th",
   "orderItems",
-  "product_items_v5",
   "product_map_sku_list", "product_map_master_sku_list", "customer_product_current", "customer_product_previous",
   "customer_change_summary", "customer_change_audit_is_current", "customer_change_audit_group_key",
   "pre_save_change_group_key", "pre_save_change_selected", "customer_change_admin_footer_text",
@@ -426,7 +425,7 @@ export async function readGenesisOrderHistory(date: string) {
   const match = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return { orders: [], total: 0, sourceView: "🌌MULTIVERSE_xXx_NEXUS", fetchedAt: new Date().toISOString() };
   const { data, error } = await api.from("🌌MULTIVERSE_xXx_NEXUS")
-    .select(ROOM_01_ORDER_COLUMNS)
+    .select(GENESIS_HISTORY_COLUMNS)
     .order("order_time_display", { ascending: false })
     .limit(ORDER_OPERATIONAL_LIMIT);
   if (error) fail(error);

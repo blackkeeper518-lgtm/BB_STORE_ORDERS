@@ -50,18 +50,10 @@ function itemFrom(value: unknown, fallbackSku = ""): HistoryProductItem | null {
 }
 
 export function parseHistoryProducts(row: Record<string, unknown>): HistoryProductItem[] {
-  const mappedSkus = list(row.product_map_master_sku_list).map(text).filter(Boolean);
-  const structured = list(row.product_items_v5)
-    .map((value, index) => itemFrom(value, mappedSkus[index] ?? ""))
-    .filter((item): item is HistoryProductItem => Boolean(item));
-  const unique = new Map<string, HistoryProductItem>();
-  structured.forEach((item) => unique.set(`${item.sku}|${item.display}|${item.quantity ?? ""}`, item));
-  if (unique.size) return [...unique.values()];
-
-  const fallbackDisplay = text(row.final_display_for_packer) || text(row.final_product) || text(row.telegram_product_display) || text(row.order_fibo_product) || text(row.sku);
+  const fallbackDisplay = text(row.final_display_for_packer) || text(row.final_product) || text(row.telegram_product_display) || text(row.order_fibo_product) || text(row.for_packer_st_display) || text(row.manus_for_packer) || text(row.sku);
   if (!fallbackDisplay) return [];
   const qty = quantity(row.final_order_qty ?? row.extracted_text_qty ?? row.qty_display_th);
-  const sku = text(row.sku) || mappedSkus[0] || "";
+  const sku = text(row.sku);
   return [{ sku, name: fallbackDisplay, quantity: qty, display: fallbackDisplay }];
 }
 

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { readGenesisOrderHistory } from "@/lib/canonical";
+import { historyProductDisplay } from "@/lib/history-product";
 import { Archive, ExternalLink, RefreshCw, Search, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -18,13 +19,8 @@ function text(value: unknown): string {
   return value == null ? "" : String(value).trim();
 }
 
-// FOUR_SEND_BILL_BUILDER already returns the final display string. Do not
-// append qty_display_th here: that would turn "x 1 คอต" into a second quantity.
 function productDisplay(order: Record<string, unknown>): string {
-  return text(order.telegram_product_display)
-    || text(order.product_map_primary)
-    || text(order.sku)
-    || "ไม่มีข้อมูลสินค้าใน ROOM 01";
+  return historyProductDisplay(order);
 }
 
 function billAddress(order: Record<string, unknown>): string {
@@ -35,7 +31,7 @@ function billAddress(order: Record<string, unknown>): string {
 }
 
 function billHeader(order: Record<string, unknown>): string {
-  const message = text(order.telegram_message_web);
+  const message = text(order.telegram_message);
   return message.split("\n").map((line) => line.trim()).find(Boolean) || "";
 }
 

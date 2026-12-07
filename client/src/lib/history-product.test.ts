@@ -2,17 +2,16 @@ import { describe, expect, it } from "vitest";
 import { historyChangeLabel, historyProductDisplay, parseHistoryProducts } from "./history-product";
 
 describe("history product parser", () => {
-  it("prefers structured mapped products and preserves multiple rows", () => {
+  it("uses the final N8N product display and ignores product_items_v5", () => {
     const row = {
       product_items_v5: JSON.stringify([
         { sku: "PLATINUM_GREEN", display_for_packer: "🟩 PLATINUM_GREEN", quantity: 2 },
         { sku: "COOL_BLUE", display_for_packer: "🟦 COOL_BLUE", quantity: 1 },
       ]),
-      final_product: "raw chat text",
-      product_map_master_sku_list: '["PLATINUM_GREEN","COOL_BLUE"]',
+      final_display_for_packer: "🟨 FINAL_PRODUCT",
     };
-    expect(parseHistoryProducts(row).map((item) => item.sku)).toEqual(["PLATINUM_GREEN", "COOL_BLUE"]);
-    expect(historyProductDisplay(row)).toContain("🟩 PLATINUM_GREEN × 2");
+    expect(parseHistoryProducts(row).map((item) => item.sku)).toEqual([""]);
+    expect(historyProductDisplay(row)).toBe("🟨 FINAL_PRODUCT");
   });
 
   it("falls back to canonical display and quantity", () => {
