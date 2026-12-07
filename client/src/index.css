@@ -6750,3 +6750,29 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-clear-attachments svg { width: 16px; height: 16px; }
 .mobile-inbox-clear-attachments:disabled { opacity: .45; cursor: not-allowed; }
 .mobile-inbox-clear-attachments:not(:disabled):active { transform: scale(.94); }
+
+/* LINE runtime keeps the Facebook Chat visual field, without sharing ChatHub logic. */
+.line-runtime-room {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: #050814 !important;
+  background-image: radial-gradient(ellipse at 50% -18%, rgba(77,126,255,.07), transparent 42%), radial-gradient(ellipse at 86% 112%, rgba(183,92,255,.06), transparent 46%) !important;
+}
+.line-runtime-room::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  opacity: .42;
+  background-image: radial-gradient(circle at 8% 18%, rgba(255,255,255,.72) 0 1px, transparent 1.6px), radial-gradient(circle at 31% 42%, rgba(114,224,255,.62) 0 1px, transparent 1.7px), radial-gradient(circle at 72% 24%, rgba(202,153,255,.58) 0 1px, transparent 1.7px), radial-gradient(circle at 86% 76%, rgba(255,255,255,.52) 0 1px, transparent 1.5px);
+  background-size: 173px 151px, 257px 219px, 311px 283px, 197px 241px;
+}
+.line-runtime-room > * { position: relative; z-index: 1; }
+.line-mobile-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:14px 18px 10px; min-height:46px; padding:0 13px; }
+.line-sound-actions { display:flex; align-items:center; gap:6px; }
+.line-sound-actions button { display:grid; min-width:32px; min-height:30px; place-items:center; border:1px solid color-mix(in srgb,var(--mobile-primary) 35%,transparent); border-radius:9px; background:color-mix(in srgb,var(--mobile-surface) 88%,transparent); color:var(--mobile-primary); font-size:10px; }
+.line-sound-actions button svg { width:16px; height:16px; }
+.line-sound-actions button:disabled { opacity:.4; }
+@media (prefers-reduced-motion: reduce) { .line-runtime-room::before { animation:none; } }
