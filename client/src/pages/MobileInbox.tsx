@@ -22,6 +22,7 @@ import { trpc } from "@/lib/trpc";
 import { ORDER_CONTROL_LED_MODE_STORAGE_KEY, readOrderControlLedMode } from "@/components/OrderControlHero";
 import { OrderDeckFrame } from "@/components/chat/OrderDeckFrame";
 import { ImageLoadMeter } from "@/components/chat/ImageLoadMeter";
+import { HyperWarpSync } from "@/components/chat/HyperWarpSync";
 import { ChatFrameAccent, ProgressCapsule } from "@/components/chat/ProgressCapsule";
 import { ChatReplyScriptPicker } from "@/components/chat/ChatReplyScriptPicker";
 import { MobileInboxProductDock } from "@/components/chat/MobileInboxProductDock";
@@ -205,36 +206,7 @@ function MobileInboxRoomLoader() {
 }
 
 function ArcReactorGauge({ isLoading, theme }: { isLoading: boolean; theme: CyberTheme }) {
-  const [progress, setProgress] = useState(0);
-  useEffect(() => {
-    if (!isLoading) {
-      setProgress(0);
-      return;
-    }
-    const timer = window.setInterval(() => {
-      setProgress(previous => previous >= 92 ? previous : Math.min(92, previous + (previous < 50 ? 14 : 4)));
-    }, 150);
-    return () => window.clearInterval(timer);
-  }, [isLoading]);
-
-  if (!isLoading || typeof document === "undefined") return null;
-  const size = 110;
-  const strokeWidth = 7;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (progress / 100) * circumference;
-
-  return createPortal(<div className="mobile-inbox-initial-loader" style={{ "--mobile-bg": theme.bg, "--mobile-surface": theme.surface, "--mobile-primary": theme.primary, "--mobile-accent": theme.accent } as React.CSSProperties} role="status" aria-live="polite" aria-label={`กำลังโหลดข้อมูล ${progress}%`}>
-    <div className="mobile-inbox-arc-reactor" style={{ width: size, height: size }}>
-      <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="rgba(9,14,19,.8)" stroke="rgba(255,255,255,.12)" strokeWidth={strokeWidth} />
-        <circle className="mobile-inbox-arc-reactor__value" cx={size / 2} cy={size / 2} r={radius} fill="transparent" stroke="var(--mobile-primary,#00f2a9)" strokeWidth={strokeWidth} strokeDasharray={circumference} strokeDashoffset={offset} strokeLinecap="round" />
-        <circle cx={size / 2} cy={size / 2} r={radius - 8} fill="none" stroke="var(--mobile-accent,rgba(255,255,255,.12))" strokeOpacity=".2" strokeWidth="1" strokeDasharray="2 5" />
-      </svg>
-      <div className="mobile-inbox-arc-reactor__readout"><strong>{Math.round(progress)}%</strong><span>SYNC</span></div>
-    </div>
-    <p>กำลังโหลดข้อความ...</p>
-  </div>, document.body);
+  return <HyperWarpSync isLoading={isLoading} theme={theme} />;
 }
 
 function MobileInboxDisplayPaletteControl({ palette, onChange }: { palette: DisplayPaletteSettings; onChange: (patch: Partial<DisplayPaletteSettings>) => void }) {

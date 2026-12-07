@@ -6674,17 +6674,79 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   color: var(--mobile-text, #fff);
   pointer-events: auto;
 }
-.mobile-inbox-arc-reactor { position: relative; flex: none; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--mobile-primary, #00f2a9) 20%, transparent)); }
-.mobile-inbox-arc-reactor svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
-.mobile-inbox-arc-reactor__value { transition: stroke-dashoffset .15s ease-out; filter: drop-shadow(0 0 8px var(--mobile-primary, #00f2a9)); }
-.mobile-inbox-arc-reactor__readout { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: ui-monospace, "IBM Plex Mono", monospace; }
-.mobile-inbox-arc-reactor__readout strong { color: #fff; font-size: 21px; font-weight: 800; line-height: 1; text-shadow: 0 0 10px var(--mobile-primary, #00f2a9); font-variant-numeric: tabular-nums; }
-.mobile-inbox-arc-reactor__readout span { margin-top: 5px; color: var(--mobile-primary, #00f2a9); font-size: 8px; font-weight: 700; letter-spacing: .2em; opacity: .86; }
-.mobile-inbox-initial-loader > p { margin: 14px 0 0; color: color-mix(in srgb, var(--mobile-text, #fff) 78%, transparent); font: 500 12px/1.4 "Noto Sans Thai", sans-serif; letter-spacing: .035em; text-shadow: 0 0 10px color-mix(in srgb, var(--mobile-primary, #00f2a9) 28%, transparent); }
+.mobile-inbox-hyperwarp {
+  isolation: isolate;
+  overflow: hidden;
+  background: rgba(7, 5, 14, .78);
+  background: radial-gradient(circle at center,
+    color-mix(in srgb, var(--mobile-surface, #101827) 26%, transparent) 0%,
+    color-mix(in srgb, var(--mobile-bg, #070a13) 68%, transparent) 58%,
+    color-mix(in srgb, var(--mobile-bg, #070a13) 84%, transparent) 100%);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.mobile-inbox-warp-streams { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.mobile-inbox-warp-anchor { position: absolute; top: 50%; left: 50%; width: 0; height: 0; }
+.mobile-inbox-warp-flight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  flex: none;
+  animation: bb-mobile-hyperwarp-in var(--warp-duration, 1.4s) cubic-bezier(.4, 0, .2, 1) var(--warp-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+.mobile-inbox-warp-satellite {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  flex: none;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--warp-color) 62%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--mobile-bg, #070a13) 68%, transparent);
+  color: var(--warp-color);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--warp-color) 40%, transparent), inset 0 0 9px color-mix(in srgb, var(--warp-color) 16%, transparent);
+}
+.mobile-inbox-warp-satellite svg { width: 14px; height: 14px; stroke-width: 2.2; }
+.mobile-inbox-warp-trail {
+  display: block;
+  width: clamp(56px, 30vw, 112px);
+  height: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--warp-color), color-mix(in srgb, var(--warp-color) 34%, transparent) 66%, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--warp-color) 80%, transparent), 0 0 17px color-mix(in srgb, var(--warp-color) 38%, transparent);
+  filter: blur(.35px);
+}
+@keyframes bb-mobile-hyperwarp-in {
+  0% { transform: translateX(calc(max(50vw, 50vh) + 88px)) scale(1.4); opacity: 0; }
+  25% { opacity: .95; }
+  84% { opacity: .86; }
+  100% { transform: translateX(66px) scale(.18); opacity: 0; }
+}
+.mobile-inbox-hyperwarp-content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.mobile-inbox-hyperwarp-halo { position: absolute; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--mobile-primary, #00f2a9) 24%, transparent), color-mix(in srgb, var(--mobile-accent, #f0abfc) 14%, transparent) 42%, transparent 72%); filter: blur(8px); animation: bb-mobile-hyperwarp-pulse 2.8s ease-in-out infinite; pointer-events: none; }
+.mobile-inbox-hyperwarp-reactor { position: relative; display: grid; width: clamp(148px, 42vw, 168px); aspect-ratio: 1; place-items: center; border: 1px solid rgba(255, 255, 255, .24); border-radius: 50%; background: radial-gradient(circle at 32% 24%, color-mix(in srgb, var(--mobile-surface, #101827) 64%, rgba(255,255,255,.12)), color-mix(in srgb, var(--mobile-bg, #070a13) 52%, transparent) 66%, rgba(8, 10, 20, .16)); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); box-shadow: 0 0 42px color-mix(in srgb, var(--mobile-primary, #00f2a9) 22%, transparent), inset 0 0 22px rgba(255,255,255,.1), inset 0 -13px 26px color-mix(in srgb, var(--mobile-accent, #f0abfc) 9%, transparent); }
+.mobile-inbox-hyperwarp-reactor::before { position: absolute; inset: 5px; border: 1px solid rgba(255,255,255,.17); border-radius: inherit; background: linear-gradient(138deg, rgba(255,255,255,.14), transparent 36%, rgba(255,255,255,.025) 72%, transparent); content: ""; pointer-events: none; }
+.mobile-inbox-hyperwarp-reactor svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; transform: rotate(-90deg); }
+.mobile-inbox-hyperwarp-track, .mobile-inbox-hyperwarp-progress { fill: none; stroke-width: 10; }
+.mobile-inbox-hyperwarp-track { stroke: rgba(255,255,255,.14); }
+.mobile-inbox-hyperwarp-progress { stroke-linecap: round; transition: stroke-dashoffset .18s ease-out; filter: drop-shadow(0 0 6px var(--mobile-primary, #00f2a9)) drop-shadow(0 0 12px color-mix(in srgb, var(--mobile-accent, #f0abfc) 70%, transparent)); }
+.mobile-inbox-hyperwarp-inner-orbit { fill: none; stroke: var(--mobile-accent, #f0abfc); stroke-width: 1; stroke-dasharray: 2 5; opacity: .25; transform-origin: 70px 70px; animation: bb-mobile-hyperwarp-orbit 12s linear infinite; }
+.mobile-inbox-hyperwarp-readout { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: ui-monospace, "IBM Plex Mono", monospace; }
+.mobile-inbox-hyperwarp-readout strong { color: #fff; font-size: clamp(30px, 9vw, 38px); font-weight: 900; line-height: 1; letter-spacing: -.045em; text-shadow: 0 0 12px color-mix(in srgb, var(--mobile-primary, #00f2a9) 70%, transparent), 0 2px 12px rgba(0,0,0,.8); font-variant-numeric: tabular-nums; }
+.mobile-inbox-hyperwarp-readout span { margin-top: 5px; color: var(--mobile-accent, #f0abfc); font-size: 9px; font-weight: 800; letter-spacing: .28em; text-shadow: 0 0 10px color-mix(in srgb, var(--mobile-accent, #f0abfc) 60%, transparent); }
+.mobile-inbox-hyperwarp-content > p { margin: 18px 0 0; color: rgba(255,255,255,.9); font: 600 12px/1.4 "Noto Sans Thai", sans-serif; letter-spacing: .035em; text-align: center; text-shadow: 0 2px 10px rgba(0,0,0,.9), 0 0 12px color-mix(in srgb, var(--mobile-primary, #00f2a9) 40%, transparent); }
+@keyframes bb-mobile-hyperwarp-pulse { 0%, 100% { transform: scale(.92); opacity: .68; } 50% { transform: scale(1.08); opacity: 1; } }
+@keyframes bb-mobile-hyperwarp-orbit { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .mobile-inbox-warp-flight, .mobile-inbox-hyperwarp-halo, .mobile-inbox-hyperwarp-inner-orbit { animation: none; }
+  .mobile-inbox-warp-flight { opacity: 0; }
+  .mobile-inbox-hyperwarp-progress { transition: none; }
+}
 .mobile-inbox-clear-attachments { display: grid; width: 30px; height: 30px; flex: none; place-items: center; margin-left: auto; border: 1px solid color-mix(in srgb, var(--mobile-primary, #67e8f9) 42%, transparent) !important; border-radius: 9px !important; background: color-mix(in srgb, var(--mobile-surface, #111a29) 88%, transparent) !important; color: var(--mobile-primary, #8deeff) !important; box-shadow: 0 0 10px color-mix(in srgb, var(--mobile-primary, #67e8f9) 12%, transparent); }
 .mobile-inbox-clear-attachments svg { width: 16px; height: 16px; }
 .mobile-inbox-clear-attachments:disabled { opacity: .45; cursor: not-allowed; }
 .mobile-inbox-clear-attachments:not(:disabled):active { transform: scale(.94); }
-@media (prefers-reduced-motion: reduce) {
-  .mobile-inbox-arc-reactor__value { transition: none; }
-}
