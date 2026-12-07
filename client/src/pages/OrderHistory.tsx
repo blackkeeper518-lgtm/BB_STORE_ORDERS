@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { RiskHeaderOverride } from "@/components/RiskHeaderOverride";
 import { Input } from "@/components/ui/input";
 import { readGenesisOrderHistory } from "@/lib/canonical";
 import { historyProductDisplay } from "@/lib/history-product";
@@ -111,7 +112,7 @@ export default function OrderHistory() {
             </thead>
             <tbody>
               {orders.map((order: any) => <tr key={order.upsert_key || order.id} className="border-b border-violet-200/[0.06] align-top transition-colors hover:bg-cyan-300/[0.035]">
-                <td className="p-3"><p className="font-semibold text-cyan-100">{order.order_number || "—"}</p><p className="mt-1 font-mono text-[10px] text-violet-100/40">{order.upsert_key || ""}</p><Badge className="mt-2 border-orange-300/25 bg-orange-400/10 text-orange-200">🔥SENT</Badge></td>
+                <td className="p-3"><p className="font-semibold text-cyan-100">{order.order_number || "—"}</p><p className="mt-1 font-mono text-[10px] text-violet-100/40">{order.upsert_key || ""}</p><Badge className="mt-2 border-orange-300/25 bg-orange-400/10 text-orange-200">🔥SENT</Badge><RiskHeaderOverride active={order.risk_header_override_active} value={order.risk_header_override} compact /></td>
                 <td className="p-3"><p className="font-medium text-white">{order.customer_name || "ไม่ระบุชื่อ"}</p><p className="mt-1 text-cyan-100/65">{order.phone || "ไม่ระบุเบอร์"}</p><p className="mt-1 max-w-xs whitespace-pre-wrap text-violet-100/50">{billAddress(order)}</p></td>
                 <td className="max-w-xs whitespace-pre-wrap p-3 text-violet-50/80">{billHeader(order) ? <p className="mb-2 font-semibold text-cyan-100/85">{billHeader(order)}</p> : null}<p>{productDisplay(order)}</p>{changeLabel(order) ? <p className="mt-2 text-[11px] text-fuchsia-200/75">{changeLabel(order)}</p> : null}</td>
                 <td className="p-3"><Badge className="border-fuchsia-300/20 bg-fuchsia-400/10 text-fuchsia-100">{Number(order.cod_amount ?? 0).toLocaleString("th-TH")} บาท</Badge></td>
