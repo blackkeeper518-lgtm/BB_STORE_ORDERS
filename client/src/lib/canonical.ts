@@ -405,24 +405,18 @@ export async function setInventoryAvailability(input: { productId: number; sku: 
 const GENESIS_HISTORY_COLUMNS = [
   "upsert_key", "order_time_display", "order_number", "order_number_display",
   "page_id", "page_name", "threadId", "customer_name", "facebook_name",
-  "phone", "extracted_phone", "full_address", "final_address_for_bill",
-  "address_display_packer", "addressclean", "province", "zipcode", "sku",
-  "final_product", "final_display_for_packer", "final_order_qty", "extracted_text_qty", "qty_display_th",
-  "orderItems",
-  "product_map_sku_list", "product_map_master_sku_list", "customer_product_current", "customer_product_previous",
-  "customer_change_summary", "customer_change_audit_is_current", "customer_change_audit_group_key",
-  "pre_save_change_group_key", "pre_save_change_selected", "customer_change_admin_footer_text",
-  "order_fibo_product", "for_packer_st_display", "manus_for_packer",
-  "google_for_packer", "packer_tag_display", "packer_obj", "telegram_product_display",
-  "telegram_message", "telegram_message_for_send_final", "telegram_change_alert", "original",
+  "phone", "extracted_phone", "final_address_for_bill", "address_display_packer",
+  "province", "zipcode", "sku", "qty_display_th",
+  "customer_change_summary", "customer_change_audit_group_key", "pre_save_change_group_key",
+  "telegram_product_display", "telegram_message", "telegram_change_alert", "original",
   "cod_amount", "expected_cod", "shipping_carrier", "source_table", "telegram_status",
-  "telegram_sent", "sent_at", "telegram_sent_at"
+  "delivery_status", "sent_at", "telegram_sent_at", "risk_header_override_active", "risk_header_override"
 ].join(",");
 
 export async function readGenesisOrderHistory(date?: string) {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
-  const { data, error } = await api.from("🌌MULTIVERSE_xXx_NEXUS")
+  const { data, error } = await api.from("🌟GENESIS_xXx_HISTORY")
     .select(GENESIS_HISTORY_COLUMNS)
     .order("order_time_display", { ascending: false })
     .limit(ORDER_OPERATIONAL_LIMIT);
@@ -432,7 +426,7 @@ export async function readGenesisOrderHistory(date?: string) {
   const match = date?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   const prefixes = match ? new Set([date!, `${match[3]}/${match[2]}/${match[1]}`, `${match[3]}/${match[2]}/${String(Number(match[1]) + 543)}`, `${match[3]}/${match[2]}/${String(Number(match[1]) - 1957).padStart(2, "0")}`]) : null;
   const orders = (data ?? []).filter((row: any) => isSent(row) && (!prefixes || Array.from(prefixes).some(prefix => String(row.order_time_display ?? "").startsWith(prefix))));
-  return { orders, total: orders.length, sourceView: "🌌MULTIVERSE_xXx_NEXUS", fetchedAt: new Date().toISOString() };
+  return { orders, total: orders.length, sourceView: "🌟GENESIS_xXx_HISTORY", fetchedAt: new Date().toISOString() };
 }
 
 export async function readDailyTrackingHistory(date: string) {

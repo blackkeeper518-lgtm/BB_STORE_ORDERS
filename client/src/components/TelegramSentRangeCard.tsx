@@ -73,7 +73,7 @@ export function TelegramSentRangeCard({ value, onApply, total, isFetching = fals
   };
 
   return (
-    <div className={`signal-metric metric-glass cyber-glass-circuit-card signal-sky relative ${open ? "z-20" : ""}`}>
+    <div className={`signal-metric metric-glass cyber-glass-circuit-card signal-sky relative ${open ? "z-20" : ""}`} style={open ? { overflow: "visible" } : undefined}>
       <CircuitLayer />
       <div className="cyber-glass-reflection" aria-hidden="true" />
       <button type="button" className="metric-glass-content relative z-10 w-full cursor-pointer text-left" onClick={() => setOpen(current => !current)} aria-expanded={open} aria-label="ปรับช่วงเวลาข้อมูล Telegram SENT">

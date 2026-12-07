@@ -4,10 +4,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { RiskHeaderOverride } from "@/components/RiskHeaderOverride";
 import { Room1Header } from "@/components/Room1Header";
 import { getCurrentBangkokBusinessRange, TelegramSentRangeCard, type DateTimeRange } from "@/components/TelegramSentRangeCard";
-import { Input } from "@/components/ui/input";
 import { readGenesisOrderHistory } from "@/lib/canonical";
 import { orderDisplayTimestamp } from "@/lib/business-day";
-import { CheckCircle2, Clipboard, Download, ExternalLink, RefreshCw, Search } from "lucide-react";
+import { CheckCircle2, Clipboard, Download, ExternalLink, RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
@@ -17,7 +16,7 @@ function money(value: unknown) {
   return Number.isFinite(n) ? n : 0;
 }
 function productText(row: any) {
-  return [row.for_packer_st_display, row.manus_for_packer, row.google_for_packer, row.packer_tag_display, row.order_fibo_product, row.sku]
+  return [row.telegram_product_display, row.sku]
     .map(value => String(value ?? "").trim()).find(Boolean) || "ไม่มีข้อมูลสินค้า";
 }
 function csvCell(value: unknown) { return `"${String(value ?? "").replace(/"/g, '""').replace(/\r?\n/g, " " )}"`; }
@@ -27,7 +26,6 @@ function wallClockMs(date: string, time: string, seconds = 0) {
 
 export default function DailyOrderSummary() {
   const [range, setRange] = useState<DateTimeRange>(getCurrentBangkokBusinessRange);
-  const [search, setSearch] = useState("");
   const [copied, setCopied] = useState("");
   const query = useQuery({ queryKey: ["genesis-daily-summary", "telegram-sent"], queryFn: () => readGenesisOrderHistory(), refetchInterval: 60_000 });
   const fromMs = wallClockMs(range.fromDate, range.fromTime);
@@ -36,8 +34,7 @@ export default function DailyOrderSummary() {
     const timestamp = orderDisplayTimestamp(row.order_time_display);
     return timestamp !== null && timestamp >= fromMs && timestamp <= toMs;
   }), [fromMs, query.data?.orders, toMs]);
-  const needle = search.trim().toLocaleLowerCase();
-  const orders = useMemo(() => needle ? allOrders.filter((row: any) => [row.order_number, row.upsert_key, row.customer_name, row.facebook_name, row.phone, row.page_name, row.shipping_carrier, productText(row), row.full_address].some(value => String(value ?? "").toLocaleLowerCase().includes(needle))) : allOrders, [allOrders, needle]);
+  const orders = allOrders;
   const stats = useMemo(() => ({
     total: orders.length,
     cod: orders.reduce((sum: number, row: any) => sum + money(row.cod_amount), 0),
@@ -54,23 +51,23 @@ export default function DailyOrderSummary() {
   const exportCsv = () => {
     if (!orders.length) return;
     const headers = ["order_number", "customer_name", "phone", "full_address", "product", "cod_amount", "page_name", "shipping_carrier", "order_time_display", "upsert_key"];
-    const csv = "\uFEFF" + [headers, ...orders.map((row: any) => [row.order_number, row.customer_name, row.phone, row.full_address || row.final_address_for_bill, productText(row), row.cod_amount, row.page_name, row.shipping_carrier, row.order_time_display, row.upsert_key])].map(row => row.map(csvCell).join(",")).join("\r\n");
+    const csv = "\uFEFF" + [headers, ...orders.map((row: any) => [row.order_number, row.customer_name, row.phone, row.final_address_for_bill || row.address_display_packer, productText(row), row.cod_amount, row.page_name, row.shipping_carrier, row.order_time_display, row.upsert_key])].map(row => row.map(csvCell).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a"); link.href = url; link.download = `telegram-sent-summary-${range.fromDate}-${range.toDate}.csv`; link.click(); URL.revokeObjectURL(url);
   };
 
-  return <div className="st-runtime-room daily-order-summary-room min-h-[calc(100vh-2rem)] space-y-4 bg-[#070716] p-2 text-white sm:p-4 lg:p-6">
+  return <div className="st-runtime-room daily-order-summary-room min-h-[calc(100vh-2rem)] space-y-3 bg-[#070716] p-2 text-white sm:p-3 lg:p-4">
     <Room1Header
       room="ROOM 01 · DAILY SUMMARY"
       kicker="ROOM 01 · DAILY ORDER SUMMARY ·"
       title={<>สรุปออเดอร์ <span className="text-cyan-300">✦</span> รายวัน</>}
-      subtitle="อ่านเฉพาะ Telegram SENT จาก ROOM 01 canonical view · ใช้ order_time_display และตัดรอบ 14:00"
-      statusLabel="LIVE · TELEGRAM SENT ONLY"
-      metaLabel="CANONICAL VIEW · 14:00 CUT-OFF"
-      contextText="สรุปออเดอร์ที่ส่ง Telegram แล้วเท่านั้น · เวลาอ้างอิง order_time_display · รอบธุรกิจ 14:00–13:59 · "
+      subtitle="อ่านเฉพาะรายการที่ส่งเข้ากลุ่มแพ็กจาก 🌟GENESIS_xXx_HISTORY · ใช้ order_time_display และตัดรอบ 14:00"
+      statusLabel="LIVE · PACKING FEED"
+      metaLabel="GENESIS HISTORY · 14:00 CUT-OFF"
+      contextText="สรุปยอดรายการส่งเข้ากลุ่มแพ็ก · source 🌟GENESIS_xXx_HISTORY · เวลาอ้างอิง order_time_display · รอบธุรกิจ 14:00–13:59 · "
       guideHref="/system-manual#room-01"
       actions={<><Button variant="outline" onClick={() => void query.refetch()} className="border-cyan-300/25 bg-cyan-400/10 text-cyan-100"><RefreshCw className={`mr-1.5 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`} />รีเฟรช</Button><Button variant="outline" onClick={exportCsv} disabled={!orders.length} className="border-emerald-300/25 bg-emerald-400/10 text-emerald-100"><Download className="mr-1.5 h-4 w-4" />CSV</Button></>}
-      toolbar={<div className="space-y-2"><div className="flex items-center gap-2 rounded-2xl border border-cyan-300/20 bg-black/25 px-3"><Search className="h-4 w-4 shrink-0 text-cyan-200/70" /><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="ค้นหาออเดอร์ / ลูกค้า / เบอร์ / เพจ" className="border-0 bg-transparent text-sm text-white placeholder:text-violet-100/35 focus-visible:ring-0" /></div><div className="flex flex-wrap gap-2"><Link href="/orders"><Button size="sm" variant="outline" className="border-fuchsia-300/25 bg-fuchsia-400/[.07] text-fuchsia-100">เปิดหน้าจัดการออเดอร์</Button></Link><Link href="/mobile-inbox"><Button size="sm" variant="outline" className="border-cyan-300/25 bg-cyan-400/[.07] text-cyan-100">เปิดแอปแชท Mobile Inbox</Button></Link></div></div>}
+      toolbar={<div className="flex flex-wrap justify-end gap-2"><Link href="/orders"><Button size="sm" variant="outline" className="border-fuchsia-300/25 bg-fuchsia-400/[.07] text-fuchsia-100">เปิดหน้าจัดการออเดอร์</Button></Link><Link href="/mobile-inbox"><Button size="sm" variant="outline" className="border-cyan-300/25 bg-cyan-400/[.07] text-cyan-100">เปิดแอปแชท Mobile Inbox</Button></Link></div>}
       kpis={query.data ? [
         { label: "ส่งแล้ว", value: stats.total.toLocaleString("th-TH"), suffix: "Telegram SENT ในช่วงนี้", tone: "green" },
         { label: "COD รวม", value: `${stats.cod.toLocaleString("th-TH")} ฿`, suffix: "ยอดเก็บปลายทาง", tone: "amber" },
@@ -80,11 +77,11 @@ export default function DailyOrderSummary() {
       kpiExtras={<TelegramSentRangeCard value={range} onApply={setRange} total={allOrders.length} isFetching={query.isFetching} />}
     />
 
-    {query.isError ? <Card className="rounded-2xl border-rose-400/30 bg-rose-950/20"><CardContent className="p-4 text-sm text-rose-100"><p className="font-semibold">อ่าน Telegram SENT จาก ROOM 01 ไม่สำเร็จ</p><p className="mt-1 break-words text-xs text-rose-100/70">{query.error instanceof Error ? query.error.message : "ตรวจการเชื่อมต่อ ROOM 01 canonical view"}</p></CardContent></Card> : null}
+    {query.isError ? <Card className="rounded-2xl border-rose-400/30 bg-rose-950/20"><CardContent className="p-4 text-sm text-rose-100"><p className="font-semibold">อ่าน GENESIS · รายการส่งเข้ากลุ่มแพ็กไม่สำเร็จ</p><p className="mt-1 break-words text-xs text-rose-100/70">{query.error instanceof Error ? query.error.message : "ตรวจการเชื่อมต่อ 🌟GENESIS_xXx_HISTORY"}</p></CardContent></Card> : null}
 
-    <section className="rounded-3xl border border-violet-300/15 bg-[#0b0a1b]/95 shadow-[0_0_18px_rgba(34,211,238,.07)]"><div className="flex items-center justify-between border-b border-violet-300/10 bg-gradient-to-r from-violet-500/[0.08] to-cyan-400/[0.04] px-4 py-3"><div><p className="text-sm font-semibold text-violet-50">รายการ Telegram SENT · {range.fromDate} {range.fromTime} → {range.toDate} {range.toTime}</p><p className="text-[10px] text-cyan-100/45">{needle ? `ค้นเจอ ${orders.length} จาก ${allOrders.length} รายการ` : "เรียงด้วย order_time_display · ตัดรอบ 14:00 · อ่านเฉพาะ SENT"}</p></div><Badge className="border-emerald-300/25 bg-emerald-400/10 text-emerald-200">TELEGRAM SENT ONLY</Badge></div>
+    <section className="rounded-3xl border border-violet-300/15 bg-[#0b0a1b]/95 shadow-[0_0_18px_rgba(34,211,238,.07)]"><div className="flex items-center justify-between border-b border-violet-300/10 bg-gradient-to-r from-violet-500/[0.08] to-cyan-400/[0.04] px-4 py-3"><div><p className="text-sm font-semibold text-violet-50">รายการส่งเข้ากลุ่มแพ็ก · {range.fromDate} {range.fromTime} → {range.toDate} {range.toTime}</p><p className="text-[10px] text-cyan-100/45">{orders.length.toLocaleString("th-TH")} รายการ · เรียงด้วย order_time_display · ตัดรอบ 14:00</p></div><Badge className="border-emerald-300/25 bg-emerald-400/10 text-emerald-200">GENESIS · PACKING</Badge></div>
       <div className="space-y-2 p-2 sm:p-3">{orders.map((row: any) => { const phone = row.phone || row.extracted_phone || ""; return <article key={row.upsert_key || row.id} className="rounded-2xl border border-violet-200/10 bg-black/20 p-3 transition hover:border-cyan-300/25 hover:bg-cyan-300/[.035]"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate font-mono text-sm font-bold text-cyan-100">{row.order_number || "ไม่พบเลขออเดอร์"}</p><p className="mt-1 truncate text-[10px] text-violet-100/45">{row.order_time_display || "ไม่พบเวลา"} · {row.page_name || "ไม่ระบุเพจ"}</p></div><Badge className="shrink-0 border-orange-300/25 bg-orange-400/10 text-orange-200">฿{money(row.cod_amount).toLocaleString("th-TH")}</Badge></div><RiskHeaderOverride active={row.risk_header_override_active} value={row.risk_header_override} compact /><p className="mt-3 line-clamp-2 text-xs leading-5 text-violet-50/80">{productText(row)}</p><div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]"><span className="text-white">{row.customer_name || row.facebook_name || "ไม่ระบุลูกค้า"}</span>{phone ? <button type="button" onClick={() => void copyPhone(phone)} className="inline-flex items-center gap-1 rounded-lg border border-cyan-300/20 bg-cyan-400/[.06] px-2 py-1 text-cyan-100/75">{phone}{copied === phone ? <CheckCircle2 className="h-3 w-3 text-emerald-300" /> : <Clipboard className="h-3 w-3" />}</button> : null}<span className="text-violet-100/45">{row.shipping_carrier || "ไม่ระบุขนส่ง"}</span></div><p className="mt-2 line-clamp-2 text-[11px] leading-4 text-violet-100/45">{row.full_address || row.final_address_for_bill || "ไม่ระบุที่อยู่"}</p><div className="mt-3 flex items-center justify-between gap-2"><span className="inline-flex items-center gap-1 text-[10px] text-emerald-200/70"><CheckCircle2 className="h-3 w-3" />บันทึกในห้องประวัติแล้ว</span>{row.page_id && row.threadId ? <Link href={`/mobile-inbox?page=${encodeURIComponent(row.page_id)}&thread=${encodeURIComponent(row.threadId)}`}><Button size="sm" variant="outline" className="h-7 border-cyan-300/25 bg-cyan-400/[.06] px-2 text-[10px] text-cyan-100"><ExternalLink className="mr-1 h-3 w-3" />เปิดแชท</Button></Link> : null}</div></article>; })}</div>
-      {query.isLoading ? <p className="p-8 text-center text-sm text-cyan-100/55">กำลังอ่าน Telegram SENT จาก ROOM 01…</p> : null}{!query.isLoading && !query.isError && !orders.length ? <p className="p-8 text-center text-sm text-violet-100/55">ไม่พบ Telegram SENT ในช่วงเวลานี้</p> : null}
+      {query.isLoading ? <p className="p-8 text-center text-sm text-cyan-100/55">กำลังอ่าน GENESIS · รายการส่งเข้ากลุ่มแพ็ก…</p> : null}{!query.isLoading && !query.isError && !orders.length ? <p className="p-8 text-center text-sm text-violet-100/55">ไม่พบรายการส่งเข้ากลุ่มแพ็กในช่วงเวลานี้</p> : null}
     </section>
   </div>;
 }
