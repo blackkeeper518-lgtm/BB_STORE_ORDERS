@@ -142,9 +142,8 @@ export default function SecretGallery() {
   const saveLineChannel = trpc.line.saveChannel.useMutation({ onSuccess: () => { setLineMessage("บันทึก LINE OA แล้ว"); setLineForm({ channelId: "", channelName: "", oaId: "", accessToken: "", channelSecret: "", isActive: true, isWebActive: true }); void lineChannelsQuery.refetch(); }, onError: error => setLineMessage(error.message) });
   const toggleLineChannel = trpc.line.toggleChannel.useMutation({ onSuccess: () => void lineChannelsQuery.refetch(), onError: error => setLineMessage(error.message) });
   const deleteLineChannel = trpc.line.deleteChannel.useMutation({ onSuccess: () => { setLineMessage("ลบ LINE OA แล้ว"); void lineChannelsQuery.refetch(); }, onError: error => setLineMessage(error.message) });
-  // ปิดชั่วคราว: แผง Facebook Page Manager/สวิตช์ ON-OFF ใช้สาย Chat Supabase
-  // ที่กำลังมีปัญหา จึงไม่ให้หน้า Admin ยิงคำขอโหลดรายการเพจเอง
-  const facebookPagesQuery = trpc.chat.pages.useQuery(undefined, { enabled: false, retry: false, staleTime: 60_000, refetchOnWindowFocus: false });
+  // แผงนี้เป็นงานรอง: โหลดเฉพาะเมื่อผู้ดูแลเปิดหน้า Connect ไม่เป็น dependency ของ ChatHub
+  const facebookPagesQuery = trpc.chat.pages.useQuery(undefined, { enabled: unlocked && location === "/secret-gallery/connect", retry: false, staleTime: 60_000, refetchOnWindowFocus: false });
   const setFacebookAppStatus = trpc.chat.setPageAppStatus.useMutation({ onSuccess: () => void facebookPagesQuery.refetch() });
   const setFacebookWebStatus = trpc.chat.setPageWebStatus.useMutation({ onSuccess: () => void facebookPagesQuery.refetch() });
   const saveFacebookPage = trpc.chat.savePage.useMutation({ onSuccess: (_result, input) => { const nextPage: FacebookPageRow = { pageId: input.pageId.trim(), pageName: input.pageName.trim(), enabledMobile: input.enabledMobile, enabledWeb: input.enabledWeb }; facebookPagesQuery.setData(undefined, current => [nextPage, ...(current ?? []).filter(page => page.pageId !== nextPage.pageId)]); setFacebookMessage("บันทึก Facebook Page แล้ว · เพิ่มไว้ด้านบน"); setFacebookForm({ pageId: "", pageName: "", accessToken: "", enabledMobile: true, enabledWeb: true }); void facebookPagesQuery.refetch(); }, onError: error => setFacebookMessage(error.message) });
@@ -539,7 +538,7 @@ export default function SecretGallery() {
               <CardHeader className="border-b border-rose-300/10 pb-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle className="flex items-center gap-2 text-sm font-semibold text-rose-100"><Facebook className="h-5 w-5 text-blue-300" />FACEBOOK PAGE MANAGER · WEB / NOTIFICATIONS</CardTitle>
-                  <Button type="button" size="sm" variant="outline" disabled className="shrink-0 border-blue-300/25 text-blue-100">ปิดชั่วคราว</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => void facebookPagesQuery.refetch()} disabled={facebookPagesQuery.isFetching} className="shrink-0 border-blue-300/25 text-blue-100">{facebookPagesQuery.isFetching ? "กำลังเชื่อม…" : "โหลดรายชื่อใหม่"}</Button>
                 </div>
                 <p className="text-xs leading-5 text-blue-100/65">ตั้งค่าแอปและเว็บแยกกัน · ปิดแจ้งเตือนได้โดยไม่ซ่อนเพจ และเลือกเสียงแยกแต่ละเพจได้ · ค่านี้บันทึกไว้ใน browser นี้</p>
               </CardHeader>
