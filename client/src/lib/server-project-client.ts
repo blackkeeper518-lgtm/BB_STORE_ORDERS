@@ -28,7 +28,7 @@ export const projectApi = createTRPCProxyClient<AppRouter>({
     transformer: superjson as any,
     headers: requestHeaders,
     fetch(input, init) {
-      return globalThis.fetch(input, { ...init, credentials: "include" });
+      return globalThis.fetch(input, { ...init, credentials: "include", cache: "no-store" });
     },
   })],
 });

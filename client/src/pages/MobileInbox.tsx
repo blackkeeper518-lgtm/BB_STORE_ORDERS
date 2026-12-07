@@ -264,6 +264,8 @@ export default function MobileInbox() {
   const [appUpdateBusy, setAppUpdateBusy] = useState(false);
   const [appInstalled, setAppInstalled] = useState(() => typeof window !== "undefined" && (window.matchMedia("(display-mode: standalone)").matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone)));
   const updateRequestedRef = useRef(false);
+  const appVersionRef = useRef("");
+  const pendingAppVersionRef = useRef("");
   const [cyberFrame, setCyberFrame] = useState(() => readCyberFrame());
   const [cyberFrameRooms, setCyberFrameRooms] = useState(() => readCyberFrameRooms());
   const [frameOptions, setFrameOptions] = useState<Array<{ id: string; name: string }>>(CYBER_FRAME_OPTIONS.map(option => ({ id: option.id, name: option.name })));
@@ -464,6 +466,33 @@ export default function MobileInbox() {
       watchRegistration(registration);
     }).catch(() => undefined);
     return () => serviceWorker.removeEventListener("controllerchange", refreshAfterUpdate);
+  }, []);
+  useEffect(() => {
+    let cancelled = false;
+    const checkDeployment = async () => {
+      try {
+        const response = await fetch(`/api/app-version?ts=${Date.now()}`, { cache: "no-store" });
+        if (!response.ok) return;
+        const payload = await response.json() as { version?: string };
+        const version = String(payload.version ?? "").trim();
+        if (cancelled || !version) return;
+        appVersionRef.current = version;
+        const stored = window.localStorage.getItem("bb-app-deploy-version-v1");
+        if (!stored) {
+          window.localStorage.setItem("bb-app-deploy-version-v1", version);
+        } else if (stored !== version) {
+          pendingAppVersionRef.current = version;
+          setAppUpdateReady(true);
+        }
+      } catch {
+        // A version check must never block the inbox.
+      }
+    };
+    void checkDeployment();
+    const interval = window.setInterval(() => void checkDeployment(), 60_000);
+    const onVisible = () => { if (document.visibilityState === "visible") void checkDeployment(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { cancelled = true; window.clearInterval(interval); document.removeEventListener("visibilitychange", onVisible); };
   }, []);
   useEffect(() => {
     const handlePopState = () => {
@@ -819,9 +848,20 @@ export default function MobileInbox() {
     setAppUpdateBusy(true);
     setAppUpdateReady(false);
     updateRequestedRef.current = true;
+    const versionToStore = pendingAppVersionRef.current || appVersionRef.current;
+    if (versionToStore) window.localStorage.setItem("bb-app-deploy-version-v1", versionToStore);
+    const clearRuntimeCaches = async () => {
+      if (!("caches" in window)) return;
+      const keys = await window.caches.keys();
+      await Promise.all(keys.map(key => window.caches.delete(key)));
+    };
     const serviceWorker = "serviceWorker" in navigator ? navigator.serviceWorker : null;
     const registration = serviceWorker ? await serviceWorker.ready.catch(() => null) : null;
-    if (!registration) { window.location.reload(); return; }
+    if (!registration) {
+      await clearRuntimeCaches().catch(() => undefined);
+      window.location.reload();
+      return;
+    }
     await registration.update().catch(() => undefined);
     const activateWaitingWorker = (worker: ServiceWorker | null) => {
       if (!worker) return false;
@@ -838,7 +878,8 @@ export default function MobileInbox() {
         window.setTimeout(resolve, 5000);
       });
     }
-    window.setTimeout(() => window.location.reload(), 2500);
+    await clearRuntimeCaches().catch(() => undefined);
+    window.setTimeout(() => window.location.reload(), 250);
   };
   const enableBrowserNotifications = async () => {
     if (!("Notification" in window) || Notification.permission !== "default") return;
