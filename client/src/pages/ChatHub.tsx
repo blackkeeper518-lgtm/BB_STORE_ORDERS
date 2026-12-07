@@ -167,7 +167,8 @@ export default function ChatHub() {
     refetchOnReconnect: true,
     select: mapChatRowsToThreads,
   });
-  const pageCatalogQuery = trpc.chat.pages.useQuery(undefined, { enabled: hasServerChatConfig && pageFilterOpen, staleTime: 60_000, refetchInterval: false, refetchOnWindowFocus: false, retry: false });
+  // ปิดชั่วคราว: ตัวกรอง/สวิตช์เพจไม่ควรเป็น dependency ของการเปิดห้องแชท
+  const pageCatalogQuery = trpc.chat.pages.useQuery(undefined, { enabled: false, staleTime: 60_000, refetchInterval: false, refetchOnWindowFocus: false, retry: false });
   const setPageWebStatus = trpc.chat.setPageWebStatus.useMutation({ onSuccess: () => { void pageCatalogQuery.refetch(); } });
   const threads = threadsQuery.data ?? [];
   const availablePages = useMemo<Array<[string, string, boolean, boolean]>>(
