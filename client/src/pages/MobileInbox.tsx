@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { extractChatImageUrls, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, readStockProducts, reconcileOptimisticMessages, type StockProduct } from "@/lib/canonical";
+import { formatChatMessageTime } from "@/lib/chat-time";
 import { uploadChatImageToVault } from "@/lib/chat-image-upload";
 import { getLatestBBChatCustomerMessage, getSelectedOrderMessageText, isImportableLatestCustomerMessage } from "@/lib/order-deck-context";
 import { applySharedDeckHighlights, selectFeaturedDeckImageProducts } from "@/lib/order-deck-product-index";
@@ -72,9 +73,7 @@ function saveDisplayPalette(settings: DisplayPaletteSettings) {
 }
 
 function timeLabel(value: string | null | undefined) {
-  if (!value) return "";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(date);
+  return formatChatMessageTime(value);
 }
 function imageUrls(value: string | null | undefined) {
   return extractChatImageUrls(value);

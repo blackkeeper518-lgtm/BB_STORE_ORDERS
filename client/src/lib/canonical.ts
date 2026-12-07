@@ -12,6 +12,7 @@
 
 import { cacheServerProjectStatus, clearLegacyBrowserSupabaseSettings, createServerSupabaseClient, getCachedServerProjectStatus, projectApi, type ServerProjectStatus } from "@/lib/server-project-client";
 import { isCurrentBangkokBusinessDay, isTimestampInCurrentBangkokBusinessDay } from "@/lib/business-day";
+import { formatChatMessageTime } from "@/lib/chat-time";
 import { detectOrderSignal } from "../../../server/order-summary";
 
 export type SupabaseProject = "main" | "tracking" | "parcel" | "vault" | "chat";
@@ -917,7 +918,8 @@ export function mapChatRowsToMessages(sourceRows: any[]) {
     messageId: row.message_id,
     dedupeKey: row.dedupe_key,
     isSent: row.is_sent,
-    messageTimeDisplay: row.message_time_display,
+    // Display-only timestamp: Facebook-style; never use this field for sorting.
+    messageTimeDisplay: formatChatMessageTime(row._occurred),
     timeTh: row.time_th,
     customerLatestMessage: row._speaker === "customer" ? row._text : null,
     customerMessageTimeTh: row._speaker === "customer" ? row.time_th : null,

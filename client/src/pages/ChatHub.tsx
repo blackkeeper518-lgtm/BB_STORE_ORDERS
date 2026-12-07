@@ -16,6 +16,7 @@ import { uploadChatImageToVault } from "@/lib/chat-image-upload";
 import { buildMetaConversationUrl } from "@/lib/meta-inbox";
 import { metaTransientSendNotice } from "@/lib/meta-send-notice";
 import { getImportableLatestCustomerMessage, getSelectedOrderMessageText, isSelectableCustomerMessage } from "@/lib/order-deck-context";
+import { formatChatMessageTime } from "@/lib/chat-time";
 import { applySharedDeckHighlights, selectFeaturedDeckImageProducts } from "@/lib/order-deck-product-index";
 import { useChatProductHighlights } from "@/hooks/useChatProductHighlights";
 import { CYBER_FRAME_EVENT, CYBER_FRAME_OPTIONS, readCyberFrame, readCyberFrameRooms, saveCyberFrameRoom } from "@/lib/cyber-frame";
@@ -30,12 +31,10 @@ import { ChatFrameAccent, ProgressCapsule } from "@/components/chat/ProgressCaps
 import { ChatReplyScriptPicker } from "@/components/chat/ChatReplyScriptPicker";
 
 function timeLabel(value: string | null | undefined) {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat("th-TH", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }).format(date);
+  return formatChatMessageTime(value) || "—";
 }
-function messageTimeLabel(message: { timeTh?: string | null; messageTimeDisplay?: string | null; occurredAt?: string | null }) {
-  return message.timeTh || message.messageTimeDisplay || timeLabel(message.occurredAt);
+function messageTimeLabel(message: { occurredAt?: string | null }) {
+  return timeLabel(message.occurredAt);
 }
 
 function imageUrls(value: string | null | undefined) {

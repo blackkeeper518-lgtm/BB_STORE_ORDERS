@@ -4,14 +4,13 @@ import { trpc } from "@/lib/trpc";
 import { isChatNotificationSoundEnabled, playChatNotificationSound, setChatNotificationSoundEnabled, unlockChatNotificationAudio } from "@/lib/chat-notifications";
 import { CYBER_FRAME_EVENT, CYBER_FRAME_OPTIONS, readCyberFrame, readCyberFrameRooms, saveCyberFrameRoom } from "@/lib/cyber-frame";
 import { getSupabase } from "@/lib/canonical";
+import { formatChatMessageTime } from "@/lib/chat-time";
 import "@/styles/cyber-frames.css";
 import { CheckCircle2, CircleX, ChevronLeft, LoaderCircle, MessageCircle, RefreshCw, Send, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 function timeLabel(value: string | null | undefined) {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat("th-TH", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(date);
+  return formatChatMessageTime(value) || "—";
 }
 
 function showMessageTime(messages: Array<{ occurredAt: string | null }>, index: number) {
