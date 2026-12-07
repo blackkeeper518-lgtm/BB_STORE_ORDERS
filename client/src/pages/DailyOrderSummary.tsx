@@ -56,7 +56,7 @@ export default function DailyOrderSummary() {
     const link = document.createElement("a"); link.href = url; link.download = `telegram-sent-summary-${range.fromDate}-${range.toDate}.csv`; link.click(); URL.revokeObjectURL(url);
   };
 
-  return <div className="st-runtime-room daily-order-summary-room min-h-[calc(100vh-2rem)] space-y-3 bg-[#070716] p-2 text-white sm:p-3 lg:p-4">
+  return <div className="cosmic-stage order-control-room order-visual-scope st-runtime-room daily-order-summary-room min-h-full space-y-3 bg-[#070716] p-2 text-white sm:p-3 lg:p-4">
     <Room1Header
       room="ROOM 01 · DAILY SUMMARY"
       kicker="ROOM 01 · DAILY ORDER SUMMARY ·"

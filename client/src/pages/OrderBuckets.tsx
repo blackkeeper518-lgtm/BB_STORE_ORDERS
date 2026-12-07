@@ -18,7 +18,7 @@ export default function OrderBuckets() {
   const getQty = (order: (typeof orders)[number]) => (order.total_quantity ?? getItems(order).reduce((sum, item) => sum + Number(item.quantity ?? item.qty ?? 1), 0)) || 1;
   const counts = useMemo(() => ({ one: orders.filter(order => getQty(order) === 1).length, two: orders.filter(order => getQty(order) === 2).length, three_plus: orders.filter(order => getQty(order) >= 3).length }), [orders]);
   const visible = bucket === "all" ? orders : orders.filter(order => bucket === "one" ? getQty(order) === 1 : bucket === "two" ? getQty(order) === 2 : getQty(order) >= 3);
-  return <div className="min-h-[calc(100vh-2rem)] space-y-5 bg-[#09070d] p-2 text-white sm:p-4 lg:p-6">
+  return <div className="cosmic-stage order-control-room order-visual-scope min-h-full space-y-3 bg-[#09070d] p-2 text-white sm:p-3 lg:p-4">
     <Room1Header
       room="ROOM 01 · ORDER BUCKETS"
       kicker="NIGHTOPS · ORDER REVIEW QUEUE ·"

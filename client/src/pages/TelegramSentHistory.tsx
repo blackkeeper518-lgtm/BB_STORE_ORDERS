@@ -33,7 +33,7 @@ export default function TelegramSentHistory() {
   const orders = (query.data?.orders ?? []) as Array<Record<string, any>>;
 
   return (
-    <div className="st-runtime-room telegram-history-runtime-room min-h-full space-y-5 text-white">
+    <div className="cosmic-stage order-control-room order-visual-scope st-runtime-room telegram-history-runtime-room min-h-full space-y-3 p-2 text-white sm:p-3 lg:p-4">
       <Room1Header
         room="ROOM 01 · SENT HISTORY"
         kicker="TELEGRAM SENT HISTORY · GENESIS ·"

@@ -64,7 +64,7 @@ export default function OrderHistory() {
     : allOrders;
   const codTotal = orders.reduce((sum: number, order: any) => sum + (Number(order.cod_amount) || 0), 0);
 
-  return <div className="st-runtime-room order-history-runtime-room mx-auto min-h-[calc(100vh-2rem)] w-full max-w-[1280px] space-y-5 bg-transparent p-2 text-white sm:p-4 lg:p-6">
+  return <div className="cosmic-stage order-control-room order-visual-scope st-runtime-room order-history-runtime-room min-h-full w-full space-y-3 bg-transparent p-2 text-white sm:p-3 lg:p-4">
     <Room1Header
       room="ROOM 01 · SENT HISTORY"
       kicker="ROOM 01 · SENT HISTORY ·"

@@ -501,7 +501,7 @@ export default function TelegramDeliveryRoom() {
   }
 
   return (
-    <div className="bb-telegram-room st-runtime-room telegram-runtime-room min-h-full space-y-5 text-white">
+    <div className="cosmic-stage order-control-room order-visual-scope bb-telegram-room st-runtime-room telegram-runtime-room min-h-full space-y-3 p-2 text-white sm:p-3 lg:p-4">
       <Room1Header
         room={room === "sent" ? "ROOM 01 · SENT" : "ROOM 01 · HOLD QUEUE"}
         kicker={room === "sent" ? "ROOM 01 · SENT · TELEGRAM DELIVERY ·" : "ROOM 01 · HOLD QUEUE · TELEGRAM DELIVERY ·"}

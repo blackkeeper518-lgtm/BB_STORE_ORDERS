@@ -45,7 +45,7 @@ export default function AlertRoom() {
   const people = useMemo(() => new Set(rows.map((r: any) => r.person_key).filter(Boolean)).size, [rows]);
   const hotRows = rows.filter((r: any) => r.is_bot_summary || Number(r.duplicate_signature_count) > 1).slice(0, 5);
 
-  return <div className="telegram-alert-room blackbox-room min-h-full space-y-5 p-2 text-white sm:p-4 lg:p-6">
+  return <div className="cosmic-stage order-control-room order-visual-scope telegram-alert-room blackbox-room min-h-full space-y-3 p-2 text-white sm:p-3 lg:p-4">
     <Room1Header
       room="ROOM 01 · CHANGE ALERT"
       kicker="ROOM 01 · CHANGE ALERT / CHANGE HISTORY ·"

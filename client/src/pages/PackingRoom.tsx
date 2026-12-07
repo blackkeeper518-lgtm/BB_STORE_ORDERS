@@ -39,8 +39,8 @@ export default function PackingRoom({ historyOnly = false }: { historyOnly?: boo
   const error = historyOnly ? historyQuery.error : queueQuery.error;
   const refresh = () => void (historyOnly ? historyQuery.refetch() : queueQuery.refetch());
 
-  return <main className="min-h-screen bg-[#070716] px-3 pb-8 pt-3 text-white sm:px-5">
-    <div className="mx-auto w-full max-w-2xl space-y-3">
+  return <main className="min-h-screen bg-[#070716] text-white">
+    <div className="cosmic-stage order-control-room order-visual-scope min-h-full space-y-3 p-2 sm:p-3 lg:p-4">
     <Room1Header
       room={historyOnly ? "ROOM 01 · PACKING HISTORY" : "ROOM 01 · PACKING QUEUE"}
       kicker="ROOM 01 · ORDER OPERATIONS ·"
