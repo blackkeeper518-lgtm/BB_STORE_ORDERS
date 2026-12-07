@@ -6657,3 +6657,34 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 @media (prefers-reduced-motion: reduce) {
   .mobile-inbox-page .mobile-inbox-refresh-beam::after { width: 62%; animation: none; }
 }
+
+
+/* BB mobile inbox · centered Arc Reactor for the first uncached load only. */
+.mobile-inbox-initial-loader {
+  position: fixed;
+  z-index: 120;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, color-mix(in srgb, var(--mobile-surface, #101827) 92%, transparent) 0%, color-mix(in srgb, var(--mobile-bg, #070a13) 96%, transparent) 54%, var(--mobile-bg, #070a13) 100%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--mobile-text, #fff);
+  pointer-events: auto;
+}
+.mobile-inbox-arc-reactor { position: relative; flex: none; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--mobile-primary, #00f2a9) 20%, transparent)); }
+.mobile-inbox-arc-reactor svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.mobile-inbox-arc-reactor__value { transition: stroke-dashoffset .15s ease-out; filter: drop-shadow(0 0 8px var(--mobile-primary, #00f2a9)); }
+.mobile-inbox-arc-reactor__readout { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: ui-monospace, "IBM Plex Mono", monospace; }
+.mobile-inbox-arc-reactor__readout strong { color: #fff; font-size: 21px; font-weight: 800; line-height: 1; text-shadow: 0 0 10px var(--mobile-primary, #00f2a9); font-variant-numeric: tabular-nums; }
+.mobile-inbox-arc-reactor__readout span { margin-top: 5px; color: var(--mobile-primary, #00f2a9); font-size: 8px; font-weight: 700; letter-spacing: .2em; opacity: .86; }
+.mobile-inbox-initial-loader > p { margin: 14px 0 0; color: color-mix(in srgb, var(--mobile-text, #fff) 78%, transparent); font: 500 12px/1.4 "Noto Sans Thai", sans-serif; letter-spacing: .035em; text-shadow: 0 0 10px color-mix(in srgb, var(--mobile-primary, #00f2a9) 28%, transparent); }
+.mobile-inbox-clear-attachments { display: grid; width: 30px; height: 30px; flex: none; place-items: center; margin-left: auto; border: 1px solid color-mix(in srgb, var(--mobile-primary, #67e8f9) 42%, transparent) !important; border-radius: 9px !important; background: color-mix(in srgb, var(--mobile-surface, #111a29) 88%, transparent) !important; color: var(--mobile-primary, #8deeff) !important; box-shadow: 0 0 10px color-mix(in srgb, var(--mobile-primary, #67e8f9) 12%, transparent); }
+.mobile-inbox-clear-attachments svg { width: 16px; height: 16px; }
+.mobile-inbox-clear-attachments:disabled { opacity: .45; cursor: not-allowed; }
+.mobile-inbox-clear-attachments:not(:disabled):active { transform: scale(.94); }
+@media (prefers-reduced-motion: reduce) {
+  .mobile-inbox-arc-reactor__value { transition: none; }
+}
