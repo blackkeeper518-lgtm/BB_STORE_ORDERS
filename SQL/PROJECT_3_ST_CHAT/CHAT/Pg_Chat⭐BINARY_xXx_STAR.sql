@@ -38,6 +38,7 @@ create table public."Pg_Chat⭐BINARY_xXx_STAR" (
   customer_chat_age_hours text null,
   send_facebook_route text null,
   message_text text null,
+  page_message_text text null,
   drakside_tracking_message text null,
   tracking_number text null,
   parcel_status_emoji text null,

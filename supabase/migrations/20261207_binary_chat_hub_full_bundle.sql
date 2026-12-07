@@ -183,6 +183,7 @@ create table if not exists public."Pg_Chat⭐BINARY_xXx_STAR" (
   customer_chat_age_hours text null,
   send_facebook_route text null,
   message_text text null,
+  page_message_text text null,
   drakside_tracking_message text null,
   tracking_number text null,
   parcel_status_emoji text null,
@@ -213,6 +214,7 @@ create unique index if not exists ux_pg_chat_message_id
 create index IF not exists ix_pg_chat_phone on public."Pg_Chat⭐BINARY_xXx_STAR" using btree (phone) TABLESPACE pg_default;
 alter table public."Pg_Chat⭐BINARY_xXx_STAR" add column if not exists message_row_id bigint;
 alter table public."Pg_Chat⭐BINARY_xXx_STAR" add column if not exists customer_message_text text;
+alter table public."Pg_Chat⭐BINARY_xXx_STAR" add column if not exists page_message_text text;
 revoke all on public."Pg_Chat⭐BINARY_xXx_STAR" from anon, authenticated;
 grant all on public."Pg_Chat⭐BINARY_xXx_STAR" to service_role;
 
@@ -401,9 +403,9 @@ with source_rows as (
     p.time,
     p.time_th,
     p.message_time_display,
-    coalesce(nullif(p.message_text, ''), nullif(p.customer_message_text, '')) as preview,
+    coalesce(nullif(p.page_message_text, ''), nullif(p.message_text, ''), nullif(p.customer_message_text, '')) as preview,
     p.customer_message_text,
-    p.message_text,
+    coalesce(nullif(p.page_message_text, ''), nullif(p.message_text, '')) as message_text,
     p.has_attachment,
     p.attachment_type,
     p.attachment_url,
