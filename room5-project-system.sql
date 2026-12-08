@@ -71,6 +71,20 @@ create table if not exists public.room5_code_revisions (
   unique (file_id, version)
 );
 
+create table if not exists public.room5_assets (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references public.room5_workspaces(id) on delete cascade,
+  folder_id uuid references public.room5_folders(id) on delete set null,
+  title text not null,
+  path text not null,
+  mime_type text not null default 'application/octet-stream',
+  size_bytes integer not null default 0,
+  public_url text not null default '',
+  created_by text not null default 'admin',
+  created_at timestamptz not null default now(),
+  unique (workspace_id, path)
+);
+
 create table if not exists public.room5_work_notes (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.room5_workspaces(id) on delete cascade,
@@ -160,6 +174,9 @@ create index if not exists room5_code_files_language_idx
 create index if not exists room5_code_revisions_file_idx
   on public.room5_code_revisions (file_id, created_at desc);
 
+create index if not exists room5_assets_folder_idx
+  on public.room5_assets (workspace_id, folder_id, created_at desc);
+
 create index if not exists room5_work_notes_workspace_idx
   on public.room5_work_notes (workspace_id, created_at desc);
 
@@ -241,6 +258,7 @@ alter table public.room5_workspaces enable row level security;
 alter table public.room5_folders enable row level security;
 alter table public.room5_code_files enable row level security;
 alter table public.room5_code_revisions enable row level security;
+alter table public.room5_assets enable row level security;
 alter table public.room5_work_notes enable row level security;
 alter table public.room5_pipeline_heartbeats enable row level security;
 alter table public.room5_pipeline_runs enable row level security;
@@ -250,6 +268,7 @@ comment on table public.room5_workspaces is 'ROOM 5 Project + System Control wor
 comment on table public.room5_folders is 'ROOM 5 project folder tree';
 comment on table public.room5_code_files is 'Portable source code and project files';
 comment on table public.room5_code_revisions is 'Immutable source snapshots for rollback';
+comment on table public.room5_assets is 'ROOM5 screenshots and project assets stored by folder';
 comment on table public.room5_work_notes is 'Notes and communication logs for project work';
 comment on table public.room5_pipeline_heartbeats is 'Latest health checkpoint for each pipeline stage';
 comment on table public.room5_pipeline_runs is 'Historical n8n and pipeline run records';
