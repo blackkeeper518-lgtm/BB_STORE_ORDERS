@@ -9,7 +9,7 @@ export type LiveProductMapping = { sku: string; label: string; price: number | n
 export type StockProduct = LiveProductMapping & { id: number; thName: string | null; stockQty: number | null; stockStatus: string | null; status: string | null; updatedAt: string | null };
 export type StockWarning = { kind: "duplicate_sku" | "missing_sku"; sku: string | null; label: string | null; count?: number };
 
-export type SupabaseProject = "main" | "tracking" | "chat" | "parcel" | "vault";
+export type SupabaseProject = "main" | "tracking" | "chat" | "parcel" | "vault" | "room5";
 export type ChatSupabaseCredentials = { url: string; serviceRoleKey: string };
 export const CHAT_CUSTOMER_TABLE = "Cust_Chat⭐BINARY_xXx_STAR";
 export const CHAT_PAGE_TABLE = "Pg_Chat⭐BINARY_xXx_STAR";
@@ -23,6 +23,8 @@ function config(project: SupabaseProject = "main") {
     ? process.env.CHAT_SUPABASE_URL?.trim()
     : lane === "vault"
       ? process.env.VAULT_SUPABASE_URL?.trim()
+    : lane === "room5"
+      ? process.env.ROOM5_SUPABASE_URL?.trim()
     : lane === "tracking"
       ? process.env.TRACKING_SUPABASE_URL?.trim()
         : process.env.ORDER_SUPABASE_URL?.trim();
@@ -30,6 +32,8 @@ function config(project: SupabaseProject = "main") {
     ? process.env.CHAT_SUPABASE_SERVICE_ROLE_KEY?.trim()
     : lane === "vault"
       ? process.env.VAULT_SUPABASE_SERVICE_ROLE_KEY?.trim()
+    : lane === "room5"
+      ? process.env.ROOM5_SUPABASE_SERVICE_ROLE_KEY?.trim()
     : lane === "tracking"
       ? process.env.TRACKING_SUPABASE_SERVICE_ROLE_KEY?.trim()
         : process.env.ORDER_SUPABASE_SERVICE_ROLE_KEY?.trim();
@@ -45,6 +49,7 @@ export function getServerProjectStatus() {
     order: has(process.env.ORDER_SUPABASE_URL, process.env.ORDER_SUPABASE_SERVICE_ROLE_KEY),
     trackingParcel: has(process.env.TRACKING_SUPABASE_URL, process.env.TRACKING_SUPABASE_SERVICE_ROLE_KEY),
     vault: has(process.env.VAULT_SUPABASE_URL, process.env.VAULT_SUPABASE_SERVICE_ROLE_KEY),
+    room5: has(process.env.ROOM5_SUPABASE_URL, process.env.ROOM5_SUPABASE_SERVICE_ROLE_KEY),
     chat: has(process.env.CHAT_SUPABASE_URL, process.env.CHAT_SUPABASE_SERVICE_ROLE_KEY),
   };
 }
@@ -71,6 +76,10 @@ const PROJECT_TABLES: Record<SupabaseProject, ReadonlySet<string>> = {
     "🛒product_master", "inventory", "product_aliases", "product_map_master",
     "app_chat_frames", "app_customization_selections", "app_progress_bars", "appearance_settings", "app_sounds", "app_themes", "chat_product_highlights",
     "sales_script_cards", "order_deck_customer_scripts", "thailand_address_master",
+  ]),
+  room5: new Set([
+    "room5_workspaces", "room5_folders", "room5_code_files", "room5_code_revisions",
+    "room5_work_notes", "room5_pipeline_heartbeats", "room5_pipeline_runs", "room5_system_alerts",
   ]),
   chat: new Set([
     CHAT_CUSTOMER_TABLE, CHAT_PAGE_TABLE, CHAT_PAGE_TOKEN_TABLE, "line_channels", "line_messages",
@@ -263,6 +272,12 @@ const PROJECT_CONNECTION_CHECKS: Partial<Record<SupabaseProject, Array<{ table: 
     { table: "app_chat_frames", label: "Chat Frames" },
     { table: "app_sounds", label: "Sounds" },
   ],
+  room5: [
+    { table: "room5_workspaces", label: "Project Workspace" },
+    { table: "room5_code_files", label: "Code Vault" },
+    { table: "room5_pipeline_heartbeats", label: "Pipeline Heartbeats" },
+    { table: "room5_system_alerts", label: "System Alerts" },
+  ],
   chat: [
     { table: CHAT_CUSTOMER_TABLE, label: "Customer Chat History" },
     { table: CHAT_PAGE_TABLE, label: "Page Chat History" },
@@ -270,7 +285,7 @@ const PROJECT_CONNECTION_CHECKS: Partial<Record<SupabaseProject, Array<{ table: 
   ],
 };
 
-export async function checkServerProject(project: "main" | "tracking" | "parcel" | "vault" | "chat") {
+export async function checkServerProject(project: "main" | "tracking" | "parcel" | "vault" | "chat" | "room5") {
   const checks = PROJECT_CONNECTION_CHECKS[project] ?? [];
   const results = await Promise.all(checks.map(async ({ table, label }) => {
     try {

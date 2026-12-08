@@ -15,11 +15,11 @@ import { isCurrentBangkokBusinessDay, isTimestampInCurrentBangkokBusinessDay } f
 import { formatChatMessageTime } from "@/lib/chat-time";
 import { detectOrderSignal } from "../../../server/order-summary";
 
-export type SupabaseProject = "main" | "tracking" | "parcel" | "vault" | "chat";
+export type SupabaseProject = "main" | "tracking" | "parcel" | "vault" | "chat" | "room5";
 export type SupabaseConfig = { url: string; anonKey: string; orderTable?: string };
 export function getSupabaseConfig(project: SupabaseProject = "main"): SupabaseConfig | null {
   const status = getCachedServerProjectStatus();
-  const configured = project === "vault" ? status?.vault : project === "chat" ? status?.chat : project === "tracking" || project === "parcel" ? status?.trackingParcel : status?.order;
+  const configured = project === "vault" ? status?.vault : project === "room5" ? status?.room5 : project === "chat" ? status?.chat : project === "tracking" || project === "parcel" ? status?.trackingParcel : status?.order;
   return configured ? { url: "server-only", anonKey: "server-only", orderTable: project === "main" ? defaultOrderView() : undefined } : null;
 }
 export function saveSupabaseConfig(config: SupabaseConfig, project: SupabaseProject = "main") {
@@ -197,7 +197,7 @@ const ROOM_01_ORDER_COLUMNS = [
   "customer_name", "facebook_name", "phone", "extracted_phone", "sku",
   "address_display_packer", "final_address_for_bill", "address_fibo_selected_clean",
   "district", "amphoe", "province", "zipcode", "shipping_carrier", "original",
-  "product_map_primary", "master_sku", "category", "telegram_product_display", "qty_display_th",
+  "product_map_primary", "master_sku", "category", "order_fibo_product", "display_for_packer", "manus_for_packer", "telegram_product_display", "qty_display_th",
   "telegram_message", "telegram_copy_text", "customer_change_summary",
   "customer_quantity_previous", "customer_quantity_current", "telegram_message_web",
   "telegram_change_alert_web", "telegram_change_alert", "pre_save_change_group_key",
@@ -235,6 +235,8 @@ const ORDER_NOTIFICATION_COLUMNS = [
   "final_display_for_packer",
   "final_product",
   "order_fibo_product",
+  "display_for_packer",
+  "manus_for_packer",
   "telegram_product_display",
   "order_time_display",
   "order_time",
@@ -257,7 +259,8 @@ export async function readTelegramDeliveryOrders(search = "", room: "queue" | "t
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
   const { data, error } = await api.from("🌌MULTIVERSE_xXx_NEXUS")
     .select(ROOM_01_ORDER_COLUMNS)
-    .order("order_time_display", { ascending: false })
+    // ให้เหมือนระบบหลัก: ดึงตามฟิลด์กลาง order_time_display แล้วเรียงซ้ำด้วย parser กลางด้านล่าง
+    .order("order_time_display", { ascending: false, nullsFirst: false })
     .limit(ORDER_OPERATIONAL_LIMIT);
   if (error) fail(error);
   const isSent = (row: any) => String(row.delivery_status ?? row.telegram_status ?? "").trim().toUpperCase().replace(/^🔥\s*/, "") === "SENT" || Boolean(String(row.sent_at ?? row.telegram_sent_at ?? "").trim());
@@ -265,7 +268,8 @@ export async function readTelegramDeliveryOrders(search = "", room: "queue" | "t
   const query = search.trim().toLowerCase();
   const orders = (data ?? [])
     .filter((row: any) => room === "sent" ? isSent(row) : room === "today" ? inCurrentSystemDay(row) : room === "yesterday_after_14" ? !inCurrentSystemDay(row) : !isSent(row))
-    .filter((row: any) => !query || JSON.stringify(row).toLowerCase().includes(query));
+    .filter((row: any) => !query || JSON.stringify(row).toLowerCase().includes(query))
+    .sort((a: any, b: any) => orderTimeSortKey(b.order_time_display) - orderTimeSortKey(a.order_time_display));
   return { orders, sourceTable: "🌌MULTIVERSE_xXx_NEXUS", fetchedAt: new Date().toISOString(), room };
 }
 
@@ -292,7 +296,7 @@ const BLACKBOX_ROOM_COLUMNS = [
   "order_time_display", "page_id", "page_name", "order_number", "cod_amount", "expected_cod", "final_order_price",
   "customer_name", "phone", "extracted_phone", "phone_status", "recipient_id", "address_display_packer",
   "chat_timeline", "original", "customer_latest_message", "customer_message_text", "page_latest_message", "page_message_text",
-  "for_packer_st_display", "sku", "google_for_packer", "manus_for_packer", "packer_obj",
+  "order_fibo_product", "display_for_packer", "manus_for_packer", "packer_obj",
   "darksideBillDataComplete", "bill_data_complete", "darkside_completeness_status",
   "darkside_missing_reasons", "bill_data_reason", "route_reason_label", "duplicate_count_th",
   "pair_route", "pair_position", "pair_group_size", "target_room", "delivery_status", "sent_at", "telegram_status", "telegram_sent_at"
@@ -691,7 +695,7 @@ function chatOrderRow(row: any) {
     customer_name: row.customer_name || row.facebook_name || "",
     phone: row.phone || row.extracted_phone || "",
     full_address: row.full_address || row.final_address_for_bill || row.address_display_packer || "",
-    lab_product_display_text: row.final_display_for_packer || row.final_product || row.manus_for_packer || row.telegram_product_display || "",
+    lab_product_display_text: row.order_fibo_product || row.display_for_packer || row.manus_for_packer || "",
   };
 }
 export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {

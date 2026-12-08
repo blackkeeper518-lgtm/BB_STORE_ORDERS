@@ -6,13 +6,10 @@ type RiskHeaderOverrideProps = {
   compact?: boolean;
 };
 
-function isActiveFlag(value: unknown) {
-  return ["true", "t", "1", "yes"].includes(String(value ?? "").trim().toLowerCase());
-}
-
 export function RiskHeaderOverride({ active, value, compact = false }: RiskHeaderOverrideProps) {
   const message = String(value ?? "").trim();
-  if (!message || !isActiveFlag(active)) return null;
+  void active;
+  if (!message) return null;
 
   return (
     <aside

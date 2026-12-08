@@ -25,9 +25,9 @@ function statusLabel(status: string) {
 function extractChange(row: any) {
   const decisionMinutes = row.change_decision_minutes || row.decision_minutes || row.change_elapsed_minutes;
   const from = row.changed_from || row.product_before || row.previous_product || row.original_product || row.node2_ghost_old_order;
-  const to = row.changed_to || row.product_after || row.new_product || row.replacement_product || row.final_display_for_packer || row.for_packer_st_display;
+  const to = row.changed_to || row.product_after || row.new_product || row.replacement_product || row.order_fibo_product || row.display_for_packer || row.manus_for_packer;
   if (from || to) return { from: text(from, "รอบแรก"), to: text(to, "รายการล่าสุด"), changed: true, decisionMinutes };
-  const raw = text(first(row, "lab_product_display_text", "final_display_for_packer", "for_packer_st_display", "manus_for_packer", "google_for_packer", "order_fibo_product", "telegram_product_display", "sku", "change_note_th", "changed_fields", "original"), "ยังไม่มีข้อมูลสินค้าใน CHANGE ALERT");
+  const raw = text(first(row, "order_fibo_product", "display_for_packer", "manus_for_packer", "change_note_th", "changed_fields", "original"), "ยังไม่มีข้อมูลสินค้าใน CHANGE ALERT");
   const match = raw.match(/(?:เปลี่ยนจาก|จาก)\s*(.+?)\s*(?:เป็น|ไปเป็น|→|ถัดไป)\s*(.+?)(?:\n|$)/i);
   if (match) return { from: match[1].trim(), to: match[2].trim(), changed: true, decisionMinutes };
   return { from: "รายการเดิม", to: raw, changed: false, decisionMinutes };

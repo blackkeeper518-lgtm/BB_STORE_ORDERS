@@ -54,7 +54,7 @@ const menuSections = [
       { icon: Database, label: "คู่มือระบบ · System Manual", path: "/system-manual" },
       { icon: WandSparkles, label: "PRIVATE VAULT · ภาพ / สคริปต์", path: "/script-atelier" },
       { icon: Activity, label: "ประสิทธิภาพดูดออเดอร์", path: "/order-performance" },
-      { icon: Database, label: "คลังโปรเจกต์", path: "/" },
+      { icon: Database, label: "ROOM 05 · PROJECT + SYSTEM", path: "/project-control" },
     ],
   },
 ];
@@ -133,7 +133,7 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
           const key = String(row.upsert_key || row.order_number_display || row.order_number || "");
           const orderNumber = String(row.order_number_display || row.order_number || key);
           const title = `ออเดอร์ใหม่ ${orderNumber}`;
-          const detail = String(row.final_display_for_packer || row.final_product || row.order_fibo_product || row.telegram_product_display || "ยังไม่มีรายละเอียดสินค้า");
+          const detail = String(row.order_fibo_product || row.display_for_packer || row.manus_for_packer || "ยังไม่มีรายละเอียดสินค้า");
           const time = row.order_time_display || row.order_time || null;
           return { key, title, detail, time, seen: !unseenKeys.has(key) };
         }).filter((item) => item.key);

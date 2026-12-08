@@ -12,7 +12,7 @@ type PackedRow = { upsert_key: string; order_number?: string | null; packed_at?:
 
 function text(value: unknown, fallback = "—") { const result = String(value ?? "").trim(); return result || fallback; }
 function money(value: unknown) { const amount = Number(String(value ?? "").replace(/,/g, "")); return Number.isFinite(amount) ? `${amount.toLocaleString("th-TH")} บาท` : text(value); }
-function productText(order: PackingOrder) { return text(order.telegram_product_display || order.final_display_for_packer || order.for_packer_st_display || order.manus_for_packer || order.order_fibo_product || order.sku, "ไม่พบรายการสินค้า"); }
+function productText(order: PackingOrder) { return text(order.order_fibo_product || order.display_for_packer || order.manus_for_packer, "ไม่พบรายการสินค้า"); }
 function quantityText(order: PackingOrder) { return text(order.qty_display_th || order.final_order_qty || order.extracted_text_qty, "—"); }
 function packedTime(value: unknown) { return value ? new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "short", timeStyle: "medium" }).format(new Date(String(value))) : "—"; }
 

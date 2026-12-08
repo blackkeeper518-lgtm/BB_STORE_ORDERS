@@ -50,7 +50,7 @@ function itemFrom(value: unknown, fallbackSku = ""): HistoryProductItem | null {
 }
 
 export function parseHistoryProducts(row: Record<string, unknown>): HistoryProductItem[] {
-  const fallbackDisplay = text(row.final_display_for_packer) || text(row.final_product) || text(row.telegram_product_display) || text(row.order_fibo_product) || text(row.for_packer_st_display) || text(row.manus_for_packer) || text(row.sku);
+  const fallbackDisplay = text(row.order_fibo_product) || text(row.display_for_packer) || text(row.manus_for_packer);
   if (!fallbackDisplay) return [];
   const qty = quantity(row.final_order_qty ?? row.extracted_text_qty ?? row.qty_display_th);
   const sku = text(row.sku);

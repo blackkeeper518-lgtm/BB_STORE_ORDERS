@@ -53,11 +53,11 @@ export const appRouter = router({
 
   projects: router({
     status: publicProcedure.query(() => getServerProjectStatus()),
-    check: adminProcedure.input(z.object({ project: z.enum(["main", "tracking", "parcel", "vault", "chat"]) })).query(({ input }) => checkServerProject(input.project)),
+    check: adminProcedure.input(z.object({ project: z.enum(["main", "tracking", "parcel", "vault", "chat", "room5"]) })).query(({ input }) => checkServerProject(input.project)),
     parcelLookup: protectedProcedure.input(z.object({ phone: z.string().trim().min(10).max(24) })).mutation(({ input }) => lookupParcelByPhone(input.phone)),
     chatTrackingLookup: protectedProcedure.input(z.object({ phone: z.string().trim().min(10).max(24), surface: z.enum(["web", "mobile"]).optional() })).query(({ input }) => searchChatTrackingMessages(input.phone, input.surface ?? "web")),
     execute: protectedProcedure.input(z.object({
-      project: z.enum(["main", "tracking", "parcel", "vault", "chat"]),
+      project: z.enum(["main", "tracking", "parcel", "vault", "chat", "room5"]),
       table: z.string().trim().min(1).max(160),
       method: z.enum(["GET", "HEAD", "POST", "PATCH", "DELETE"]),
       params: z.record(z.string(), z.string()).optional(),

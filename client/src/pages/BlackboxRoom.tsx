@@ -218,7 +218,7 @@ function addressField(row: any) {
 function productField(row: any) {
   // ห้องดำอ่านสินค้าจากฟิวด์จริงของ node 01 โดยตรงเท่านั้น
   // ไม่ใช้ orderItems ที่อาจเป็น REVIEW_NOT_MATCHED และไม่ fallback ไปฟิวด์อื่น
-  return cleanProductDisplay(row.manus_for_packer);
+  return cleanProductDisplay(row.order_fibo_product || row.display_for_packer || row.manus_for_packer);
 }
 
 function isBotSummaryText(value: unknown) {
@@ -227,7 +227,7 @@ function isBotSummaryText(value: unknown) {
 
 function hasPollutedProductFields(row: any) {
   const packer = packerObject(row);
-  return [packer.for_packer_st_display, packer.packer_tag_display, packer.sku, row.for_packer_st_display, row.sku, row.google_for_packer, row.manus_for_packer].some(value => isBotSummaryText(value));
+  return [row.order_fibo_product, row.display_for_packer, row.manus_for_packer].some(value => isBotSummaryText(value));
 }
 
 function hasValidOrderBlock(row: any) {
