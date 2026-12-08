@@ -1,13 +1,15 @@
 -- =========================================================
 -- 🌠BINARY_xXx_CHAT_HUB
 -- Lightweight latest-room projection for Supabase Free Tier
--- Run this whole file in the SQL Editor of SB12 to create or refresh the view.
+-- Run this whole file once in the SQL Editor of SB12.
 -- Source tables remain unchanged. Chat messages still load by page_id + thread_id.
 -- =========================================================
 
 begin;
 
-create or replace view public."🌠BINARY_xXx_CHAT_HUB"
+drop view if exists public."🌠BINARY_xXx_CHAT_HUB";
+
+create view public."🌠BINARY_xXx_CHAT_HUB"
 with (security_invoker = true)
 as
 with source_rows as (
@@ -191,29 +193,6 @@ with source_rows as (
     and nullif(coalesce(l.destination, l.oa_id), '') is not null
     and nullif(l.line_user_id, '') is not null
 ),
-ranked_source_rows as (
-  select
-    source_rows.*,
-    first_value(
-      case
-        when source_table in ('Cust_Chat⭐BINARY_xXx_STAR', 'Pg_Chat⭐BINARY_xXx_STAR')
-          then nullif(btrim(facebook_name), '')
-        else null
-      end
-    ) over (
-      partition by page_id, thread_id
-      order by
-        case
-          when source_table in ('Cust_Chat⭐BINARY_xXx_STAR', 'Pg_Chat⭐BINARY_xXx_STAR')
-            and nullif(btrim(facebook_name), '') is not null then 0
-          else 1
-        end,
-        occurred_at desc nulls last,
-        message_row_id desc nulls last,
-        created_at desc nulls last
-    ) as latest_facebook_name
-  from source_rows
-),
 latest_room_row as (
   select distinct on (page_id, thread_id)
     source_table,
@@ -225,7 +204,7 @@ latest_room_row as (
     portal_key,
     customer_id,
     customer_name,
-    case when source_table = 'line_messages' then facebook_name else latest_facebook_name end as facebook_name,
+    facebook_name,
     recipient_id,
     recipient_name,
     profile_picture_url,
@@ -238,7 +217,6 @@ latest_room_row as (
     message_time_display,
     preview,
     customer_message_text,
-    page_message_text,
     message_text,
     has_attachment,
     attachment_type,
@@ -262,7 +240,7 @@ latest_room_row as (
     facebook_tracking_message,
     drakside_tracking_message,
     created_at
-  from ranked_source_rows
+  from source_rows
   order by page_id, thread_id, occurred_at desc nulls last, message_row_id desc nulls last, created_at desc nulls last
 )
 select * from latest_room_row;
