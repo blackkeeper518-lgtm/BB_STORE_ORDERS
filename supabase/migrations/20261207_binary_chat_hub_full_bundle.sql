@@ -506,6 +506,29 @@ with source_rows as (
     and nullif(coalesce(l.destination, l.oa_id), '') is not null
     and nullif(l.line_user_id, '') is not null
 ),
+ranked_source_rows as (
+  select
+    source_rows.*,
+    first_value(
+      case
+        when source_table in ('Cust_Chat⭐BINARY_xXx_STAR', 'Pg_Chat⭐BINARY_xXx_STAR')
+          then nullif(btrim(facebook_name), '')
+        else null
+      end
+    ) over (
+      partition by page_id, thread_id
+      order by
+        case
+          when source_table in ('Cust_Chat⭐BINARY_xXx_STAR', 'Pg_Chat⭐BINARY_xXx_STAR')
+            and nullif(btrim(facebook_name), '') is not null then 0
+          else 1
+        end,
+        occurred_at desc nulls last,
+        message_row_id desc nulls last,
+        created_at desc nulls last
+    ) as latest_facebook_name
+  from source_rows
+),
 latest_room_row as (
   select distinct on (page_id, thread_id)
     source_table,
@@ -517,7 +540,7 @@ latest_room_row as (
     portal_key,
     customer_id,
     customer_name,
-    facebook_name,
+    case when source_table = 'line_messages' then facebook_name else latest_facebook_name end as facebook_name,
     recipient_id,
     recipient_name,
     profile_picture_url,
@@ -554,7 +577,7 @@ latest_room_row as (
     facebook_tracking_message,
     drakside_tracking_message,
     created_at
-  from source_rows
+  from ranked_source_rows
   order by page_id, thread_id, occurred_at desc nulls last, message_row_id desc nulls last, created_at desc nulls last
 )
 select * from latest_room_row;
