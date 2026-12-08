@@ -685,7 +685,7 @@ export async function saveChatProductHighlights(appKey: "SNIPER_ORDERS", product
 }
 export async function supabasePatch<T>(path: string, body: unknown, project: SupabaseProject = "main", browserChatCredentials?: ChatSupabaseCredentials): Promise<T> { const { baseUrl, key } = config(project); const response = await fetchSupabaseWithTimeout(`${baseUrl}/rest/v1/${path.replace(/^\/+/, "")}`, { method: "PATCH", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Prefer: "return=representation" }, body: JSON.stringify(body) }, project === "chat" ? 15_000 : 30_000); if (!response.ok) throw new Error(`Supabase returned HTTP ${response.status}: ${(await response.text()).slice(0, 500)}`); const text = await response.text(); return (text ? JSON.parse(text) : []) as T; }
 export async function supabaseDelete<T>(path: string, project: SupabaseProject = "main", browserChatCredentials?: ChatSupabaseCredentials): Promise<T> { const { baseUrl, key } = config(project); const response = await fetch(`${baseUrl}/rest/v1/${path.replace(/^\/+/, "")}`, { method: "DELETE", headers: { apikey: key, Authorization: `Bearer ${key}`, Prefer: "return=representation" } }); if (!response.ok) throw new Error(`Supabase returned HTTP ${response.status}: ${(await response.text()).slice(0, 500)}`); const text = await response.text(); return (text ? JSON.parse(text) : []) as T; }
-export async function recordOutgoingChatMessage(input: { portalKey?: string; chatLinkKey?: string; pageId: string; pageName?: string; threadId: string; recipientId: string; messageId?: string; text?: string; imageUrl?: string; occurredAt?: Date }, credentials?: ChatSupabaseCredentials) {
+export async function recordOutgoingChatMessage(input: { portalKey?: string; chatLinkKey?: string; pageId: string; pageName?: string; facebookName?: string; threadId: string; recipientId: string; messageId?: string; text?: string; imageUrl?: string; occurredAt?: Date }, credentials?: ChatSupabaseCredentials) {
   const occurredAt = input.occurredAt ?? new Date();
   const iso = occurredAt.toISOString();
   const messageId = input.messageId?.trim() || null;
@@ -702,6 +702,7 @@ export async function recordOutgoingChatMessage(input: { portalKey?: string; cha
     chat_link_key: chatLinkKey,
     page_id: input.pageId,
     page_name: input.pageName?.trim() || null,
+    facebook_name: input.facebookName?.trim() || null,
     portal_key: input.portalKey?.trim() || null,
     thread_id: input.threadId,
     recipient_id: input.recipientId,
@@ -747,7 +748,7 @@ export async function recordOutgoingChatMessage(input: { portalKey?: string; cha
     // provider message_id is unique; enrich that existing row with the image
     // instead of losing the attachment after the next polling refresh.
     if (!messageId || !attachmentUrl) throw insertError;
-    const patchPayload = {
+    const patchPayload: Record<string, unknown> = {
       page_message_text: pageMessagePayload.page_message_text,
       message_text: pageMessagePayload.message_text,
       has_attachment: true,
@@ -758,6 +759,8 @@ export async function recordOutgoingChatMessage(input: { portalKey?: string; cha
       is_sent: true,
       sync_status: "SENT",
     };
+    const facebookName = input.facebookName?.trim();
+    if (facebookName) patchPayload.facebook_name = facebookName;
     try {
       const patched = await supabasePatch<Record<string, unknown>[]>(
         `${encodeURIComponent(CHAT_PAGE_TABLE)}?message_id=eq.${encodeURIComponent(messageId)}`,

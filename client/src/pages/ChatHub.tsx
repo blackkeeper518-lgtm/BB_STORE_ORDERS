@@ -524,6 +524,7 @@ export default function ChatHub() {
     sendReply.mutate({
       pageId: selectedPageId,
       pageName: selected?.pageName ?? undefined,
+      facebookName: String(selected?.facebook_name ?? "").trim() || undefined,
       portalKey: selected?.portalKey ?? undefined,
       chatLinkKey: selected?.chatLinkKey ?? undefined,
       threadId: selectedThreadId,

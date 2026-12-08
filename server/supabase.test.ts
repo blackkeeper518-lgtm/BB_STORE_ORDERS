@@ -147,12 +147,14 @@ describe("recordOutgoingChatMessage", () => {
     );
     const imageUrls = [1, 2, 3, 4].map(index => `https://cdn.example.test/image-${index}.jpg`);
     const messageIds = [1, 2, 3, 4].map(index => `meta-message-${index}`);
+    const facebookName = "ชื่อจาก Facebook API";
 
     try {
       await Promise.all(imageUrls.map((imageUrl, index) => recordOutgoingChatMessage({
         pageId: "page-1",
         threadId: "thread-1",
         recipientId: "customer-1",
+        facebookName,
         messageId: messageIds[index],
         text: "📷 ส่งรูปภาพ",
         imageUrl,
@@ -162,6 +164,8 @@ describe("recordOutgoingChatMessage", () => {
       expect(persisted).toHaveLength(4);
       expect(persisted.map(row => row.attachment_url)).toEqual(imageUrls);
       expect(persisted.map(row => row.message_id)).toEqual(messageIds);
+      expect(persisted.map(row => row.facebook_name)).toEqual(Array(4).fill(facebookName));
+      expect(persisted.every(row => !("customer_name" in row) && !("recipient_name" in row))).toBe(true);
       expect(persisted.map(row => row.dedupe_key)).toEqual(messageIds.map(id => `page-1_t_thread-1:${id}`));
     } finally {
       fetchSpy.mockRestore();
