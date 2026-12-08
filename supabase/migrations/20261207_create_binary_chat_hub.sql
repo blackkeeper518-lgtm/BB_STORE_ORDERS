@@ -32,12 +32,13 @@ with source_rows as (
     c.message_id,
     c.dedupe_key,
     c.message_row_id::text as message_row_id,
-    c.occurred_at,
+    coalesce(c.occurred_at, c.created_at) as occurred_at,
     c.time,
     c.time_th,
     c.message_time_display,
     coalesce(nullif(c.customer_message_text, ''), nullif(c.message_text, '')) as preview,
     c.customer_message_text,
+    null::text as page_message_text,
     c.message_text,
     c.has_attachment,
     c.attachment_type,
@@ -62,7 +63,7 @@ with source_rows as (
     c.drakside_tracking_message,
     c.created_at
   from public."Cust_Chat⭐BINARY_xXx_STAR" c
-  where c.occurred_at >= now() - interval '2 days'
+  where coalesce(c.occurred_at, c.created_at) >= now() - interval '2 days'
     and nullif(trim(c.page_id::text), '') is not null
     and nullif(trim(c.thread_id::text), '') is not null
 
@@ -86,13 +87,14 @@ with source_rows as (
     p.message_id,
     p.dedupe_key,
     p.message_row_id::text as message_row_id,
-    p.occurred_at,
+    coalesce(p.occurred_at, p.created_at) as occurred_at,
     p.time,
     p.time_th,
     p.message_time_display,
-    coalesce(nullif(p.message_text, ''), nullif(p.customer_message_text, '')) as preview,
+    coalesce(nullif(p.page_message_text, ''), nullif(p.message_text, ''), nullif(p.customer_message_text, '')) as preview,
     p.customer_message_text,
-    p.message_text,
+    coalesce(nullif(p.page_message_text, ''), nullif(p.message_text, '')) as page_message_text,
+    coalesce(nullif(p.page_message_text, ''), nullif(p.message_text, '')) as message_text,
     p.has_attachment,
     p.attachment_type,
     p.attachment_url,
@@ -116,7 +118,7 @@ with source_rows as (
     p.drakside_tracking_message,
     p.created_at
   from public."Pg_Chat⭐BINARY_xXx_STAR" p
-  where p.occurred_at >= now() - interval '2 days'
+  where coalesce(p.occurred_at, p.created_at) >= now() - interval '2 days'
     and nullif(trim(p.page_id::text), '') is not null
     and nullif(trim(p.thread_id::text), '') is not null
 
@@ -154,6 +156,10 @@ with source_rows as (
     coalesce(nullif(l.message_text, ''), nullif(l.text, '')) as preview,
     case when lower(coalesce(l.direction, l.speaker, l.source, '')) like '%in%'
       then coalesce(nullif(l.message_text, ''), nullif(l.text, '')) else null end as customer_message_text,
+    case when lower(coalesce(l.direction, l.speaker, l.source, '')) like '%out%'
+      or lower(coalesce(l.direction, l.speaker, l.source, '')) like '%page%'
+      or lower(coalesce(l.direction, l.speaker, l.source, '')) like '%admin%'
+      then coalesce(nullif(l.message_text, ''), nullif(l.text, '')) else null end as page_message_text,
     case when lower(coalesce(l.direction, l.speaker, l.source, '')) like '%out%'
       or lower(coalesce(l.direction, l.speaker, l.source, '')) like '%page%'
       or lower(coalesce(l.direction, l.speaker, l.source, '')) like '%admin%'
