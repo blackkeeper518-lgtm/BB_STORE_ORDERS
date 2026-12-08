@@ -62,7 +62,14 @@ function mergeChatHubRows(existing: ChatHubRow[], incoming: ChatHubRow[], max = 
   const merged = new Map<string, ChatHubRow>();
   [...existing, ...incoming].forEach(row => {
     const key = chatHubRoomKey(row);
-    if (key !== ":") merged.set(key, row);
+    if (key === ":") return;
+    const previous = merged.get(key);
+    if (!previous) { merged.set(key, row); return; }
+    const combined = { ...previous, ...row };
+    Object.keys(previous).forEach(field => {
+      if (String(row[field] ?? "").trim() === "") combined[field] = previous[field];
+    });
+    merged.set(key, combined);
   });
   return Array.from(merged.values()).sort((a, b) => String(b.occurred_at ?? b.created_at ?? "").localeCompare(String(a.occurred_at ?? a.created_at ?? ""))).slice(0, max);
 }
@@ -370,7 +377,7 @@ export default function ChatHub() {
       setReplyImages([]);
       setEmojiPickerOpen(false);
       setStickerId("");
-      void Promise.all([messagesQuery.refetch(), threadsQuery.refetch()]);
+      void Promise.all([messagesQuery.refetch(), fetchChatHubStage(100, "after send")]);
     },
     onError: error => {
       setDeliveryStatus("failed");
@@ -379,7 +386,7 @@ export default function ChatHub() {
       const failedId = optimisticMessageIdRef.current;
       if (failedId) setOptimisticMessages(current => current.filter(message => message.id !== failedId));
       optimisticMessageIdRef.current = null;
-      void Promise.all([messagesQuery.refetch(), threadsQuery.refetch()]);
+      void Promise.all([messagesQuery.refetch(), fetchChatHubStage(100, "after send failed")]);
     },
   });
   const generateSummary = trpc.orders.generateSummary.useMutation({ onSuccess: result => { setSummary(result); setSummaryText(""); setReplyText(result.copyText); } });
