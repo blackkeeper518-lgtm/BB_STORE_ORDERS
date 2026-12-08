@@ -36,7 +36,24 @@ export const appRouter = router({
   health: publicProcedure.query(() => ({ ok: true, service: "drakside-system", time: new Date().toISOString() })),
 
   orders: router({
-    generateSummary: protectedProcedure.input(z.object({ rawText: z.string().trim().min(1).max(12000), customerName: z.string().optional(), product: z.string().optional(), cod: z.string().optional() })).mutation(({ input }) => generateOrderSummary(input)),
+    generateSummary: protectedProcedure.input(z.object({ rawText: z.string().trim().min(1).max(12000), customerName: z.string().optional(), product: z.string().optional(), cod: z.string().optional(), pageId: z.string().optional(), threadId: z.string().optional() })).mutation(async ({ input, ctx }) => {
+      const startedAt = performance.now();
+      const summary = generateOrderSummary(input);
+      const total = Math.max(0, Math.round(performance.now() - startedAt));
+      const timingMs = { total, parse: total, dataLookup: null, audit: null };
+      try {
+        await db.createAuditLog({ actorUserId: ctx.user?.id, actorName: ctx.user?.name, action: "ORDER_SUMMARY_GENERATED", entityType: "order_summary", entityId: summary.orderNumber, pageId: input.pageId, threadId: input.threadId, metadata: { orderNumber: summary.orderNumber, timingMs, source: "NIGHTOPS" } });
+      } catch (error) { console.error("[nightops] summary audit write failed", error); }
+      return { ...summary, timingMs };
+    }),
+    summaryTimings: protectedProcedure.input(z.object({ limit: z.number().int().min(1).max(200).default(50) })).query(async ({ input }) => {
+      const rows = await db.listAuditLogs(Math.min(input.limit, 200), "ORDER_SUMMARY_GENERATED");
+      return rows.map(row => {
+        let metadata: Record<string, unknown> = {};
+        try { metadata = row.metadataJson ? JSON.parse(row.metadataJson) as Record<string, unknown> : {}; } catch { metadata = {}; }
+        return { id: row.id, createdAt: row.createdAt, orderNumber: String(metadata.orderNumber ?? row.entityId ?? ""), pageId: row.pageId, threadId: row.threadId, metadata };
+      });
+    }),
   }),
 
   packing: router({
