@@ -706,6 +706,7 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
       customerId: row.customer_id || row.recipient_id || null, customerPhone: row.phone || null, pageName: row.page_name || "ไม่ระบุเพจ",
       customerName: nameCandidate?.value || "", profilePictureUrl: row.profile_picture_url || null, _customerNamePriority: nameCandidate?.priority ?? -1,
       latestAt: row._occurred || row.occurred_at || null,
+      message_time_display: row.message_time_display || null,
       _latestSortAtMs: chatDateMs(row._occurred),
       _latestSortRowId: chatRowSequence(row),
       preview: row._text || (row._hasAttachment ? "[ไฟล์แนบ]" : ""), unread: false, messageCount: 0,
@@ -769,7 +770,7 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
     for (const [source, target] of [
       ["pager_message_time_th", "pagerMessageTimeTh"], ["upsert_key", "upsert_key"], ["order_number", "order_number"],
       ["order_number_display", "order_number_display"], ["currentThreadTotalBills", "currentThreadTotalBills"], ["order_time", "order_time"], ["order_time_display", "order_time_display"],
-      ["cod_amount", "cod_amount"], ["facebook_name", "facebook_name"], ["manus_for_packer", "manus_for_packer"],
+      ["message_time_display", "message_time_display"], ["cod_amount", "cod_amount"], ["facebook_name", "facebook_name"], ["manus_for_packer", "manus_for_packer"],
       ["parcel_status_emoji", "parcel_status_emoji"], ["phone", "phone"],
       ["delivery_status", "delivery_status"], ["sent_at", "sent_at"],
       ["telegram_status", "telegram_status"], ["telegram_sent_at", "telegram_sent_at"],
