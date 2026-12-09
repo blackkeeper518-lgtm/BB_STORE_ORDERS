@@ -244,6 +244,7 @@ export default function MobileInbox() {
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [chatHubRows, setChatHubRows] = useState<ChatHubRow[]>([]);
+  const [orderCountReady, setOrderCountReady] = useState(false);
   const [visibleThreadCount, setVisibleThreadCount] = useState(20);
   const [chatSyncStatus, setChatSyncStatus] = useState("กำลังเตรียม CHAT_HUB");
   const chatHubFetchInFlightRef = useRef(false);
@@ -528,7 +529,7 @@ export default function MobileInbox() {
     const rows = threadsQuery.data?.rows as ChatHubRow[] | undefined;
     if (!rows?.length) return;
     setChatHubRows(current => mergeChatHubRows(current, rows, 300));
-    setVisibleThreadCount(current => Math.max(20, Math.min(200, current)));
+    setOrderCountReady(true);
     setChatSyncStatus(`CHAT_HUB initial · ${rows.length} ห้อง`);
   }, [threadsQuery.data?.rows]);
   const threads = useMemo(() => mapChatRowsToThreads(baseChatRows), [baseChatRows]);
@@ -588,8 +589,8 @@ export default function MobileInbox() {
   // Count one real order signal per room and business day. The mapper deduplicates
   // compact, summary and closed bill formats so tracking messages do not inflate it.
   const closedOrderCount = useMemo(() => {
-    return threads.filter(thread => Number(thread.orderSignalCountToday ?? 0) > 0).length;
-  }, [threads]);
+    return orderCountReady ? threads.filter(thread => Number(thread.orderSignalCountToday ?? 0) > 0).length : 0;
+  }, [orderCountReady, threads]);
   const trackingRoomCount = useMemo(() => threads.filter(thread => Boolean(String(thread.tracking_number ?? "").trim() || String(thread.drakside_tracking_message ?? "").trim())).length, [threads]);
   const filteredThreads = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -599,23 +600,26 @@ export default function MobileInbox() {
       const trackingSearch = isTrackingSearchTerm(search);
       const textMatch = !trackingSearch && text.includes(query);
       const phoneMatch = isPhoneSearch && phoneQuery.length >= 9 && [thread.customerPhone, thread.phone].some(value => phoneDigits(value) === phoneQuery || phoneDigits(value).endsWith(phoneQuery));
-      const isOrdered = Number(thread.orderSignalCountToday ?? 0) > 0;
+      const isOrdered = orderCountReady && Number(thread.orderSignalCountToday ?? 0) > 0;
       const hasTracking = Boolean(String(thread.tracking_number ?? "").trim() || String(thread.drakside_tracking_message ?? "").trim());
       const isUnread = unreadThreadKeys.has(thread.key);
       return (pageFilter === "all" || thread.pageId === pageFilter) && (!query || textMatch || phoneMatch) && (filter === "all" || (filter === "ordered" ? isOrdered : filter === "tracking" ? hasTracking : isUnread));
     });
-  }, [threads, search, isPhoneSearch, filter, pageFilter, unreadThreadKeys]);
+  }, [threads, search, isPhoneSearch, filter, pageFilter, unreadThreadKeys, orderCountReady]);
   const visibleFilteredThreads = useMemo(() => filteredThreads.slice(0, visibleThreadCount), [filteredThreads, visibleThreadCount]);
   const canLoadMoreThreads = filteredThreads.length > visibleThreadCount || nextChatOffsetForMore !== null;
   const fetchChatHubStage = async (limit: 100 | 150 | 300, reason: string) => {
     if (chatHubFetchInFlightRef.current || !hasConfig || platform !== "facebook") return false;
     chatHubFetchInFlightRef.current = true;
+    setOrderCountReady(false);
     const started = performance.now();
     setChatSyncStatus(`กำลัง sync CHAT_HUB · ${limit} ห้อง · ${reason}`);
     try {
       const result = await trpcUtils.chat.threadsPage.fetch({ surface: "mobile", limit });
       setChatHubRows(current => mergeChatHubRows(current, result.rows as ChatHubRow[], 300));
-      setVisibleThreadCount(limit);
+      // ขยายตาม progressive stage แต่หลังครบ 300 แล้ว รอบ delta 100 ต้องไม่ลด
+      // หน้าต่างกลับเหลือ 100: ให้ 100 ห้องใหม่ดันห้องเก่าลงในหน้าต่างล่าสุด 300 ห้อง
+      setVisibleThreadCount(current => Math.max(current, limit));
       const elapsed = Math.round(performance.now() - started);
       console.info("[chat-hub] browser sync", { requestedLimit: limit, returnedRows: result.rows.length, elapsedMs: elapsed, telemetry: result.telemetry, source: result.telemetry?.source });
       setChatSyncStatus(`CHAT_HUB sync แล้ว · ${result.rows.length} ห้อง · ${elapsed} ms`);
@@ -624,7 +628,7 @@ export default function MobileInbox() {
       console.warn("[chat-hub] browser sync failed; keeping existing rooms", error);
       setChatSyncStatus("CHAT_HUB sync ช้า/ล้มเหลว · คงรายการเดิมไว้");
       return false;
-    } finally { chatHubFetchInFlightRef.current = false; }
+    } finally { chatHubFetchInFlightRef.current = false; setOrderCountReady(true); }
   };
   useEffect(() => {
     if (!threadsQuery.data?.rows?.length || progressiveStartedRef.current || !hasConfig || platform !== "facebook") return;
