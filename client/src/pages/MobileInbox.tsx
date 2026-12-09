@@ -39,11 +39,17 @@ const SELECTED_ROOM_KEY = "bb-orders-mobile-inbox-selected-v1";
 
 type Thread = ReturnType<typeof mapChatRowsToThreads>[number];
 type ChatHubRow = Record<string, unknown>;
-function chatHubRoomKey(row: ChatHubRow) { return `${String(row.page_id ?? "").trim()}:${String(row.thread_id ?? "").trim()}`; }
+function chatHubRoomKey(row: ChatHubRow) {
+  const chatLinkKey = String(row.chat_link_key ?? "").trim();
+  return chatLinkKey || `${String(row.page_id ?? "").trim()}:${String(row.thread_id ?? "").trim()}`;
+}
+function chatHubMessageTime(row: ChatHubRow) {
+  return String(row.message_time_display ?? row.page_message_time_th ?? row.customer_message_time_th ?? row.occurred_at ?? row.created_at ?? "");
+}
 function mergeChatHubRows(existing: ChatHubRow[], incoming: ChatHubRow[], max = 200) {
   const merged = new Map<string, ChatHubRow>();
   [...existing, ...incoming].forEach(row => { const key = chatHubRoomKey(row); if (key !== ":") merged.set(key, row); });
-  return Array.from(merged.values()).sort((a, b) => String(b.occurred_at ?? b.created_at ?? "").localeCompare(String(a.occurred_at ?? a.created_at ?? ""))).slice(0, max);
+  return Array.from(merged.values()).sort((a, b) => chatHubMessageTime(b).localeCompare(chatHubMessageTime(a))).slice(0, max);
 }
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 type SelectedOrderMessage = { id: string; threadKey: string; text: string };
