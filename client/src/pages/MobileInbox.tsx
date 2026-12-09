@@ -94,7 +94,8 @@ function isPhoneSearchTerm(value: string) {
   const compact = value.trim().replace(/[\s()-]/g, "");
   return /^(?:0\d{8,14}|\+?66\d{8,14})$/.test(compact);
 }
-function isParcelSearchTerm(value: string) { return isPhoneSearchTerm(value) || /^TH[A-Z0-9-]{6,40}$/i.test(value.trim()); }
+function isTrackingSearchTerm(value: string) { return /^TH[A-Z0-9-]{6,40}$/i.test(value.trim()); }
+function isParcelSearchTerm(value: string) { return isPhoneSearchTerm(value) || isTrackingSearchTerm(value); }
 function phoneDigits(value: unknown) { return String(value ?? "").replace(/\D/g, ""); }
 function parcelTracking(row: ParcelSearchRow | null | undefined) { return String(row?.tracking_number ?? "").trim(); }
 function ParcelSearchCard({ row, thread, copied, onCopy, onOpen }: { row: ParcelSearchRow; thread?: Thread; copied: string; onCopy: (value: string) => void; onOpen: (thread: Thread) => void }) {
@@ -591,11 +592,13 @@ export default function MobileInbox() {
     const phoneQuery = phoneDigits(search);
     return threads.filter(thread => {
       const text = [thread.customerName, thread.pageName, thread.preview, thread.searchText, thread.latestOrderNumber].join(" ").toLowerCase();
+      const trackingSearch = isTrackingSearchTerm(search);
+      const textMatch = !trackingSearch && text.includes(query);
       const phoneMatch = isPhoneSearch && phoneQuery.length >= 9 && [thread.customerPhone, thread.phone].some(value => phoneDigits(value) === phoneQuery || phoneDigits(value).endsWith(phoneQuery));
       const isOrdered = thread.orderSignalFormatsToday?.closed === true;
       const hasTracking = Boolean(String(thread.tracking_number ?? "").trim() || String(thread.drakside_tracking_message ?? "").trim());
       const isUnread = unreadThreadKeys.has(thread.key);
-      return (pageFilter === "all" || thread.pageId === pageFilter) && (!query || text.includes(query) || phoneMatch) && (filter === "all" || (filter === "ordered" ? isOrdered : filter === "tracking" ? hasTracking : isUnread));
+      return (pageFilter === "all" || thread.pageId === pageFilter) && (!query || textMatch || phoneMatch) && (filter === "all" || (filter === "ordered" ? isOrdered : filter === "tracking" ? hasTracking : isUnread));
     });
   }, [threads, search, isPhoneSearch, filter, pageFilter, unreadThreadKeys]);
   const visibleFilteredThreads = useMemo(() => filteredThreads.slice(0, visibleThreadCount), [filteredThreads, visibleThreadCount]);

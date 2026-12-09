@@ -401,7 +401,7 @@ export async function searchMobileParcels(term: string) {
         return Array.isArray(data) ? data.filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object").slice(0, 20) : [];
       })
     : supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("parcels")}?${new URLSearchParams({ select: parcelFields, or: `(tracking_number.eq.${tracking},tracking_number.ilike.${tracking}*)`, order: "pickup_date.desc", limit: "20" }).toString()}`, "parcel");
-  const chatPromise = (async () => {
+  const chatPromise: Promise<Array<Record<string, unknown>>> = isPhone ? (async () => {
     const params = new URLSearchParams({
       select: "id,chat_link_key,page_id,page_name,thread_id,customer_name,facebook_name,phone,tracking_number,drakside_tracking_message,facebook_tracking_message,order_number_display,order_time_display,occurred_at,shipping_carrier",
       or: isPhone ? `(phone.eq.${phone},phone.ilike.*${phone.slice(-9)})` : `(tracking_number.eq.${tracking},tracking_number.ilike.${tracking}*)`,
@@ -418,7 +418,7 @@ export async function searchMobileParcels(term: string) {
       .filter(row => [row.tracking_number, row.drakside_tracking_message, row.facebook_tracking_message].some(value => String(value ?? "").trim()))
       .slice(0, 20)
       .map(row => ({ ...row, phone_number: row.phone, recipient_name: row.customer_name, source: "chat-auto-send" }));
-  })();
+  })() : Promise.resolve([]);
   const [parcelRows, chatRows] = await Promise.all([parcelPromise, chatPromise]);
   const merged = [...parcelRows, ...chatRows];
   const seen = new Set<string>();
