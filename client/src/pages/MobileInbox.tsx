@@ -584,7 +584,7 @@ export default function MobileInbox() {
   const availablePages = useMemo(() => {
     return Array.from(new Map(threads.filter(thread => thread.pageId && thread.pageName && thread.pageName !== "ไม่ระบุเพจ").map(thread => [thread.pageId, thread.pageName])).entries());
   }, [threads]);
-  const unreadThreadKeys = useMemo(() => new Set(chatNotificationItems.map(item => item.threadKey)), [chatNotificationItems]);
+  const unreadThreadKeys = useMemo(() => new Set(chatNotificationItems.filter(item => (item.kind ?? "message") === "message").map(item => item.threadKey)), [chatNotificationItems]);
   // Count only bot closed-bill blocks. The mapper deduplicates the signal per room
   // and business day, so compact/summary/tracking messages cannot inflate this badge.
   const closedOrderCount = useMemo(() => {

@@ -107,6 +107,45 @@ describe("chat notification reconciliation", () => {
     expect(result.state.pending).toEqual([]);
   });
 
+  it("routes a page order block and a page tracking row into separate ROOM 2 events", () => {
+    const baseline = reconcileChatNotificationRows(initial, [], 100).state;
+    const result = reconcileChatNotificationRows(baseline, [
+      {
+        _source_table: "Pg_Chat⭐BINARY_xXx_STAR",
+        id: 2,
+        message_row_id: 2,
+        page_id: "page-1",
+        page_name: "เพจตัวอย่าง",
+        thread_id: "thread-1",
+        message_id: "order-1",
+        speaker: "page",
+        page_message_text: "COD 220 อมร บ้านเลขที่ 12 กรุงเทพฯ โทร 0812345678\nซีวอสแดง 1",
+        occurred_at: "2026-11-15T03:01:00.000Z",
+      },
+      {
+        _source_table: "Pg_Chat⭐BINARY_xXx_STAR",
+        id: 3,
+        message_row_id: 3,
+        page_id: "page-1",
+        page_name: "เพจตัวอย่าง",
+        thread_id: "thread-1",
+        message_id: "tracking-1",
+        speaker: "page",
+        page_message_text: "เตรียมเลขพัสดุแล้ว",
+        tracking_number: "TH1234567890",
+        occurred_at: "2026-11-15T03:02:00.000Z",
+      },
+    ], 200);
+    expect(result.state.pending.map(item => item.kind)).toEqual(["order", "tracking"]);
+  });
+
+  it("starts a clean notification round on a new Bangkok business day", () => {
+    const firstDay = reconcileChatNotificationRows(initial, [customerRow("old-day", "ข้อความเมื่อวาน", "thread-1", 1)], Date.parse("2026-11-15T16:00:00.000Z")).state;
+    const nextDay = reconcileChatNotificationRows(firstDay, [customerRow("new-day", "ข้อความวันนี้", "thread-2", 2)], Date.parse("2026-11-16T00:01:00.000Z"));
+    expect(nextDay.state.pending).toHaveLength(1);
+    expect(nextDay.state.pending[0].message).toBe("ข้อความวันนี้");
+  });
+
   it("marks one room or all pending rooms read without resetting the cursor", () => {
     const baseline = reconcileChatNotificationRows(initial, [], 100).state;
     const changed = reconcileChatNotificationRows(baseline, [customerRow("new-1", "ข้อความใหม่", "thread-1", 1)], 200).state;

@@ -1,4 +1,7 @@
 import { getSupabase } from "@/lib/canonical";
+import { detectOrderSignal } from "../../../server/order-summary";
+
+export type ChatNotificationKind = "message" | "order" | "tracking";
 
 export type ChatNotification = {
   key: string;
@@ -12,6 +15,7 @@ export type ChatNotification = {
   messageAt: string | null;
   count: number;
   updatedAt: number;
+  kind?: ChatNotificationKind;
 };
 
 export type ChatNotificationState = {
@@ -20,6 +24,7 @@ export type ChatNotificationState = {
   cursorRowId: string | null;
   seenMessageKeys: string[];
   pending: ChatNotification[];
+  businessDay?: string;
 };
 
 export const CHAT_NOTIFICATION_STATE_KEY = "bb-chat-notification-state-v2";
@@ -97,7 +102,12 @@ function emptyState(): ChatNotificationState {
     cursorRowId: null,
     seenMessageKeys: [],
     pending: [],
+    businessDay: bangkokBusinessDay(),
   };
+}
+
+function bangkokBusinessDay(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -128,6 +138,7 @@ export function readChatNotificationState(projectUrl?: string): ChatNotification
       cursorRowId,
       seenMessageKeys,
       pending,
+      businessDay: typeof value.businessDay === "string" ? value.businessDay : undefined,
     };
   } catch {
     return emptyState();
@@ -199,8 +210,10 @@ export function reconcileChatNotificationRows(
   now = Date.now(),
   observedCursorRowId?: string | null,
 ): { state: ChatNotificationState; newMessageCount: number; changed: ChatNotification[] } {
-  const seen = new Set(state.seenMessageKeys);
-  const pending = [...state.pending];
+  const currentBusinessDay = bangkokBusinessDay(new Date(now));
+  const sameBusinessDay = !state.businessDay || state.businessDay === currentBusinessDay;
+  const seen = new Set(sameBusinessDay ? state.seenMessageKeys : []);
+  const pending = sameBusinessDay ? [...state.pending] : [];
   const changed: ChatNotification[] = [];
   let newMessageCount = 0;
   let nextCursorRowId = state.cursorRowId ?? "0";
@@ -208,12 +221,20 @@ export function reconcileChatNotificationRows(
   for (const row of rows) {
     const rowId = usableIdentifier(row.message_row_id ?? row.id);
     if (/^\d+$/.test(rowId) && compareRowIds(rowId, nextCursorRowId) > 0) nextCursorRowId = rowId;
-    if (!isCustomerMessage(row)) continue;
+    const isCustomer = isCustomerMessage(row);
+    const text = String(isCustomer ? (row.customer_message_text ?? row.message_text ?? row.text ?? "") : (row.page_message_text ?? row.message_text ?? row.text ?? "")).trim();
+    const kind: ChatNotificationKind | null = isCustomer
+      ? "message"
+      : detectOrderSignal(text).detected
+        ? "order"
+        : String(row.tracking_number ?? row.drakside_tracking_message ?? "").trim()
+          ? "tracking"
+          : null;
+    if (!kind) continue;
     const pageId = String(row.page_id ?? "").trim();
     const threadId = String(row.thread_id ?? row.threadId ?? "").trim();
     if (!pageId || !threadId) continue;
 
-    const text = String(row.customer_message_text ?? row.message_text ?? row.text ?? "").trim();
     const hasAttachment = Boolean(row.has_attachment || row.attachment_url || row.attachment_urls || row.attachments_raw);
     if (!text && !hasAttachment) continue;
 
@@ -223,7 +244,7 @@ export function reconcileChatNotificationRows(
     if (!state.initialized) continue;
 
     const threadKey = `${pageId}:${threadId}`;
-    const existingIndex = pending.findIndex(item => item.threadKey === threadKey);
+    const existingIndex = pending.findIndex(item => item.threadKey === threadKey && (item.kind ?? "message") === kind);
     const existing = existingIndex >= 0 ? pending[existingIndex] : null;
     const messageId = usableIdentifier(row.message_id) || usableIdentifier(row.dedupe_key) || usableIdentifier(row.id) || null;
     const notification: ChatNotification = {
@@ -238,6 +259,7 @@ export function reconcileChatNotificationRows(
       messageAt: String(row.occurred_at ?? row.time ?? row.customer_message_time_th ?? "").trim() || null,
       count: (existing?.count ?? 0) + 1,
       updatedAt: now,
+      kind,
     };
     if (existingIndex >= 0) pending[existingIndex] = notification;
     else pending.push(notification);
@@ -254,6 +276,7 @@ export function reconcileChatNotificationRows(
     cursorRowId: nextCursorRowId,
     seenMessageKeys: Array.from(seen).slice(-5000),
     pending: pending.slice(0, 500),
+    businessDay: currentBusinessDay,
   };
   return { state: nextState, newMessageCount, changed };
 }
@@ -266,7 +289,11 @@ export function markChatNotificationsRead(state: ChatNotificationState, threadKe
 }
 
 export function countUnreadChatMessages(state: ChatNotificationState): number {
-  return state.pending.reduce((total, item) => total + Math.max(0, Number(item.count) || 0), 0);
+  return state.pending.filter(item => (item.kind ?? "message") === "message").reduce((total, item) => total + Math.max(0, Number(item.count) || 0), 0);
+}
+
+export function countUnreadChatEvents(state: ChatNotificationState, kind: Exclude<ChatNotificationKind, "message">): number {
+  return state.pending.filter(item => item.kind === kind).reduce((total, item) => total + Math.max(0, Number(item.count) || 0), 0);
 }
 
 function readSoundSettings(): { enabled: boolean; volume: number; tone?: string; soundKey?: string } {

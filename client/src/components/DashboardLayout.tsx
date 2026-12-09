@@ -9,9 +9,9 @@ import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
 import { Button } from "./ui/button";
 import { PRESENTATION_MODE } from "@shared/presentation";
-import { readCanonicalOrders, readCanonicalOrderNotifications } from "@/lib/canonical";
+import { readCanonicalOrders } from "@/lib/canonical";
 import { trpc } from "@/lib/trpc";
-import { CHAT_NOTIFICATION_EVENT, CHAT_NOTIFICATION_SETTINGS_EVENT, countUnreadChatMessages, filterChatNotificationsForEnabledPages, isChatNotificationSoundEnabled, markChatNotificationsRead, playChatNotificationSound, playThemeUiSound, readChatNotificationPageSettings, readChatNotificationState, reconcileChatNotificationRows, setChatNotificationSoundEnabled, setThemeSoundProfile, unlockChatNotificationAudio, writeChatNotificationState, type ChatNotification } from "@/lib/chat-notifications";
+import { CHAT_NOTIFICATION_EVENT, CHAT_NOTIFICATION_SETTINGS_EVENT, countUnreadChatEvents, countUnreadChatMessages, filterChatNotificationsForEnabledPages, isChatNotificationSoundEnabled, markChatNotificationsRead, playChatNotificationSound, playThemeUiSound, readChatNotificationPageSettings, readChatNotificationState, reconcileChatNotificationRows, setChatNotificationSoundEnabled, setThemeSoundProfile, unlockChatNotificationAudio, writeChatNotificationState, type ChatNotification } from "@/lib/chat-notifications";
 import { themeRoomFromPath } from "@/lib/theme-lab";
 import { useGlobalThemeRuntime } from "@/contexts/GlobalThemeRuntime";
 
@@ -83,19 +83,20 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
   const [globalSearch, setGlobalSearch] = useState("");
   const [globalSearchRows, setGlobalSearchRows] = useState<Array<Record<string, any>>>([]);
   const [globalSearchLoading, setGlobalSearchLoading] = useState(false);
-  const [notifications, setNotifications] = useState<Array<{ key: string; title: string; detail: string; time: string | null; seen: boolean }>>([]);
-  const [unreadThreads, setUnreadThreads] = useState<Array<{ key: string; latestAt: string | null; customerName: string | null }>>([]);
   const chatConfiguredQuery = trpc.chat.configured.useQuery(undefined, { staleTime: 60_000, retry: false });
   const hasServerChatConfig = Boolean(chatConfiguredQuery.data?.configured);
   const projectStatusQuery = trpc.projects.status.useQuery(undefined, { staleTime: 60_000, retry: false });
   const [chatNotificationState, setChatNotificationState] = useState(() => readChatNotificationState());
   const [chatNotificationPageSettings, setChatNotificationPageSettings] = useState(() => readChatNotificationPageSettings());
   const chatNotifications = filterChatNotificationsForEnabledPages(chatNotificationState.pending, chatNotificationPageSettings);
+  const orderNotifications = chatNotifications.filter(item => item.kind === "order");
+  const trackingNotifications = chatNotifications.filter(item => item.kind === "tracking");
   const [soundEnabled, setSoundEnabled] = useState(() => isChatNotificationSoundEnabled());
   const pollNotificationsMutation = trpc.chat.pollNotifications.useMutation();
   const pollNotifications = pollNotificationsMutation.mutateAsync;
   const chatUnreadCount = countUnreadChatMessages({ ...chatNotificationState, pending: chatNotifications });
-  const newNotificationCount = chatUnreadCount + unreadThreads.length;
+  const filteredChatNotificationState = { ...chatNotificationState, pending: chatNotifications };
+  const newNotificationCount = chatUnreadCount + countUnreadChatEvents(filteredChatNotificationState, "order") + countUnreadChatEvents(filteredChatNotificationState, "tracking");
   useEffect(() => {
     const term = globalSearch.trim();
     if (!globalSearchOpen || term.length < 3) {
@@ -117,40 +118,6 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
     }, 220);
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [globalSearch, globalSearchOpen]);
-  useEffect(() => {
-    let cancelled = false;
-    const loadNotifications = async () => {
-      try {
-        const result = await readCanonicalOrderNotifications();
-        const rows = (result.orders ?? []) as Array<Record<string, any>>;
-        const storageKey = "drakside-last-order-main";
-        const lastSeen = localStorage.getItem(storageKey) || "";
-        const rowKeys = rows.map((row) => String(row.upsert_key || row.order_number_display || row.order_number || "")).filter(Boolean);
-        const lastSeenIndex = lastSeen ? rowKeys.indexOf(lastSeen) : -1;
-        const hasBaseline = lastSeenIndex >= 0;
-        const unseenKeys = new Set<string>(hasBaseline ? rowKeys.slice(0, lastSeenIndex) : []);
-        const next = rows.slice(0, 50).map((row) => {
-          const key = String(row.upsert_key || row.order_number_display || row.order_number || "");
-          const orderNumber = String(row.order_number_display || row.order_number || key);
-          const title = `ออเดอร์ใหม่ ${orderNumber}`;
-          const detail = String(row.order_fibo_product || row.display_for_packer || row.manus_for_packer || "ยังไม่มีรายละเอียดสินค้า");
-          const time = row.order_time_display || row.order_time || null;
-          return { key, title, detail, time, seen: !unseenKeys.has(key) };
-        }).filter((item) => item.key);
-        if (!cancelled) {
-          setNotifications(next);
-          setUnreadThreads(Array.from(unseenKeys).map((key) => {
-            const row = rows.find((item) => String(item.upsert_key || item.order_number_display || item.order_number || "") === key);
-            return { key, latestAt: row?.order_time_display || row?.order_time || null, customerName: `ออเดอร์ใหม่ ${row?.order_number_display || row?.order_number || key}` };
-          }));
-          if ((!lastSeen || !hasBaseline) && rowKeys[0]) localStorage.setItem(storageKey, rowKeys[0]);
-        }
-      } catch { /* notification center must not block the app */ }
-    };
-    void loadNotifications();
-    const timer = window.setInterval(() => void loadNotifications(), 60000);
-    return () => { cancelled = true; window.clearInterval(timer); };
-  }, []);
   useEffect(() => {
     const sync = () => {
       setChatNotificationState(readChatNotificationState(undefined));
@@ -237,9 +204,6 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
     const next = markChatNotificationsRead(readChatNotificationState(undefined));
     writeChatNotificationState(next, undefined);
     setChatNotificationState(next);
-    if (notifications[0]?.key) localStorage.setItem("drakside-last-order-main", notifications[0].key);
-    setUnreadThreads([]);
-    setNotifications(items => items.map(item => ({ ...item, seen: true })));
     setNotificationsOpen(false);
   };
   const openChatNotification = (item: ChatNotification) => {
@@ -286,5 +250,5 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
           <div className="mb-3 flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.2em]">UNIVERSAL SEARCH</p><p className="mt-1 text-[10px] opacity-65">ค้นจากห้องปัจจุบัน · ไม่พากลับ Order Control</p></div><button type="button" onClick={() => setGlobalSearchOpen(false)} className="rounded-lg px-2 py-1 text-xs" aria-label="ปิดการค้นหา">ปิด</button></div>
           <div className="global-search-input-wrap"><Search className="h-4 w-4 shrink-0" /><input autoFocus value={globalSearch} onChange={event => setGlobalSearch(event.target.value)} placeholder="เบอร์โทร · ชื่อลูกค้า · เลขออเดอร์ · SKU · เลขพัสดุ" /></div>
           <div className="mt-3 max-h-[min(62vh,540px)] space-y-2 overflow-y-auto">{globalSearch.trim().length < 3 ? <p className="global-search-empty">พิมพ์อย่างน้อย 3 ตัวอักษรเพื่อค้นทุกห้อง</p> : globalSearchLoading ? <p className="global-search-empty">กำลังค้นจากศูนย์ข้อมูลกลาง…</p> : globalSearchRows.length ? globalSearchRows.map((row, index) => { const orderKey = String(row.upsert_key || row.order_number || index); const sources = ["Order Control", row.chat_link_key || row.customer_name ? "รวมแชท" : "", row.telegram_status || row.sent_at ? "Telegram" : "", row.delivery_status || row.order_history_id ? "ประวัติส่ง" : ""].filter(Boolean); return <div key={orderKey} className="global-search-result"><div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><p className="truncate font-mono text-xs font-bold">{String(row.order_number_display || row.order_number || "ไม่พบเลขออเดอร์")}</p><p className="mt-1 truncate text-[11px] opacity-75">{String(row.customer_name || row.facebook_name || "ไม่พบชื่อลูกค้า")} · {String(row.phone || row.extracted_phone || "ไม่มีเบอร์")}</p></div><span className="shrink-0 text-[10px] opacity-70">{String(row.order_time_display || row.order_time || "")}</span></div><div className="mt-2 flex flex-wrap gap-1">{sources.map(source => <span key={source} className="global-search-source">{source}</span>)}</div><div className="mt-3 flex flex-wrap gap-2"><button type="button" className="global-search-room-action" onClick={() => { setGlobalSearchOpen(false); setLocation(`/orders?search=${encodeURIComponent(String(row.order_number || row.upsert_key || globalSearch))}&universal=1`); }}>เปิดห้องออเดอร์</button>{row.chat_link_key || row.customer_name ? <button type="button" className="global-search-room-action" onClick={() => { setGlobalSearchOpen(false); setLocation(`/chats?search=${encodeURIComponent(globalSearch)}`); }}>เปิดห้องแชท</button> : null}{row.telegram_status || row.sent_at ? <button type="button" className="global-search-room-action" onClick={() => { setGlobalSearchOpen(false); setLocation(`/telegram-delivery?search=${encodeURIComponent(String(row.upsert_key || row.order_number || globalSearch))}`); }}>เปิดห้อง Telegram</button> : null}{row.delivery_status || row.order_history_id ? <button type="button" className="global-search-room-action" onClick={() => { setGlobalSearchOpen(false); setLocation(`/order-history?search=${encodeURIComponent(String(row.upsert_key || row.order_number || globalSearch))}`); }}>เปิดประวัติส่ง</button> : null}</div></div>; }) : <p className="global-search-empty">ไม่พบข้อมูลที่ตรงกันในศูนย์ข้อมูลกลาง</p>}</div>
-        </div>}{notificationsOpen && <div className="absolute right-4 top-16 z-50 w-[min(420px,calc(100vw-2rem))] rounded-2xl border border-orange-400/25 bg-[#120b16]/95 p-3 shadow-2xl backdrop-blur-xl"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><b className="text-sm text-orange-100">ศูนย์แจ้งเตือน · {st ? "BB STORE" : "BB STORE"}</b><div className="flex items-center gap-2"><button type="button" onClick={toggleSound} className="text-[10px] text-orange-200/70 hover:text-orange-100">{soundEnabled ? "ปิดเสียง" : "เปิดเสียง"}</button><button type="button" onClick={testSound} className="text-[10px] text-orange-200/70 hover:text-orange-100">ทดสอบเสียง</button><button type="button" onClick={markAllNotificationsRead} className="text-[10px] text-orange-200/60 hover:text-orange-100">อ่านแล้ว</button></div></div><div className="max-h-80 space-y-3 overflow-auto"><section><div className="mb-2 flex items-center justify-between"><p className="text-[11px] font-semibold text-orange-100">ข้อความแชทใหม่ · {chatUnreadCount}</p>{typeof Notification !== "undefined" && Notification.permission !== "granted" ? <button type="button" onClick={() => void Notification.requestPermission()} className="text-[9px] text-orange-200/55 hover:text-orange-100">อนุญาต Browser</button> : null}</div>{!hasServerChatConfig ? <p className="rounded-xl border border-white/10 bg-black/20 p-3 text-[11px] text-orange-100/55">ยังไม่ได้ตั้งค่า CHAT server ใน ROOM 02 เพื่อรับการแจ้งเตือน</p> : chatNotifications.length ? <div className="space-y-2">{chatNotifications.map(item => <button type="button" key={item.threadKey} onClick={() => openChatNotification(item)} className="w-full rounded-xl border border-orange-300/30 bg-orange-400/[0.08] p-3 text-left"><div className="flex items-center justify-between gap-2"><p className="truncate text-xs font-semibold text-orange-100">{item.customerName} · {item.pageName}</p><span className="rounded-full bg-red-500/20 px-1.5 text-[10px] font-semibold text-red-200">{item.count}</span></div><p className="mt-1 line-clamp-2 text-[11px] text-orange-100/65">{item.message}</p><p className="mt-1 text-[9px] text-orange-100/35">{item.messageAt || "ข้อความใหม่"}</p></button>)}</div> : <p className="rounded-xl border border-white/10 bg-black/20 p-3 text-center text-[11px] text-orange-100/45">ยังไม่มีข้อความแชทใหม่</p>}</section><section><p className="mb-2 text-[11px] font-semibold text-orange-100">ออเดอร์ใหม่ · {unreadThreads.length}</p>{notifications.length ? <div className="space-y-2">{notifications.map(item => <button type="button" key={item.key} onClick={() => { setLocation("/orders"); setNotificationsOpen(false); }} className={`w-full rounded-xl border p-3 text-left ${item.seen ? "border-white/10 bg-black/20" : "animate-pulse border-orange-300/50 bg-orange-400/10"}`}><p className="text-xs font-semibold text-orange-100">{item.title}</p><p className="mt-1 line-clamp-2 text-[11px] text-orange-100/60">{item.detail}</p></button>)}</div> : <p className="rounded-xl border border-white/10 bg-black/20 p-3 text-center text-[11px] text-orange-100/45">ยังไม่มีออเดอร์ใหม่</p>}</section><p className="text-[9px] text-orange-100/30">ย่อหน้าต่างได้เมื่อเว็บยังเปิดอยู่ · หากปิดเบราว์เซอร์ การแจ้งเตือนจะหยุด</p></div></div>}<main className="h-0 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4">{children}</main></SidebarInset></></div>;
+        </div>}{notificationsOpen && <div className="absolute right-4 top-16 z-50 w-[min(420px,calc(100vw-2rem))] rounded-2xl border border-orange-400/25 bg-[#120b16]/95 p-3 shadow-2xl backdrop-blur-xl"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><b className="text-sm text-orange-100">ศูนย์แจ้งเตือน · {st ? "BB STORE" : "BB STORE"}</b><div className="flex items-center gap-2"><button type="button" onClick={toggleSound} className="text-[10px] text-orange-200/70 hover:text-orange-100">{soundEnabled ? "ปิดเสียง" : "เปิดเสียง"}</button><button type="button" onClick={testSound} className="text-[10px] text-orange-200/70 hover:text-orange-100">ทดสอบเสียง</button><button type="button" onClick={markAllNotificationsRead} className="text-[10px] text-orange-200/60 hover:text-orange-100">อ่านแล้ว</button></div></div><div className="max-h-80 space-y-3 overflow-auto"><section><div className="mb-2 flex items-center justify-between"><p className="text-[11px] font-semibold text-orange-100">ข้อความแชทใหม่ · {chatUnreadCount}</p>{typeof Notification !== "undefined" && Notification.permission !== "granted" ? <button type="button" onClick={() => void Notification.requestPermission()} className="text-[9px] text-orange-200/55 hover:text-orange-100">อนุญาต Browser</button> : null}</div>{!hasServerChatConfig ? <p className="rounded-xl border border-white/10 bg-black/20 p-3 text-[11px] text-orange-100/55">ยังไม่ได้ตั้งค่า CHAT server ใน ROOM 02 เพื่อรับการแจ้งเตือน</p> : chatNotifications.filter(item => (item.kind ?? "message") === "message").length ? <div className="space-y-2">{chatNotifications.filter(item => (item.kind ?? "message") === "message").map(item => <button type="button" key={item.threadKey} onClick={() => openChatNotification(item)} className="w-full rounded-xl border border-orange-300/30 bg-orange-400/[0.08] p-3 text-left"><div className="flex items-center justify-between gap-2"><p className="truncate text-xs font-semibold text-orange-100">{item.customerName} · {item.pageName}</p><span className="rounded-full bg-red-500/20 px-1.5 text-[10px] font-semibold text-red-200">{item.count}</span></div><p className="mt-1 line-clamp-2 text-[11px] text-orange-100/65">{item.message}</p><p className="mt-1 text-[9px] text-orange-100/35">{item.messageAt || "ข้อความใหม่"}</p></button>)}</div> : <p className="rounded-xl border border-white/10 bg-black/20 p-3 text-center text-[11px] text-orange-100/45">ยังไม่มีข้อความแชทใหม่</p>}</section><section><p className="mb-2 text-[11px] font-semibold text-orange-100">ออเดอร์ใหม่ · {orderNotifications.length}</p>{orderNotifications.length ? <div className="space-y-2">{orderNotifications.map(item => <button type="button" key={item.key} onClick={() => openChatNotification(item)} className="w-full rounded-xl border border-orange-300/30 bg-orange-400/[0.08] p-3 text-left"><p className="text-xs font-semibold text-orange-100">ออเดอร์ใหม่ · {item.pageName}</p><p className="mt-1 line-clamp-2 text-[11px] text-orange-100/60">{item.message}</p></button>)}</div> : <p className="rounded-xl border border-white/10 bg-black/20 p-3 text-center text-[11px] text-orange-100/45">ยังไม่มีออเดอร์ใหม่</p>}</section><section><p className="mb-2 text-[11px] font-semibold text-orange-100">มีเลขพัสดุในห้อง · {trackingNotifications.length}</p>{trackingNotifications.length ? <div className="space-y-2">{trackingNotifications.map(item => <button type="button" key={item.key} onClick={() => openChatNotification(item)} className="w-full rounded-xl border border-cyan-300/30 bg-cyan-400/[0.08] p-3 text-left"><p className="text-xs font-semibold text-cyan-100">มีเลขพัสดุ · {item.pageName}</p><p className="mt-1 line-clamp-2 text-[11px] text-cyan-100/60">{item.message || "กดเพื่อเปิดห้อง"}</p></button>)}</div> : <p className="rounded-xl border border-white/10 bg-black/20 p-3 text-center text-[11px] text-orange-100/45">ยังไม่มีเลขพัสดุใหม่</p>}</section><p className="text-[9px] text-orange-100/30">ย่อหน้าต่างได้เมื่อเว็บยังเปิดอยู่ · หากปิดเบราว์เซอร์ การแจ้งเตือนจะหยุด</p></div></div>}<main className="h-0 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4">{children}</main></SidebarInset></></div>;
 }

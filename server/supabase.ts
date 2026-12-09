@@ -640,11 +640,14 @@ export async function fetchChatThreadRowsPage(input: ChatHubPageInput | number, 
   };
 }
 export async function fetchChatNotificationRows(afterRowId: string | null, credentials?: ChatSupabaseCredentials) {
-  const relation = encodeURIComponent(CHAT_CUSTOMER_TABLE);
+  const relations = [CHAT_CUSTOMER_TABLE, CHAT_PAGE_TABLE];
   if (afterRowId === null) {
-    const query = new URLSearchParams({ select: "message_row_id", order: "message_row_id.desc", limit: "1" });
-    const latest = await supabaseGet<Array<Record<string, unknown>>>(`${relation}?${query.toString()}`, "chat", credentials);
-    return { rows: [], cursorRowId: String(latest[0]?.message_row_id ?? "0") };
+    const latestRows = await Promise.all(relations.map(async table => {
+      const query = new URLSearchParams({ select: "message_row_id", order: "message_row_id.desc", limit: "1" });
+      return supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(table)}?${query.toString()}`, "chat", credentials);
+    }));
+    const latest = latestRows.flat().map(row => String(row.message_row_id ?? "0")).filter(value => /^\d+$/.test(value));
+    return { rows: [], cursorRowId: latest.sort((a, b) => Number(b) - Number(a))[0] ?? "0" };
   }
   if (!/^\d+$/.test(afterRowId)) throw new Error("Chat notification cursor ไม่ถูกต้อง");
 
@@ -652,24 +655,27 @@ export async function fetchChatNotificationRows(afterRowId: string | null, crede
   const rows: Array<Record<string, unknown>> = [];
   let pageCursor = BigInt(afterRowId).toString();
   while (true) {
-    const query = new URLSearchParams({
-      select: "*",
-      message_row_id: `gt.${pageCursor}`,
-      order: "message_row_id.asc",
-      limit: String(pageSize),
-    });
-    const page = await supabaseGet<Array<Record<string, unknown>>>(`${relation}?${query.toString()}`, "chat", credentials);
-    if (!Array.isArray(page)) throw new Error("Chat notification response ไม่ใช่รายการข้อมูล");
-    rows.push(...page.map(row => ({ ...row, _source_table: CHAT_CUSTOMER_TABLE })));
-    if (page.length < pageSize) break;
-
-    const lastRowId = String(page[page.length - 1]?.message_row_id ?? "");
-    if (!/^\d+$/.test(lastRowId) || BigInt(lastRowId) <= BigInt(pageCursor)) {
+    const pages = await Promise.all(relations.map(async table => {
+      const query = new URLSearchParams({
+        select: "*",
+        message_row_id: `gt.${pageCursor}`,
+        order: "message_row_id.asc",
+        limit: String(pageSize),
+      });
+      const page = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(table)}?${query.toString()}`, "chat", credentials);
+      if (!Array.isArray(page)) throw new Error("Chat notification response ไม่ใช่รายการข้อมูล");
+      return { table, page };
+    }));
+    pages.forEach(({ table, page }) => rows.push(...page.map(row => ({ ...row, _source_table: table }))));
+    const lastIds = pages.flatMap(({ page }) => page.map(row => String(row.message_row_id ?? ""))).filter(value => /^\d+$/.test(value));
+    const nextCursor = lastIds.sort((a, b) => Number(b) - Number(a))[0] ?? pageCursor;
+    if (pages.every(({ page }) => page.length < pageSize)) break;
+    if (!/^\d+$/.test(nextCursor) || BigInt(nextCursor) <= BigInt(pageCursor)) {
       throw new Error("Chat notification page cursor ไม่ขยับ; หยุดเพื่อป้องกันการข้ามข้อความ");
     }
-    pageCursor = lastRowId;
+    pageCursor = nextCursor;
   }
-  const cursorRowId = String(rows[rows.length - 1]?.message_row_id ?? afterRowId);
+  const cursorRowId = rows.map(row => String(row.message_row_id ?? "")).filter(value => /^\d+$/.test(value)).sort((a, b) => Number(b) - Number(a))[0] ?? afterRowId;
   return { rows, cursorRowId };
 }
 export async function fetchChatMessageRows(input: { pageId: string; threadId: string }, credentials?: ChatSupabaseCredentials, _surface: "web" | "mobile" = "web") {
