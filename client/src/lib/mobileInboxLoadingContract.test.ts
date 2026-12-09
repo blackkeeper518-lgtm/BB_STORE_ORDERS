@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { formatChatMessageTime } from "./chat-time";
 
 const mobileInbox = readFileSync(resolve(process.cwd(), "client/src/pages/MobileInbox.tsx"), "utf8");
 
@@ -11,13 +10,8 @@ describe("Mobile Inbox progressive room loading", () => {
     expect(mobileInbox).toContain("const [visibleThreadCount, setVisibleThreadCount] = useState(20);");
   });
 
-  it("formats stored display timestamps instead of rendering raw ISO values", () => {
-    expect(mobileInbox).toContain("<time>{timeLabel(thread.message_time_display || thread.latestAt)}</time>");
-  });
-
-  it("shows only the time today and a Thai date when the message is from another day", () => {
-    expect(formatChatMessageTime("2026-12-09T22:52:27.057Z", new Date("2026-12-09T23:00:00.000Z"))).toBe("05:52");
-    expect(formatChatMessageTime("2026-12-08T23:00:00.000Z", new Date("2026-12-09T23:00:00.000Z"))).toBe("09/12/2569 06:00:00");
+  it("uses the dynamic display time supplied by n8n without formatting it again", () => {
+    expect(mobileInbox).toContain("<time>{thread.message_time_display || timeLabel(thread.latestAt)}</time>");
   });
 
   it("starts expanding the initial 20-room result without a five-second pause", () => {
