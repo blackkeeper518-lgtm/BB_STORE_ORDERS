@@ -414,6 +414,30 @@ export async function searchMobileParcels(term: string) {
     }).toString()}`,
     "parcel",
   ).then(rows => rows.map(row => ({ ...row, source: "PUBLIC_PARCELS" }))).catch(() => []);
+  const historyPromise: Promise<Array<Record<string, unknown>>> = supabaseGet<Array<Record<string, unknown>>>(
+    `${encodeURIComponent("📓DEAD_xXx_NOTE")}?${new URLSearchParams({
+      select: "upsert_key,chat_link_key,parcel_status_emoji,facebook_name,threadId,order_date,order_time,order_time_display,page_id,page_name,order_number,phone,extracted_phone,facebook_tracking_message,drakside_tracking_message,cod_amount,facebook_tracking_status,facebook_tracking_sent_at,created_at",
+      ...(isPhone
+        ? { or: `(phone.eq.${phone},phone.ilike.*${phone.slice(-9)},extracted_phone.eq.${phone},extracted_phone.ilike.*${phone.slice(-9)})` }
+        : { or: `(facebook_tracking_message.ilike.*${tracking}*,drakside_tracking_message.ilike.*${tracking}*)` }),
+      order: "created_at.desc.nullslast",
+      limit: "50",
+    }).toString()}`,
+    "parcel",
+  ).then(rows => rows.map(row => {
+    const trackingNumber = trackingNumberFromMessage(row.facebook_tracking_message) || trackingNumberFromMessage(row.drakside_tracking_message);
+    return {
+      ...row,
+      tracking_number: trackingNumber || null,
+      phone_number: row.phone ?? row.extracted_phone,
+      recipient_name: row.facebook_name,
+      customer_name: row.facebook_name,
+      thread_id: row.threadId,
+      pickup_date: row.order_date ?? row.order_time,
+      sent_at: row.facebook_tracking_sent_at,
+      source: "DEAD_NOTE",
+    };
+  }).filter(row => Boolean(String(row.tracking_number ?? "").trim()))).catch(() => []);
   const chatPromise: Promise<Array<Record<string, unknown>>> = isPhone ? (async () => {
     const params = new URLSearchParams({
       select: "id,chat_link_key,page_id,page_name,thread_id,customer_name,facebook_name,phone,tracking_number,drakside_tracking_message,facebook_tracking_message,order_number_display,order_time_display,occurred_at,shipping_carrier",
@@ -432,8 +456,8 @@ export async function searchMobileParcels(term: string) {
       .slice(0, 20)
       .map(row => ({ ...row, phone_number: row.phone, recipient_name: row.customer_name, source: "chat-auto-send" }));
   })() : Promise.resolve([]);
-  const [room3Rows, publicParcelRows, chatRows] = await Promise.all([room3Promise, publicParcelsPromise, chatPromise]);
-  const merged = [...room3Rows, ...publicParcelRows, ...chatRows];
+  const [historyRows, room3Rows, publicParcelRows, chatRows] = await Promise.all([historyPromise, room3Promise, publicParcelsPromise, chatPromise]);
+  const merged = [...historyRows, ...room3Rows, ...publicParcelRows, ...chatRows];
   const seen = new Set<string>();
   return merged.filter(row => {
     const key = `${String(row.tracking_number ?? "").trim().toUpperCase()}|${String(row.page_id ?? "").trim()}|${String(row.thread_id ?? "").trim()}`;
@@ -466,6 +490,9 @@ function parcelDateMs(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 function normalizeLookupPhone(value: unknown) { return String(value ?? "").replace(/\D/g, ""); }
+function trackingNumberFromMessage(value: unknown) {
+  return String(value ?? "").match(/\bTH[A-Z0-9-]{6,40}\b/i)?.[0]?.toUpperCase() ?? "";
+}
 export function selectValidParcelForOrder(records: ParcelLookupRecord[], orderTimeDisplay: unknown) {
   const orderMs = parcelDateMs(orderTimeDisplay);
   if (orderMs === null) return null;
