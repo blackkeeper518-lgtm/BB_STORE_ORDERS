@@ -109,14 +109,12 @@ function parcelStatusEmoji(row: ParcelMappingRow) {
 }
 function orbitLane(row: ParcelMappingRow): OrbitLane {
   const status = parcelStatusEmoji(row);
-  // A confirmed Facebook send must never remain in the yellow queue lane.
-  // The marker/status is stronger than the age colour.
-  if (isSent(row)) return "sent";
   // Queue colour belongs to parcel_status_emoji. facebook_tracking_status is
   // only the Facebook delivery proof and must not repaint an active queue.
   if (status.includes("🔴")) return "expired";
   if (status.includes("🟡")) return "send";
   if (status.includes("🟢")) return "waiting";
+  if (isSent(row)) return "sent";
   if (!clean(row.customer_message_time_th || row.customer_latest_message)) return "waiting";
   if (clean(row.send_facebook_route).toUpperCase() === "BLOCK_FB_EXPIRED" || (row.can_send_standard != null && !asBool(row.can_send_standard))) return "expired";
   return "send";
