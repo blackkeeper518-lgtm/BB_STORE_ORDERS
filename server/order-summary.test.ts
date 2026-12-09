@@ -87,6 +87,11 @@ describe("detectOrderSignal", () => {
     expect(detectOrderSignal(bill.replace(/^เลขออเดอร์: ORD-261126-062741$/m, ""))).toMatchObject({ detected: true, format: "summary", orderNumber: null });
   });
 
+  it("detects a Deck summary bill from its divider even when the flower marker varies", () => {
+    const bill = "🍁มีรายการสั่งซื้อ\n┌───────────────┐\nเวลาสั่งซื้อ: 26/11/2026 06:27:41\nยอดรวมCOD: 220 บาท\n📦 รายการสินค้า:\n🟩 SEVIOS_GREEN x 1\n└───────────────┘";
+    expect(detectOrderSignal(bill)).toEqual({ detected: true, format: "summary", orderNumber: null, orderTimeDisplay: "26/11/2026 06:27:41" });
+  });
+
   it("detects a closed bill from its status and BB_ORDER marker without requiring an order ID", () => {
     const bill = "🚨 [สถานะ: ปิดยอดสำเร็จ]\nเลขที่ออเดอร์: 20261126-001\nเวลาสั่งซื้อ: 26/11/2026 06:27\nยอด COD: 220 บาท\nรายการสินค้า:\nSEVIOS_GREEN จำนวน 1\n#ST_ORDER✅";
     expect(detectOrderSignal(bill)).toEqual({ detected: true, format: "closed", orderNumber: "20261126-001", orderTimeDisplay: "26/11/2026 06:27" });

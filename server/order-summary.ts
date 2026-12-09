@@ -66,6 +66,7 @@ export function detectOrderSignal(rawText: unknown): OrderSignalDetection {
 
   const hasCodAmount = /(?:ยอด\s*(?:รวม\s*)?COD|COD|ยอดรวม|เก็บปลายทาง)\s*[:：]?\s*(?:฿\s*)?[\d,]+(?:\.\d+)?/i.test(text);
   const hasProductSection = /รายการสินค้า\s*[:：]?/i.test(text);
+  const hasOrderDivider = text.split(/\r?\n/).some(line => /(?:┌|└|╔|╚|━|═|─|═){6,}/.test(line));
   const orderTimeDisplay = text.match(/เวลาสั่งซื้อ\s*[:：]\s*(\d{1,2}\/\d{1,2}\/\d{2,4}\s+\d{1,2}:\d{2}(?::\d{2})?)/i)?.[1] ?? null;
   const firstLine = text.split(/\r?\n/, 1)[0] ?? "";
   const hasTopBillMarker = /^\s*[^A-Za-zก-๙0-9]*(?:COD\b|ยอดรวม)/i.test(firstLine);
@@ -80,7 +81,7 @@ export function detectOrderSignal(rawText: unknown): OrderSignalDetection {
   }
 
   const summaryOrderNumber = text.match(/\b(ORD-\d{6}-\d{6})\b/i)?.[1] ?? null;
-  if (/สรุปรายการสั่งซื้อ/i.test(text) && /เวลาสั่งซื้อ/i.test(text) && hasCodAmount && hasProductSection) {
+  if ((/สรุปรายการสั่งซื้อ/i.test(text) || hasOrderDivider) && /เวลาสั่งซื้อ/i.test(text) && hasCodAmount && hasProductSection) {
     return { detected: true, format: "summary", orderNumber: summaryOrderNumber, orderTimeDisplay };
   }
 
