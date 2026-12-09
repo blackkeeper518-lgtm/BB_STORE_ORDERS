@@ -585,10 +585,10 @@ export default function MobileInbox() {
     return Array.from(new Map(threads.filter(thread => thread.pageId && thread.pageName && thread.pageName !== "ไม่ระบุเพจ").map(thread => [thread.pageId, thread.pageName])).entries());
   }, [threads]);
   const unreadThreadKeys = useMemo(() => new Set(chatNotificationItems.filter(item => (item.kind ?? "message") === "message").map(item => item.threadKey)), [chatNotificationItems]);
-  // Count only bot closed-bill blocks. The mapper deduplicates the signal per room
-  // and business day, so compact/summary/tracking messages cannot inflate this badge.
+  // Count one real order signal per room and business day. The mapper deduplicates
+  // compact, summary and closed bill formats so tracking messages do not inflate it.
   const closedOrderCount = useMemo(() => {
-    return threads.filter(thread => thread.orderSignalFormatsToday?.closed === true).length;
+    return threads.filter(thread => Number(thread.orderSignalCountToday ?? 0) > 0).length;
   }, [threads]);
   const trackingRoomCount = useMemo(() => threads.filter(thread => Boolean(String(thread.tracking_number ?? "").trim() || String(thread.drakside_tracking_message ?? "").trim())).length, [threads]);
   const filteredThreads = useMemo(() => {
@@ -599,7 +599,7 @@ export default function MobileInbox() {
       const trackingSearch = isTrackingSearchTerm(search);
       const textMatch = !trackingSearch && text.includes(query);
       const phoneMatch = isPhoneSearch && phoneQuery.length >= 9 && [thread.customerPhone, thread.phone].some(value => phoneDigits(value) === phoneQuery || phoneDigits(value).endsWith(phoneQuery));
-      const isOrdered = thread.orderSignalFormatsToday?.closed === true;
+      const isOrdered = Number(thread.orderSignalCountToday ?? 0) > 0;
       const hasTracking = Boolean(String(thread.tracking_number ?? "").trim() || String(thread.drakside_tracking_message ?? "").trim());
       const isUnread = unreadThreadKeys.has(thread.key);
       return (pageFilter === "all" || thread.pageId === pageFilter) && (!query || textMatch || phoneMatch) && (filter === "all" || (filter === "ordered" ? isOrdered : filter === "tracking" ? hasTracking : isUnread));
