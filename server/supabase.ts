@@ -601,7 +601,7 @@ const CHAT_HUB_SELECT = [
   "source_table", "speaker", "page_id", "thread_id", "chat_link_key", "page_name", "portal_key",
   "customer_id", "customer_name", "facebook_name", "recipient_id", "recipient_name", "profile_picture_url",
   "message_id", "dedupe_key", "message_row_id", "occurred_at", "time", "time_th", "message_time_display",
-  "preview", "customer_message_text", "page_message_text", "message_text", "has_attachment", "attachment_type", "attachment_url", "is_sent", "sync_status",
+  "preview", "has_attachment", "attachment_type", "attachment_url", "is_sent", "sync_status",
   "order_number", "order_number_display", "order_time", "order_time_display", "cod_amount", "phone",
   "manus_for_packer", "tracking_number", "parcel_status_emoji", "delivery_status", "shipping_carrier",
   "facebook_tracking_message", "drakside_tracking_message", "created_at",

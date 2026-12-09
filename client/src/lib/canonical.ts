@@ -603,7 +603,7 @@ function normalizeChatReadRows(sourceRows: any[]) {
   };
 
   return sourceRowsDeduped.flatMap(row => {
-    const hasPerMessageText = [row.message_text, row.customer_message_text, row.page_message_text, row.text, row.message]
+    const hasPerMessageText = [row.message_text, row.customer_message_text, row.page_message_text, row.preview, row.text, row.message]
       .some(value => asText(value).trim());
     // Legacy n8n snapshots can contain only the last message from either or both sides.
     // Expand each populated side so a customer message is not lost when the Pg row is read.
@@ -628,10 +628,10 @@ function normalizeChatReadRows(sourceRows: any[]) {
     const speaker = speakerFor(row);
     const isPage = speaker === "page";
     const text = speaker === "system"
-      ? row.message_text || row.customer_message_text || row.page_message_text || row.text || row.message
+      ? row.message_text || row.customer_message_text || row.page_message_text || row.preview || row.text || row.message
       : isPage
-        ? row.page_message_text || row.message_text || row.page_latest_message || row.text || row.message
-        : row.customer_message_text || row.message_text || row.text || row.message;
+        ? row.page_message_text || row.message_text || row.page_latest_message || row.preview || row.text || row.message
+        : row.customer_message_text || row.message_text || row.preview || row.text || row.message;
     if (!asText(text).trim() && !hasChatAttachment(row)) return [];
     return [normalizeOne(row, speaker, text)];
   }).sort((a, b) => {
