@@ -58,10 +58,10 @@ describe("canonical order reads", () => {
 
     expect(result.orders.map((row) => row.upsert_key)).toEqual(["newer", "older"]);
     expect(testState.calls).toEqual([
-      { table: "🗝️HERMES_ARCHIVE" },
-      { select: "*" },
+      { table: "🌌MULTIVERSE_xXx_NEXUS" },
+      { select: "upsert_key,source_table,express_send_route,chat_link_key,threadId,order_date,order_time,order_time_display,page_id,page_name,order_number,order_number_display,cod_amount,expected_cod,customer_name,facebook_name,phone,extracted_phone,order_fibo_product,display_for_packer,manus_for_packer,final_order_qty,extracted_text_qty,qty_display_th,mapping_status,address_fibo_selected_clean,final_address_for_bill,address_display_packer,district,amphoe,province,zipcode,shipping_carrier,original,telegram_message,telegram_copy_text,customer_change_summary,customer_quantity_previous,customer_quantity_current,telegram_message_web,telegram_change_alert_web,telegram_change_alert,pre_save_change_group_key,customer_change_audit_group_key,delivery_status,sent_at,telegram_status,telegram_sent_at,audit_flags,category,stock_notice,risk_header_override_active,risk_header_override" },
       { order: { column: "order_time_display", options: { ascending: false, nullsFirst: false } } },
-      { limit: 1000 },
+      { limit: 250 },
     ]);
   });
 });

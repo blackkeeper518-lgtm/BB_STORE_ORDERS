@@ -40,7 +40,7 @@ function directText(value: unknown) {
 }
 
 function productDisplay(order: CanonicalOrderRow) {
-  return directText(order.final_display_for_packer || order.manus_for_packer);
+  return directText(order.order_fibo_product || order.display_for_packer || order.manus_for_packer);
 }
 
 function numeric(value: unknown) {
@@ -69,7 +69,7 @@ function csvCell(value: unknown) {
 }
 
 function exportOrdersCsv(rows: CanonicalOrderRow[]) {
-  const columns = ["order_number", "order_time_display", "page_name", "customer_name", "phone", "final_address_for_bill", "final_display_for_packer", "manus_for_packer", "cod_amount", "delivery_status", "sent_at"];
+  const columns = ["order_number", "order_time_display", "page_name", "customer_name", "phone", "final_address_for_bill", "order_fibo_product", "display_for_packer", "manus_for_packer", "cod_amount", "delivery_status", "sent_at"];
   const csv = [columns, ...rows.map((row) => columns.map((column) => row[column]))].map((line) => line.map(csvCell).join(",")).join("\n");
   const blob = new Blob([`\ufeff${csv}`], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);

@@ -188,21 +188,21 @@ function writableOrderPatch(patch: Record<string, unknown>): Record<string, unkn
   return next;
 }
 
-// ROOM 01 web projection: only fields rendered, sorted, copied, exported, or
-// used by the order edit/send workflow.
+// ROOM 01 web projection: exact read contract emitted by the n8n send view.
+// Keep this list in lockstep with the view; do not add legacy/product JSON fields.
 const ROOM_01_ORDER_COLUMNS = [
   "upsert_key", "source_table", "express_send_route", "chat_link_key", "threadId",
   "order_date", "order_time", "order_time_display", "page_id", "page_name",
   "order_number", "order_number_display", "cod_amount", "expected_cod",
-  "customer_name", "facebook_name", "phone", "extracted_phone", "sku",
-  "address_display_packer", "final_address_for_bill", "address_fibo_selected_clean",
+  "customer_name", "facebook_name", "phone", "extracted_phone", "order_fibo_product",
+  "display_for_packer", "manus_for_packer", "final_order_qty", "extracted_text_qty", "qty_display_th",
+  "mapping_status", "address_fibo_selected_clean", "final_address_for_bill", "address_display_packer",
   "district", "amphoe", "province", "zipcode", "shipping_carrier", "original",
-  "product_map_primary", "master_sku", "category", "final_display_for_packer", "manus_for_packer", "qty_display_th",
   "telegram_message", "telegram_copy_text", "customer_change_summary",
   "customer_quantity_previous", "customer_quantity_current", "telegram_message_web",
   "telegram_change_alert_web", "telegram_change_alert", "pre_save_change_group_key",
   "customer_change_audit_group_key", "delivery_status", "sent_at", "telegram_status",
-  "telegram_sent_at", "audit_flags", "raw_text", "mapping_status", "stock_notice",
+  "telegram_sent_at", "audit_flags", "category", "stock_notice",
   "risk_header_override_active", "risk_header_override"
 ].join(",");
 
@@ -232,11 +232,9 @@ const ORDER_NOTIFICATION_COLUMNS = [
   "upsert_key",
   "order_number_display",
   "order_number",
-  "final_display_for_packer",
-  "final_product",
-  "final_display_for_packer",
+  "order_fibo_product",
+  "display_for_packer",
   "manus_for_packer",
-  "telegram_product_display",
   "order_time_display",
   "order_time",
 ].join(",");
