@@ -110,8 +110,14 @@ select distinct
     ),
     NULLIF(btrim(bb.facebook_tracking_sent_at::text), ''::text)
   ) as facebook_tracking_sent_at,
-  bb.facebook_tracking_message,
-  bb.drakside_tracking_message,
+  COALESCE(
+    NULLIF(btrim(p.facebook_tracking_message), ''::text),
+    NULLIF(btrim(bb.facebook_tracking_message), ''::text)
+  ) as facebook_tracking_message,
+  COALESCE(
+    NULLIF(btrim(p.drakside_tracking_message), ''::text),
+    NULLIF(btrim(bb.drakside_tracking_message), ''::text)
+  ) as drakside_tracking_message,
   p.tracking_number,
   p.pickup_date,
   p.sent_at as sent_at
@@ -330,7 +336,7 @@ where
   and NULLIF(btrim(COALESCE(pulse.sent_at, ''::text)), '') is null
   and strpos(
     COALESCE(pulse.facebook_tracking_message, ''::text),
-    '📌📣'::text
+    '📌📣 ส่งแล้ว'::text
   ) = 0
 order by
   pulse.upsert_key,
@@ -395,6 +401,10 @@ left join lateral (
 ) ord on true
 where
   NULLIF(btrim(parcel.tracking_number), '') is not null
+  and strpos(
+    COALESCE(parcel.facebook_tracking_message, ord.facebook_tracking_message, ''::text),
+    '📌📣 ส่งแล้ว'::text
+  ) > 0
   and (
     NULLIF(btrim(parcel.sent_at), '') is not null
     or NULLIF(btrim(parcel.facebook_tracking_sent_at), '') is not null
