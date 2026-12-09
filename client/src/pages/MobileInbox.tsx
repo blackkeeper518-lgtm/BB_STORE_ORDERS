@@ -40,7 +40,7 @@ const SELECTED_ROOM_KEY = "bb-orders-mobile-inbox-selected-v1";
 type Thread = ReturnType<typeof mapChatRowsToThreads>[number];
 type ChatHubRow = Record<string, unknown>;
 function chatHubRoomKey(row: ChatHubRow) { return `${String(row.page_id ?? "").trim()}:${String(row.thread_id ?? "").trim()}`; }
-function mergeChatHubRows(existing: ChatHubRow[], incoming: ChatHubRow[], max = 200) {
+function mergeChatHubRows(existing: ChatHubRow[], incoming: ChatHubRow[], max = 300) {
   const merged = new Map<string, ChatHubRow>();
   [...existing, ...incoming].forEach(row => { const key = chatHubRoomKey(row); if (key !== ":") merged.set(key, row); });
   return Array.from(merged.values()).sort((a, b) => String(b.occurred_at ?? b.created_at ?? "").localeCompare(String(a.occurred_at ?? a.created_at ?? ""))).slice(0, max);
@@ -527,7 +527,7 @@ export default function MobileInbox() {
   useEffect(() => {
     const rows = threadsQuery.data?.rows as ChatHubRow[] | undefined;
     if (!rows?.length) return;
-    setChatHubRows(current => mergeChatHubRows(current, rows, 200));
+    setChatHubRows(current => mergeChatHubRows(current, rows, 300));
     setVisibleThreadCount(current => Math.max(20, Math.min(200, current)));
     setChatSyncStatus(`CHAT_HUB initial · ${rows.length} ห้อง`);
   }, [threadsQuery.data?.rows]);
@@ -607,14 +607,14 @@ export default function MobileInbox() {
   }, [threads, search, isPhoneSearch, filter, pageFilter, unreadThreadKeys]);
   const visibleFilteredThreads = useMemo(() => filteredThreads.slice(0, visibleThreadCount), [filteredThreads, visibleThreadCount]);
   const canLoadMoreThreads = filteredThreads.length > visibleThreadCount || nextChatOffsetForMore !== null;
-  const fetchChatHubStage = async (limit: 100 | 200, reason: string) => {
+  const fetchChatHubStage = async (limit: 100 | 150 | 300, reason: string) => {
     if (chatHubFetchInFlightRef.current || !hasConfig || platform !== "facebook") return false;
     chatHubFetchInFlightRef.current = true;
     const started = performance.now();
     setChatSyncStatus(`กำลัง sync CHAT_HUB · ${limit} ห้อง · ${reason}`);
     try {
       const result = await trpcUtils.chat.threadsPage.fetch({ surface: "mobile", limit });
-      setChatHubRows(current => mergeChatHubRows(current, result.rows as ChatHubRow[], 200));
+      setChatHubRows(current => mergeChatHubRows(current, result.rows as ChatHubRow[], 300));
       setVisibleThreadCount(limit);
       const elapsed = Math.round(performance.now() - started);
       console.info("[chat-hub] browser sync", { requestedLimit: limit, returnedRows: result.rows.length, elapsedMs: elapsed, telemetry: result.telemetry, source: result.telemetry?.source });
@@ -635,9 +635,12 @@ export default function MobileInbox() {
       await wait(5_000);
       if (cancelled) return;
       await fetchChatHubStage(100, "progressive +5s");
-      await wait(10_000);
+      await wait(5_000);
       if (cancelled) return;
-      await fetchChatHubStage(200, "progressive +15s");
+      await fetchChatHubStage(150, "progressive +10s");
+      await wait(5_000);
+      if (cancelled) return;
+      await fetchChatHubStage(300, "progressive +15s");
       while (!cancelled) {
         const pollDelay = typeof document !== "undefined" && document.visibilityState === "visible" ? 5_000 : 30_000;
         await wait(pollDelay);
@@ -648,7 +651,7 @@ export default function MobileInbox() {
     void runProgressive();
     return () => { cancelled = true; progressiveStartedRef.current = false; };
   }, [hasConfig, platform, threadsQuery.data?.rows?.length]);
-  const loadMoreThreads = async () => { await fetchChatHubStage(200, "manual"); };
+  const loadMoreThreads = async () => { await fetchChatHubStage(300, "manual"); };
   const parcelSearchCards = useMemo(() => {
     if (!isParcelSearch) return [] as Array<{ row: ParcelSearchRow; thread?: Thread }>;
     const rows = Array.isArray(parcelSearchQuery.data) ? parcelSearchQuery.data as ParcelSearchRow[] : [];

@@ -607,7 +607,7 @@ const CHAT_HUB_SELECT = [
   "manus_for_packer", "tracking_number", "parcel_status_emoji", "delivery_status", "shipping_carrier",
   "facebook_tracking_message", "drakside_tracking_message", "created_at",
 ].join(",");
-const CHAT_HUB_MAX_ROOMS = 200;
+const CHAT_HUB_MAX_ROOMS = 300;
 type ChatHubPageInput = { limit: number; afterOccurredAt?: string | null };
 export async function fetchChatThreadRows(credentials?: ChatSupabaseCredentials, _surface: "web" | "mobile" = "web") {
   const result = await fetchChatThreadRowsPage({ limit: CHAT_HUB_MAX_ROOMS }, credentials);

@@ -58,7 +58,7 @@ function hasTrackingOver24Hours(thread: Record<string, any>) {
 }
 type ChatHubRow = Record<string, unknown>;
 function chatHubRoomKey(row: ChatHubRow) { return `${String(row.page_id ?? "").trim()}:${String(row.thread_id ?? "").trim()}`; }
-function mergeChatHubRows(existing: ChatHubRow[], incoming: ChatHubRow[], max = 200) {
+function mergeChatHubRows(existing: ChatHubRow[], incoming: ChatHubRow[], max = 300) {
   const merged = new Map<string, ChatHubRow>();
   [...existing, ...incoming].forEach(row => {
     const key = chatHubRoomKey(row);
@@ -190,17 +190,17 @@ export default function ChatHub() {
   useEffect(() => {
     const rows = threadsQuery.data?.rows as ChatHubRow[] | undefined;
     if (!rows?.length) return;
-    setChatHubRows(current => mergeChatHubRows(current, rows, 200));
+    setChatHubRows(current => mergeChatHubRows(current, rows, 300));
     setChatSyncStatus(`CHAT_HUB initial · ${rows.length} ห้อง`);
   }, [threadsQuery.data?.rows]);
-  const fetchChatHubStage = async (limit: 100 | 200, reason: string) => {
+  const fetchChatHubStage = async (limit: 100 | 150 | 300, reason: string) => {
     if (chatHubFetchInFlightRef.current || !hasServerChatConfig) return false;
     chatHubFetchInFlightRef.current = true;
     const started = performance.now();
     setChatSyncStatus(`กำลัง sync CHAT_HUB · ${limit} ห้อง · ${reason}`);
     try {
       const result = await trpcUtils.chat.threadsPage.fetch({ surface: "web", limit });
-      setChatHubRows(current => mergeChatHubRows(current, result.rows as ChatHubRow[], 200));
+      setChatHubRows(current => mergeChatHubRows(current, result.rows as ChatHubRow[], 300));
       const elapsed = Math.round(performance.now() - started);
       console.info("[chat-hub] browser sync", { requestedLimit: limit, returnedRows: result.rows.length, elapsedMs: elapsed, telemetry: result.telemetry, source: result.telemetry?.source });
       setChatSyncStatus(`CHAT_HUB sync แล้ว · ${result.rows.length} ห้อง · ${elapsed} ms`);
@@ -220,9 +220,12 @@ export default function ChatHub() {
       await wait(5_000);
       if (cancelled) return;
       await fetchChatHubStage(100, "progressive +5s");
-      await wait(10_000);
+      await wait(5_000);
       if (cancelled) return;
-      await fetchChatHubStage(200, "progressive +15s");
+      await fetchChatHubStage(150, "progressive +10s");
+      await wait(5_000);
+      if (cancelled) return;
+      await fetchChatHubStage(300, "progressive +15s");
       while (!cancelled) {
         const active = typeof document === "undefined" || document.visibilityState === "visible";
         await wait(active ? 5_000 : 30_000);
