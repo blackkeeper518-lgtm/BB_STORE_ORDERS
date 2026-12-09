@@ -44,7 +44,7 @@ function chatHubRoomKey(row: ChatHubRow) {
   return chatLinkKey || `${String(row.page_id ?? "").trim()}:${String(row.thread_id ?? "").trim()}`;
 }
 function chatHubMessageTime(row: ChatHubRow) {
-  return String(row.page_message_time_th ?? row.customer_message_time_th ?? row.message_time_display ?? row.occurred_at ?? row.created_at ?? "");
+  return String(row.message_time_display ?? row.page_message_time_th ?? row.customer_message_time_th ?? row.occurred_at ?? row.created_at ?? "");
 }
 function mergeChatHubRows(existing: ChatHubRow[], incoming: ChatHubRow[], max = 200) {
   const merged = new Map<string, ChatHubRow>();

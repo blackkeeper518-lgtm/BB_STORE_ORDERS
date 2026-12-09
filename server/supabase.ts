@@ -640,7 +640,7 @@ export async function assertChatPageEnabled(pageId: string, credentials?: ChatSu
 const CHAT_HUB_SELECT = [
   "source_table", "speaker", "page_id", "thread_id", "chat_link_key", "page_name", "portal_key",
   "customer_id", "customer_name", "facebook_name", "recipient_id", "recipient_name", "profile_picture_url",
-  "message_id", "dedupe_key", "message_row_id", "occurred_at", "time", "time_th", "message_time_display", "customer_message_time_th", "page_message_time_th",
+  "message_id", "dedupe_key", "message_row_id", "occurred_at", "time", "time_th", "message_time_display",
   "preview", "customer_message_text", "page_message_text", "message_text", "has_attachment", "attachment_type",
   "attachment_url", "attachment_urls", "attachments_raw", "sticker_url", "is_sent", "sync_status",
   "order_number", "order_number_display", "order_time", "order_time_display", "cod_amount", "phone",
