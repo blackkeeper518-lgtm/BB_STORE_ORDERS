@@ -16,7 +16,7 @@ function money(value: unknown) {
   return Number.isFinite(n) ? n : 0;
 }
 function productText(row: any) {
-  return [row.telegram_product_display, row.sku]
+  return [row.order_fibo_product, row.display_for_packer, row.manus_for_packer]
     .map(value => String(value ?? "").trim()).find(Boolean) || "ไม่มีข้อมูลสินค้า";
 }
 function csvCell(value: unknown) { return `"${String(value ?? "").replace(/"/g, '""').replace(/\r?\n/g, " " )}"`; }
@@ -74,7 +74,7 @@ export default function DailyOrderSummary() {
         { label: "จำนวนเพจ", value: stats.pages.toLocaleString("th-TH"), suffix: "เพจที่มีออเดอร์", tone: "fuchsia" },
         { label: "ขนส่ง", value: stats.carriers.toLocaleString("th-TH"), suffix: "ขนส่งที่ใช้งาน", tone: "cyan" },
       ] : undefined}
-      kpiExtras={<TelegramSentRangeCard value={range} onApply={setRange} total={allOrders.length} isFetching={query.isFetching} />}
+      kpiExtras={query.data ? <TelegramSentRangeCard value={range} onApply={setRange} total={allOrders.length} isFetching={query.isFetching} /> : undefined}
     />
 
     {query.isError ? <Card className="rounded-2xl border-rose-400/30 bg-rose-950/20"><CardContent className="p-4 text-sm text-rose-100"><p className="font-semibold">อ่าน GENESIS · รายการส่งเข้ากลุ่มแพ็กไม่สำเร็จ</p><p className="mt-1 break-words text-xs text-rose-100/70">{query.error instanceof Error ? query.error.message : "ตรวจการเชื่อมต่อ 🌟GENESIS_xXx_HISTORY"}</p></CardContent></Card> : null}

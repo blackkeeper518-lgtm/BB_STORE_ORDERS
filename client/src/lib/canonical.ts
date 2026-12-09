@@ -402,17 +402,9 @@ export async function setInventoryAvailability(input: { productId: number; sku: 
   return { ...input, stockQty: num(data[0].stock_qty) ?? 0, stockStatus: String(data[0].stock_status ?? ""), adminAvailability: data[0].admin_availability ?? null };
 }
 
-// GENESIS stores the first-node Product Master mapping in `sku`; do not request a `master_sku` column.
-const GENESIS_HISTORY_COLUMNS = [
-  "upsert_key", "order_time_display", "order_number", "order_number_display",
-  "page_id", "page_name", "threadId", "customer_name", "facebook_name",
-  "phone", "extracted_phone", "final_address_for_bill", "address_display_packer",
-  "province", "zipcode", "sku", "qty_display_th",
-  "customer_change_summary", "customer_change_audit_group_key", "pre_save_change_group_key",
-  "telegram_product_display", "telegram_message", "telegram_change_alert", "original",
-  "cod_amount", "expected_cod", "shipping_carrier", "source_table", "telegram_status",
-  "delivery_status", "sent_at", "telegram_sent_at", "risk_header_override_active", "risk_header_override"
-].join(",");
+// GENESIS uses the same exact send-view contract as ROOM 01.
+// Do not request legacy product fields such as sku or telegram_product_display.
+const GENESIS_HISTORY_COLUMNS = ROOM_01_ORDER_COLUMNS;
 
 export async function readGenesisOrderHistory(date?: string) {
   const api = getSupabase();

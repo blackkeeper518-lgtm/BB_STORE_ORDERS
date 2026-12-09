@@ -7,8 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import OrderEditWorkbench from "@/components/OrderEditWorkbench";
 import { CircuitLayer, OrderControlHero } from "@/components/OrderControlHero";
+import { getCurrentBangkokBusinessRange, TelegramSentRangeCard, type DateTimeRange } from "@/components/TelegramSentRangeCard";
 import { orderTimeSortKey, readCanonicalOrders } from "@/lib/canonical";
-import { isCurrentBangkokBusinessDay } from "@/lib/business-day";
+import { isCurrentBangkokBusinessDay, orderDisplayTimestamp } from "@/lib/business-day";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Clock3, Database, Download, ExternalLink, Pencil, RefreshCw, Search, Send } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -51,6 +52,10 @@ function numeric(value: unknown) {
 function quantityFromDisplay(value: unknown) {
   const match = String(value ?? "").replace(/,/g, "").match(/(?:^|[^\d])([\d]+(?:\.\d+)?)(?=\s*(?:คอค|คอต|คอตตอน|กล่อง|ชิ้น|ซอง|แพ็ค|แพ็ก|ขวด|ชุด)?\b)/i);
   return match ? Number(match[1]) : 0;
+}
+
+function wallClockMs(date: string, time: string, seconds = 0) {
+  return Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)), Number(time.slice(0, 2)), Number(time.slice(3, 5)), seconds);
 }
 
 function buildOrderCopyText(order: CanonicalOrderRow) {
@@ -120,6 +125,7 @@ export default function OrderControl() {
   const [clock, setClock] = useState(() => new Date());
   const [copied, setCopied] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState("");
+  const [range, setRange] = useState<DateTimeRange>(getCurrentBangkokBusinessRange);
   const [searchPanelOpen, setSearchPanelOpen] = useState(() => new URLSearchParams(window.location.search).get("universal") === "1");
   const [editOpen, setEditOpen] = useState(false);
   useEffect(() => {
@@ -134,8 +140,16 @@ export default function OrderControl() {
   });
   // ⫘ ORDER SORT · ใช้ CENTRAL ORDER CLOCK เรียงล่าสุดไว้บนสุดเสมอ
   const rawOrders = useMemo(() => [...((query.data?.orders ?? []) as CanonicalOrderRow[])].sort((a, b) => orderTimeSortKey(b.order_time_display) - orderTimeSortKey(a.order_time_display)), [query.data?.orders]);
-  const pageNames = useMemo(() => Array.from(new Set(rawOrders.map((row) => String(row.page_name ?? "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "th")), [rawOrders]);
-  const orders = useMemo(() => pageFilter === "ทั้งหมด" ? rawOrders : rawOrders.filter((row) => String(row.page_name ?? "").trim() === pageFilter), [pageFilter, rawOrders]);
+  const rangeOrders = useMemo(() => {
+    const fromMs = wallClockMs(range.fromDate, range.fromTime);
+    const toMs = wallClockMs(range.toDate, range.toTime, 59);
+    return rawOrders.filter((row) => {
+      const timestamp = orderDisplayTimestamp(row.order_time_display);
+      return timestamp !== null && timestamp >= fromMs && timestamp <= toMs;
+    });
+  }, [range, rawOrders]);
+  const pageNames = useMemo(() => Array.from(new Set(rangeOrders.map((row) => String(row.page_name ?? "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "th")), [rangeOrders]);
+  const orders = useMemo(() => pageFilter === "ทั้งหมด" ? rangeOrders : rangeOrders.filter((row) => String(row.page_name ?? "").trim() === pageFilter), [pageFilter, rangeOrders]);
   const selectedOrder = orders.find((row) => row.upsert_key === selectedKey) ?? orders[0] ?? null;
   const isRefreshing = search !== querySearch || query.isFetching;
   const todayOrders = orders.filter(isToday);
@@ -239,11 +253,12 @@ export default function OrderControl() {
       </div>
 
       {/* ⫘ SUMMARY CARDS · การ์ดสรุปยอดด้านบน: แก้สี/ขนาดที่ component Metric ด้านล่าง */}
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Metric label="ออเดอร์วันนี้" value={todayOrders.length} suffix="รายการ · รอบ 14:00" tone="violet" />
         <Metric label="ขายไปแล้ววันนี้" value={soldTodayQty ?? "—"} suffix={soldTodayQty == null ? "ยังไม่มีข้อมูลจำนวนสินค้า" : "จำนวนสินค้าในรอบนี้"} tone="fuchsia" />
         <Metric label="ยอด COD วันนี้" value={money(todayCod)} suffix="ยอดรวม · รอบ 14:00" tone="amber" />
         <Metric label="ออเดอร์ที่ส่งแล้ว" value={orders.filter(isSent).length} suffix="จัดส่งเรียบร้อยแล้ว" tone="green" />
+        {query.data ? <TelegramSentRangeCard value={range} onApply={setRange} total={rangeOrders.length} isFetching={query.isFetching} /> : null}
       </section>
 
       <section className="order-safety-radar flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3" aria-live="polite">

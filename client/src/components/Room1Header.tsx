@@ -100,7 +100,7 @@ export function Room1Header({ room, kicker, title, subtitle, statusLabel, metaLa
       </div>
 
       {metricCount ? (
-        <section className={`grid gap-3 sm:grid-cols-2 ${kpiColumns} ${kpiWidth}`} aria-label={`ตัวเลขสรุป ${room}`}>
+        <section className={`grid items-start gap-3 sm:grid-cols-2 ${kpiColumns} ${kpiWidth}`} aria-label={`ตัวเลขสรุป ${room}`}>
           {visibleKpis.map((kpi) => <Room1Metric key={kpi.label} {...kpi} />)}
           {kpiExtras}
         </section>
