@@ -725,6 +725,7 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
       facebook_name: row.facebook_name || null, manus_for_packer: row.manus_for_packer || null,
       parcel_status_emoji: row.parcel_status_emoji || null,
       delivery_status: row.delivery_status || null,
+      facebook_tracking_status: row.facebook_tracking_status || null,
       telegram_status: row.telegram_status || null,
       telegram_sent_at: row.telegram_sent_at || null,
       order_status_source: row.order_status_source || null,
@@ -822,7 +823,7 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
       const isNewerTracking = currentTrackingTime === null
         || (trackingSourceTime !== null && trackingSourceTime >= currentTrackingTime);
       if (isNewerTracking) {
-        for (const field of ["tracking_number", "facebook_tracking_message", "drakside_tracking_message", "tracking_created_at", "tracking_number_created_at", "tracking_time", "tracking_at", "tracking_sent_at", "facebook_tracking_sent_at", "sent_at", "pickup_date", "delivery_status", "shipping_carrier", "source_lane"]) {
+        for (const field of ["tracking_number", "facebook_tracking_message", "drakside_tracking_message", "tracking_created_at", "tracking_number_created_at", "tracking_time", "tracking_at", "tracking_sent_at", "facebook_tracking_sent_at", "sent_at", "pickup_date", "delivery_status", "facebook_tracking_status", "parcel_status_emoji", "shipping_carrier", "source_lane"]) {
           current[field] = row[field] ?? null;
         }
         current._trackingSourceTimeMs = trackingSourceTime;

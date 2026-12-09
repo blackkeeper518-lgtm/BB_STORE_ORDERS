@@ -6792,3 +6792,5 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   content: none !important;
   display: none !important;
 }
+.mobile-inbox-thread-tags > .mobile-inbox-tracking-room-icon.is-pending { border-color:rgba(250,204,21,.72); background:rgba(250,204,21,.13); color:#fde047; box-shadow:0 0 8px rgba(250,204,21,.32); }
+.mobile-inbox-thread-tags > .mobile-inbox-tracking-room-icon.is-sent { border-color:rgba(52,211,153,.72); background:rgba(52,211,153,.13); color:#6ee7b7; box-shadow:0 0 8px rgba(52,211,153,.28); }
