@@ -434,7 +434,9 @@ export async function searchMobileParcels(term: string) {
       customer_name: row.facebook_name,
       thread_id: row.threadId,
       pickup_date: row.order_date ?? row.order_time,
+      facebook_tracking_status: row.facebook_tracking_status ?? row.parcel_status_emoji,
       sent_at: row.facebook_tracking_sent_at,
+      facebook_tracking_sent_at: row.facebook_tracking_sent_at,
       source: "DEAD_NOTE",
     };
   }).filter(row => Boolean(String(row.tracking_number ?? "").trim()))).catch(() => []);
