@@ -5283,6 +5283,28 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .mobile-inbox-page .mobile-inbox-compose-row > button.mobile-inbox-tracking-ready::before { opacity: .85; transform: translateY(-5px); }
 }
 
+/* Search drawer inside an open room: floating, reversible, and independent from the timeline. */
+.mobile-inbox-room-search-button { display:inline-grid; width:40px; height:40px; flex:none; place-items:center; border:1px solid rgba(103,232,249,.42); border-radius:13px; background:rgba(8,25,42,.72); color:#a5f3fc; box-shadow:0 0 10px rgba(34,211,238,.18); }
+.mobile-inbox-room-search-button:hover { border-color:rgba(165,243,252,.86); box-shadow:0 0 15px rgba(34,211,238,.42); }
+.mobile-inbox-room-search-button svg { width:18px; height:18px; }
+.mobile-inbox-room-search-panel { position:relative; z-index:8; margin:8px 10px 0; overflow:hidden; border:1px solid rgba(103,232,249,.46); border-radius:16px; background:linear-gradient(145deg,rgba(8,31,48,.98),rgba(24,10,42,.97)); box-shadow:0 10px 30px rgba(0,0,0,.42),0 0 24px rgba(34,211,238,.2); animation:mobile-room-search-slide .22s ease-out both; }
+.mobile-inbox-room-search-head { display:flex; min-height:48px; align-items:center; gap:8px; padding:7px 9px; border-bottom:1px solid rgba(165,243,252,.14); }
+.mobile-inbox-room-search-head > svg { width:17px; height:17px; flex:none; color:#67e8f9; }
+.mobile-inbox-room-search-head input { min-width:0; flex:1; border:0; outline:0; background:transparent; color:#ecfeff; font-size:13px; }
+.mobile-inbox-room-search-head input::placeholder { color:rgba(207,250,254,.52); }
+.mobile-inbox-room-search-head > button { display:grid; width:30px; height:30px; flex:none; place-items:center; border-radius:9px; color:rgba(236,254,255,.7); }
+.mobile-inbox-room-search-head > button:hover { background:rgba(255,255,255,.1); color:#fff; }
+.mobile-inbox-room-search-results { display:grid; max-height:34dvh; gap:5px; overflow:auto; padding:8px; }
+.mobile-inbox-room-search-results > button, .mobile-inbox-room-search-parcel { display:grid; min-width:0; gap:2px; padding:9px 10px; border:1px solid rgba(165,243,252,.12); border-radius:11px; background:rgba(255,255,255,.045); color:#ecfeff; text-align:left; }
+.mobile-inbox-room-search-results > button:hover, .mobile-inbox-room-search-parcel:hover { border-color:rgba(103,232,249,.56); background:rgba(34,211,238,.1); }
+.mobile-inbox-room-search-results strong, .mobile-inbox-room-search-parcel strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+.mobile-inbox-room-search-results span, .mobile-inbox-room-search-parcel span, .mobile-inbox-room-search-results small { overflow:hidden; color:rgba(207,250,254,.62); font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.mobile-inbox-room-search-parcel { grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+.mobile-inbox-room-search-parcel strong, .mobile-inbox-room-search-parcel span { grid-column:1; }
+.mobile-inbox-room-search-parcel button { grid-column:2; grid-row:1 / span 2; border:1px solid rgba(103,232,249,.36); border-radius:8px; padding:5px 8px; color:#a5f3fc; font-size:10px; }
+@keyframes mobile-room-search-slide { from { opacity:0; transform:translateY(-12px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
+@media (prefers-reduced-motion:reduce) { .mobile-inbox-room-search-panel { animation:none; } }
+
 /* ORDER CONTROL KPI · theme-synced subsurface glass with etched PCB traces */
 .order-control-room .signal-metric.metric-glass {
   --metric-primary: var(--global-primary, #8b72d8);
