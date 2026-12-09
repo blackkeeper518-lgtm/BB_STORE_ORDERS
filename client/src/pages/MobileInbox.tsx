@@ -810,10 +810,10 @@ export default function MobileInbox() {
   };
   const stageTrackingNumber = () => {
     const mappedMessage = String(selected?.drakside_tracking_message ?? selected?.facebook_tracking_message ?? "").trim();
-    if (!mappedMessage) { setNotice("ห้องนี้ยังไม่มีข้อความเลขพัสดุที่แมฟจากระบบส่งออโต้"); return; }
+    if (!mappedMessage) { setNotice("ห้องนี้ยังไม่มีข้อความเลขพัสดุที่แมฟไว้ใน ROOM 2 ฝั่งเพจ"); return; }
     setReplyText(current => current.trim() ? `${current.trim()}\n${mappedMessage}` : mappedMessage);
     requestAnimationFrame(() => replyTextareaRef.current?.focus());
-    setNotice("จ่อข้อความเลขจากรายการแมฟลงช่องรอส่งแล้ว · ตรวจสอบและกดส่งเอง");
+    setNotice("จ่อข้อความเลขจากคอลัมน์ ROOM 2 ลงช่องแชทแล้ว · ตรวจสอบและกดส่งเอง");
   };
   const handleUpload = async (input?: File | File[]) => {
     const files = (Array.isArray(input) ? input : input ? [input] : []).slice(0, 4 - replyImages.length);
