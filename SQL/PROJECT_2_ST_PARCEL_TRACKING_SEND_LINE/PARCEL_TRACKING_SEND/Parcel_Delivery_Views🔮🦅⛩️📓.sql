@@ -95,22 +95,26 @@ select distinct
   bb.page_message_text,
   bb.cod_amount,
   p.address as parcel_address,
-  bb.parcel_status_emoji,
   COALESCE(
-    NULLIF(btrim(bb.facebook_tracking_status), ''::text),
-    NULLIF(btrim(p.facebook_tracking_status), ''::text)
+    NULLIF(btrim(p.parcel_status_emoji), ''::text),
+    NULLIF(btrim(bb.parcel_status_emoji), ''::text)
+  ) as parcel_status_emoji,
+  COALESCE(
+    NULLIF(btrim(p.facebook_tracking_status), ''::text),
+    NULLIF(btrim(bb.facebook_tracking_status), ''::text)
   ) as facebook_tracking_status,
   COALESCE(
     NULLIF(
-      btrim(bb.facebook_tracking_sent_at::text),
+      btrim(p.facebook_tracking_sent_at),
       ''::text
     ),
-    NULLIF(btrim(p.facebook_tracking_sent_at), ''::text)
+    NULLIF(btrim(bb.facebook_tracking_sent_at::text), ''::text)
   ) as facebook_tracking_sent_at,
   bb.facebook_tracking_message,
   bb.drakside_tracking_message,
   p.tracking_number,
-  p.pickup_date
+  p.pickup_date,
+  p.sent_at as sent_at
 from
   "xXx_🧿RDERCONTROL_xXx" bb
   cross join lateral (
@@ -314,11 +318,16 @@ from
 where
   NULLIF(btrim(pulse.tracking_number), ''::text) is not null
   and NULLIF(btrim(page_map.access_token), ''::text) is not null
-  and upper(
-    btrim(
-      COALESCE(pulse.facebook_tracking_status, ''::text)
-    )
-  ) <> '⚡SENT'::text
+  and upper(btrim(COALESCE(pulse.facebook_tracking_status, ''::text))) <> all (array[
+    '⚡SENT'::text, '🔥SENT'::text, 'SENT'::text, 'SUCCESS'::text,
+    'COMPLETED'::text, 'DELIVERED'::text, 'SENT_TO_TELEGRAM'::text
+  ])
+  and upper(btrim(COALESCE(pulse.parcel_status_emoji, ''::text))) <> all (array[
+    '⚡SENT'::text, '🔥SENT'::text, 'SENT'::text, 'SUCCESS'::text,
+    'COMPLETED'::text, 'DELIVERED'::text, 'SENT_TO_TELEGRAM'::text
+  ])
+  and NULLIF(btrim(COALESCE(pulse.facebook_tracking_sent_at, ''::text)), '') is null
+  and NULLIF(btrim(COALESCE(pulse.sent_at, ''::text)), '') is null
   and strpos(
     COALESCE(pulse.facebook_tracking_message, ''::text),
     '📌📣'::text
@@ -330,42 +339,67 @@ order by
 
 
 
+drop view if exists public."📓DEAD_xXx_NOTE";
 create view public."📓DEAD_xXx_NOTE" as
 select
-  upsert_key,
-  chat_link_key,
-  express_send_route,
-  parcel_status_emoji,
-  facebook_name,
-  "threadId",
-  time_th,
-  customer_id,
-  order_date,
-  order_time,
-  order_time_display,
-  order_time_source,
-  page_id,
-  page_name,
-  order_number,
-  phone,
-  extracted_phone,
-  original,
-  message_id,
-  customer_latest_message,
-  customer_message_time_th,
-  customer_message_text,
-  page_latest_message,
-  page_message_time_th,
-  page_message_text,
-  facebook_tracking_message,
-  drakside_tracking_message,
-  cod_amount,
-  facebook_tracking_status,
-  facebook_tracking_sent_at,
-  access_token,
-  created_at
-from
-  "xXx_🧿RDERCONTROL_xXx" ord
+  parcel.tracking_number,
+  COALESCE(ord.upsert_key, parcel.upsert_key) as upsert_key,
+  COALESCE(ord.chat_link_key, parcel.chat_link_key) as chat_link_key,
+  COALESCE(ord.express_send_route, parcel.send_facebook_route) as express_send_route,
+  COALESCE(parcel.parcel_status_emoji, ord.parcel_status_emoji) as parcel_status_emoji,
+  COALESCE(ord.facebook_name, parcel.recipient_name, parcel.consignee) as facebook_name,
+  ord."threadId",
+  ord.time_th,
+  ord.customer_id,
+  ord.order_date,
+  ord.order_time,
+  ord.order_time_display,
+  ord.order_time_source,
+  COALESCE(ord.page_id, parcel.page_id) as page_id,
+  COALESCE(ord.page_name, parcel.page_name) as page_name,
+  COALESCE(ord.order_number, parcel.order_number) as order_number,
+  COALESCE(ord.phone, parcel.phone_number) as phone,
+  ord.extracted_phone,
+  ord.original,
+  COALESCE(ord.message_id, parcel.message_id) as message_id,
+  ord.customer_latest_message,
+  ord.customer_message_time_th,
+  ord.customer_message_text,
+  ord.page_latest_message,
+  ord.page_message_time_th,
+  ord.page_message_text,
+  COALESCE(parcel.facebook_tracking_message, ord.facebook_tracking_message) as facebook_tracking_message,
+  COALESCE(parcel.drakside_tracking_message, ord.drakside_tracking_message) as drakside_tracking_message,
+  COALESCE(parcel.cod_amount, ord.cod_amount) as cod_amount,
+  COALESCE(parcel.facebook_tracking_status, ord.facebook_tracking_status) as facebook_tracking_status,
+  COALESCE(parcel.facebook_tracking_sent_at, ord.facebook_tracking_sent_at) as facebook_tracking_sent_at,
+  ord.access_token,
+  ord.created_at,
+  parcel.sent_at
+from parcels parcel
+left join lateral (
+  select ord.*
+  from "xXx_🧿RDERCONTROL_xXx" ord
+  where (
+    NULLIF(btrim(parcel.upsert_key), '') is not null
+    and btrim(ord.upsert_key) = btrim(parcel.upsert_key)
+  ) or (
+    NULLIF(btrim(parcel.order_number), '') is not null
+    and btrim(ord.order_number) = btrim(parcel.order_number)
+  ) or (
+    NULLIF(btrim(parcel.phone_number), '') is not null
+    and regexp_replace(COALESCE(ord.phone, ''), '[^0-9]', '', 'g') = regexp_replace(parcel.phone_number, '[^0-9]', '', 'g')
+  )
+  order by ord.updated_at desc nulls last, ord.created_at desc nulls last
+  limit 1
+) ord on true
 where
-  NULLIF(btrim(facebook_tracking_message), ''::text) is not null
-  and POSITION(('📌📣'::text) in (facebook_tracking_message)) > 0;
+  NULLIF(btrim(parcel.tracking_number), '') is not null
+  and (
+    NULLIF(btrim(parcel.sent_at), '') is not null
+    or NULLIF(btrim(parcel.facebook_tracking_sent_at), '') is not null
+    or upper(btrim(COALESCE(parcel.parcel_status_emoji, ''))) = any (array['⚡SENT','🔥SENT','SENT','SUCCESS','COMPLETED','DELIVERED','SENT_TO_TELEGRAM'])
+    or upper(btrim(COALESCE(parcel.facebook_tracking_status, ''))) = any (array['⚡SENT','🔥SENT','SENT','SUCCESS','COMPLETED','DELIVERED','SENT_TO_TELEGRAM'])
+    or upper(btrim(COALESCE(parcel.delivery_status, ''))) = any (array['⚡SENT','🔥SENT','SENT','SUCCESS','COMPLETED','DELIVERED','SENT_TO_TELEGRAM'])
+    or upper(btrim(COALESCE(ord.facebook_tracking_status, ''))) = any (array['⚡SENT','🔥SENT','SENT','SUCCESS','COMPLETED','DELIVERED','SENT_TO_TELEGRAM'])
+  );
