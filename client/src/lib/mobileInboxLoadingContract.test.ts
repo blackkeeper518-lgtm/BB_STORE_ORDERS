@@ -38,6 +38,12 @@ describe("Mobile Inbox progressive room loading", () => {
     expect(progressive.indexOf('await fetchChatHubStage(100, "initial expansion");')).toBeLessThan(progressive.indexOf("await wait(5_000);"));
   });
 
+  it("refreshes the latest room list when the notification poll finds new messages", () => {
+    expect(mobileInbox).toContain("if (result.changed.length > 0) void notificationRoomRefreshRef.current();");
+    expect(mobileInbox).toContain('return fetchChatHubStage(100, "new message notification");');
+    expect(mobileInbox).toContain("pendingNotificationRoomRefreshRef.current = true;");
+  });
+
   it("keeps already-loaded order filters available while more rooms sync", () => {
     const start = mobileInbox.indexOf("const fetchChatHubStage = async");
     const end = mobileInbox.indexOf("useEffect(() => {", start);

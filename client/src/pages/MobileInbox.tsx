@@ -248,6 +248,8 @@ export default function MobileInbox() {
   const [visibleThreadCount, setVisibleThreadCount] = useState(20);
   const [chatSyncStatus, setChatSyncStatus] = useState("กำลังเตรียม CHAT_HUB");
   const chatHubFetchInFlightRef = useRef(false);
+  const pendingNotificationRoomRefreshRef = useRef(false);
+  const notificationRoomRefreshRef = useRef<() => Promise<unknown>>(async () => undefined);
   const progressiveStartedRef = useRef(false);
   const [loadingMoreThreads, setLoadingMoreThreads] = useState(false);
   const loadingMoreThreadsRef = useRef(false);
@@ -555,6 +557,7 @@ export default function MobileInbox() {
         const result = reconcileChatNotificationRows(current, response.rows, Date.now(), response.cursorRowId);
         writeChatNotificationState(result.state);
         setChatNotificationItems(result.state.pending);
+        if (result.changed.length > 0) void notificationRoomRefreshRef.current();
         const changedForPage = pageFilter === "all" ? result.changed : result.changed.filter(item => item.pageId === pageFilter);
         if (changedForPage.length) { playChatNotificationSound(); void showChatNotifications(changedForPage); }
         consecutiveFailures = 0;
@@ -630,7 +633,21 @@ export default function MobileInbox() {
       console.warn("[chat-hub] browser sync failed; keeping existing rooms", error);
       setChatSyncStatus("CHAT_HUB sync ช้า/ล้มเหลว · คงรายการเดิมไว้");
       return false;
-    } finally { chatHubFetchInFlightRef.current = false; setOrderCountReady(true); }
+    } finally {
+      chatHubFetchInFlightRef.current = false;
+      setOrderCountReady(true);
+      if (pendingNotificationRoomRefreshRef.current) {
+        pendingNotificationRoomRefreshRef.current = false;
+        void notificationRoomRefreshRef.current();
+      }
+    }
+  };
+  notificationRoomRefreshRef.current = () => {
+    if (chatHubFetchInFlightRef.current) {
+      pendingNotificationRoomRefreshRef.current = true;
+      return Promise.resolve();
+    }
+    return fetchChatHubStage(100, "new message notification");
   };
   useEffect(() => {
     if (!threadsQuery.data?.rows?.length || progressiveStartedRef.current || !hasConfig || platform !== "facebook") return;
