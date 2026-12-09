@@ -99,7 +99,7 @@ function isParcelSearchTerm(value: string) { return isPhoneSearchTerm(value) || 
 function phoneDigits(value: unknown) { return String(value ?? "").replace(/\D/g, ""); }
 function parcelTracking(row: ParcelSearchRow | null | undefined) { return String(row?.tracking_number ?? "").trim(); }
 function trackingIconState(thread: Thread) {
-  const status = [thread.facebook_tracking_status, thread.parcel_status_emoji, thread.delivery_status].map(value => String(value ?? "").trim().toUpperCase()).find(Boolean) || "";
+  const status = String(thread.facebook_tracking_status ?? "").trim().toUpperCase();
   return status.includes("SENT") ? "sent" : "pending";
 }
 function ParcelSearchCard({ row, thread, copied, onCopy, onOpen }: { row: ParcelSearchRow; thread?: Thread; copied: string; onCopy: (value: string) => void; onOpen: (thread: Thread) => void }) {
