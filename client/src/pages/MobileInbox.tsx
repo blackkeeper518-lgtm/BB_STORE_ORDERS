@@ -188,7 +188,7 @@ function MobileInboxHeroHeader({ isFetching, isRefreshing, onRefresh, unreadCoun
       </div>
       <div className="mobile-inbox-header-actions relative z-10">
         {appUpdateReady || appUpdateBusy ? <button type="button" aria-label={appUpdateBusy ? "กำลังอัปเดตแอป BB STORE Inbox" : "อัปเดตแอป BB STORE Inbox"} title={appUpdateBusy ? "กำลังอัปเดต" : "มีเวอร์ชันใหม่ · กดเพื่ออัปเดต"} disabled={appUpdateBusy} onClick={onUpdate} className="mobile-inbox-install-button mobile-inbox-update-button">{appUpdateBusy ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}<span>{appUpdateBusy ? "กำลังอัปเดต" : "อัปเดต"}</span></button> : !appInstalled ? <button type="button" aria-label="ติดตั้งแอป BB STORE Inbox" onClick={onInstall} className="mobile-inbox-install-button mobile-inbox-download-button"><Download /><span>{isAppleMobileDevice() ? "เพิ่มหน้าจอหลัก" : "ติดตั้งแอป"}</span></button> : null}
-        <button type="button" aria-label={notificationLabel} className="mobile-inbox-bell-button" onClick={onToggleNotifications}><Bell /><span>{unreadCount > 99 ? "99+" : unreadCount}</span></button>
+        <button type="button" aria-label={notificationLabel} className="mobile-inbox-bell-button" onClick={onToggleNotifications}><Bell /><span>{unreadCount}</span></button>
       </div>
       <div className="order-led-scene" aria-hidden="true" />
       <div className="order-led-vignette" aria-hidden="true" />
