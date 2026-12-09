@@ -5295,10 +5295,15 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-room-search-head > button { display:grid; width:30px; height:30px; flex:none; place-items:center; border-radius:9px; color:rgba(236,254,255,.7); }
 .mobile-inbox-room-search-head > button:hover { background:rgba(255,255,255,.1); color:#fff; }
 .mobile-inbox-room-search-results { display:grid; max-height:34dvh; gap:5px; overflow:auto; padding:8px; }
-.mobile-inbox-room-search-results > button, .mobile-inbox-room-search-parcel { display:grid; min-width:0; gap:2px; padding:9px 10px; border:1px solid rgba(165,243,252,.12); border-radius:11px; background:rgba(255,255,255,.045); color:#ecfeff; text-align:left; }
-.mobile-inbox-room-search-results > button:hover, .mobile-inbox-room-search-parcel:hover { border-color:rgba(103,232,249,.56); background:rgba(34,211,238,.1); }
-.mobile-inbox-room-search-results strong, .mobile-inbox-room-search-parcel strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
-.mobile-inbox-room-search-results span, .mobile-inbox-room-search-parcel span, .mobile-inbox-room-search-results small { overflow:hidden; color:rgba(207,250,254,.62); font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.mobile-inbox-room-search-results > button, .mobile-inbox-room-search-result, .mobile-inbox-room-search-parcel { display:grid; min-width:0; gap:2px; padding:9px 10px; border:1px solid rgba(165,243,252,.12); border-radius:11px; background:rgba(255,255,255,.045); color:#ecfeff; text-align:left; }
+.mobile-inbox-room-search-results > button:hover, .mobile-inbox-room-search-result:hover, .mobile-inbox-room-search-parcel:hover { border-color:rgba(103,232,249,.56); background:rgba(34,211,238,.1); }
+.mobile-inbox-room-search-results strong, .mobile-inbox-room-search-parcel strong, .mobile-inbox-room-search-result strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+.mobile-inbox-room-search-results span, .mobile-inbox-room-search-parcel span, .mobile-inbox-room-search-result span, .mobile-inbox-room-search-results small { overflow:hidden; color:rgba(207,250,254,.62); font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.mobile-inbox-room-search-result { grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+.mobile-inbox-room-search-result strong, .mobile-inbox-room-search-result span { grid-column:1; }
+.mobile-inbox-room-search-result > button { display:grid; grid-column:2; grid-row:1 / span 2; width:30px; height:30px; place-items:center; border:1px solid rgba(103,232,249,.36); border-radius:8px; color:#a5f3fc; }
+.mobile-inbox-room-search-result > button svg { width:15px; height:15px; }
+.mobile-inbox-room-search-result > small { grid-column:2; grid-row:1 / span 2; align-self:center; }
 .mobile-inbox-room-search-parcel { grid-template-columns:minmax(0,1fr) auto; align-items:center; }
 .mobile-inbox-room-search-parcel strong, .mobile-inbox-room-search-parcel span { grid-column:1; }
 .mobile-inbox-room-search-parcel button { grid-column:2; grid-row:1 / span 2; border:1px solid rgba(103,232,249,.36); border-radius:8px; padding:5px 8px; color:#a5f3fc; font-size:10px; }
