@@ -325,7 +325,7 @@ export async function lookupParcelByPhone(phone: string) {
   }
   throw new Error(`function_get_parcel_by_phone_v2 HTTP ${lastStatus}: ${lastText.slice(0, 300)}`);
 }
-export async function searchChatTrackingMessages(phone: string, surface: "web" | "mobile" = "web") {
+export async function searchChatTrackingMessages(phone: string, _surface: "web" | "mobile" = "web") {
   const searchPhone = String(phone ?? "").replace(/\D/g, "");
   if (!/^0\d{9}$/.test(searchPhone)) throw new Error("กรุณากรอกเบอร์โทรศัพท์ 10 หลัก");
   const params = new URLSearchParams({
@@ -335,13 +335,9 @@ export async function searchChatTrackingMessages(phone: string, surface: "web" |
     order: "occurred_at.desc",
     limit: "200",
   });
-  const [rows, activePageIds] = await Promise.all([
-    supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TABLE)}?${params.toString()}`, "chat"),
-    getActiveChatPageIds(undefined, surface),
-  ]);
+  const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TABLE)}?${params.toString()}`, "chat");
   const seen = new Set<string>();
-  const data = rows.filter(row => !activePageIds || activePageIds.has(String(row.page_id ?? "").trim()))
-    .filter(row => [row.tracking_number, row.drakside_tracking_message, row.facebook_tracking_message].some(value => String(value ?? "").trim()))
+  const data = rows.filter(row => [row.tracking_number, row.drakside_tracking_message, row.facebook_tracking_message].some(value => String(value ?? "").trim()))
     .filter(row => {
       const key = [row.page_id, row.thread_id, row.tracking_number, row.drakside_tracking_message, row.facebook_tracking_message].map(value => String(value ?? "").trim()).join("\u0000");
       if (seen.has(key)) return false;
@@ -409,12 +405,8 @@ export async function searchMobileParcels(term: string) {
       order: "occurred_at.desc",
       limit: "50",
     });
-    const [rows, activePageIds] = await Promise.all([
-      supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TABLE)}?${params.toString()}`, "chat"),
-      getActiveChatPageIds(undefined, "mobile"),
-    ]);
+    const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TABLE)}?${params.toString()}`, "chat");
     return rows
-      .filter(row => !activePageIds || activePageIds.has(String(row.page_id ?? "").trim()))
       .filter(row => [row.tracking_number, row.drakside_tracking_message, row.facebook_tracking_message].some(value => String(value ?? "").trim()))
       .slice(0, 20)
       .map(row => ({ ...row, phone_number: row.phone, recipient_name: row.customer_name, source: "chat-auto-send" }));
