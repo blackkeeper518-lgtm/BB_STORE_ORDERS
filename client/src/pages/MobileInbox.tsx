@@ -516,6 +516,9 @@ export default function MobileInbox() {
       if (!roomHistoryRef.current) return;
       roomHistoryRef.current = false;
       setOpenRoom(false);
+      setSearch("");
+      setSearchOpen(false);
+      setFilter("all");
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
@@ -787,7 +790,12 @@ export default function MobileInbox() {
   };
   const closeRoom = () => {
     if (roomHistoryRef.current) window.history.back();
-    else setOpenRoom(false);
+    else {
+      setOpenRoom(false);
+      setSearch("");
+      setSearchOpen(false);
+      setFilter("all");
+    }
   };
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -875,6 +883,9 @@ export default function MobileInbox() {
     setCustomPanel(null);
     setNotificationOpen(false);
     setOpenRoom(false);
+    setSearch("");
+    setSearchOpen(false);
+    setFilter("all");
     roomHistoryRef.current = false;
   };
   const openDrawer = () => { setCustomPanel(null); setDrawerOpen(true); };
