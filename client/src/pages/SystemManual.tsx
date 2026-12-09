@@ -60,6 +60,9 @@ const roomDirectory = [
     title: "ORDER / MAIN",
     icon: "🧾",
     detail: "ออเดอร์หลัก สินค้า และตารางสนับสนุน",
+    mainTable: "👑ST_ORDER_SYSTEMS · 🗝️HERMES_ARCHIVE",
+    sbEmail: "SB Email: เปลี่ยนได้ตามบัญชีที่ใช้งาน",
+    accountOwner: "Account Owner: ผู้ดูแลสาย ORDER",
     guide: {
       does: [
         "รับและแสดงเฉพาะชุดออเดอร์สดที่ n8n คัดและประกอบมาแล้ว",
@@ -86,6 +89,9 @@ const roomDirectory = [
     title: "CHAT",
     icon: "💬",
     detail: "ประวัติแชท เพจ และ LINE · ใช้ CHAT Supabase credentials ฝั่ง Server",
+    mainTable: "👑ST_CHAT · Pg_Chat⭐BINARY_xXx_STAR",
+    sbEmail: "SB Email: เปลี่ยนได้ตามบัญชีที่ใช้งาน",
+    accountOwner: "Account Owner: ผู้ดูแลสาย CHAT",
     tables: [["Cust_Chat⭐BINARY_xXx_STAR", "BASE TABLE"], ["Pg_Chat⭐BINARY_xXx_STAR", "BASE TABLE"], ["🌈MILKY_WAY_xXx_TOKEN _PAGE", "BASE TABLE"], ["🌓VAGABOND_xXx_DISMISS", "VIEW"], ["🏴‍☠️SIRIUS_xXx_CRASH", "BASE TABLE"]],
     tone: "pink" as const,
   },
@@ -94,6 +100,9 @@ const roomDirectory = [
     title: "TRACKING / PARCEL",
     icon: "🚚",
     detail: "บัญชี Supabase เลขพัสดุเดียวกันสำหรับ TRACKING และ PARCEL",
+    mainTable: "👑ST_TRACK · parcels",
+    sbEmail: "SB Email: เปลี่ยนได้ตามบัญชีที่ใช้งาน",
+    accountOwner: "Account Owner: ผู้ดูแลสาย TRACKING",
     tables: [["page_tokens_vault", "BASE TABLE"], ["parcels", "BASE TABLE"], ["thailand_address_master", "BASE TABLE"], ["xXx_🧿RDERCONTROL_xXx", "BASE TABLE"], ["⛩️VOID_xXx_GATEWAYz", "VIEW"], ["📓DEAD_xXx_NOTE", "VIEW"], ["🛒product_master", "BASE TABLE"], ["🦅ROGUE_xXx_SHIPPINGz", "VIEW"]],
     tone: "amber" as const,
   },
@@ -102,7 +111,21 @@ const roomDirectory = [
     title: "PRIVATE VAULT",
     icon: "🔐",
     detail: "สคริปต์ ภาพ เสียง ธีม และกรอบแชท",
+    mainTable: "sales_script_cards",
+    sbEmail: "SB Email: เปลี่ยนได้ตามบัญชีที่ใช้งาน",
+    accountOwner: "Account Owner: ผู้ดูแลสาย PRIVATE VAULT",
     tables: [["app_backgrounds", "BASE TABLE"], ["app_chat_frames", "BASE TABLE"], ["app_customization_selections", "BASE TABLE"], ["app_sounds", "BASE TABLE"], ["app_themes", "BASE TABLE"], ["app_web_backgrounds", "BASE TABLE"], ["app_web_customization_selections", "BASE TABLE"], ["app_web_themes", "BASE TABLE"], ["appearance_options", "BASE TABLE"], ["appearance_settings", "BASE TABLE"], ["chat_product_highlights", "BASE TABLE"], ["order_deck_customer_scripts", "BASE TABLE"], ["sales_script_cards", "BASE TABLE"], ["sound_packs", "BASE TABLE"], ["thailand_address_master", "BASE TABLE"], ["🛒product_master", "BASE TABLE"]],
+    tone: "slate" as const,
+  },
+  {
+    code: "ROOM 05",
+    title: "SIGNALS / OPERATIONS",
+    icon: "📡",
+    detail: "สายสัญญาณกลางสำหรับสถานะออเดอร์ แชทล่าสุด และงานที่ต้องส่งต่อ",
+    mainTable: "👑ST_SIGNALS",
+    sbEmail: "SB Email: เปลี่ยนได้ตามบัญชีที่ใช้งาน",
+    accountOwner: "Account Owner: ผู้ดูแลสาย SIGNALS",
+    tables: [["👑ST_SIGNALS", "MAIN LANE"]],
     tone: "slate" as const,
   },
 ] as const;
@@ -417,11 +440,11 @@ export default function SystemManual() {
         <section className="mt-8 rounded-[2rem] border border-cyan-300/15 bg-[#0a1220]/85 p-5 shadow-xl shadow-cyan-950/10 sm:p-7">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-cyan-300/70">ROOM DIRECTORY · 4 SUPABASE BOUNDARIES</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-cyan-300/70">ROOM DIRECTORY · 5 ROOM BOUNDARIES</p>
               <h2 className="mt-2 text-2xl font-semibold text-white">รายชื่อห้องและโต๊ะประจำสาย</h2>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300/70"><strong className="text-cyan-100">สำคัญ: ทั้ง 4 Room อยู่คนละ Supabase Project/บัญชีกัน</strong> แต่ละ Room ใช้หน้าที่และ credentials ของตัวเอง ชื่อโต๊ะที่ซ้ำกันจึงต้องอ่านภายใต้ Room ของมัน ห้ามย้าย logic ข้ามสายโดยเดาเอง</p>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300/70"><strong className="text-cyan-100">สำคัญ: ทั้ง 5 Room แยกเจ้าของสายและโต๊ะหลักกัน</strong> SB Email/Account Owner เปลี่ยนได้ตามบัญชีที่ใช้งาน ให้ยึดชื่อโต๊ะหลักของ Room เป็นตัวระบุสาย ห้ามย้าย logic ข้ามสายโดยเดาเอง</p>
             </div>
-            <ToneBadge tone="cyan"><Database className="mr-1.5 h-3.5 w-3.5" /> ROOM 01–04</ToneBadge>
+            <ToneBadge tone="cyan"><Database className="mr-1.5 h-3.5 w-3.5" /> ROOM 01–05</ToneBadge>
           </div>
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             {roomDirectory.map(room => (
@@ -432,6 +455,11 @@ export default function SystemManual() {
                     <p className="font-mono text-sm font-semibold text-white">{room.code} · {room.title}</p>
                     <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-cyan-300/70">SEPARATE SUPABASE · ไม่ใช่บัญชีเดียวกับ Room อื่น</p>
                     <p className="mt-1 text-xs leading-5 text-slate-300/65">{room.detail}</p>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                      <span className="rounded-lg border border-cyan-300/15 bg-cyan-300/[0.04] px-2 py-1.5 text-[10px] text-cyan-100/80"><b className="block text-[9px] uppercase tracking-wider text-cyan-300/60">MAIN TABLE</b>{room.mainTable}</span>
+                      <span className="rounded-lg border border-violet-300/15 bg-violet-300/[0.04] px-2 py-1.5 text-[10px] text-violet-100/80"><b className="block text-[9px] uppercase tracking-wider text-violet-300/60">SB EMAIL</b>{room.sbEmail}</span>
+                      <span className="rounded-lg border border-amber-300/15 bg-amber-300/[0.04] px-2 py-1.5 text-[10px] text-amber-100/80"><b className="block text-[9px] uppercase tracking-wider text-amber-300/60">ACCOUNT OWNER</b>{room.accountOwner}</span>
+                    </div>
                   </div>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">

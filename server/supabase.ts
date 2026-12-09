@@ -390,14 +390,46 @@ export async function lookupPublicParcelByPhone(phone: string) {
 export async function searchMobileParcels(term: string) {
   const raw = String(term ?? "").trim();
   const phone = normalizeLookupPhone(raw);
-  if (/^0\d{9}$/.test(phone)) {
-    const result = await lookupParcelByPhone(phone) as Record<string, unknown>;
-    return Array.isArray(result.data) ? result.data : [];
-  }
   const tracking = raw.toUpperCase();
-  if (!/^TH[A-Z0-9-]{6,40}$/.test(tracking)) return [];
-  const query = new URLSearchParams({ select: "tracking_number,pickup_date,phone_number,recipient_name,address,cod_amount,delivery_status,sent_at", tracking_number: `eq.${tracking}`, limit: "20" });
-  return supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("parcels")}?${query.toString()}`, "parcel");
+  const isPhone = /^0\d{9}$/.test(phone);
+  const isTracking = /^TH[A-Z0-9-]{6,40}$/.test(tracking);
+  if (!isPhone && !isTracking) return [];
+  const parcelFields = "tracking_number,pickup_date,phone_number,recipient_name,address,cod_amount,delivery_status,sent_at,source_lane,order_number";
+  const parcelPromise: Promise<Array<Record<string, unknown>>> = isPhone
+    ? lookupParcelByPhone(phone).then(result => {
+        const data = result && typeof result === "object" && Array.isArray((result as Record<string, unknown>).data) ? (result as Record<string, unknown>).data : result;
+        return Array.isArray(data) ? data.filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object").slice(0, 20) : [];
+      })
+    : supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("parcels")}?${new URLSearchParams({ select: parcelFields, or: `(tracking_number.eq.${tracking},tracking_number.ilike.${tracking}*)`, order: "pickup_date.desc", limit: "20" }).toString()}`, "parcel");
+  const chatPromise = (async () => {
+    const params = new URLSearchParams({
+      select: "id,chat_link_key,page_id,page_name,thread_id,customer_name,facebook_name,phone,tracking_number,drakside_tracking_message,facebook_tracking_message,order_number_display,order_time_display,occurred_at,shipping_carrier",
+      or: isPhone ? `(phone.eq.${phone},phone.ilike.*${phone.slice(-9)})` : `(tracking_number.eq.${tracking},tracking_number.ilike.${tracking}*)`,
+      order: "occurred_at.desc",
+      limit: "50",
+    });
+    const [rows, activePageIds] = await Promise.all([
+      supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TABLE)}?${params.toString()}`, "chat"),
+      getActiveChatPageIds(undefined, "mobile"),
+    ]);
+    return rows.filter(row => !activePageIds || activePageIds.has(String(row.page_id ?? "").trim())).slice(0, 20).map(row => ({ ...row, phone_number: row.phone, recipient_name: row.customer_name, source: "chat" }));
+  })();
+  const [parcelRows, chatRows] = await Promise.all([parcelPromise, chatPromise]);
+  const merged = [...parcelRows, ...chatRows];
+  const seen = new Set<string>();
+  return merged.filter(row => {
+    const key = `${String(row.tracking_number ?? "").trim().toUpperCase()}|${String(row.page_id ?? "").trim()}|${String(row.thread_id ?? "").trim()}`;
+    if (!key.replace(/[|]/g, "")) return false;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).sort((a, b) => {
+    const aValue = String(a.tracking_number ?? "").trim().toUpperCase();
+    const bValue = String(b.tracking_number ?? "").trim().toUpperCase();
+    const aExact = aValue === tracking || (isPhone && normalizeLookupPhone(a.phone_number ?? a.phone) === phone);
+    const bExact = bValue === tracking || (isPhone && normalizeLookupPhone(b.phone_number ?? b.phone) === phone);
+    return Number(bExact) - Number(aExact);
+  }).slice(0, 20);
 }
 type ParcelLookupRecord = { pickup_date?: unknown; tracking_number?: unknown; consignee?: unknown; cod_amount?: unknown; delivery_status?: unknown; facebook_tracking_status?: unknown; parcel_status_emoji?: unknown; sent_at?: unknown; facebook_tracking_sent_at?: unknown };
 function parcelDateMs(value: unknown): number | null {

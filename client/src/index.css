@@ -5186,9 +5186,10 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card > * { position:relative; z-index:1; }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-tracking { display:flex; align-items:center; gap:7px; margin:8px 0; min-width:0; }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card > .mobile-inbox-parcel-tracking b { display:block; min-width:0; flex:1; margin:0; overflow:hidden; color:#f7fbff; font:700 16px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; text-overflow:ellipsis; white-space:nowrap; text-shadow:0 0 10px rgba(85,233,255,.3); }
-.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-tracking button { display:grid; place-items:center; width:27px; height:27px; flex:none; border:1px solid rgba(125,231,238,.42); border-radius:7px; background:rgba(85,233,255,.10); color:#9df5ff; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-tracking button { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-width:92px; height:32px; padding:0 8px; flex:none; border:1px solid rgba(125,231,238,.42); border-radius:7px; background:rgba(85,233,255,.10); color:#9df5ff; }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-tracking button:hover { border-color:#ff76d5; background:rgba(255,90,203,.16); color:#fff; box-shadow:0 0 12px rgba(255,90,203,.28); }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-tracking button svg { width:14px; height:14px; }
+.mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-tracking button span { font-size:10px; font-weight:700; white-space:nowrap; }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card .mobile-inbox-parcel-status { grid-column:1 / -1; border:1px solid rgba(255,90,203,.24); background:rgba(255,90,203,.08); }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-parcel-card .mobile-inbox-parcel-status dd { color:#ffb7e5; }
 @keyframes mobile-inbox-parcel-edge-run { to { transform:rotate(360deg); } }
