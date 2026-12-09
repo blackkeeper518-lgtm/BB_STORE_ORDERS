@@ -488,8 +488,8 @@ export async function supabaseGet<T>(path: string, project: SupabaseProject = "m
   const { baseUrl, key } = config(project);
   const target = `${baseUrl}/rest/v1/${path.replace(/^\/+/, "")}`;
   let lastError: unknown = null;
-  const attempts = 3;
-  const timeoutMs = project === "chat" ? 15_000 : 30_000;
+  const attempts = project === "chat" ? 3 : 3;
+  const timeoutMs = project === "chat" ? 5_000 : 30_000;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
       const response = await fetchSupabaseWithTimeout(target, { headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json", "Cache-Control": "no-cache" } }, timeoutMs);
@@ -601,7 +601,8 @@ const CHAT_HUB_SELECT = [
   "source_table", "speaker", "page_id", "thread_id", "chat_link_key", "page_name", "portal_key",
   "customer_id", "customer_name", "facebook_name", "recipient_id", "recipient_name", "profile_picture_url",
   "message_id", "dedupe_key", "message_row_id", "occurred_at", "time", "time_th", "message_time_display",
-  "preview", "has_attachment", "attachment_type", "attachment_url", "is_sent", "sync_status",
+  "preview", "customer_message_text", "page_message_text", "message_text", "has_attachment", "attachment_type",
+  "attachment_url", "attachment_urls", "attachments_raw", "sticker_url", "is_sent", "sync_status",
   "order_number", "order_number_display", "order_time", "order_time_display", "cod_amount", "phone",
   "manus_for_packer", "tracking_number", "parcel_status_emoji", "delivery_status", "shipping_carrier",
   "facebook_tracking_message", "drakside_tracking_message", "created_at",

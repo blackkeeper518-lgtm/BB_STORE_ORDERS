@@ -39,13 +39,11 @@ const SELECTED_ROOM_KEY = "bb-orders-mobile-inbox-selected-v1";
 
 type Thread = ReturnType<typeof mapChatRowsToThreads>[number];
 type ChatHubRow = Record<string, unknown>;
-function normalizeChatHubRows(rows: ChatHubRow[], max = 200) {
-  // CHAT_HUB is already one complete row per room. Do not regroup it in the browser;
-  // the view owns room projection and the browser only orders the returned rows.
-  return rows
-    .slice()
-    .sort((a, b) => String(b.occurred_at ?? b.created_at ?? "").localeCompare(String(a.occurred_at ?? a.created_at ?? "")))
-    .slice(0, max);
+function chatHubRoomKey(row: ChatHubRow) { return `${String(row.page_id ?? "").trim()}:${String(row.thread_id ?? "").trim()}`; }
+function mergeChatHubRows(existing: ChatHubRow[], incoming: ChatHubRow[], max = 200) {
+  const merged = new Map<string, ChatHubRow>();
+  [...existing, ...incoming].forEach(row => { const key = chatHubRoomKey(row); if (key !== ":") merged.set(key, row); });
+  return Array.from(merged.values()).sort((a, b) => String(b.occurred_at ?? b.created_at ?? "").localeCompare(String(a.occurred_at ?? a.created_at ?? ""))).slice(0, max);
 }
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 type SelectedOrderMessage = { id: string; threadKey: string; text: string };
@@ -112,8 +110,8 @@ function ParcelSearchCard({ row, thread, copied, onCopy, onOpen }: { row: Parcel
   const cod = row.cod_amount == null ? "ไม่ระบุ" : `${String(row.cod_amount)} บาท`;
   const address = String(row.address ?? row.parcel_address ?? row.address_display_packer ?? "").trim();
   const orderNumber = String(row.order_number ?? "").trim();
-  const deliveryStatus = String(row.delivery_status ?? "").trim();
-  const route = String(row.source_lane ?? "").trim();
+  const deliveryStatus = String(row.delivery_status ?? row.facebook_tracking_status ?? row.parcel_status_emoji ?? "").trim();
+  const route = String(row.send_facebook_route ?? row.express_send_route ?? row.source_lane ?? "").trim();
   const hasRoom = Boolean(thread);
   return <article className="mobile-inbox-parcel-card mobile-inbox-parcel-card--unified">
     <header><strong>{hasRoom ? "พบเลขพัสดุ · มีห้องแชท" : "พบเลขพัสดุ"}</strong><span>{hasRoom ? "อยู่ใน 7 เพจ" : "ตรวจสอบก่อน"}</span></header>
@@ -529,7 +527,7 @@ export default function MobileInbox() {
   useEffect(() => {
     const rows = threadsQuery.data?.rows as ChatHubRow[] | undefined;
     if (!rows?.length) return;
-    setChatHubRows(normalizeChatHubRows(rows, 200));
+    setChatHubRows(current => mergeChatHubRows(current, rows, 200));
     setVisibleThreadCount(current => Math.max(20, Math.min(200, current)));
     setChatSyncStatus(`CHAT_HUB initial · ${rows.length} ห้อง`);
   }, [threadsQuery.data?.rows]);
@@ -616,7 +614,7 @@ export default function MobileInbox() {
     setChatSyncStatus(`กำลัง sync CHAT_HUB · ${limit} ห้อง · ${reason}`);
     try {
       const result = await trpcUtils.chat.threadsPage.fetch({ surface: "mobile", limit });
-      setChatHubRows(normalizeChatHubRows(result.rows as ChatHubRow[], 200));
+      setChatHubRows(current => mergeChatHubRows(current, result.rows as ChatHubRow[], 200));
       setVisibleThreadCount(limit);
       const elapsed = Math.round(performance.now() - started);
       console.info("[chat-hub] browser sync", { requestedLimit: limit, returnedRows: result.rows.length, elapsedMs: elapsed, telemetry: result.telemetry, source: result.telemetry?.source });
