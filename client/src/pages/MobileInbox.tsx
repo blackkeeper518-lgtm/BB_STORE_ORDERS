@@ -39,17 +39,11 @@ const SELECTED_ROOM_KEY = "bb-orders-mobile-inbox-selected-v1";
 
 type Thread = ReturnType<typeof mapChatRowsToThreads>[number];
 type ChatHubRow = Record<string, unknown>;
-function chatHubRoomKey(row: ChatHubRow) {
-  const chatLinkKey = String(row.chat_link_key ?? "").trim();
-  return chatLinkKey || `${String(row.page_id ?? "").trim()}:${String(row.thread_id ?? "").trim()}`;
-}
-function chatHubMessageTime(row: ChatHubRow) {
-  return String(row.message_time_display ?? row.page_message_time_th ?? row.customer_message_time_th ?? row.occurred_at ?? row.created_at ?? "");
-}
+function chatHubRoomKey(row: ChatHubRow) { return `${String(row.page_id ?? "").trim()}:${String(row.thread_id ?? "").trim()}`; }
 function mergeChatHubRows(existing: ChatHubRow[], incoming: ChatHubRow[], max = 200) {
   const merged = new Map<string, ChatHubRow>();
   [...existing, ...incoming].forEach(row => { const key = chatHubRoomKey(row); if (key !== ":") merged.set(key, row); });
-  return Array.from(merged.values()).sort((a, b) => chatHubMessageTime(b).localeCompare(chatHubMessageTime(a))).slice(0, max);
+  return Array.from(merged.values()).sort((a, b) => String(b.occurred_at ?? b.created_at ?? "").localeCompare(String(a.occurred_at ?? a.created_at ?? ""))).slice(0, max);
 }
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 type SelectedOrderMessage = { id: string; threadKey: string; text: string };
@@ -265,11 +259,8 @@ export default function MobileInbox() {
   });
   const [filter, setFilter] = useState<"all" | "ordered" | "tracking" | "unread">("all");
   const [openRoom, setOpenRoom] = useState(false);
-  const [roomSearchOpen, setRoomSearchOpen] = useState(false);
-  const [roomSearch, setRoomSearch] = useState("");
   const [replyText, setReplyText] = useState("");
   const replyTextareaRef = useRef<HTMLTextAreaElement>(null);
-  const roomSearchInputRef = useRef<HTMLInputElement>(null);
   const [replyImages, setReplyImages] = useState<Array<{ url: string; sendUrl: string; name: string }>>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -544,8 +535,6 @@ export default function MobileInbox() {
   const nextChatOffsetForMore = null;
   const isParcelSearch = isParcelSearchTerm(search);
   const parcelSearchQuery = trpc.parcels.mobileSearch.useQuery({ term: isParcelSearch ? search.trim() : "" }, { enabled: hasConfig && platform === "facebook" && isParcelSearch, staleTime: 0, refetchOnWindowFocus: false, retry: false });
-  const isRoomParcelSearch = isParcelSearchTerm(roomSearch);
-  const roomParcelSearchQuery = trpc.parcels.mobileSearch.useQuery({ term: isRoomParcelSearch ? roomSearch.trim() : "" }, { enabled: hasConfig && platform === "facebook" && openRoom && isRoomParcelSearch, staleTime: 0, refetchOnWindowFocus: false, retry: false });
   const lineConversationsQuery = trpc.line.conversations.useQuery({ surface: "mobile" }, { enabled: hasConfig && platform === "line", staleTime: 60_000, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false });
   const pollNotificationsMutation = trpc.chat.pollNotifications.useMutation();
   const pollNotifications = pollNotificationsMutation.mutateAsync;
@@ -617,20 +606,6 @@ export default function MobileInbox() {
     });
   }, [threads, search, isPhoneSearch, filter, pageFilter, unreadThreadKeys]);
   const visibleFilteredThreads = useMemo(() => filteredThreads.slice(0, visibleThreadCount), [filteredThreads, visibleThreadCount]);
-  const roomFilteredThreads = useMemo(() => {
-    const query = roomSearch.trim().toLowerCase();
-    const phoneQuery = phoneDigits(roomSearch);
-    return threads.filter(thread => {
-      const text = [thread.customerName, thread.pageName, thread.preview, thread.searchText, thread.latestOrderNumber].join(" ").toLowerCase();
-      const trackingSearch = isTrackingSearchTerm(roomSearch);
-      const textMatch = !trackingSearch && text.includes(query);
-      const phoneMatch = isPhoneSearchTerm(roomSearch) && phoneQuery.length >= 9 && [thread.customerPhone, thread.phone].some(value => phoneDigits(value) === phoneQuery || phoneDigits(value).endsWith(phoneQuery));
-      const isOrdered = thread.orderSignalFormatsToday?.closed === true;
-      const hasTracking = Boolean(String(thread.tracking_number ?? "").trim() || String(thread.drakside_tracking_message ?? "").trim());
-      const isUnread = unreadThreadKeys.has(thread.key);
-      return (pageFilter === "all" || thread.pageId === pageFilter) && (!query || textMatch || phoneMatch) && (filter === "all" || (filter === "ordered" ? isOrdered : filter === "tracking" ? hasTracking : isUnread));
-    });
-  }, [threads, roomSearch, filter, pageFilter, unreadThreadKeys]);
   const canLoadMoreThreads = filteredThreads.length > visibleThreadCount || nextChatOffsetForMore !== null;
   const fetchChatHubStage = async (limit: 100 | 200, reason: string) => {
     if (chatHubFetchInFlightRef.current || !hasConfig || platform !== "facebook") return false;
@@ -699,21 +674,6 @@ export default function MobileInbox() {
     }
     return cards;
   }, [isParcelSearch, parcelSearchQuery.data, search, threads]);
-  const roomParcelSearchCards = useMemo(() => {
-    if (!isRoomParcelSearch) return [] as Array<{ row: ParcelSearchRow; thread?: Thread }>;
-    const rows = Array.isArray(roomParcelSearchQuery.data) ? roomParcelSearchQuery.data as ParcelSearchRow[] : [];
-    const searchPhone = phoneDigits(roomSearch);
-    const searchTracking = roomSearch.trim().toUpperCase();
-    const findThread = (row: ParcelSearchRow) => {
-      const tracking = parcelTracking(row).toUpperCase();
-      const rowPhone = phoneDigits(row.phone_number ?? row.phone);
-      return threads.find(thread => {
-        const threadPhone = phoneDigits(thread.customerPhone ?? thread.phone);
-        return (tracking && String(thread.tracking_number ?? "").trim().toUpperCase() === tracking) || (searchTracking && String(thread.tracking_number ?? "").trim().toUpperCase().startsWith(searchTracking)) || (rowPhone && (threadPhone === rowPhone || threadPhone.endsWith(rowPhone))) || (searchPhone && (threadPhone === searchPhone || threadPhone.endsWith(searchPhone)));
-      });
-    };
-    return rows.map(row => ({ row, thread: findThread(row) }));
-  }, [isRoomParcelSearch, roomParcelSearchQuery.data, roomSearch, threads]);
   const unlinkedParcelRows = useMemo(() => {
     return parcelSearchCards.filter(card => !card.thread).map(card => card.row);
   }, [parcelSearchCards]);
@@ -814,8 +774,6 @@ export default function MobileInbox() {
     setOrderDeckMessageRequest(null);
     setCyberFrame(frameForRoom(thread.key));
     setOpenRoom(true);
-    setRoomSearchOpen(false);
-    setRoomSearch("");
     setNotice("");
     if (!roomHistoryRef.current) {
       window.history.pushState({ mobileInboxRoom: true }, "", window.location.href);
@@ -823,8 +781,6 @@ export default function MobileInbox() {
     }
   };
   const closeRoom = () => {
-    setRoomSearchOpen(false);
-    setRoomSearch("");
     if (roomHistoryRef.current) window.history.back();
     else setOpenRoom(false);
   };
@@ -834,10 +790,7 @@ export default function MobileInbox() {
     const threadId = params.get("thread");
     if (!pageId || !threadId) return;
     const room = threads.find(thread => thread.pageId === pageId && thread.threadId === threadId);
-    if (!room) {
-      void fetchChatHubStage(200, "notification deep link");
-      return;
-    }
+    if (!room) return;
     setPlatform("facebook");
     setPageFilter(pageId);
     selectRoom(room);
@@ -1158,7 +1111,7 @@ export default function MobileInbox() {
     {openRoom && selected ? <div className="mobile-inbox-deck-bridge" aria-hidden="true">
       <OrderDeckFrame surface="mobile" pageId={selectedPageId} pageName={selected.pageName || "ไม่ระบุเพจ"} threadId={selectedThreadId} customerName={selected.customerName || "ลูกค้า"} customerPhone={String(selected.customerPhone || selected.phone || "")} selectedCustomerMessage={selectedOrderMessageText} messageMode="latest" roomStatus="พร้อมใช้งาน" onProductImagesSelected={receiveProductImages} onProductImagesResponse={(product, imageCount) => { if (imageCount === 0) setLoadingProduct(current => !product || current === product ? null : current); }} onProductIndexReady={setDeckImageProducts} sharedHighlights={sharedProductHighlights} onFeaturedProductsChange={saveSharedProductHighlights} productImagesRequest={productImagesRequest} onClose={() => {}} />
     </div> : null}
-    {openRoom && selected ? <div className="mobile-inbox-conversation"><div className="mobile-inbox-conversation-shell"><header className="mobile-inbox-conversation-header"><button type="button" aria-label="กลับไปหน้ารวมแชท" onClick={closeRoom}><ArrowLeft /></button><span className="mobile-inbox-avatar">{profileAvatar(selected)}</span><div className="min-w-0 flex-1"><strong className="block truncate">{selected.customerName || ""}</strong><small>{selected.pageName || "ไม่ระบุเพจ"}</small></div><button type="button" className="mobile-inbox-room-search-button" aria-label="ค้นหาในแชท" title="ค้นหาในแชท" onClick={() => { setRoomSearchOpen(true); requestAnimationFrame(() => roomSearchInputRef.current?.focus()); }}><Search /></button>{selectedMetaConversationUrl ? <a href={selectedMetaConversationUrl} target="_blank" rel="noreferrer" className="mobile-inbox-meta-link-button" aria-label="เปิดห้องนี้ใน Meta Business Suite" title="เปิดห้องนี้ใน Meta Business Suite"><ExternalLink /><span>Meta</span></a> : null}<button type="button" onClick={openOrderDeck} disabled={messagesQuery.isLoading || messagesQuery.isFetching} className="mobile-inbox-order-summary-button" aria-label="ดึงข้อความลูกค้าล่าสุด ณ เวลากดแล้วเปิดสรุปบิล" title="กดเพื่อดึงข้อความลูกค้าล่าสุดจาก 🌌ST_CHAT แล้วเปิดสรุปบิล"><Clipboard /><span>{messagesQuery.isFetching ? "กำลังดึง…" : "🧾สรุปบิล"}</span></button></header>{roomSearchOpen ? <section className="mobile-inbox-room-search-panel" aria-label="ค้นหาห้องแชท"><div className="mobile-inbox-room-search-head"><Search /><Input ref={roomSearchInputRef} autoFocus value={roomSearch} onChange={event => setRoomSearch(event.target.value)} placeholder="ชื่อ / เบอร์ / ORD / พัสดุ…" aria-label="ค้นหาในห้องแชท" /><button type="button" aria-label="ปิดการค้นหา" onClick={() => { setRoomSearchOpen(false); setRoomSearch(""); }}><X /></button></div><div className="mobile-inbox-room-search-results">{roomSearch.trim() && roomFilteredThreads.slice(0, 8).map(thread => { const tracking = String(thread.tracking_number ?? "").trim(); return <div className="mobile-inbox-room-search-result" key={thread.key}><strong>{thread.customerName || "ลูกค้า"}</strong><span>{thread.pageName || "Facebook"} · {tracking || thread.customerPhone || thread.latestOrderNumber || "พบห้องแชท"}</span>{tracking ? <button type="button" aria-label={`คัดลอกเลข ${tracking}`} title="คัดลอกเลขพัสดุ" onClick={() => void copyParcelTracking(tracking)}>{copiedParcelTracking === tracking ? <Check /> : <Copy />}</button> : <small>ยังไม่มีเลขพัสดุ</small>}</div>; })}{roomSearch.trim() && isRoomParcelSearch && roomParcelSearchCards.slice(0, 8).map((card, index) => { const tracking = String(card.row.tracking_number ?? "").trim(); return <div className="mobile-inbox-room-search-parcel" key={`room-parcel-${tracking || index}`}><strong>{tracking || "ไม่ระบุเลข"}</strong><span>{card.thread?.customerName || String(card.row.phone_number ?? "พบจากโต๊ะเลข")}</span>{tracking ? <button type="button" aria-label={`คัดลอกเลข ${tracking}`} title="คัดลอกเลขพัสดุ" onClick={() => void copyParcelTracking(tracking)}>{copiedParcelTracking === tracking ? <Check /> : <Copy />}</button> : <small>ยังไม่มีเลขพัสดุ</small>}</div>; })}{!roomSearch.trim() ? <small>พิมพ์ชื่อ เบอร์ เลขออเดอร์ หรือเลขพัสดุ</small> : null}{roomSearch.trim() && !roomFilteredThreads.length && !roomParcelSearchCards.length ? <small>ไม่พบห้องหรือเลขพัสดุ</small> : null}</div></section> : null}<div ref={timelineRef} onScroll={event => { const node = event.currentTarget; stickTimelineToBottomRef.current = node.scrollHeight - node.scrollTop - node.clientHeight < 48; }} className="mobile-inbox-timeline">{messagesQuery.isLoading && messages.length === 0 ? <MobileInboxRoomLoader /> : messages.length ? messages.map(message => { const outgoing = message.direction === "outbound" || message.senderType === "page"; const text = messageText(message); const images = imageUrls(message.attachmentsJson); const mediaOnly = images.length > 0 && (!text.trim() || /^\[รูปภาพ\]$|^ส่งรูปภาพ$/i.test(text.trim())); const roomFrame = frameForRoom(selected.key); return (
+    {openRoom && selected ? <div className="mobile-inbox-conversation"><div className="mobile-inbox-conversation-shell"><header className="mobile-inbox-conversation-header"><button type="button" aria-label="กลับไปหน้ารวมแชท" onClick={closeRoom}><ArrowLeft /></button><span className="mobile-inbox-avatar">{profileAvatar(selected)}</span><div className="min-w-0 flex-1"><strong className="block truncate">{selected.customerName || ""}</strong><small>{selected.pageName || "ไม่ระบุเพจ"}</small></div>{selectedMetaConversationUrl ? <a href={selectedMetaConversationUrl} target="_blank" rel="noreferrer" className="mobile-inbox-meta-link-button" aria-label="เปิดห้องนี้ใน Meta Business Suite" title="เปิดห้องนี้ใน Meta Business Suite"><ExternalLink /><span>Meta</span></a> : null}<button type="button" onClick={openOrderDeck} disabled={messagesQuery.isLoading || messagesQuery.isFetching} className="mobile-inbox-order-summary-button" aria-label="ดึงข้อความลูกค้าล่าสุด ณ เวลากดแล้วเปิดสรุปบิล" title="กดเพื่อดึงข้อความลูกค้าล่าสุดจาก 🌌ST_CHAT แล้วเปิดสรุปบิล"><Clipboard /><span>{messagesQuery.isFetching ? "กำลังดึง…" : "🧾สรุปบิล"}</span></button></header><div ref={timelineRef} onScroll={event => { const node = event.currentTarget; stickTimelineToBottomRef.current = node.scrollHeight - node.scrollTop - node.clientHeight < 48; }} className="mobile-inbox-timeline">{messagesQuery.isLoading && messages.length === 0 ? <MobileInboxRoomLoader /> : messages.length ? messages.map(message => { const outgoing = message.direction === "outbound" || message.senderType === "page"; const text = messageText(message); const images = imageUrls(message.attachmentsJson); const mediaOnly = images.length > 0 && (!text.trim() || /^\[รูปภาพ\]$|^ส่งรูปภาพ$/i.test(text.trim())); const roomFrame = frameForRoom(selected.key); return (
               <div key={message.id} className={`mobile-inbox-message-row ${outgoing ? "is-outgoing" : ""}`}>
                 <div className={`mobile-inbox-message chat-bubble-frame ${roomFrame ? `cyber-frame-card cyber-frame-${roomFrame}` : ""} ${mediaOnly ? "is-media-only" : ""}`}>
                   {!mediaOnly && text ? <p>{text}</p> : null}

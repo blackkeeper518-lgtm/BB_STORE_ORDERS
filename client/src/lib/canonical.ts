@@ -588,13 +588,6 @@ function normalizeChatReadRows(sourceRows: any[]) {
     const isPageSpeaker = speaker === "page";
     const threadId = String(row.thread_id ?? row.threadId ?? "").trim();
     const speakerTime = speaker === "page" ? row.page_message_time_th : row.customer_message_time_th;
-    // CHAT_HUB is a room snapshot. Its row can be updated when a tracking
-    // column changes, so occurred_at is not necessarily the last chat event.
-    // Prefer the message clock for snapshots; tracking updates must not move
-    // an otherwise old room to the top of the inbox.
-    const occurred = row._source_table === "🌠BINARY_xXx_CHAT_HUB"
-      ? (occurredOverride || speakerTime || row.message_time_display || row.occurred_at || row.time)
-      : (occurredOverride || row.occurred_at || row.time || speakerTime || row.time_th);
     return {
       ...row,
       _bubble_id: `${String(row._source_table ?? "chat")}:${String(row.id ?? row.message_row_id ?? row.message_id ?? row.dedupe_key ?? `${threadId}:${row.occurred_at ?? row.time ?? ""}`)}:${speaker}`,
@@ -603,7 +596,7 @@ function normalizeChatReadRows(sourceRows: any[]) {
       _name: isPageSpeaker ? row.page_name : row.facebook_name,
       _text: asText(text).trim(),
       _thread: threadId,
-      _occurred: occurred,
+      _occurred: occurredOverride || row.occurred_at || row.time || speakerTime || row.time_th,
       time_th: speakerTime || row.time_th || null,
       _hasAttachment: hasChatAttachment(row),
     };
@@ -679,8 +672,7 @@ function canonicalChatLinkKey(row: any) {
   const pageId = String(row?.page_id ?? "").trim();
   const threadId = String(row?.thread_id ?? row?.threadId ?? "").trim();
   const value = String(row?.chat_link_key ?? "").trim();
-  const roomKey = value.match(/^(\d+_t_\d+)(?::|$)/)?.[1];
-  return roomKey || (pageId && threadId ? `${pageId}_t_${threadId}` : value || null);
+  return /^\d+_t_\d+$/.test(value) ? value : (pageId && threadId ? `${pageId}_t_${threadId}` : value || null);
 }
 function chatOrderKey(row: any) {
   return String(row.upsert_key ?? row.order_number_display ?? row.order_number ?? "").trim();
@@ -701,12 +693,12 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
   const customerThreadKeys = new Set(
     rows
       .filter(row => row._speaker === "customer" && (row._text || row._hasAttachment))
-      .map(row => canonicalChatLinkKey(row) || `${String(row.page_id ?? "").trim()}:${String(row._thread ?? "").trim()}`),
+      .map(row => `${String(row.page_id ?? "").trim()}:${String(row._thread ?? "").trim()}`),
   );
   for (const row of rows) {
     const pageId = String(row.page_id ?? "").trim();
     const threadId = String(row._thread ?? "").trim();
-    const key = canonicalChatLinkKey(row) || `${pageId}:${threadId}`;
+    const key = `${pageId}:${threadId}`;
     const nameCandidate = chatCustomerNameCandidate(row);
     const current = map.get(key) ?? {
       key, pageId, threadId, portalKey: row.portal_key || null, chatLinkKey: canonicalChatLinkKey(row),
