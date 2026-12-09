@@ -795,7 +795,10 @@ export default function MobileInbox() {
     const threadId = params.get("thread");
     if (!pageId || !threadId) return;
     const room = threads.find(thread => thread.pageId === pageId && thread.threadId === threadId);
-    if (!room) return;
+    if (!room) {
+      void fetchChatHubStage(200, "notification deep link");
+      return;
+    }
     setPlatform("facebook");
     setPageFilter(pageId);
     selectRoom(room);
