@@ -546,15 +546,6 @@ function isChatStatusEnabled(value: unknown) {
 function effectiveWebStatus(row: Record<string, unknown>) {
   return Object.prototype.hasOwnProperty.call(row, "status_web") && String(row.status_web ?? "").trim() ? row.status_web : row.status;
 }
-function effectiveChatStatus(row: Record<string, unknown>, surface: "web" | "mobile") {
-  return surface === "mobile" ? row.status : effectiveWebStatus(row);
-}
-async function getActiveChatPageIds(credentials?: ChatSupabaseCredentials, surface: "web" | "mobile" = "web") {
-  const query = new URLSearchParams({ select: "page_id,status,status_web", limit: "5000" });
-  const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)}?${query.toString()}`, "chat", credentials);
-  if (!rows.some(row => Object.prototype.hasOwnProperty.call(row, "status_web") || Object.prototype.hasOwnProperty.call(row, "status"))) return null;
-  return new Set(rows.filter(row => isChatStatusEnabled(effectiveChatStatus(row, surface))).map(row => String(row.page_id ?? "").trim()).filter(Boolean));
-}
 export async function fetchChatPages(credentials?: ChatSupabaseCredentials) {
   const query = new URLSearchParams({ select: "page_id,page_name,status,status_web,updated_at", order: "page_id.asc", limit: "5000" });
   const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)}?${query.toString()}`, "chat", credentials);
@@ -584,10 +575,6 @@ export async function setChatPageWebStatus(pageId: string, enabled: boolean, cre
 export async function setChatPageAppStatus(pageId: string, enabled: boolean, credentials?: ChatSupabaseCredentials) {
   const query = `${encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)}?page_id=eq.${encodeURIComponent(pageId)}`;
   return supabasePatch<Array<Record<string, unknown>>>(query, { status: enabled ? "ON" : "OFF" }, "chat", credentials);
-}
-export async function assertChatPageEnabled(pageId: string, credentials?: ChatSupabaseCredentials, surface: "web" | "mobile" = "web") {
-  const activeIds = await getActiveChatPageIds(credentials, surface);
-  if (activeIds && !activeIds.has(pageId.trim())) throw new Error("เพจนี้ถูกปิดใช้งานโดยผู้ดูแลระบบ");
 }
 const CHAT_HUB_SELECT = [
   "source_table", "speaker", "page_id", "thread_id", "chat_link_key", "page_name", "portal_key",
