@@ -95,16 +95,6 @@ where
     p.delivery_status is null
     or btrim(p.delivery_status) = ''::text
     or upper(btrim(p.delivery_status)) = 'PENDING'::text
-  )
-  and (
-    upper(btrim(COALESCE(p.delivery_status, ''::text))) <> all (
-      array[
-        'SENT'::text,
-        'DELIVERED'::text,
-        '🔥SENT'::text,
-        'SENT_TO_TELEGRAM'::text
-      ]
-    )
   );
 
   -- 2. ROGUE · คิวพัสดุรอส่งเลข
@@ -177,21 +167,7 @@ from
   join "🧿BB_xXx_ORDERCONTROL" ord on ord.upsert_key = pcl.upsert_key
 where
   NULLIF(btrim(pcl.tracking_number), ''::text) is not null
-  and (
-    ord.facebook_tracking_status is null
-    or (
-      upper(btrim(ord.facebook_tracking_status)) <> all (
-        array[
-          'SENT'::text,
-          'DELIVERED'::text,
-          '🔥SENT'::text,
-          'SENT_TO_TELEGRAM'::text,
-          'SUCCESS'::text,
-          'COMPLETED'::text
-        ]
-      )
-    )
-  )
+  and POSITION(('📌📣'::text) in COALESCE(ord.facebook_tracking_message, ''::text)) = 0
   and not (
     COALESCE(ord.page_latest_message, ''::text) ~~* '%แจ้งเลขพัสดุจัดส่ง%'::text
     or COALESCE(ord.page_latest_message, ''::text) ~~* '%เลขพัสดุจะเริ่มเช็คสถานะ%'::text
@@ -266,34 +242,7 @@ from
 where
   NULLIF(btrim(pulse.tracking_number), ''::text) is not null
   and NULLIF(btrim(page_map.access_token), ''::text) is not null
-  and (
-    upper(
-      btrim(
-        COALESCE(pulse.facebook_tracking_status, ''::text)
-      )
-    ) <> all (
-      array[
-        '🔥SENT'::text,
-        'SENT'::text,
-        'SUCCESS'::text,
-        'COMPLETED'::text,
-        'DELIVERED'::text,
-        'SENT_TO_TELEGRAM'::text
-      ]
-    )
-  )
-  and (
-    upper(btrim(COALESCE(pulse.delivery_status, ''::text))) <> all (
-      array[
-        '🔥SENT'::text,
-        'SENT'::text,
-        'SUCCESS'::text,
-        'COMPLETED'::text,
-        'DELIVERED'::text,
-        'SENT_TO_TELEGRAM'::text
-      ]
-    )
-  );
+  and POSITION(('📌📣'::text) in COALESCE(pulse.facebook_tracking_message, ''::text)) = 0;
 
 
   -- 4. DEAD · ประวัติส่งเลขแล้ว
@@ -367,29 +316,4 @@ from
   )
 where
   NULLIF(btrim(parcel.tracking_number), ''::text) is not null
-  and (
-    (
-      upper(btrim(COALESCE(parcel.delivery_status, ''::text))) = any (
-        array[
-          '🔥SENT'::text,
-          'SENT'::text,
-          'SUCCESS'::text,
-          'COMPLETED'::text,
-          'DELIVERED'::text
-        ]
-      )
-    )
-    or (
-      upper(
-        btrim(COALESCE(ord.facebook_tracking_status, ''::text))
-      ) = any (
-        array[
-          '🔥SENT'::text,
-          'SENT'::text,
-          'SUCCESS'::text,
-          'COMPLETED'::text,
-          'DELIVERED'::text
-        ]
-      )
-    )
-  );
+  and POSITION(('📌📣'::text) in COALESCE(ord.facebook_tracking_message, ''::text)) > 0;
