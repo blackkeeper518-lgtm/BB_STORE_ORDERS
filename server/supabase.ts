@@ -738,9 +738,26 @@ export async function saveChatProductHighlights(appKey: "SNIPER_ORDERS", product
 }
 export async function supabasePatch<T>(path: string, body: unknown, project: SupabaseProject = "main", browserChatCredentials?: ChatSupabaseCredentials): Promise<T> { const { baseUrl, key } = config(project); const response = await fetchSupabaseWithTimeout(`${baseUrl}/rest/v1/${path.replace(/^\/+/, "")}`, { method: "PATCH", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Prefer: "return=representation" }, body: JSON.stringify(body) }, project === "chat" ? 15_000 : 30_000); if (!response.ok) throw new Error(`Supabase returned HTTP ${response.status}: ${(await response.text()).slice(0, 500)}`); const text = await response.text(); return (text ? JSON.parse(text) : []) as T; }
 export async function supabaseDelete<T>(path: string, project: SupabaseProject = "main", browserChatCredentials?: ChatSupabaseCredentials): Promise<T> { const { baseUrl, key } = config(project); const response = await fetch(`${baseUrl}/rest/v1/${path.replace(/^\/+/, "")}`, { method: "DELETE", headers: { apikey: key, Authorization: `Bearer ${key}`, Prefer: "return=representation" } }); if (!response.ok) throw new Error(`Supabase returned HTTP ${response.status}: ${(await response.text()).slice(0, 500)}`); const text = await response.text(); return (text ? JSON.parse(text) : []) as T; }
+function formatOutgoingChatDisplayTime(value: Date) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(value);
+  const get = (type: string) => parts.find(part => part.type === type)?.value ?? "";
+  const today = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const messageDay = `${get("day")}/${get("month")}/${get("year")}`;
+  return messageDay === today ? `${get("hour")}:${get("minute")}` : `${get("day")}/${get("month")}/${Number(get("year")) + 543} ${get("hour")}:${get("minute")}:${get("second")}`;
+}
 export async function recordOutgoingChatMessage(input: { portalKey?: string; chatLinkKey?: string; pageId: string; pageName?: string; facebookName?: string; threadId: string; recipientId: string; messageId?: string; text?: string; imageUrl?: string; occurredAt?: Date }, credentials?: ChatSupabaseCredentials) {
   const occurredAt = input.occurredAt ?? new Date();
   const iso = occurredAt.toISOString();
+  const displayTime = formatOutgoingChatDisplayTime(occurredAt);
   const messageId = input.messageId?.trim() || null;
   const roomChatLinkKey = input.chatLinkKey?.trim() || `${input.pageId}_t_${input.threadId}`;
   // ST's current Pg schema uses chat_link_key as the primary key even though
@@ -764,7 +781,7 @@ export async function recordOutgoingChatMessage(input: { portalKey?: string; cha
     is_sent: true,
     time: iso,
     occurred_at: iso,
-    message_time_display: iso,
+    message_time_display: displayTime,
     message_text: input.text?.trim() || (input.imageUrl ? "📷 ส่งรูปภาพ" : null),
     page_message_text: input.text?.trim() || (input.imageUrl ? "📷 ส่งรูปภาพ" : null),
     has_attachment: Boolean(attachmentUrl),
@@ -773,7 +790,7 @@ export async function recordOutgoingChatMessage(input: { portalKey?: string; cha
     attachment_urls: attachmentUrl ? [attachmentUrl] : [],
     attachments_raw: attachmentUrl ? [{ url: attachmentUrl, type: "image" }] : [],
     page_latest_message: input.text?.trim() || (input.imageUrl ? "📷 ส่งรูปภาพ" : null),
-    page_message_time_th: iso,
+    page_message_time_th: displayTime,
     sync_status: "SENT",
     dedupe_key: messageId ? `${roomChatLinkKey}:${messageId}` : `${roomChatLinkKey}:${iso}`,
   };
