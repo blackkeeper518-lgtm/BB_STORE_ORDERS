@@ -520,10 +520,23 @@ export async function supabaseGet<T>(path: string, project: SupabaseProject = "m
 const CHAT_READ_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
 const CHAT_READ_MAX_ROWS = 10_000;
 const CHAT_READ_PAGE_SIZE = 1_000;
+// Four Chat's row contract: one row is one message. Request every field in
+// the actual 43-field contract directly, without select=* or synthetic fallbacks.
+const CHAT_READ_COLUMNS = [
+  "page_id", "page_name", "portal_key", "assigned_agent", "assigned_hashtag",
+  "threadId", "thread_id", "customer_id", "customer_name", "recipient_id", "recipient_name",
+  "facebook_name", "profile_picture_url", "message_id", "dedupe_key", "chat_link_key",
+  "parcel_status_emoji", "speaker", "is_sent", "time", "occurred_at", "time_th", "message_time_display",
+  "has_attachment", "attachment_type", "attachment_url", "attachment_urls", "attachments_raw",
+  "sticker_url", "shares_link", "send_facebook_route", "is_24h_window_valid", "is_within_24h",
+  "can_send_standard", "customer_chat_age_hours", "chat_age_hours", "messaging_tag_required",
+  "page_message_text", "page_message_time_th", "source_lane", "sync_status",
+  "customer_message_text", "customer_message_time_th",
+].join(",");
 type ChatReadFilter = { pageId?: string; threadId?: string };
 function chatReadPath(table: string, filter: ChatReadFilter = {}, history = false, limit = CHAT_READ_MAX_ROWS, offset = 0) {
   const query = new URLSearchParams();
-  query.set("select", "*");
+  query.set("select", CHAT_READ_COLUMNS);
   // รายการห้องใช้ recent window เพื่อลดภาระ แต่ห้องที่เปิดอยู่ต้องเห็นประวัติทั้ง thread
   if (!history) query.set("occurred_at", `gte.${new Date(Date.now() - CHAT_READ_WINDOW_MS).toISOString()}`);
   query.set("order", "occurred_at.desc");
