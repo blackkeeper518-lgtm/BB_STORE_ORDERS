@@ -7,6 +7,13 @@
 
 begin;
 
+-- Ensure per-message projection columns exist before the view references them.
+alter table public."Cust_Chat⭐BINARY_xXx_STAR" add column if not exists message_row_id bigint;
+alter table public."Cust_Chat⭐BINARY_xXx_STAR" add column if not exists customer_message_text text;
+alter table public."Pg_Chat⭐BINARY_xXx_STAR" add column if not exists message_row_id bigint;
+alter table public."Pg_Chat⭐BINARY_xXx_STAR" add column if not exists customer_message_text text;
+alter table public."Pg_Chat⭐BINARY_xXx_STAR" add column if not exists page_message_text text;
+
 drop view if exists public."🌠BINARY_xXx_CHAT_HUB";
 
 create view public."🌠BINARY_xXx_CHAT_HUB"
