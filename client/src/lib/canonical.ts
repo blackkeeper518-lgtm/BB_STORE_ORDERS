@@ -207,7 +207,7 @@ const ROOM_01_ORDER_COLUMNS = [
 
 export async function readCanonicalOrders(search = "") {
   const api = getSupabase();
-  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
+  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /secret-gallery" });
 
   // n8n owns parsing, mapping, canonical selection and deduplication.
   // The browser reads the explicit ROOM 01 staging view, never a legacy table.
@@ -240,7 +240,7 @@ const ORDER_NOTIFICATION_COLUMNS = [
 
 export async function readCanonicalOrderNotifications() {
   const api = getSupabase();
-  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
+  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /secret-gallery" });
 
   // A projection/schema mismatch must fail closed; never fall back to select=*.
   const result = await api.from("🌌MULTIVERSE_xXx_NEXUS").select(ORDER_NOTIFICATION_COLUMNS).limit(ORDER_OPERATIONAL_LIMIT);
@@ -252,7 +252,7 @@ export async function readCanonicalOrderNotifications() {
 
 export async function readTelegramDeliveryOrders(search = "", room: "queue" | "today" | "yesterday_after_14" | "sent" = "queue") {
   const api = getSupabase();
-  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
+  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /secret-gallery" });
   const { data, error } = await api.from("🌌MULTIVERSE_xXx_NEXUS")
     .select(ROOM_01_ORDER_COLUMNS)
     // ให้เหมือนระบบหลัก: ดึงตามฟิลด์กลาง order_time_display แล้วเรียงซ้ำด้วย parser กลางด้านล่าง
@@ -271,7 +271,7 @@ export async function readTelegramDeliveryOrders(search = "", room: "queue" | "t
 
 export async function readBbAlertRoom(search = "") {
   const api = getSupabase();
-  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
+  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /secret-gallery" });
   const { data, error } = await api.from("🌌MULTIVERSE_xXx_NEXUS")
     .select(ROOM_01_ORDER_COLUMNS)
     .order("order_time_display", { ascending: false })
@@ -300,7 +300,7 @@ const BLACKBOX_ROOM_COLUMNS = [
 
 export async function readBlackboxRoom(search = "") {
   const api = getSupabase();
-  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
+  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /secret-gallery" });
   const { data, error } = await api.from("💀THANATOS_xXx_DEATH_NOTE").select(BLACKBOX_ROOM_COLUMNS).order("order_time_display", { ascending: false }).limit(2000);
   if (error) fail(error);
   const query = search.trim().toLowerCase();
@@ -309,7 +309,7 @@ export async function readBlackboxRoom(search = "") {
 
 export async function updateBbOrder(upsertKey: string | number, patch: Record<string, unknown>) {
   const api = getSupabase();
-  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
+  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /secret-gallery" });
   const { data, error } = await api.from(defaultOrderView()).update(writableOrderPatch(patch)).eq("upsert_key", String(upsertKey)).select("upsert_key");
   if (error) fail(error);
   if (!data?.length) fail({ message: `ไม่พบออเดอร์ upsert_key=${upsertKey} หรือสิทธิ์ RLS ไม่อนุญาตให้อัปเดต` });
@@ -318,7 +318,7 @@ export async function updateBbOrder(upsertKey: string | number, patch: Record<st
 }
 export async function updateBbOrderByKey(upsertKey: string, patch: Record<string, unknown>, sourceTable: "🗝️HERMES_ARCHIVE" | "🌀SINGULARITY_xXx_EXCHANGE" = "🗝️HERMES_ARCHIVE") {
   const api = getSupabase();
-  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
+  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /secret-gallery" });
   const { data, error } = await api.from(sourceTable).update(writableOrderPatch(patch)).eq("upsert_key", upsertKey).select("upsert_key");
   if (error) fail(error);
   if (!data?.length) fail({ message: `ไม่พบออเดอร์ upsert_key=${upsertKey} หรือสิทธิ์ RLS ไม่อนุญาตให้อัปเดต` });
@@ -340,7 +340,7 @@ async function withSentWriteTimeout<T>(request: PromiseLike<T>, timeoutMs = 15_0
 
 export async function markBbOrderSentByKey(upsertKey: string, sourceTable: "🗝️HERMES_ARCHIVE" | "🌀SINGULARITY_xXx_EXCHANGE") {
   const api = getSupabase();
-  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
+  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /secret-gallery" });
   const patch = { delivery_status: "SENT", sent_at: new Date().toISOString() };
   const request = api.from(sourceTable)
     .update(patch)
@@ -407,7 +407,7 @@ const GENESIS_HISTORY_COLUMNS = ROOM_01_ORDER_COLUMNS;
 
 export async function readGenesisOrderHistory(date?: string) {
   const api = getSupabase();
-  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
+  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /secret-gallery" });
   const { data, error } = await api.from("🌟GENESIS_xXx_HISTORY")
     .select(GENESIS_HISTORY_COLUMNS)
     .order("order_time_display", { ascending: false })
@@ -445,7 +445,7 @@ export async function readDailyTrackingHistory(date: string) {
 }
 export async function readTelegramSentHistory(search = "") {
   const api = getSupabase();
-  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
+  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /secret-gallery" });
   const { data, error } = await api.from("🌌MULTIVERSE_xXx_NEXUS")
     .select(ROOM_01_ORDER_COLUMNS)
     .order("order_time_display", { ascending: false })
@@ -459,7 +459,7 @@ export async function readTelegramSentHistory(search = "") {
 
 export async function readGenesisStockPreviewHistory() {
   const api = getSupabase();
-  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /connect" });
+  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /secret-gallery" });
 
   const columns = [
     "upsert_key", "order_time_display", "order_number", "order_number_display", "sku",

@@ -1,7 +1,5 @@
 {
   "routes": [
-    { "path": "/connect", "title": "Connect" },
-    { "path": "/secret-gallery/connect", "title": "Secret Gallery Connect" },
     { "path": "/secret-gallery/images", "title": "Secret Gallery Images" },
     { "path": "/secret-gallery", "title": "Secret Gallery" },
     { "path": "/visual-scope-test", "title": "Visual Scope Test" },

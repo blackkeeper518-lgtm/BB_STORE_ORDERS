@@ -23,8 +23,4 @@ sql/views/combined_views.sql
 
 เว็บจะไม่รัน SQL ให้อัตโนมัติ
 
-## การเชื่อม Supabase
-
-หลังเปิดเว็บ ให้เข้า `/secret-gallery/connect` แล้วตั้งค่า URL และ Anon/Publishable Key ของโปรเจกต์สายส่งเลข ห้อง Script Atelier จะอ่านสต๊อกจากโต๊ะเดิม และอ่าน/เขียนการ์ดจาก `sales_script_cards`
-
 อย่าใส่ secret key ลงใน source package และอย่าอัปโหลดไฟล์ `.env` ขึ้นโหนดสาธารณะ

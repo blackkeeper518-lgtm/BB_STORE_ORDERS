@@ -210,17 +210,15 @@ export default function ChatHub() {
       return false;
     } finally { chatHubFetchInFlightRef.current = false; }
   };
-  // ปิดชั่วคราว: ตัวกรอง/สวิตช์เพจไม่ควรเป็น dependency ของการเปิดห้องแชท
-  const pageCatalogQuery = trpc.chat.pages.useQuery(undefined, { enabled: false, staleTime: 60_000, refetchInterval: false, refetchOnWindowFocus: false, retry: false });
-  const setPageWebStatus = trpc.chat.setPageWebStatus.useMutation({ onSuccess: () => { void pageCatalogQuery.refetch(); } });
+  // ตัวกรองเพจใช้ข้อมูลที่มากับ CHAT_HUB โดยตรง ไม่อ่านตาราง token/page catalog เก่า
+  const setPageWebStatus = trpc.chat.setPageWebStatus.useMutation();
   const threads = useMemo(() => mapChatRowsToThreads(chatHubRows), [chatHubRows]);
   const availablePages = useMemo<Array<[string, string, boolean, boolean]>>(
     () => {
-      const catalog = pageCatalogQuery.data ?? [];
-      const source = catalog.length ? catalog : Array.from(new Map(threads.filter(thread => thread.pageId && thread.pageName).map(thread => [thread.pageId as string, { pageId: thread.pageId as string, pageName: thread.pageName || "ไม่ระบุเพจ", enabledWeb: true }])).values());
+      const source = Array.from(new Map(threads.filter(thread => thread.pageId && thread.pageName).map(thread => [thread.pageId as string, { pageId: thread.pageId as string, pageName: thread.pageName || "ไม่ระบุเพจ", enabledWeb: true }])).values());
       return source.map(page => [page.pageId, page.pageName, threads.some(thread => thread.pageId === page.pageId && isOrderRoom(thread)), "enabledWeb" in page ? page.enabledWeb : true] as [string, string, boolean, boolean]).sort((a, b) => a[1].localeCompare(b[1], "th"));
     },
-    [pageCatalogQuery.data, threads],
+    [threads],
   );
 
   const filteredThreads = useMemo(() => {

@@ -47,7 +47,7 @@ import { CyberFrameVault } from "@/components/CyberFrameVault";
 import { CustomizationAdmin } from "@/components/CustomizationAdmin";
 
 type CodeLanguage = "sql" | "java" | "md";
-type GalleryView = "vault" | "images" | "connect" | "cyber" | "theme" | "sound";
+type GalleryView = "vault" | "images" | "cyber" | "theme" | "sound";
 type VaultDoc = {
   id: string;
   title: string;
@@ -64,11 +64,7 @@ const SOUND_KEY = "nightops-chat-sound-v1";
 type ChatSoundSettings = { enabled: boolean; tone: "ping" | "bell" | "pop"; volume: number; soundKey?: string };
 type SoundRow = { sound_key: string; name: string; event_type: string; storage_bucket: string | null; storage_path: string | null; mime_type: string | null; volume: number | null; is_enabled: boolean };
 type LineChannelRow = { id: number; channel_id: string; channel_name: string; oa_id: string; is_active: boolean; status?: string | null; status_web?: string | null; hasToken?: boolean };
-type FacebookPageRow = { pageId: string; pageName: string; status?: string | null; statusWeb?: string | null; enabledMobile: boolean; enabledWeb: boolean };
 const DEFAULT_SOUND_SETTINGS: ChatSoundSettings = { enabled: true, tone: "ping", volume: 0.35 };
-function isSupabaseCapacityError(message: string) {
-  return /(429|522|503|504|rate.?limit|too many|timeout|timed out|connection failed|รับไม่ไหว|ลิมิต)/i.test(message);
-}
 const languageMeta: Record<
   CodeLanguage,
   { label: string; icon: string; tint: string }
@@ -95,7 +91,6 @@ const readLocal = <T,>(key: string, fallback: T): T => {
 
 function galleryViewFromLocation(location: string): GalleryView {
   if (location === "/secret-gallery/images") return "images";
-  if (location === "/secret-gallery/connect") return "connect";
   if (location.includes("tab=cyber-frames")) return "cyber";
   if (location.includes("tab=sound")) return "sound";
   if (location.includes("tab=theme")) return "theme";
@@ -136,18 +131,10 @@ export default function SecretGallery() {
   const [soundListBusy, setSoundListBusy] = useState(false);
   const [lineForm, setLineForm] = useState<{ id?: number; channelId: string; channelName: string; oaId: string; accessToken: string; channelSecret: string; isActive: boolean; isWebActive: boolean }>({ channelId: "", channelName: "", oaId: "", accessToken: "", channelSecret: "", isActive: true, isWebActive: true });
   const [lineMessage, setLineMessage] = useState("");
-  const [facebookForm, setFacebookForm] = useState<{ pageId: string; pageName: string; accessToken: string; enabledMobile: boolean; enabledWeb: boolean }>({ pageId: "", pageName: "", accessToken: "", enabledMobile: true, enabledWeb: true });
-  const [facebookMessage, setFacebookMessage] = useState("");
   const lineChannelsQuery = trpc.line.channels.useQuery(undefined, { enabled: unlocked, retry: false });
   const saveLineChannel = trpc.line.saveChannel.useMutation({ onSuccess: () => { setLineMessage("บันทึก LINE OA แล้ว"); setLineForm({ channelId: "", channelName: "", oaId: "", accessToken: "", channelSecret: "", isActive: true, isWebActive: true }); void lineChannelsQuery.refetch(); }, onError: error => setLineMessage(error.message) });
   const toggleLineChannel = trpc.line.toggleChannel.useMutation({ onSuccess: () => void lineChannelsQuery.refetch(), onError: error => setLineMessage(error.message) });
   const deleteLineChannel = trpc.line.deleteChannel.useMutation({ onSuccess: () => { setLineMessage("ลบ LINE OA แล้ว"); void lineChannelsQuery.refetch(); }, onError: error => setLineMessage(error.message) });
-  // แผงนี้เป็นงานรอง: โหลดเฉพาะเมื่อผู้ดูแลเปิดหน้า Connect ไม่เป็น dependency ของ ChatHub
-  const facebookPagesQuery = trpc.chat.pages.useQuery(undefined, { enabled: unlocked && location === "/secret-gallery/connect", retry: false, staleTime: 60_000, refetchOnWindowFocus: false });
-  const setFacebookAppStatus = trpc.chat.setPageAppStatus.useMutation({ onSuccess: () => void facebookPagesQuery.refetch() });
-  const setFacebookWebStatus = trpc.chat.setPageWebStatus.useMutation({ onSuccess: () => void facebookPagesQuery.refetch() });
-  const saveFacebookPage = trpc.chat.savePage.useMutation({ onSuccess: (_result, input) => { const nextPage: FacebookPageRow = { pageId: input.pageId.trim(), pageName: input.pageName.trim(), enabledMobile: input.enabledMobile, enabledWeb: input.enabledWeb }; facebookPagesQuery.setData(undefined, current => [nextPage, ...(current ?? []).filter(page => page.pageId !== nextPage.pageId)]); setFacebookMessage("บันทึก Facebook Page แล้ว · เพิ่มไว้ด้านบน"); setFacebookForm({ pageId: "", pageName: "", accessToken: "", enabledMobile: true, enabledWeb: true }); void facebookPagesQuery.refetch(); }, onError: error => setFacebookMessage(error.message) });
-  const deleteFacebookPage = trpc.chat.deletePage.useMutation({ onSuccess: () => { setFacebookMessage("ลบ Facebook Page แล้ว"); void facebookPagesQuery.refetch(); }, onError: error => setFacebookMessage(error.message) });
   const soundFileRef = useRef<HTMLInputElement>(null);
   const [activeId, setActiveId] = useState<string | null>(
     () => readLocal<VaultDoc[]>(DOCS_KEY, [])[0]?.id ?? null
@@ -167,9 +154,7 @@ export default function SecretGallery() {
     setLocation(
       next === "images"
         ? "/secret-gallery/images"
-        : next === "connect"
-          ? "/secret-gallery/connect"
-          : next === "cyber"
+        : next === "cyber"
             ? "/secret-gallery?tab=cyber-frames"
             : next === "theme"
               ? "/secret-gallery?tab=theme"
@@ -231,7 +216,7 @@ export default function SecretGallery() {
     }
     setSoundListBusy(false);
   }, []);
-  useEffect(() => { if ((view === "sound" || view === "connect") && unlocked) void loadSoundRows(view === "sound"); }, [loadSoundRows, view, unlocked]);
+  useEffect(() => { if (view === "sound" && unlocked) void loadSoundRows(true); }, [loadSoundRows, view, unlocked]);
   const uploadSoundFile = async () => {
     const file = soundFile;
     if (!file) { setSoundUploadMessage("เลือกไฟล์เสียงก่อนครับ"); return; }
@@ -271,8 +256,6 @@ export default function SecretGallery() {
   };
   const editLineChannel = (row: LineChannelRow) => setLineForm({ id: row.id, channelId: row.channel_id, channelName: row.channel_name, oaId: row.oa_id, accessToken: "", channelSecret: "", isActive: row.is_active, isWebActive: String(row.status_web ?? "ON").toUpperCase() !== "OFF" });
   const submitLineChannel = () => { setLineMessage(""); saveLineChannel.mutate(lineForm); };
-  const editFacebookPage = (page: FacebookPageRow) => setFacebookForm({ pageId: page.pageId, pageName: page.pageName, accessToken: "", enabledMobile: page.enabledMobile, enabledWeb: page.enabledWeb });
-  const submitFacebookPage = () => { setFacebookMessage(""); saveFacebookPage.mutate(facebookForm); };
   const login = () => {
     if (password === ROOM_PASSWORD) {
       sessionStorage.setItem("nightops-gallery-unlocked", "1");
@@ -457,7 +440,7 @@ export default function SecretGallery() {
               <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.3em] text-cyan-300">
                 <Sparkles className="h-4 w-4" /> DRAKSIDE MARKETING
               </div>
-              <h1 onDoubleClick={() => setGalleryView("connect")} title="DRAKSIDE" className="cyber-title mt-2 cursor-default select-none text-3xl font-bold text-white sm:text-4xl">
+              <h1 title="DRAKSIDE" className="cyber-title mt-2 cursor-default select-none text-3xl font-bold text-white sm:text-4xl">
                 DRAKSIDE MARKETING
               </h1>
               <p className="mt-2 max-w-2xl text-sm text-fuchsia-100/60">
@@ -494,78 +477,7 @@ export default function SecretGallery() {
             </div>
           </div>
         </header>
-        {view === "connect" ? <>
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-rose-300/10 pb-3">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-rose-300/75">CHANNEL CONTROL · LINE / META</p>
-              <h2 className="mt-1 text-lg font-semibold text-white">จัดการช่องทางแชท</h2>
-              <p className="mt-1 text-xs text-white/50">ตั้งค่า LINE OA และสถานะ Facebook แยกจากการเชื่อมฐานข้อมูล</p>
-            </div>
-            <span className="rounded-full border border-rose-300/20 bg-rose-400/[0.06] px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-rose-200/70">LINE OA · FACEBOOK</span>
-          </div>
-          <div className="grid gap-5 xl:grid-cols-2">
-            <Card className="project-room-card relative h-full min-w-0 overflow-hidden rounded-3xl border border-rose-300/20 bg-[#100a12] shadow-[0_18px_55px_rgba(0,0,0,.35)] transition duration-300 hover:-translate-y-0.5 hover:border-rose-300/45">
-              <CardHeader className="border-b border-rose-300/10 pb-4">
-                <CardTitle className="flex items-center gap-2 text-sm font-semibold text-rose-100"><MessageCircle className="h-5 w-5 text-lime-300" />LINE OA MANAGER · หลายบัญชี</CardTitle>
-                <p className="text-xs leading-5 text-lime-100/65">เพิ่ม แก้ไข ทดสอบ เปิด/ปิด และลบ LINE OA จากหน้าเว็บได้เลย · Token และ Secret ไม่ถูกส่งกลับมาแสดงเต็มหลังบันทึก</p>
-              </CardHeader>
-              <CardContent className="grid gap-4">
-                <div className="grid gap-3 md:grid-cols-3">
-                  <label className="grid gap-1 text-[11px] text-lime-100/70">ชื่อ OA<Input value={lineForm.channelName} onChange={event => setLineForm(current => ({ ...current, channelName: event.target.value }))} placeholder="เช่น SINGTO_ORDER" className="border-lime-300/25 bg-black/35 text-white" /></label>
-                  <label className="grid gap-1 text-[11px] text-lime-100/70">Channel ID<Input value={lineForm.channelId} onChange={event => setLineForm(current => ({ ...current, channelId: event.target.value }))} placeholder="2012666328" className="border-lime-300/25 bg-black/35 font-mono text-white" /></label>
-                  <label className="grid gap-1 text-[11px] text-lime-100/70">OA ID<Input value={lineForm.oaId} onChange={event => setLineForm(current => ({ ...current, oaId: event.target.value }))} placeholder="U..." className="border-lime-300/25 bg-black/35 font-mono text-white" /></label>
-                  <label className="grid gap-1 text-[11px] text-lime-100/70 md:col-span-2">Channel Access Token<Input type="password" autoComplete="new-password" value={lineForm.accessToken} onChange={event => setLineForm(current => ({ ...current, accessToken: event.target.value }))} placeholder={lineForm.id ? "เว้นว่างเพื่อใช้ค่าเดิม" : "วาง Channel Access Token"} className="border-lime-300/25 bg-black/35 font-mono text-white" /></label>
-                  <label className="grid gap-1 text-[11px] text-lime-100/70">Channel Secret<Input type="password" autoComplete="new-password" value={lineForm.channelSecret} onChange={event => setLineForm(current => ({ ...current, channelSecret: event.target.value }))} placeholder={lineForm.id ? "เว้นว่างเพื่อใช้ค่าเดิม" : "วาง Channel Secret"} className="border-lime-300/25 bg-black/35 font-mono text-white" /></label>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="flex items-center gap-2 text-xs text-lime-100/70"><input type="checkbox" checked={lineForm.isActive} onChange={event => setLineForm(current => ({ ...current, isActive: event.target.checked }))} className="accent-lime-400" /> เปิดใช้งาน</label><label className="flex items-center gap-2 text-xs text-emerald-100/70"><input type="checkbox" checked={lineForm.isWebActive} onChange={event => setLineForm(current => ({ ...current, isWebActive: event.target.checked }))} className="accent-emerald-400" /> เว็บ ON</label>
-                  <Button type="button" onClick={submitLineChannel} disabled={saveLineChannel.isPending} className="bg-lime-400 text-black hover:bg-lime-300">{saveLineChannel.isPending ? "กำลังบันทึก…" : lineForm.id ? "บันทึกการแก้ไข" : "เพิ่ม LINE OA"}</Button>
-                  {lineForm.id ? <Button type="button" variant="outline" onClick={() => setLineForm({ channelId: "", channelName: "", oaId: "", accessToken: "", channelSecret: "", isActive: true, isWebActive: true })} className="border-lime-300/25 text-lime-100">ยกเลิกแก้ไข</Button> : null}
-                  <span className="text-xs text-lime-100/70">{lineMessage}</span>
-                </div>
-                {lineChannelsQuery.isError ? <p className="rounded-xl border border-red-300/25 bg-red-400/10 p-3 text-xs text-red-200">โหลดรายการ LINE ไม่สำเร็จ: {lineChannelsQuery.error.message}</p> : null}
-                <div className="grid gap-2">
-                  {(lineChannelsQuery.data as LineChannelRow[] | undefined)?.map(row => <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-lime-300/15 bg-black/20 p-3">
-                    <div className="min-w-0"><p className="truncate text-sm font-semibold text-lime-100">{row.channel_name} <span className="ml-2 rounded-full bg-lime-400/15 px-2 py-0.5 text-[10px] text-lime-200">{row.is_active ? "ON" : "OFF"}</span></p><p className="mt-1 truncate font-mono text-[10px] text-lime-100/55">Channel {row.channel_id} · OA {row.oa_id} · แอป {row.is_active ? "ON" : "OFF"} · เว็บ {String(row.status_web ?? "ON").toUpperCase() === "OFF" ? "OFF" : "ON"} · Token {row.hasToken ? "บันทึกแล้ว" : "ยังไม่มี"}</p></div>
-                    <div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={() => editLineChannel(row)} className="border-lime-300/25 text-lime-100">แก้ไข</Button><Button type="button" size="sm" variant="outline" onClick={() => toggleLineChannel.mutate({ id: row.id, isActive: !row.is_active, scope: "app" })} className="border-cyan-300/25 text-cyan-100">{row.is_active ? "แอป ON" : "แอป OFF"}</Button><Button type="button" size="sm" variant="outline" onClick={() => toggleLineChannel.mutate({ id: row.id, isActive: String(row.status_web ?? "ON").toUpperCase() === "OFF", scope: "web" })} className="border-emerald-300/25 text-emerald-100">{String(row.status_web ?? "ON").toUpperCase() === "OFF" ? "เว็บ OFF" : "เว็บ ON"}</Button><Button type="button" size="sm" variant="outline" onClick={() => { if (window.confirm(`ลบ ${row.channel_name} หรือไม่`)) deleteLineChannel.mutate({ id: row.id }); }} className="border-red-300/25 text-red-200"><Trash2 className="mr-1 h-3.5 w-3.5" />ลบ</Button></div>
-                  </div>)}
-                  {!lineChannelsQuery.isLoading && !lineChannelsQuery.data?.length ? <p className="rounded-xl border border-lime-300/10 p-4 text-center text-xs text-lime-100/50">ยังไม่มี LINE OA ในระบบ</p> : null}
-                </div>
-              </CardContent>
-            </Card>
-            <Card className="project-room-card relative h-full min-w-0 overflow-hidden rounded-3xl border border-rose-300/20 bg-[#100a12] shadow-[0_18px_55px_rgba(0,0,0,.35)] transition duration-300 hover:-translate-y-0.5 hover:border-rose-300/45">
-              <CardHeader className="border-b border-rose-300/10 pb-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <CardTitle className="flex items-center gap-2 text-sm font-semibold text-rose-100"><Facebook className="h-5 w-5 text-blue-300" />FACEBOOK PAGE MANAGER · WEB / NOTIFICATIONS</CardTitle>
-                  <Button type="button" size="sm" variant="outline" onClick={() => void facebookPagesQuery.refetch()} disabled={facebookPagesQuery.isFetching} className="shrink-0 border-blue-300/25 text-blue-100">{facebookPagesQuery.isFetching ? "กำลังเชื่อม…" : "โหลดรายชื่อใหม่"}</Button>
-                </div>
-                <p className="text-xs leading-5 text-blue-100/65">ตั้งค่าแอปและเว็บแยกกัน · ปิดแจ้งเตือนได้โดยไม่ซ่อนเพจ และเลือกเสียงแยกแต่ละเพจได้ · ค่านี้บันทึกไว้ใน browser นี้</p>
-              </CardHeader>
-              <CardContent className="grid gap-3">
-                <div className="grid gap-3 md:grid-cols-2">
-                  <label className="grid gap-1 text-[11px] text-blue-100/70">Page ID<Input value={facebookForm.pageId} onChange={event => setFacebookForm(current => ({ ...current, pageId: event.target.value }))} placeholder="Facebook Page ID" className="border-blue-300/25 bg-black/35 font-mono text-white" /></label>
-                  <label className="grid gap-1 text-[11px] text-blue-100/70">ชื่อเพจ<Input value={facebookForm.pageName} onChange={event => setFacebookForm(current => ({ ...current, pageName: event.target.value }))} placeholder="ชื่อเพจ Facebook" className="border-blue-300/25 bg-black/35 text-white" /></label>
-                  <label className="grid gap-1 text-[11px] text-blue-100/70 md:col-span-2">Page Access Token<Input type="password" autoComplete="new-password" value={facebookForm.accessToken} onChange={event => setFacebookForm(current => ({ ...current, accessToken: event.target.value }))} placeholder={facebookForm.pageId ? "เว้นว่างเพื่อใช้ Token เดิม" : "วาง Page Access Token"} className="border-blue-300/25 bg-black/35 font-mono text-white" /></label>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <label className="flex items-center gap-2 text-xs text-cyan-100/75"><input type="checkbox" checked={facebookForm.enabledMobile} onChange={event => setFacebookForm(current => ({ ...current, enabledMobile: event.target.checked }))} className="accent-cyan-400" /> แอป ON</label>
-                  <label className="flex items-center gap-2 text-xs text-emerald-100/75"><input type="checkbox" checked={facebookForm.enabledWeb} onChange={event => setFacebookForm(current => ({ ...current, enabledWeb: event.target.checked }))} className="accent-emerald-400" /> เว็บ ON</label>
-                  <Button type="button" onClick={submitFacebookPage} disabled={saveFacebookPage.isPending} className="bg-blue-500 text-white hover:bg-blue-400">{saveFacebookPage.isPending ? "กำลังบันทึก…" : facebookForm.pageId && (facebookPagesQuery.data ?? []).some(page => page.pageId === facebookForm.pageId) ? "บันทึกการแก้ไข" : "เพิ่ม Facebook Page"}</Button>
-                  {facebookForm.pageId ? <Button type="button" variant="outline" onClick={() => setFacebookForm({ pageId: "", pageName: "", accessToken: "", enabledMobile: true, enabledWeb: true })} className="border-blue-300/25 text-blue-100">ยกเลิกแก้ไข</Button> : null}
-                  <span className="text-xs text-blue-100/70">{facebookMessage}</span>
-                </div>
-                <div role="region" className="grid min-h-[104px] content-start gap-2" aria-label="รายการ Facebook Page" aria-live="polite">
-                  {facebookPagesQuery.isLoading && !(facebookPagesQuery.data ?? []).length ? <div role="status" className="flex min-h-[104px] items-center justify-center gap-2 rounded-xl border border-blue-300/10 px-3 text-center text-xs text-blue-100/65"><LoaderCircle className="h-4 w-4 animate-spin" />กำลังเชื่อมต่อและดึงรายชื่อเพจ…</div> : null}
-                  {facebookPagesQuery.isError ? <div role="alert" className="flex min-h-[104px] flex-col items-center justify-center gap-1 rounded-xl border border-amber-300/25 bg-amber-400/10 p-3 text-center text-xs text-amber-100"><p>{isSupabaseCapacityError(facebookPagesQuery.error.message) ? "Supabase ยังไม่ตอบกลับ · รายการเพจยังโหลดไม่สำเร็จ" : "โหลดรายชื่อเพจไม่สำเร็จ"}</p><p className="max-w-full break-all text-[10px] text-amber-100/70">{facebookPagesQuery.error.message}</p></div> : null}
-                  {(facebookPagesQuery.data as FacebookPageRow[] | undefined)?.map(page => <div key={page.pageId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-300/15 bg-black/20 p-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-blue-100">{page.pageName}</p><p className="mt-1 font-mono text-[10px] text-blue-100/55">Page {page.pageId} · แอป {page.enabledMobile ? "ON" : "OFF"} · เว็บ {page.enabledWeb ? "ON" : "OFF"}</p></div><div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={() => editFacebookPage(page)} className="border-blue-300/25 text-blue-100">แก้ไข</Button><Button type="button" size="sm" variant="outline" disabled={setFacebookAppStatus.isPending} onClick={() => setFacebookAppStatus.mutate({ pageId: page.pageId, enabled: !page.enabledMobile })} className={page.enabledMobile ? "border-cyan-300/25 text-cyan-100" : "border-red-300/25 text-red-200"}>{page.enabledMobile ? "แอป ON" : "แอป OFF"}</Button><Button type="button" size="sm" variant="outline" disabled={setFacebookWebStatus.isPending} onClick={() => setFacebookWebStatus.mutate({ pageId: page.pageId, enabled: !page.enabledWeb })} className={page.enabledWeb ? "border-emerald-300/25 text-emerald-100" : "border-red-300/25 text-red-200"}>{page.enabledWeb ? "เว็บ ON" : "เว็บ OFF"}</Button><Button type="button" size="sm" variant="outline" onClick={() => { const enabled = notificationPageSettings[page.pageId] !== false; setChatNotificationPageEnabled(page.pageId, !enabled, undefined); setNotificationPageSettings(readChatNotificationPageSettings(undefined)); }} className={notificationPageSettings[page.pageId] !== false ? "border-amber-300/25 text-amber-100" : "border-red-300/25 text-red-200"}><Bell className="mr-1 h-3.5 w-3.5" />แจ้งเตือน {notificationPageSettings[page.pageId] !== false ? "ON" : "OFF"}</Button><label className="flex items-center gap-1.5 text-[10px] text-blue-100/75"><Volume2 className="h-3.5 w-3.5" /><span className="sr-only">เสียงแจ้งเตือน {page.pageName}</span><select aria-label={`เสียงแจ้งเตือน ${page.pageName}`} value={notificationPageSounds[page.pageId] || ""} onChange={event => { const soundKey = event.target.value || null; setChatNotificationPageSound(page.pageId, soundKey, undefined); setNotificationPageSounds(readChatNotificationPageSounds(undefined)); }} className="max-w-40 rounded-md border border-blue-300/25 bg-[#100a12] px-2 py-1.5 text-[10px] text-blue-50"><option value="">ใช้เสียงค่าเริ่มต้น</option>{soundRows.filter(sound => sound.event_type === "new_message" || sound.event_type === "custom").map(sound => <option key={sound.sound_key} value={sound.sound_key}>{sound.name}</option>)}</select></label><Button type="button" size="sm" variant="outline" onClick={() => { if (window.confirm(`ลบ ${page.pageName} หรือไม่`)) deleteFacebookPage.mutate({ pageId: page.pageId }); }} className="border-red-300/25 text-red-200"><Trash2 className="mr-1 h-3.5 w-3.5" />ลบ</Button></div></div>)}
-                  {!facebookPagesQuery.isLoading && !facebookPagesQuery.isError && !facebookPagesQuery.data?.length ? <p className="flex min-h-[104px] items-center justify-center rounded-xl border border-blue-300/10 p-4 text-center text-xs text-blue-100/50">ยังไม่พบรายชื่อ Facebook Page จากตาราง Chat</p> : null}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
-        </> : null}
+
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -643,7 +555,7 @@ export default function SecretGallery() {
           <CyberFrameVault />
           <CustomizationAdmin defaultType="frame" />
           </>
-        ) : view === "connect" ? null : view === "images" ? (
+        ) : view === "images" ? (
           <Card className="neon-card rounded-3xl border-fuchsia-500/20 bg-[#100817]">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-base text-white">

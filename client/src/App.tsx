@@ -47,8 +47,6 @@ function HomeRoute() {
 }
 function Router() {
   return <Switch>
-    <Route path="/connect"><Redirect to="/secret-gallery/connect" /></Route>
-    <Route path="/secret-gallery/connect"><SecretGallery /></Route>
     <Route path="/secret-gallery/images"><SecretGallery /></Route>
     <Route path="/secret-gallery"><SecretGallery /></Route>
     <Route path="/visual-scope-test"><VisualScopeTest /></Route>
