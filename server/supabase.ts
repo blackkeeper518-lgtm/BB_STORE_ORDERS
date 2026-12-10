@@ -652,9 +652,9 @@ export async function fetchChatThreadRowsPage(input: ChatHubPageInput | number, 
 }
 export async function fetchChatNotificationRows(afterRowId: string | null, credentials?: ChatSupabaseCredentials) {
   if (afterRowId === null) {
-    const query = new URLSearchParams({ select: "id", order: "id.desc", limit: "1" });
+    const query = new URLSearchParams({ select: "message_row_id", order: "message_row_id.desc", limit: "1" });
     const latestRows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_CUSTOMER_TABLE)}?${query.toString()}`, "chat", credentials);
-    const latest = String(latestRows[0]?.id ?? "0");
+    const latest = String(latestRows[0]?.message_row_id ?? "0");
     return { rows: [], cursorRowId: /^\d+$/.test(latest) ? latest : "0" };
   }
   if (!/^\d+$/.test(afterRowId)) throw new Error("Chat notification cursor ไม่ถูกต้อง");
@@ -662,8 +662,8 @@ export async function fetchChatNotificationRows(afterRowId: string | null, crede
   const notificationLimit = 50;
   const query = new URLSearchParams({
     select: "id,page_id,page_name,thread_id,customer_id,customer_name,facebook_name,message_id,dedupe_key,speaker,is_sent,time,occurred_at,time_th,message_time_display,customer_message_text,message_text,has_attachment,attachment_type,attachment_url,attachment_urls,attachments_raw,tracking_number,drakside_tracking_message,facebook_tracking_message",
-    id: `gt.${BigInt(afterRowId).toString()}`,
-    order: "id.asc",
+    message_row_id: `gt.${BigInt(afterRowId).toString()}`,
+    order: "message_row_id.asc",
     limit: String(notificationLimit),
   });
   const page = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_CUSTOMER_TABLE)}?${query.toString()}`, "chat", credentials);
@@ -674,14 +674,14 @@ export async function fetchChatNotificationRows(afterRowId: string | null, crede
     .filter(row => {
       const messageId = String(row.message_id ?? "").trim();
       const dedupeKey = String(row.dedupe_key ?? "").trim();
-      const key = messageId ? `message:${messageId}` : dedupeKey ? `dedupe:${dedupeKey}` : `row:${String(row.id ?? "")}`;
+      const key = messageId ? `message:${messageId}` : dedupeKey ? `dedupe:${dedupeKey}` : `row:${String(row.message_row_id ?? "")}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
     })
     .map(row => ({ ...row, _source_table: CHAT_CUSTOMER_TABLE }));
   const cursorRowId = page
-    .map(row => String(row.id ?? ""))
+    .map(row => String(row.message_row_id ?? ""))
     .filter(value => /^\d+$/.test(value))
     .sort((a, b) => BigInt(b) > BigInt(a) ? 1 : BigInt(b) < BigInt(a) ? -1 : 0)[0] ?? afterRowId;
   return { rows, cursorRowId };
