@@ -693,7 +693,9 @@ export default function MobileInbox() {
   const selectedMetaConversationUrl = buildMetaConversationUrl(selected?.chatLinkKey || (selectedPageId && selectedThreadId ? `${selectedPageId}_t_${selectedThreadId}` : ""));
   const selectedCustomerId = selected?.customerId ?? "";
   const selectedTrackingNumber = String(selected?.tracking_number ?? "").trim();
-  const selectedTrackingMessage = String(selected?.drakside_tracking_message ?? "").trim() || selectedTrackingNumber;
+  const selectedTrackingMessage = String(selected?.facebook_tracking_message ?? "").trim()
+    || String(selected?.drakside_tracking_message ?? "").trim()
+    || selectedTrackingNumber;
   const messagesQuery = trpc.chat.messages.useQuery({ pageId: selectedPageId, threadId: selectedThreadId, surface: "mobile" }, { enabled: hasConfig && platform === "facebook" && openRoom && Boolean(selectedPageId && selectedThreadId), staleTime: 5 * 60_000, gcTime: 30 * 60_000, refetchInterval: 8_000, refetchIntervalInBackground: false, refetchOnWindowFocus: false, refetchOnReconnect: true, select: mapChatRowsToMessages });
   const runManualRefresh = (refresh: () => Promise<unknown>) => {
     const requestId = ++manualRefreshRequestIdRef.current;

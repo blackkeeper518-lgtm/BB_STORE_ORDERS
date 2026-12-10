@@ -212,6 +212,22 @@ describe("ChatHub read contract v5", () => {
     expect(withoutStatus.delivery_status).toBeNull();
   });
 
+  it("keeps the Facebook tracking message when it is the only populated tracking field", () => {
+    const [thread] = mapChatRowsToThreads([{
+      _source_table: "🌠BINARY_xXx_CHAT_HUB",
+      page_id: "page-1",
+      thread_id: "thread-1",
+      speaker: "page",
+      message_text: "ส่งเลขพัสดุแล้ว",
+      facebook_tracking_message: "📌 แจ้งเลขพัสดุ: TH123456789TH",
+      occurred_at: "2026-12-09T10:00:00.000Z",
+    }]);
+
+    expect(thread.facebook_tracking_message).toBe("📌 แจ้งเลขพัสดุ: TH123456789TH");
+    expect(thread.drakside_tracking_message).toBeNull();
+    expect(thread.tracking_number).toBeNull();
+  });
+
   it("uses facebook_name first and never displays the bill customer_name as the room name", () => {
     const [thread] = mapChatRowsToThreads([
       {

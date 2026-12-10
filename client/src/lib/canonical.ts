@@ -813,7 +813,8 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
     // the newest parcel candidate, with tracking timestamps as a fallback.
     const trackingNumber = String(row.tracking_number ?? "").trim();
     const darksideTrackingMessage = String(row.drakside_tracking_message ?? "").trim();
-    if (trackingNumber || darksideTrackingMessage) {
+    const facebookTrackingMessage = String(row.facebook_tracking_message ?? "").trim();
+    if (trackingNumber || darksideTrackingMessage || facebookTrackingMessage) {
       const trackingSourceTime = [
         row.order_time_display, row.tracking_created_at, row.tracking_number_created_at,
         row.tracking_time, row.tracking_at, row.tracking_sent_at,
