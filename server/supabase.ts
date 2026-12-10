@@ -325,7 +325,7 @@ export async function lookupParcelByPhone(phone: string) {
   }
   throw new Error(`function_get_parcel_by_phone_v2 HTTP ${lastStatus}: ${lastText.slice(0, 300)}`);
 }
-export async function searchChatTrackingMessages(phone: string, _surface: "web" | "mobile" = "web") {
+export async function searchChatTrackingMessages(phone: string, surface: "web" | "mobile" = "web") {
   const searchPhone = String(phone ?? "").replace(/\D/g, "");
   if (!/^0\d{9}$/.test(searchPhone)) throw new Error("กรุณากรอกเบอร์โทรศัพท์ 10 หลัก");
   const params = new URLSearchParams({
@@ -335,9 +335,13 @@ export async function searchChatTrackingMessages(phone: string, _surface: "web" 
     order: "occurred_at.desc",
     limit: "200",
   });
-  const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TABLE)}?${params.toString()}`, "chat");
+  const [rows, activePageIds] = await Promise.all([
+    supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TABLE)}?${params.toString()}`, "chat"),
+    getActiveChatPageIds(undefined, surface),
+  ]);
   const seen = new Set<string>();
-  const data = rows.filter(row => [row.tracking_number, row.drakside_tracking_message, row.facebook_tracking_message].some(value => String(value ?? "").trim()))
+  const data = rows.filter(row => !activePageIds || activePageIds.has(String(row.page_id ?? "").trim()))
+    .filter(row => [row.tracking_number, row.drakside_tracking_message, row.facebook_tracking_message].some(value => String(value ?? "").trim()))
     .filter(row => {
       const key = [row.page_id, row.thread_id, row.tracking_number, row.drakside_tracking_message, row.facebook_tracking_message].map(value => String(value ?? "").trim()).join("\u0000");
       if (seen.has(key)) return false;
@@ -391,12 +395,25 @@ export async function searchMobileParcels(term: string) {
   const isTracking = /^TH[A-Z0-9-]{6,40}$/.test(tracking);
   if (!isPhone && !isTracking) return [];
   const parcelFields = "tracking_number,pickup_date,phone_number,recipient_name,address,cod_amount,delivery_status,sent_at,source_lane,order_number";
-  const parcelPromise: Promise<Array<Record<string, unknown>>> = isPhone
+  const room3Promise: Promise<Array<Record<string, unknown>>> = isPhone
     ? lookupParcelByPhone(phone).then(result => {
         const data = result && typeof result === "object" && Array.isArray((result as Record<string, unknown>).data) ? (result as Record<string, unknown>).data : result;
-        return Array.isArray(data) ? data.filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object").slice(0, 20) : [];
-      })
-    : supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("parcels")}?${new URLSearchParams({ select: parcelFields, or: `(tracking_number.eq.${tracking},tracking_number.ilike.${tracking}*)`, order: "pickup_date.desc", limit: "20" }).toString()}`, "parcel");
+        return Array.isArray(data)
+          ? data.filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object").slice(0, 50).map(row => ({ ...row, phone_number: row.phone_number ?? row.phone, source: "ROOM_3_RPC" }))
+          : [];
+      }).catch(() => [])
+    : Promise.resolve([]);
+  const publicParcelsPromise: Promise<Array<Record<string, unknown>>> = supabaseGet<Array<Record<string, unknown>>>(
+    `${encodeURIComponent("parcels")}?${new URLSearchParams({
+      select: parcelFields,
+      ...(isPhone
+        ? { or: `(phone_number.eq.${phone},phone_number.ilike.*${phone.slice(-9)})` }
+        : { or: `(tracking_number.eq.${tracking},tracking_number.ilike.${tracking}*)` }),
+      order: "pickup_date.desc.nullslast",
+      limit: "50",
+    }).toString()}`,
+    "parcel",
+  ).then(rows => rows.map(row => ({ ...row, source: "PUBLIC_PARCELS" }))).catch(() => []);
   const chatPromise: Promise<Array<Record<string, unknown>>> = isPhone ? (async () => {
     const params = new URLSearchParams({
       select: "id,chat_link_key,page_id,page_name,thread_id,customer_name,facebook_name,phone,tracking_number,drakside_tracking_message,facebook_tracking_message,order_number_display,order_time_display,occurred_at,shipping_carrier",
@@ -405,14 +422,18 @@ export async function searchMobileParcels(term: string) {
       order: "occurred_at.desc",
       limit: "50",
     });
-    const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TABLE)}?${params.toString()}`, "chat");
+    const [rows, activePageIds] = await Promise.all([
+      supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TABLE)}?${params.toString()}`, "chat"),
+      getActiveChatPageIds(undefined, "mobile"),
+    ]);
     return rows
+      .filter(row => !activePageIds || activePageIds.has(String(row.page_id ?? "").trim()))
       .filter(row => [row.tracking_number, row.drakside_tracking_message, row.facebook_tracking_message].some(value => String(value ?? "").trim()))
       .slice(0, 20)
       .map(row => ({ ...row, phone_number: row.phone, recipient_name: row.customer_name, source: "chat-auto-send" }));
   })() : Promise.resolve([]);
-  const [parcelRows, chatRows] = await Promise.all([parcelPromise, chatPromise]);
-  const merged = [...parcelRows, ...chatRows];
+  const [room3Rows, publicParcelRows, chatRows] = await Promise.all([room3Promise, publicParcelsPromise, chatPromise]);
+  const merged = [...room3Rows, ...publicParcelRows, ...chatRows];
   const seen = new Set<string>();
   return merged.filter(row => {
     const key = `${String(row.tracking_number ?? "").trim().toUpperCase()}|${String(row.page_id ?? "").trim()}|${String(row.thread_id ?? "").trim()}`;
@@ -546,6 +567,15 @@ function isChatStatusEnabled(value: unknown) {
 function effectiveWebStatus(row: Record<string, unknown>) {
   return Object.prototype.hasOwnProperty.call(row, "status_web") && String(row.status_web ?? "").trim() ? row.status_web : row.status;
 }
+function effectiveChatStatus(row: Record<string, unknown>, surface: "web" | "mobile") {
+  return surface === "mobile" ? row.status : effectiveWebStatus(row);
+}
+async function getActiveChatPageIds(credentials?: ChatSupabaseCredentials, surface: "web" | "mobile" = "web") {
+  const query = new URLSearchParams({ select: "page_id,status,status_web", limit: "5000" });
+  const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)}?${query.toString()}`, "chat", credentials);
+  if (!rows.some(row => Object.prototype.hasOwnProperty.call(row, "status_web") || Object.prototype.hasOwnProperty.call(row, "status"))) return null;
+  return new Set(rows.filter(row => isChatStatusEnabled(effectiveChatStatus(row, surface))).map(row => String(row.page_id ?? "").trim()).filter(Boolean));
+}
 export async function fetchChatPages(credentials?: ChatSupabaseCredentials) {
   const query = new URLSearchParams({ select: "page_id,page_name,status,status_web,updated_at", order: "page_id.asc", limit: "5000" });
   const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)}?${query.toString()}`, "chat", credentials);
@@ -576,6 +606,10 @@ export async function setChatPageAppStatus(pageId: string, enabled: boolean, cre
   const query = `${encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)}?page_id=eq.${encodeURIComponent(pageId)}`;
   return supabasePatch<Array<Record<string, unknown>>>(query, { status: enabled ? "ON" : "OFF" }, "chat", credentials);
 }
+export async function assertChatPageEnabled(pageId: string, credentials?: ChatSupabaseCredentials, surface: "web" | "mobile" = "web") {
+  const activeIds = await getActiveChatPageIds(credentials, surface);
+  if (activeIds && !activeIds.has(pageId.trim())) throw new Error("เพจนี้ถูกปิดใช้งานโดยผู้ดูแลระบบ");
+}
 const CHAT_HUB_SELECT = [
   "source_table", "speaker", "page_id", "thread_id", "chat_link_key", "page_name", "portal_key",
   "customer_id", "customer_name", "facebook_name", "recipient_id", "recipient_name", "profile_picture_url",
@@ -586,7 +620,7 @@ const CHAT_HUB_SELECT = [
   "manus_for_packer", "tracking_number", "parcel_status_emoji", "delivery_status", "shipping_carrier",
   "facebook_tracking_message", "drakside_tracking_message", "created_at",
 ].join(",");
-const CHAT_HUB_MAX_ROOMS = 300;
+const CHAT_HUB_MAX_ROOMS = 200;
 type ChatHubPageInput = { limit: number; afterOccurredAt?: string | null };
 export async function fetchChatThreadRows(credentials?: ChatSupabaseCredentials, _surface: "web" | "mobile" = "web") {
   const result = await fetchChatThreadRowsPage({ limit: CHAT_HUB_MAX_ROOMS }, credentials);

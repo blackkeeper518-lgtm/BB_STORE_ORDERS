@@ -30,7 +30,7 @@ function pageFetch(page: Record<string, unknown>) {
   return { fetchMock, requests };
 }
 
-describe("Meta Page switch decoupling", () => {
+describe("Meta Page surface status", () => {
   it("allows web replies when status_web is ON even if app status is OFF", async () => {
     const { fetchMock, requests } = pageFetch({
       page_id: "page-123",
@@ -47,12 +47,12 @@ describe("Meta Page switch decoupling", () => {
     }, credentials)).resolves.toEqual({ message_id: "meta-message-1" });
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(new URL(requests[0]).searchParams.get("select")).toBe("page_id,page_name,access_token");
+    expect(new URL(requests[0]).searchParams.get("select")).toBe("page_id,page_name,access_token,status,status_web");
     expect(requests[1]).toContain("graph.facebook.com");
   });
 
-  it("allows mobile replies when app status is OFF as long as a Page Token exists", async () => {
-    const { fetchMock, requests } = pageFetch({
+  it("keeps mobile replies disabled when status is OFF even if status_web is ON", async () => {
+    const { fetchMock } = pageFetch({
       page_id: "page-123",
       access_token: "test-page-token",
       status: "OFF",
@@ -64,14 +64,13 @@ describe("Meta Page switch decoupling", () => {
       recipientId: "customer-1",
       text: "ตอบจากมือถือ",
       surface: "mobile",
-    }, credentials)).resolves.toEqual({ message_id: "meta-message-1" });
+    }, credentials)).rejects.toThrow("disabled for mobile (status=OFF)");
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(requests[1]).toContain("graph.facebook.com");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("allows web replies when web status is OFF as long as a Page Token exists", async () => {
-    const { fetchMock, requests } = pageFetch({
+  it("blocks web replies when status_web is OFF even if app status is ON", async () => {
+    const { fetchMock } = pageFetch({
       page_id: "page-123",
       access_token: "test-page-token",
       status: "ON",
@@ -83,10 +82,9 @@ describe("Meta Page switch decoupling", () => {
       recipientId: "customer-1",
       text: "เว็บถูกปิด",
       surface: "web",
-    }, credentials)).resolves.toEqual({ message_id: "meta-message-1" });
+    }, credentials)).rejects.toThrow("disabled for web (status=OFF)");
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(requests[1]).toContain("graph.facebook.com");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("does not retry Meta internal error -1/2018012 and preserves its trace id", async () => {

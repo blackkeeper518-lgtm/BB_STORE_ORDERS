@@ -632,10 +632,8 @@ function normalizeChatReadRows(sourceRows: any[]) {
       : isPage
         ? row.page_message_text || row.message_text || row.page_latest_message || row.text || row.message
         : row.customer_message_text || row.message_text || row.text || row.message;
-    const roomSnapshotPreview = row._source_table === "🌠BINARY_xXx_CHAT_HUB" ? row.preview : null;
-    const normalizedText = asText(text).trim() ? text : roomSnapshotPreview;
-    if (!asText(normalizedText).trim() && !hasChatAttachment(row)) return [];
-    return [normalizeOne(row, speaker, normalizedText)];
+    if (!asText(text).trim() && !hasChatAttachment(row)) return [];
+    return [normalizeOne(row, speaker, text)];
   }).sort((a, b) => {
     const timeDifference = (chatDateMs(a._occurred) ?? 0) - (chatDateMs(b._occurred) ?? 0);
     if (timeDifference) return timeDifference;

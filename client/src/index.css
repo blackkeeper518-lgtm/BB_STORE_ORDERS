@@ -1107,12 +1107,6 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-conversation-header strong { color:#172b34; font-size:16px; }
 .mobile-inbox-conversation-header small { margin-top:3px; color:#7b8d91; font-size:11px; }
 .mobile-inbox-timeline { min-height:0; flex:1; overflow-y:auto; padding:18px 14px; background:#f1f6f5; }
-.mobile-inbox-tracking-slot { margin:14px 0 4px; border:1px solid rgba(44,145,159,.35); border-left:4px solid #2c91a0; border-radius:14px; padding:11px 12px; background:linear-gradient(145deg,rgba(234,250,248,.96),rgba(220,242,240,.9)); color:#21444b; box-shadow:0 2px 8px rgba(36,102,108,.1); }
-.mobile-inbox-tracking-slot-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
-.mobile-inbox-tracking-slot-head strong { color:#146d79; font-size:13px; }
-.mobile-inbox-tracking-slot-head span,.mobile-inbox-tracking-slot small { color:#668488; font-size:10px; }
-.mobile-inbox-tracking-slot pre { max-height:180px; margin:8px 0 5px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-size:13px; line-height:1.42; }
-.mobile-inbox-tracking-slot small { display:block; line-height:1.35; }
 .mobile-inbox-message-row { display:flex; flex-direction:column; align-items:flex-start; margin:4px 0; }
 .mobile-inbox-message-row.is-outgoing { align-items:flex-end; }
 .mobile-inbox-message-select { display:inline-flex; align-items:center; gap:4px; min-height:24px; margin:4px 0 0 6px; padding:3px 8px; border:1px solid rgba(157,124,255,.32); border-radius:999px; background:rgba(19,14,34,.78); color:#c7b7ff; font-size:10px; font-weight:600; line-height:1.2; cursor:pointer; transition:background .16s ease,border-color .16s ease,color .16s ease; }
@@ -5288,6 +5282,33 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   }
   .mobile-inbox-page .mobile-inbox-compose-row > button.mobile-inbox-tracking-ready::before { opacity: .85; transform: translateY(-5px); }
 }
+
+/* Search drawer inside an open room: floating, reversible, and independent from the timeline. */
+.mobile-inbox-room-search-button { display:inline-grid; width:40px; height:40px; flex:none; place-items:center; border:1px solid rgba(103,232,249,.42); border-radius:13px; background:rgba(8,25,42,.72); color:#a5f3fc; box-shadow:0 0 10px rgba(34,211,238,.18); }
+.mobile-inbox-room-search-button:hover { border-color:rgba(165,243,252,.86); box-shadow:0 0 15px rgba(34,211,238,.42); }
+.mobile-inbox-room-search-button svg { width:18px; height:18px; }
+.mobile-inbox-room-search-panel { position:relative; z-index:8; margin:8px 10px 0; overflow:hidden; border:1px solid rgba(103,232,249,.46); border-radius:16px; background:linear-gradient(145deg,rgba(8,31,48,.98),rgba(24,10,42,.97)); box-shadow:0 10px 30px rgba(0,0,0,.42),0 0 24px rgba(34,211,238,.2); animation:mobile-room-search-slide .22s ease-out both; }
+.mobile-inbox-room-search-head { display:flex; min-height:48px; align-items:center; gap:8px; padding:7px 9px; border-bottom:1px solid rgba(165,243,252,.14); }
+.mobile-inbox-room-search-head > svg { width:17px; height:17px; flex:none; color:#67e8f9; }
+.mobile-inbox-room-search-head input { min-width:0; flex:1; border:0; outline:0; background:transparent; color:#ecfeff; font-size:13px; }
+.mobile-inbox-room-search-head input::placeholder { color:rgba(207,250,254,.52); }
+.mobile-inbox-room-search-head > button { display:grid; width:30px; height:30px; flex:none; place-items:center; border-radius:9px; color:rgba(236,254,255,.7); }
+.mobile-inbox-room-search-head > button:hover { background:rgba(255,255,255,.1); color:#fff; }
+.mobile-inbox-room-search-results { display:grid; max-height:34dvh; gap:5px; overflow:auto; padding:8px; }
+.mobile-inbox-room-search-results > button, .mobile-inbox-room-search-result, .mobile-inbox-room-search-parcel { display:grid; min-width:0; gap:2px; padding:9px 10px; border:1px solid rgba(165,243,252,.12); border-radius:11px; background:rgba(255,255,255,.045); color:#ecfeff; text-align:left; }
+.mobile-inbox-room-search-results > button:hover, .mobile-inbox-room-search-result:hover, .mobile-inbox-room-search-parcel:hover { border-color:rgba(103,232,249,.56); background:rgba(34,211,238,.1); }
+.mobile-inbox-room-search-results strong, .mobile-inbox-room-search-parcel strong, .mobile-inbox-room-search-result strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+.mobile-inbox-room-search-results span, .mobile-inbox-room-search-parcel span, .mobile-inbox-room-search-result span, .mobile-inbox-room-search-results small { overflow:hidden; color:rgba(207,250,254,.62); font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.mobile-inbox-room-search-result { grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+.mobile-inbox-room-search-result strong, .mobile-inbox-room-search-result span { grid-column:1; }
+.mobile-inbox-room-search-result > button { display:grid; grid-column:2; grid-row:1 / span 2; width:30px; height:30px; place-items:center; border:1px solid rgba(103,232,249,.36); border-radius:8px; color:#a5f3fc; }
+.mobile-inbox-room-search-result > button svg { width:15px; height:15px; }
+.mobile-inbox-room-search-result > small { grid-column:2; grid-row:1 / span 2; align-self:center; }
+.mobile-inbox-room-search-parcel { grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+.mobile-inbox-room-search-parcel strong, .mobile-inbox-room-search-parcel span { grid-column:1; }
+.mobile-inbox-room-search-parcel button { grid-column:2; grid-row:1 / span 2; border:1px solid rgba(103,232,249,.36); border-radius:8px; padding:5px 8px; color:#a5f3fc; font-size:10px; }
+@keyframes mobile-room-search-slide { from { opacity:0; transform:translateY(-12px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
+@media (prefers-reduced-motion:reduce) { .mobile-inbox-room-search-panel { animation:none; } }
 
 /* ORDER CONTROL KPI · theme-synced subsurface glass with etched PCB traces */
 .order-control-room .signal-metric.metric-glass {

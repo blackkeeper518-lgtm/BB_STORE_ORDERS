@@ -14,6 +14,9 @@ describe("Order Deck chat tracking lookup", () => {
     vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
       const url = String(input);
       requests.push(url);
+      if (url.includes(encodeURIComponent(CHAT_PAGE_TOKEN_TABLE))) {
+        return new Response(JSON.stringify([{ page_id: "page-1", status: "ON", status_web: "ON" }]), { status: 200, headers: { "content-type": "application/json" } });
+      }
       if (url.includes(encodeURIComponent(CHAT_PAGE_TABLE))) {
         return new Response(JSON.stringify([{
           id: 5,
@@ -39,7 +42,6 @@ describe("Order Deck chat tracking lookup", () => {
     expect(chatUrl.searchParams.get("phone")).toBe("eq.0947832752");
     expect(chatUrl.searchParams.get("select")).toContain("drakside_tracking_message");
     expect(chatUrl.searchParams.get("or")).toContain("drakside_tracking_message.not.is.null");
-    expect(requests.some(url => url.includes(encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)))).toBe(false);
     expect(requests.some(url => url.includes("rpc/get_parcel_by_phone_v2"))).toBe(false);
   });
 });

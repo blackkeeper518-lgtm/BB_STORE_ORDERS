@@ -540,7 +540,7 @@ export default function SecretGallery() {
                   <CardTitle className="flex items-center gap-2 text-sm font-semibold text-rose-100"><Facebook className="h-5 w-5 text-blue-300" />FACEBOOK PAGE MANAGER · WEB / NOTIFICATIONS</CardTitle>
                   <Button type="button" size="sm" variant="outline" onClick={() => void facebookPagesQuery.refetch()} disabled={facebookPagesQuery.isFetching} className="shrink-0 border-blue-300/25 text-blue-100">{facebookPagesQuery.isFetching ? "กำลังเชื่อม…" : "โหลดรายชื่อใหม่"}</Button>
                 </div>
-                <p className="text-xs leading-5 text-blue-100/65">ตั้งค่าแอปและเว็บแยกกัน · สวิตช์สถานะไม่ปิดกั้นการโหลดหรือส่งแชท · ปิดแจ้งเตือนได้โดยไม่ซ่อนเพจ และเลือกเสียงแยกแต่ละเพจได้ · ค่านี้บันทึกไว้ใน browser นี้</p>
+                <p className="text-xs leading-5 text-blue-100/65">ตั้งค่าแอปและเว็บแยกกัน · ปิดแจ้งเตือนได้โดยไม่ซ่อนเพจ และเลือกเสียงแยกแต่ละเพจได้ · ค่านี้บันทึกไว้ใน browser นี้</p>
               </CardHeader>
               <CardContent className="grid gap-3">
                 <div className="grid gap-3 md:grid-cols-2">
