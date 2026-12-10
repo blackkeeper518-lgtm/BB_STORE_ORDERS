@@ -521,9 +521,45 @@ const CHAT_READ_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
 const CHAT_READ_MAX_ROWS = 10_000;
 const CHAT_READ_PAGE_SIZE = 1_000;
 type ChatReadFilter = { pageId?: string; threadId?: string };
+// Keep the source-table contracts explicit. These lists mirror the current
+// CREATE TABLE + post-create migrations; the two message columns are not
+// interchangeable and must stay on their owning table.
+const CHAT_CUSTOMER_SELECT = [
+  "id", "message_row_id", "chat_link_key", "page_id", "page_name", "portal_key",
+  "assigned_agent", "assigned_hashtag", "conversation_id", "thread_id", "customer_id",
+  "customer_name", "recipient_id", "recipient_name", "message_id", "speaker", "is_sent",
+  "time", "time_th", "message_time_display", "created_at", "has_attachment", "attachment_type",
+  "attachment_url", "attachment_urls", "attachments_raw", "sticker_url", "shares_link",
+  "chat_age_hours", "is_within_24h", "can_send_standard", "is_24h_window_valid",
+  "messaging_tag_required", "dedupe_key", "sync_status", "threadId", "occurred_at",
+  "customer_chat_age_hours", "send_facebook_route", "message_text", "customer_message_text",
+  "drakside_tracking_message", "tracking_number", "parcel_status_emoji", "facebook_tracking_message",
+  "upsert_key", "order_number", "order_number_display", "order_time_display", "customer_latest_message",
+  "customer_message_time_th", "page_latest_message", "page_message_time_th", "pager_message_time_th",
+  "order_time", "cod_amount", "phone", "manus_for_packer", "facebook_name", "profile_picture_url",
+  "shipping_carrier",
+].join(",");
+const CHAT_PAGE_SELECT = [
+  "id", "message_row_id", "chat_link_key", "page_id", "page_name", "portal_key",
+  "assigned_agent", "assigned_hashtag", "conversation_id", "thread_id", "customer_id",
+  "customer_name", "recipient_id", "recipient_name", "message_id", "speaker", "is_sent",
+  "time", "time_th", "message_time_display", "created_at", "has_attachment", "attachment_type",
+  "attachment_url", "attachment_urls", "attachments_raw", "sticker_url", "shares_link",
+  "chat_age_hours", "is_within_24h", "can_send_standard", "is_24h_window_valid",
+  "messaging_tag_required", "dedupe_key", "sync_status", "threadId", "occurred_at",
+  "customer_chat_age_hours", "send_facebook_route", "message_text", "page_message_text",
+  "drakside_tracking_message", "tracking_number", "parcel_status_emoji", "facebook_tracking_message",
+  "upsert_key", "order_number", "order_number_display", "order_time_display", "time_slot_label",
+  "customer_latest_message", "customer_message_time_th", "page_latest_message", "page_message_time_th",
+  "pager_message_time_th", "order_time", "cod_amount", "phone", "manus_for_packer", "facebook_name",
+  "profile_picture_url", "shipping_carrier",
+].join(",");
+function chatSourceSelect(table: string) {
+  return table === CHAT_PAGE_TABLE ? CHAT_PAGE_SELECT : CHAT_CUSTOMER_SELECT;
+}
 function chatReadPath(table: string, filter: ChatReadFilter = {}, history = false, limit = CHAT_READ_MAX_ROWS, offset = 0) {
   const query = new URLSearchParams();
-  query.set("select", "*");
+  query.set("select", chatSourceSelect(table));
   // รายการห้องใช้ recent window เพื่อลดภาระ แต่ห้องที่เปิดอยู่ต้องเห็นประวัติทั้ง thread
   if (!history) query.set("occurred_at", `gte.${new Date(Date.now() - CHAT_READ_WINDOW_MS).toISOString()}`);
   query.set("order", "occurred_at.desc");
@@ -663,7 +699,7 @@ export async function fetchChatNotificationRows(afterRowId: string | null, crede
 
   const notificationLimit = 50;
   const query = new URLSearchParams({
-    select: "*",
+    select: CHAT_CUSTOMER_SELECT,
     message_row_id: `gt.${BigInt(afterRowId).toString()}`,
     order: "message_row_id.asc",
     limit: String(notificationLimit),
