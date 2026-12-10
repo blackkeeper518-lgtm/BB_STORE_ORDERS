@@ -177,8 +177,7 @@ export default function ChatHub() {
   const [chatHubRows, setChatHubRows] = useState<ChatHubRow[]>([]);
   const [chatSyncStatus, setChatSyncStatus] = useState("กำลังเตรียม CHAT_HUB");
   const chatHubFetchInFlightRef = useRef(false);
-  const progressiveStartedRef = useRef(false);
-  const threadsQuery = trpc.chat.threadsPage.useQuery({ surface: "web", limit: 20 }, {
+  const threadsQuery = trpc.chat.threadsPage.useQuery({ surface: "web", limit: 100 }, {
     enabled: hasServerChatConfig,
     staleTime: 10_000,
     refetchInterval: false,
@@ -211,27 +210,6 @@ export default function ChatHub() {
       return false;
     } finally { chatHubFetchInFlightRef.current = false; }
   };
-  useEffect(() => {
-    if (!threadsQuery.data?.rows?.length || progressiveStartedRef.current || !hasServerChatConfig) return;
-    progressiveStartedRef.current = true;
-    let cancelled = false;
-    const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
-    const runProgressive = async () => {
-      await wait(5_000);
-      if (cancelled) return;
-      await fetchChatHubStage(100, "progressive +5s");
-      await wait(10_000);
-      if (cancelled) return;
-      await fetchChatHubStage(200, "progressive +15s");
-      while (!cancelled) {
-        const active = typeof document === "undefined" || document.visibilityState === "visible";
-        await wait(active ? 5_000 : 30_000);
-        if (!cancelled) await fetchChatHubStage(100, active ? "active delta poll 5s" : "background delta poll 30s");
-      }
-    };
-    void runProgressive();
-    return () => { cancelled = true; progressiveStartedRef.current = false; };
-  }, [hasServerChatConfig, threadsQuery.data?.rows?.length]);
   // ปิดชั่วคราว: ตัวกรอง/สวิตช์เพจไม่ควรเป็น dependency ของการเปิดห้องแชท
   const pageCatalogQuery = trpc.chat.pages.useQuery(undefined, { enabled: false, staleTime: 60_000, refetchInterval: false, refetchOnWindowFocus: false, retry: false });
   const setPageWebStatus = trpc.chat.setPageWebStatus.useMutation({ onSuccess: () => { void pageCatalogQuery.refetch(); } });
