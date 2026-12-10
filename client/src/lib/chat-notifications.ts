@@ -256,7 +256,7 @@ export function reconcileChatNotificationRows(
       customerName: String(row.facebook_name ?? "").trim(),
       message: text || "ส่งไฟล์แนบ",
       messageId,
-      messageAt: String(row.occurred_at ?? row.time ?? row.customer_message_time_th ?? "").trim() || null,
+      messageAt: String(row.message_time_display ?? "").trim() || null,
       count: (existing?.count ?? 0) + 1,
       updatedAt: now,
       kind,

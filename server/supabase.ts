@@ -612,14 +612,10 @@ export async function assertChatPageEnabled(pageId: string, credentials?: ChatSu
   if (activeIds && !activeIds.has(pageId.trim())) throw new Error("เพจนี้ถูกปิดใช้งานโดยผู้ดูแลระบบ");
 }
 const CHAT_HUB_SELECT = [
-  "source_table", "speaker", "page_id", "thread_id", "chat_link_key", "page_name", "portal_key",
-  "customer_id", "customer_name", "facebook_name", "recipient_id", "recipient_name", "profile_picture_url",
-  "message_id", "dedupe_key", "message_row_id", "occurred_at", "time", "time_th", "message_time_display",
-  "preview", "customer_message_text", "page_message_text", "message_text", "has_attachment", "attachment_type",
-  "attachment_url", "attachment_urls", "attachments_raw", "sticker_url", "is_sent", "sync_status",
-  "order_number", "order_number_display", "order_time", "order_time_display", "cod_amount", "phone",
-  "manus_for_packer", "tracking_number", "parcel_status_emoji", "delivery_status", "shipping_carrier",
-  "facebook_tracking_message", "drakside_tracking_message", "created_at",
+  "source_table", "page_id", "page_name", "portal_key", "assigned_agent", "assigned_hashtag",
+  "thread_id", "customer_id", "customer_name", "recipient_id", "facebook_name", "profile_picture_url",
+  "message_id", "dedupe_key", "chat_link_key", "parcel_status_emoji", "speaker", "is_sent",
+  "time", "occurred_at", "time_th", "message_time_display", "has_attachment", "attachment_type", "preview",
 ].join(",");
 const CHAT_HUB_INITIAL_ROOMS = 50;
 const CHAT_HUB_MAX_ROOMS = 300;
@@ -634,7 +630,7 @@ export async function fetchChatThreadRowsPage(input: ChatHubPageInput | number, 
   const requestedLimit = typeof input === "number" ? CHAT_HUB_INITIAL_ROOMS : input.limit;
   const limit = Math.max(1, Math.min(CHAT_HUB_MAX_ROOMS, Math.floor(requestedLimit)));
   const afterOccurredAt = typeof input === "number" ? null : input.afterOccurredAt;
-  const query = new URLSearchParams({ select: CHAT_HUB_SELECT, order: "occurred_at.desc,message_row_id.desc", limit: String(limit) });
+  const query = new URLSearchParams({ select: CHAT_HUB_SELECT, order: "occurred_at.desc", limit: String(limit) });
   if (afterOccurredAt) query.set("occurred_at", `lt.${afterOccurredAt}`);
   const startedAt = Date.now();
   const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_HUB_VIEW)}?${query.toString()}`, "chat", credentials);
@@ -740,32 +736,13 @@ export async function saveChatProductHighlights(appKey: "SNIPER_ORDERS", product
 }
 export async function supabasePatch<T>(path: string, body: unknown, project: SupabaseProject = "main", browserChatCredentials?: ChatSupabaseCredentials): Promise<T> { const { baseUrl, key } = config(project); const response = await fetchSupabaseWithTimeout(`${baseUrl}/rest/v1/${path.replace(/^\/+/, "")}`, { method: "PATCH", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Prefer: "return=representation" }, body: JSON.stringify(body) }, project === "chat" ? 15_000 : 30_000); if (!response.ok) throw new Error(`Supabase returned HTTP ${response.status}: ${(await response.text()).slice(0, 500)}`); const text = await response.text(); return (text ? JSON.parse(text) : []) as T; }
 export async function supabaseDelete<T>(path: string, project: SupabaseProject = "main", browserChatCredentials?: ChatSupabaseCredentials): Promise<T> { const { baseUrl, key } = config(project); const response = await fetch(`${baseUrl}/rest/v1/${path.replace(/^\/+/, "")}`, { method: "DELETE", headers: { apikey: key, Authorization: `Bearer ${key}`, Prefer: "return=representation" } }); if (!response.ok) throw new Error(`Supabase returned HTTP ${response.status}: ${(await response.text()).slice(0, 500)}`); const text = await response.text(); return (text ? JSON.parse(text) : []) as T; }
-function formatOutgoingChatDisplayTime(value: Date) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Bangkok",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(value);
-  const get = (type: string) => parts.find(part => part.type === type)?.value ?? "";
-  const today = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  const messageDay = `${get("day")}/${get("month")}/${get("year")}`;
-  return messageDay === today ? `${get("hour")}:${get("minute")}` : `${get("day")}/${get("month")}/${Number(get("year")) + 543} ${get("hour")}:${get("minute")}:${get("second")}`;
-}
 export async function recordOutgoingChatMessage(input: { portalKey?: string; chatLinkKey?: string; pageId: string; pageName?: string; facebookName?: string; threadId: string; recipientId: string; messageId?: string; text?: string; imageUrl?: string; occurredAt?: Date }, credentials?: ChatSupabaseCredentials) {
-  const occurredAt = input.occurredAt ?? new Date();
-  const iso = occurredAt.toISOString();
-  const displayTime = formatOutgoingChatDisplayTime(occurredAt);
   const messageId = input.messageId?.trim() || null;
   const roomChatLinkKey = input.chatLinkKey?.trim() || `${input.pageId}_t_${input.threadId}`;
   // ST's current Pg schema uses chat_link_key as the primary key even though
   // one room contains many messages. Keep the canonical room key as a prefix,
   // but make each persisted outgoing row unique so polling cannot lose it.
-  const chatLinkKey = `${roomChatLinkKey}:${messageId || iso}`;
+  const chatLinkKey = `${roomChatLinkKey}:${messageId || "outgoing"}`;
   // Pg Chat is append-only for outgoing messages. Keep this payload limited to
   // columns that exist in Pg_Chat⭐BINARY_xXx_STAR; do not write to the order
   // control table from the chat lane.
@@ -781,9 +758,6 @@ export async function recordOutgoingChatMessage(input: { portalKey?: string; cha
     message_id: messageId,
     speaker: "page",
     is_sent: true,
-    time: iso,
-    occurred_at: iso,
-    message_time_display: displayTime,
     message_text: input.text?.trim() || (input.imageUrl ? "📷 ส่งรูปภาพ" : null),
     page_message_text: input.text?.trim() || (input.imageUrl ? "📷 ส่งรูปภาพ" : null),
     has_attachment: Boolean(attachmentUrl),
@@ -791,10 +765,8 @@ export async function recordOutgoingChatMessage(input: { portalKey?: string; cha
     attachment_url: attachmentUrl,
     attachment_urls: attachmentUrl ? [attachmentUrl] : [],
     attachments_raw: attachmentUrl ? [{ url: attachmentUrl, type: "image" }] : [],
-    page_latest_message: input.text?.trim() || (input.imageUrl ? "📷 ส่งรูปภาพ" : null),
-    page_message_time_th: displayTime,
     sync_status: "SENT",
-    dedupe_key: messageId ? `${roomChatLinkKey}:${messageId}` : `${roomChatLinkKey}:${iso}`,
+    dedupe_key: messageId ? `${roomChatLinkKey}:${messageId}` : chatLinkKey,
   };
   const isMissingPageMessageTextColumn = (error: unknown) => {
     const message = error instanceof Error ? error.message : String(error ?? "");

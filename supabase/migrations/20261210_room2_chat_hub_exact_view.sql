@@ -1,209 +1,89 @@
 -- ROOM2 · 🌌BB_CHAT#DARKSIDE
--- Central room view for the two ROOM2 chat lanes.
--- One latest row per page_id + thread_id. Message history remains in the base tables.
--- The ALTER statements are additive only; no existing rows are dropped.
+-- Central room-card view: latest Cust row + latest Pg row, then latest per room.
+-- This migration only creates the view; it does not alter either n8n-owned table.
 
 begin;
-
-alter table public."Cust_Chat⭐BINARY_xXx_STAR"
-  add column if not exists assigned_agent text,
-  add column if not exists assigned_hashtag text,
-  add column if not exists recipient_name text,
-  add column if not exists profile_picture_url text,
-  add column if not exists customer_message_text text,
-  add column if not exists page_message_text text,
-  add column if not exists message_text text,
-  add column if not exists created_at timestamptz default now(),
-  add column if not exists source_lane text,
-  add column if not exists message_row_id bigint,
-  add column if not exists shares_link text,
-  add column if not exists send_facebook_route text,
-  add column if not exists is_24h_window_valid boolean,
-  add column if not exists is_within_24h boolean,
-  add column if not exists can_send_standard boolean,
-  add column if not exists customer_chat_age_hours numeric,
-  add column if not exists chat_age_hours numeric,
-  add column if not exists messaging_tag_required text,
-  add column if not exists order_number text,
-  add column if not exists order_number_display text,
-  add column if not exists order_time text,
-  add column if not exists order_time_display text,
-  add column if not exists cod_amount numeric,
-  add column if not exists manus_for_packer text,
-  add column if not exists shipping_carrier text,
-  add column if not exists delivery_status text;
-
-alter table public."Pg_Chat⭐BINARY_xXx_STAR"
-  add column if not exists assigned_agent text,
-  add column if not exists assigned_hashtag text,
-  add column if not exists recipient_name text,
-  add column if not exists profile_picture_url text,
-  add column if not exists customer_message_text text,
-  add column if not exists page_message_text text,
-  add column if not exists message_text text,
-  add column if not exists created_at timestamptz default now(),
-  add column if not exists source_lane text,
-  add column if not exists message_row_id bigint,
-  add column if not exists shares_link text,
-  add column if not exists send_facebook_route text,
-  add column if not exists is_24h_window_valid boolean,
-  add column if not exists is_within_24h boolean,
-  add column if not exists can_send_standard boolean,
-  add column if not exists customer_chat_age_hours numeric,
-  add column if not exists chat_age_hours numeric,
-  add column if not exists messaging_tag_required text,
-  add column if not exists order_number text,
-  add column if not exists order_number_display text,
-  add column if not exists order_time text,
-  add column if not exists order_time_display text,
-  add column if not exists cod_amount numeric,
-  add column if not exists manus_for_packer text,
-  add column if not exists shipping_carrier text,
-  add column if not exists delivery_status text;
 
 drop view if exists public."🌠BINARY_xXx_CHAT_HUB";
 
 create view public."🌠BINARY_xXx_CHAT_HUB"
-with (security_invoker = true)
-as
-with source_rows as (
-  select
+with (security_invoker = false) as
+with latest_cust as (
+  select distinct on (page_id, thread_id)
     'Cust_Chat⭐BINARY_xXx_STAR'::text as source_table,
-    c.page_id,
-    c.page_name,
-    c.portal_key,
-    c.assigned_agent,
-    c.assigned_hashtag,
-    c."threadId",
-    c.thread_id,
-    c.customer_id,
-    c.customer_name,
-    c.recipient_id,
-    c.recipient_name,
-    c.facebook_name,
-    c.profile_picture_url,
-    c.message_id,
-    c.dedupe_key,
-    c.chat_link_key,
-    c.parcel_status_emoji,
-    c.speaker,
-    c.is_sent,
-    c."time",
-    c.occurred_at,
-    c.time_th,
-    c.message_time_display,
-    c.has_attachment,
-    c.attachment_type,
-    c.attachment_url,
-    c.attachment_urls,
-    c.attachments_raw,
-    c.sticker_url,
-    c.shares_link,
-    c.send_facebook_route,
-    c.is_24h_window_valid,
-    c.is_within_24h,
-    c.can_send_standard,
-    c.customer_chat_age_hours,
-    c.chat_age_hours,
-    c.messaging_tag_required,
-    c.customer_message_text,
-    c.customer_message_time_th,
-    c.page_message_text,
-    c.page_message_time_th,
-    c.source_lane,
-    c.sync_status,
-    c.tracking_number,
-    c.facebook_tracking_message,
-    c.drakside_tracking_message,
-    c.phone,
-    c.order_number,
-    c.order_number_display,
-    c.order_time,
-    c.order_time_display,
-    c.cod_amount,
-    c.manus_for_packer,
-    c.shipping_carrier,
-    c.delivery_status,
-    coalesce(nullif(c.customer_message_text, ''), nullif(c.message_text, '')) as preview,
-    coalesce(nullif(c.customer_message_text, ''), nullif(c.message_text, '')) as message_text,
-    c.message_row_id::text as message_row_id,
-    c.created_at
-  from public."Cust_Chat⭐BINARY_xXx_STAR" c
-  where nullif(trim(c.page_id), '') is not null
-    and nullif(trim(c.thread_id), '') is not null
-
-  union all
-
-  select
-    'Pg_Chat⭐BINARY_xXx_STAR'::text as source_table,
-    p.page_id,
-    p.page_name,
-    p.portal_key,
-    p.assigned_agent,
-    p.assigned_hashtag,
-    p."threadId",
-    p.thread_id,
-    p.customer_id,
-    p.customer_name,
-    p.recipient_id,
-    p.recipient_name,
-    p.facebook_name,
-    p.profile_picture_url,
-    p.message_id,
-    p.dedupe_key,
-    p.chat_link_key,
-    p.parcel_status_emoji,
-    p.speaker,
-    p.is_sent,
-    p."time",
-    p.occurred_at,
-    p.time_th,
-    p.message_time_display,
-    p.has_attachment,
-    p.attachment_type,
-    p.attachment_url,
-    p.attachment_urls,
-    p.attachments_raw,
-    p.sticker_url,
-    p.shares_link,
-    p.send_facebook_route,
-    p.is_24h_window_valid,
-    p.is_within_24h,
-    p.can_send_standard,
-    p.customer_chat_age_hours,
-    p.chat_age_hours,
-    p.messaging_tag_required,
-    p.customer_message_text,
-    p.customer_message_time_th,
-    p.page_message_text,
-    p.page_message_time_th,
-    p.source_lane,
-    p.sync_status,
-    p.tracking_number,
-    p.facebook_tracking_message,
-    p.drakside_tracking_message,
-    p.phone,
-    p.order_number,
-    p.order_number_display,
-    p.order_time,
-    p.order_time_display,
-    p.cod_amount,
-    p.manus_for_packer,
-    p.shipping_carrier,
-    p.delivery_status,
-    coalesce(nullif(p.page_message_text, ''), nullif(p.message_text, ''), nullif(p.customer_message_text, '')) as preview,
-    coalesce(nullif(p.page_message_text, ''), nullif(p.message_text, ''), nullif(p.customer_message_text, '')) as message_text,
-    p.message_row_id::text as message_row_id,
-    p.created_at
-  from public."Pg_Chat⭐BINARY_xXx_STAR" p
-  where nullif(trim(p.page_id), '') is not null
-    and nullif(trim(p.thread_id), '') is not null
+    page_id,
+    page_name,
+    portal_key,
+    assigned_agent,
+    assigned_hashtag,
+    thread_id,
+    customer_id,
+    customer_name,
+    recipient_id,
+    facebook_name,
+    profile_picture_url,
+    message_id,
+    dedupe_key,
+    chat_link_key,
+    parcel_status_emoji,
+    speaker,
+    is_sent,
+    time,
+    occurred_at,
+    time_th,
+    message_time_display,
+    has_attachment,
+    attachment_type,
+    customer_message_text as preview
+  from public."Cust_Chat⭐BINARY_xXx_STAR"
+  where nullif(trim(page_id), '') is not null
+    and nullif(trim(thread_id), '') is not null
+  order by page_id, thread_id, occurred_at desc nulls last
 ),
-latest_room_row as (
-  select distinct on (page_id, thread_id) *
-  from source_rows
-  order by page_id, thread_id, occurred_at desc nulls last, message_row_id desc nulls last, created_at desc nulls last
+latest_pg as (
+  select distinct on (page_id, thread_id)
+    'Pg_Chat⭐BINARY_xXx_STAR'::text as source_table,
+    page_id,
+    page_name,
+    portal_key,
+    assigned_agent,
+    assigned_hashtag,
+    thread_id,
+    customer_id,
+    customer_name,
+    recipient_id,
+    facebook_name,
+    profile_picture_url,
+    message_id,
+    dedupe_key,
+    chat_link_key,
+    parcel_status_emoji,
+    speaker,
+    is_sent,
+    time,
+    occurred_at,
+    time_th,
+    message_time_display,
+    has_attachment,
+    attachment_type,
+    page_message_text as preview
+  from public."Pg_Chat⭐BINARY_xXx_STAR"
+  where nullif(trim(page_id), '') is not null
+    and nullif(trim(thread_id), '') is not null
+  order by page_id, thread_id, occurred_at desc nulls last
+),
+both_sides as (
+  select * from latest_cust
+  union all
+  select * from latest_pg
 )
-select * from latest_room_row;
+select distinct on (page_id, thread_id)
+  *
+from both_sides
+order by
+  page_id,
+  thread_id,
+  occurred_at desc nulls last,
+  (source_table = 'Cust_Chat⭐BINARY_xXx_STAR') desc;
 
 commit;

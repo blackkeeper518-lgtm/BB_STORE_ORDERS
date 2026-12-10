@@ -12,7 +12,6 @@
 
 import { cacheServerProjectStatus, clearLegacyBrowserSupabaseSettings, createServerSupabaseClient, getCachedServerProjectStatus, projectApi, type ServerProjectStatus } from "@/lib/server-project-client";
 import { isCurrentBangkokBusinessDay, isTimestampInCurrentBangkokBusinessDay } from "@/lib/business-day";
-import { formatChatMessageTime } from "@/lib/chat-time";
 import { detectOrderSignal } from "../../../server/order-summary";
 
 export type SupabaseProject = "main" | "tracking" | "parcel" | "vault" | "chat" | "room5";
@@ -587,17 +586,16 @@ function normalizeChatReadRows(sourceRows: any[]) {
   const normalizeOne = (row: any, speaker: "customer" | "page" | "system", text: unknown, occurredOverride?: unknown) => {
     const isPageSpeaker = speaker === "page";
     const threadId = String(row.thread_id ?? row.threadId ?? "").trim();
-    const speakerTime = speaker === "page" ? row.page_message_time_th : row.customer_message_time_th;
     return {
       ...row,
-      _bubble_id: `${String(row._source_table ?? "chat")}:${String(row.id ?? row.message_row_id ?? row.message_id ?? row.dedupe_key ?? `${threadId}:${row.occurred_at ?? row.time ?? ""}`)}:${speaker}`,
+      _bubble_id: `${String(row._source_table ?? "chat")}:${String(row.id ?? row.message_row_id ?? row.message_id ?? row.dedupe_key ?? `${threadId}:${row.occurred_at ?? ""}`)}:${speaker}`,
       _speaker: speaker,
       _side: isPageSpeaker ? "right" : "left",
       _name: isPageSpeaker ? row.page_name : row.facebook_name,
       _text: asText(text).trim(),
       _thread: threadId,
-      _occurred: occurredOverride || row.occurred_at || row.time || speakerTime || row.time_th,
-      time_th: speakerTime || row.time_th || null,
+      _occurred: occurredOverride ?? row.occurred_at ?? null,
+      time_th: row.time_th ?? null,
       _hasAttachment: hasChatAttachment(row),
     };
   };
@@ -614,11 +612,11 @@ function normalizeChatReadRows(sourceRows: any[]) {
         const snapshotId = `${String(row._source_table ?? "chat")}:${String(row.id ?? row.message_row_id ?? row.message_id ?? row.dedupe_key ?? row.thread_id ?? "chat")}`;
         const bubbles = [];
         if (customerLatest) bubbles.push({
-          ...normalizeOne(row, "customer", customerLatest, row.customer_message_time_th || row.occurred_at || row.time),
+          ...normalizeOne(row, "customer", customerLatest, row.occurred_at),
           _bubble_id: `${snapshotId}:customer_latest`,
         });
         if (pageLatest) bubbles.push({
-          ...normalizeOne(row, "page", pageLatest, row.page_message_time_th || row.occurred_at || row.time),
+          ...normalizeOne(row, "page", pageLatest, row.occurred_at),
           _bubble_id: `${snapshotId}:page_latest`,
         });
         return bubbles;
@@ -705,8 +703,8 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
       timeSlotLabel: String(row.time_slot_label ?? "").trim() || null,
       customerId: row.customer_id || row.recipient_id || null, customerPhone: row.phone || null, pageName: row.page_name || "ไม่ระบุเพจ",
       customerName: nameCandidate?.value || "", profilePictureUrl: row.profile_picture_url || null, _customerNamePriority: nameCandidate?.priority ?? -1,
-      latestAt: row._occurred || row.occurred_at || null,
-      message_time_display: row.message_time_display || null,
+      latestAt: row._occurred ?? null,
+      message_time_display: row.message_time_display ?? null,
       _latestSortAtMs: chatDateMs(row._occurred),
       _latestSortRowId: chatRowSequence(row),
       preview: row._text || (row._hasAttachment ? "[ไฟล์แนบ]" : ""), unread: false, messageCount: 0,
@@ -739,7 +737,7 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
     if (isChatRowNewer(row, current._latestSortAtMs, current._latestSortRowId)) {
       current._latestSortAtMs = chatDateMs(row._occurred);
       current._latestSortRowId = chatRowSequence(row);
-      current.latestAt = row._occurred || row.occurred_at || current.latestAt;
+      current.latestAt = row._occurred ?? current.latestAt;
       current.preview = row._text || (row._hasAttachment ? "[ไฟล์แนบ]" : current.preview);
     }
     if (String(row.time_slot_label ?? "").trim()) current.timeSlotLabel = String(row.time_slot_label).trim();
@@ -795,14 +793,14 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
         current.latestCustomerMessage = row._text || "[ไฟล์แนบ]";
         current.latestCustomerMessageId = row.message_id || row.dedupe_key || null;
         current.customerLatestMessage = row._text || "[ไฟล์แนบ]";
-        current.customerMessageTimeTh = row.time_th || row.message_time_display || null;
+        current.customerMessageTimeTh = row.customer_message_time_th ?? null;
       }
     } else if (row._speaker === "page" && (row._text || row._hasAttachment)) {
       if (isChatRowNewer(row, current._latestPageAtMs, current._latestPageRowId)) {
         current._latestPageAtMs = chatDateMs(row._occurred);
         current._latestPageRowId = chatRowSequence(row);
         current.pageLatestMessage = row._text || "[ไฟล์แนบ]";
-        current.pageMessageTimeTh = row.time_th || row.message_time_display || null;
+        current.pageMessageTimeTh = row.page_message_time_th ?? null;
       }
     }
     const timelineSpeakerLabel = row._speaker === "page" ? "[เพจ]" : row._speaker === "system" ? "[ระบบ]" : "[ลูกค้า]";
@@ -908,12 +906,12 @@ export function mapChatRowsToMessages(sourceRows: any[]) {
     dedupeKey: row.dedupe_key,
     isSent: row.is_sent,
     // Display-only timestamp: Facebook-style; never use this field for sorting.
-    messageTimeDisplay: formatChatMessageTime(row._occurred),
-    timeTh: row.time_th,
+    messageTimeDisplay: row.message_time_display ?? null,
+    timeTh: row.time_th ?? null,
     customerLatestMessage: row._speaker === "customer" ? row._text : null,
-    customerMessageTimeTh: row._speaker === "customer" ? row.time_th : null,
+    customerMessageTimeTh: row._speaker === "customer" ? row.customer_message_time_th ?? null : null,
     pageLatestMessage: row._speaker === "page" ? row._text : null,
-    pageMessageTimeTh: row._speaker === "page" ? row.time_th : null,
+    pageMessageTimeTh: row._speaker === "page" ? row.page_message_time_th ?? null : null,
     attachmentsJson: chatAttachmentPayload(row),
     imageUrls: extractChatImageUrls(chatAttachmentPayload(row)),
   }));
