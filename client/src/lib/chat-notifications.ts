@@ -194,16 +194,6 @@ function compareRowIds(left: string, right: string): number {
   return left.localeCompare(right, undefined, { numeric: true });
 }
 
-function messageKey(row: Record<string, unknown>): string {
-  const pageId = String(row.page_id ?? "").trim();
-  const threadId = String(row.thread_id ?? row.threadId ?? "").trim();
-  const messageId = usableIdentifier(row.message_id);
-  const dedupeKey = usableIdentifier(row.dedupe_key);
-  const rowId = usableIdentifier(row.message_row_id ?? row.id);
-  const identity = messageId || dedupeKey || rowId || `${row.occurred_at ?? row.time ?? ""}|${row.customer_message_text ?? row.message_text ?? ""}`;
-  return `${pageId}:${threadId}:${identity}`;
-}
-
 export function reconcileChatNotificationRows(
   state: ChatNotificationState,
   rows: Array<Record<string, unknown>>,
@@ -212,7 +202,6 @@ export function reconcileChatNotificationRows(
 ): { state: ChatNotificationState; newMessageCount: number; changed: ChatNotification[] } {
   const currentBusinessDay = bangkokBusinessDay(new Date(now));
   const sameBusinessDay = !state.businessDay || state.businessDay === currentBusinessDay;
-  const seen = new Set(sameBusinessDay ? state.seenMessageKeys : []);
   const pending = sameBusinessDay ? [...state.pending] : [];
   const changed: ChatNotification[] = [];
   let newMessageCount = 0;
@@ -238,9 +227,6 @@ export function reconcileChatNotificationRows(
     const hasAttachment = Boolean(row.has_attachment || row.attachment_url || row.attachment_urls || row.attachments_raw);
     if (!text && !hasAttachment) continue;
 
-    const eventKey = messageKey(row);
-    if (!eventKey || seen.has(eventKey)) continue;
-    seen.add(eventKey);
     if (!state.initialized) continue;
 
     const threadKey = `${pageId}:${threadId}`;
@@ -274,7 +260,7 @@ export function reconcileChatNotificationRows(
     version: 2,
     initialized: true,
     cursorRowId: nextCursorRowId,
-    seenMessageKeys: Array.from(seen).slice(-5000),
+    seenMessageKeys: [],
     pending: pending.slice(0, 500),
     businessDay: currentBusinessDay,
   };

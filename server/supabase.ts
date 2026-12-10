@@ -669,17 +669,7 @@ export async function fetchChatNotificationRows(afterRowId: string | null, crede
   const page = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_CUSTOMER_TABLE)}?${query.toString()}`, "chat", credentials);
   if (!Array.isArray(page)) throw new Error("Chat notification response ไม่ใช่รายการข้อมูล");
 
-  const seen = new Set<string>();
-  const rows = page
-    .filter(row => {
-      const messageId = String(row.message_id ?? "").trim();
-      const dedupeKey = String(row.dedupe_key ?? "").trim();
-      const key = messageId ? `message:${messageId}` : dedupeKey ? `dedupe:${dedupeKey}` : `row:${String(row.message_row_id ?? "")}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .map(row => ({ ...row, _source_table: CHAT_CUSTOMER_TABLE }));
+  const rows = page.map(row => ({ ...row, _source_table: CHAT_CUSTOMER_TABLE }));
   const cursorRowId = page
     .map(row => String(row.message_row_id ?? ""))
     .filter(value => /^\d+$/.test(value))
