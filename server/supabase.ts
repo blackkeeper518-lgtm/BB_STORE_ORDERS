@@ -520,6 +520,7 @@ export async function supabaseGet<T>(path: string, project: SupabaseProject = "m
 const CHAT_READ_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
 const CHAT_READ_MAX_ROWS = 10_000;
 const CHAT_READ_PAGE_SIZE = 1_000;
+const CHAT_HISTORY_INITIAL_LIMIT = 50;
 type ChatReadFilter = { pageId?: string; threadId?: string };
 function chatReadPath(table: string, filter: ChatReadFilter = {}, history = false, limit = CHAT_READ_MAX_ROWS, offset = 0) {
   const query = new URLSearchParams();
@@ -546,8 +547,8 @@ async function fetchRecentChatTableRows(table: string, credentials?: ChatSupabas
 async function fetchChatRows(filter: ChatReadFilter = {}, credentials?: ChatSupabaseCredentials, history = false): Promise<Array<Record<string, unknown>>> {
   const [customerRows, pageRows] = history || filter.pageId || filter.threadId
     ? await Promise.all([
-        supabaseGet<Array<Record<string, unknown>>>(chatReadPath(CHAT_CUSTOMER_TABLE, filter, history), "chat", credentials),
-        supabaseGet<Array<Record<string, unknown>>>(chatReadPath(CHAT_PAGE_TABLE, filter, history), "chat", credentials),
+        supabaseGet<Array<Record<string, unknown>>>(chatReadPath(CHAT_CUSTOMER_TABLE, filter, history, history ? CHAT_HISTORY_INITIAL_LIMIT : CHAT_READ_MAX_ROWS), "chat", credentials),
+        supabaseGet<Array<Record<string, unknown>>>(chatReadPath(CHAT_PAGE_TABLE, filter, history, history ? CHAT_HISTORY_INITIAL_LIMIT : CHAT_READ_MAX_ROWS), "chat", credentials),
       ])
     : await Promise.all([
         fetchRecentChatTableRows(CHAT_CUSTOMER_TABLE, credentials),
@@ -620,16 +621,17 @@ const CHAT_HUB_SELECT = [
   "manus_for_packer", "tracking_number", "parcel_status_emoji", "delivery_status", "shipping_carrier",
   "facebook_tracking_message", "drakside_tracking_message", "created_at",
 ].join(",");
-const CHAT_HUB_MAX_ROOMS = 200;
+const CHAT_HUB_INITIAL_ROOMS = 50;
+const CHAT_HUB_MAX_ROOMS = 300;
 type ChatHubPageInput = { limit: number; afterOccurredAt?: string | null };
 export async function fetchChatThreadRows(credentials?: ChatSupabaseCredentials, _surface: "web" | "mobile" = "web") {
-  const result = await fetchChatThreadRowsPage({ limit: CHAT_HUB_MAX_ROOMS }, credentials);
+  const result = await fetchChatThreadRowsPage({ limit: CHAT_HUB_INITIAL_ROOMS }, credentials);
   return result.rows;
 }
 export async function fetchChatThreadRowsPage(input: ChatHubPageInput | number, credentials?: ChatSupabaseCredentials) {
   // The inbox room list is deliberately served by the single-room-per-key view.
   // Messages for an opened room still use the source tables below.
-  const requestedLimit = typeof input === "number" ? CHAT_HUB_MAX_ROOMS : input.limit;
+  const requestedLimit = typeof input === "number" ? CHAT_HUB_INITIAL_ROOMS : input.limit;
   const limit = Math.max(1, Math.min(CHAT_HUB_MAX_ROOMS, Math.floor(requestedLimit)));
   const afterOccurredAt = typeof input === "number" ? null : input.afterOccurredAt;
   const query = new URLSearchParams({ select: CHAT_HUB_SELECT, order: "occurred_at.desc,message_row_id.desc", limit: String(limit) });
