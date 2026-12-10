@@ -311,10 +311,10 @@ create policy line_messages_service_role_only
 revoke all on public.line_messages from anon, authenticated;
 grant select, insert, update on public.line_messages to service_role;
 
--- Central latest-room view, indexes, and LINE join
+-- Central Facebook latest-room view and indexes
 -- =========================================================
 -- 🌠BINARY_xXx_CHAT_HUB
--- Lightweight latest-room projection for Supabase Free Tier
+-- Lightweight Facebook latest-room projection for Supabase Free Tier
 -- Run this whole file once in the SQL Editor of SB12.
 -- Source tables remain unchanged. Chat messages still load by page_id + thread_id.
 -- =========================================================
@@ -435,76 +435,6 @@ with source_rows as (
     and nullif(trim(p.page_id::text), '') is not null
     and nullif(trim(p.thread_id::text), '') is not null
 
-  union all
-
-  -- LINE lane. line_channels is joined only for OA display/status metadata;
-  -- line_messages remains the message source and keeps its own history.
-  select
-    'line_messages'::text as source_table,
-    case
-      when lower(coalesce(l.direction, l.speaker, l.source, '')) like '%out%'
-        or lower(coalesce(l.direction, l.speaker, l.source, '')) like '%page%'
-        or lower(coalesce(l.direction, l.speaker, l.source, '')) like '%admin%'
-        then 'page'::text
-      else 'customer'::text
-    end as speaker,
-    coalesce(nullif(l.destination, ''), nullif(l.oa_id, '')) as page_id,
-    coalesce(nullif(l.conversation_id, ''), 'line_' || nullif(l.line_user_id, '')) as thread_id,
-    coalesce(nullif(l.conversation_id, ''), 'line_' || nullif(l.line_user_id, '')) as chat_link_key,
-    coalesce(ch.channel_name, nullif(l.destination, ''), nullif(l.oa_id, ''), 'LINE') as page_name,
-    'LINE'::text as portal_key,
-    nullif(l.line_user_id, '') as customer_id,
-    coalesce(nullif(l.display_name, ''), nullif(l.line_user_id, '')) as customer_name,
-    coalesce(nullif(l.display_name, ''), nullif(l.line_user_id, '')) as facebook_name,
-    nullif(l.line_user_id, '') as recipient_id,
-    coalesce(nullif(l.display_name, ''), nullif(l.line_user_id, '')) as recipient_name,
-    l.profile_picture_url,
-    coalesce(nullif(l.line_message_id, ''), nullif(l.message_id, ''), nullif(l.event_id, '')) as message_id,
-    nullif(l.event_id, '') as dedupe_key,
-    l.id::text as message_row_id,
-    l.created_at as occurred_at,
-    null::timestamptz as time,
-    null::text as time_th,
-    null::text as message_time_display,
-    coalesce(nullif(l.message_text, ''), nullif(l.text, '')) as preview,
-    case when lower(coalesce(l.direction, l.speaker, l.source, '')) like '%in%'
-      then coalesce(nullif(l.message_text, ''), nullif(l.text, '')) else null end as customer_message_text,
-    case when lower(coalesce(l.direction, l.speaker, l.source, '')) like '%out%'
-      or lower(coalesce(l.direction, l.speaker, l.source, '')) like '%page%'
-      or lower(coalesce(l.direction, l.speaker, l.source, '')) like '%admin%'
-      then coalesce(nullif(l.message_text, ''), nullif(l.text, '')) else null end as page_message_text,
-    case when lower(coalesce(l.direction, l.speaker, l.source, '')) like '%out%'
-      or lower(coalesce(l.direction, l.speaker, l.source, '')) like '%page%'
-      or lower(coalesce(l.direction, l.speaker, l.source, '')) like '%admin%'
-      then coalesce(nullif(l.message_text, ''), nullif(l.text, '')) else null end as message_text,
-    false as has_attachment,
-    null::text as attachment_type,
-    null::text as attachment_url,
-    null as attachment_urls,
-    null as attachments_raw,
-    null::text as sticker_url,
-    lower(coalesce(l.direction, l.speaker, l.source, '')) like '%out%' as is_sent,
-    null::text as sync_status,
-    null::text as order_number,
-    null::text as order_number_display,
-    null::text as order_time,
-    null::text as order_time_display,
-    null as cod_amount,
-    null::text as phone,
-    null::text as manus_for_packer,
-    null::text as tracking_number,
-    null::text as parcel_status_emoji,
-    null::text as delivery_status,
-    null::text as shipping_carrier,
-    null::text as facebook_tracking_message,
-    null::text as drakside_tracking_message,
-    l.created_at
-  from public.line_messages l
-  left join public.line_channels ch
-    on ch.oa_id = coalesce(nullif(l.destination, ''), nullif(l.oa_id, ''))
-  where l.created_at >= now() - interval '2 days'
-    and nullif(coalesce(l.destination, l.oa_id), '') is not null
-    and nullif(l.line_user_id, '') is not null
 ),
 latest_room_row as (
   select distinct on (page_id, thread_id)
