@@ -276,6 +276,24 @@ describe("ChatHub read contract v5", () => {
     expect(threads).toEqual([]);
   });
 
+  it("uses CHAT_HUB preview text when the per-side message fields are empty", () => {
+    const [thread] = mapChatRowsToThreads([{
+      _source_table: "🌠BINARY_xXx_CHAT_HUB",
+      source_table: CHAT_PAGE_TABLE,
+      speaker: "page",
+      page_id: "page-1",
+      thread_id: "thread-1",
+      preview: "ข้อความล่าสุดจาก preview",
+      customer_message_text: "ข้อความล่าสุดจาก preview",
+      page_message_text: null,
+      message_text: null,
+      has_attachment: false,
+      occurred_at: "2026-12-09T08:37:55.000Z",
+    }]);
+
+    expect(thread.preview).toBe("ข้อความล่าสุดจาก preview");
+  });
+
   it("does not create a room from page-only rows", () => {
     const threads = mapChatRowsToThreads([{
       _source_table: CHAT_PAGE_TABLE,
