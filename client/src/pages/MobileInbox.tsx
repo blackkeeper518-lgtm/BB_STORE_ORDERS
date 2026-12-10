@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { extractChatImageUrls, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, readStockProducts, reconcileOptimisticMessages, type StockProduct } from "@/lib/canonical";
 import { formatChatMessageTime } from "@/lib/chat-time";
+import { shouldAutoScrollTimeline } from "@/lib/mobile-inbox-scroll";
 import { uploadChatImageToVault } from "@/lib/chat-image-upload";
 import { getLatestBBChatCustomerMessage, getSelectedOrderMessageText, isImportableLatestCustomerMessage } from "@/lib/order-deck-context";
 import { applySharedDeckHighlights, selectFeaturedDeckImageProducts } from "@/lib/order-deck-product-index";
@@ -252,6 +253,7 @@ export default function MobileInbox() {
   const loadingMoreThreadsRef = useRef(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(() => typeof window === "undefined" ? null : localStorage.getItem(SELECTED_ROOM_KEY));
+  const [timelineScrollRequest, setTimelineScrollRequest] = useState(0);
   const [pageFilter, setPageFilter] = useState("all");
   const [platform, setPlatform] = useState<"facebook" | "line">(() => {
     if (typeof window === "undefined") return "facebook";
@@ -750,18 +752,18 @@ export default function MobileInbox() {
     stickTimelineToBottomRef.current = true;
     previousTimelineLengthRef.current = 0;
     requestAnimationFrame(() => {
-      if (timelineRef.current) timelineRef.current.scrollTop = timelineRef.current.scrollHeight;
+      if (stickTimelineToBottomRef.current && timelineRef.current) timelineRef.current.scrollTop = timelineRef.current.scrollHeight;
     });
   }, [openRoom, selectedKey]);
   useEffect(() => {
     const length = (messagesQuery.data?.length ?? 0) + optimisticMessages.length;
-    if (!openRoom || !timelineRef.current || length === previousTimelineLengthRef.current) return;
+    if (!openRoom || !timelineRef.current) return;
     previousTimelineLengthRef.current = length;
-    if (!stickTimelineToBottomRef.current) return;
+    if (!shouldAutoScrollTimeline(openRoom, stickTimelineToBottomRef.current)) return;
     requestAnimationFrame(() => {
-      if (timelineRef.current) timelineRef.current.scrollTop = timelineRef.current.scrollHeight;
+      if (stickTimelineToBottomRef.current && timelineRef.current) timelineRef.current.scrollTop = timelineRef.current.scrollHeight;
     });
-  }, [openRoom, messagesQuery.data?.length, optimisticMessages.length]);
+  }, [openRoom, selectedKey, timelineScrollRequest, messagesQuery.data, optimisticMessages.length]);
   const markThreadNotificationsRead = (threadKey: string) => {
     const state = readChatNotificationState();
     const next = markChatNotificationsRead(state, threadKey);
@@ -781,6 +783,35 @@ export default function MobileInbox() {
     if (!roomHistoryRef.current) {
       window.history.pushState({ mobileInboxRoom: true }, "", window.location.href);
       roomHistoryRef.current = true;
+    }
+  };
+  const openNotificationRoom = async (item: ChatNotification) => {
+    setNotificationOpen(false);
+    setPlatform("facebook");
+    setPageFilter(item.pageId);
+    setSearch("");
+    setFilter("all");
+    stickTimelineToBottomRef.current = true;
+    const existingRoom = threads.find(thread => thread.key === item.threadKey);
+    if (existingRoom) {
+      selectRoom(existingRoom);
+      setTimelineScrollRequest(request => request + 1);
+      return;
+    }
+    try {
+      const result = await trpcUtils.chat.threadsPage.fetch({ surface: "mobile", limit: 200 });
+      const rows = result.rows as ChatHubRow[];
+      setChatHubRows(current => mergeChatHubRows(current, rows, 200));
+      setVisibleThreadCount(200);
+      const room = mapChatRowsToThreads(rows).find(thread => thread.key === item.threadKey);
+      if (room) {
+        selectRoom(room);
+        setTimelineScrollRequest(request => request + 1);
+      } else {
+        setNotice("ไม่พบห้องนี้ในรายการล่าสุดของ CHAT_HUB");
+      }
+    } catch {
+      setNotice("โหลดห้องจากแจ้งเตือนไม่สำเร็จ · ฐานข้อมูลแชทอาจยังไม่ตอบ");
     }
   };
   const closeRoom = () => {
@@ -1092,7 +1123,7 @@ export default function MobileInbox() {
     void unlockChatNotificationAudio();
   };
   if (platform === "line") return <main onPointerDown={event => { handlePagePointerDown(event); void enableBrowserNotifications(); }} onTouchStart={event => { const touch = event.touches[0]; menuTouchStartXRef.current = touch && touch.clientX <= 28 ? touch.clientX : null; }} onTouchEnd={event => { const start = menuTouchStartXRef.current; const touch = event.changedTouches[0]; menuTouchStartXRef.current = null; if (start !== null && touch && touch.clientX - start > 72) openDrawer(); }} className="mobile-inbox-page chat-visual-scope mobile-inbox-themed" style={{ "--mobile-bg": cyberTheme.bg, "--mobile-surface": cyberTheme.surface, "--mobile-primary": cyberTheme.primary, "--mobile-accent": cyberTheme.accent, "--mobile-radius": `${cyberTheme.radius}px`, "--mobile-glow": `${cyberTheme.glow}px` } as React.CSSProperties}><MobileInboxHeroHeader isFetching={lineConversationsQuery.isFetching} isRefreshing={manualRefreshActive} onRefresh={refreshLineInbox} unreadCount={visibleChatUnreadCount + orderUnreadCount} notificationLabel="การแจ้งเตือน" onToggleNotifications={() => setNotificationOpen(value => !value)} appUpdateReady={appUpdateReady} appUpdateBusy={appUpdateBusy} appInstalled={appInstalled} onUpdate={() => { void updateApp(); }} onInstall={() => { void installApp(); }} theme={cyberTheme} />{installGuideOpen ? <section className="mobile-inbox-install-guide"><div><strong>{isAppleMobileDevice() ? "เพิ่ม BB Inbox บนหน้าจอหลัก" : "ติดตั้ง BB Inbox"}</strong><small>{isAppleMobileDevice() ? "ใน Safari แตะ แชร์ → เพิ่มไปยังหน้าจอโฮม → เปิด “Open as Web App” → เพิ่ม" : "เปิดหน้านี้ด้วย Chrome หรือ Edge แล้วกด “ติดตั้งแอป” เพื่อเปิดหน้าต่างติดตั้งจากเบราว์เซอร์"}</small></div><button type="button" onClick={() => setInstallGuideOpen(false)} aria-label="ปิดคำแนะนำ">ปิด</button></section> : null}<div className="mobile-inbox-tabs"><button type="button" className="platform-facebook" onClick={() => setPlatform("facebook")}><Facebook /><span>FB</span><b className="mobile-inbox-tab-count">{visibleFilteredThreads.length}{canLoadMoreThreads ? "+" : ""}</b></button><button type="button" className="platform-line is-active"><MessageCircle /><span>LINE</span><b className="mobile-inbox-tab-count">{lineConversationsQuery.data?.length ?? 0}</b></button></div><ArcReactorGauge isLoading={chatConfiguredQuery.isLoading || (hasConfig && lineConversationsQuery.isLoading)} theme={cyberTheme} /><div className="mobile-line-embedded"><LineChat compact surface="mobile" /></div>
-    {notificationOpen ? <section className="mobile-inbox-notification-panel"><div className="mobile-inbox-notification-head"><strong>การแจ้งเตือน</strong><div className="mobile-inbox-notification-actions"><button type="button" className="mobile-inbox-notification-read" onClick={markAllNotificationsRead}><Check /><span>อ่านแล้ว</span></button><button type="button" className="mobile-inbox-notification-sound" onClick={toggleNotificationSound}>{notificationSoundEnabled ? <Volume2 /> : <VolumeX />}<span>{notificationSoundEnabled ? "เปิดเสียง" : "ปิดเสียง"}</span></button></div></div><div className="mobile-inbox-notification-summary"><span>ข้อความใหม่ <b>{visibleChatUnreadCount}</b></span><span>ออเดอร์ใหม่ <b>{orderUnreadCount}</b></span></div>{visibleChatNotifications.length ? <div className="mobile-inbox-notification-list">{visibleChatNotifications.slice(0, 8).map(item => <button type="button" key={item.threadKey} onClick={() => { setNotificationOpen(false); setPlatform("facebook"); setPageFilter(item.pageId); const room = threads.find(thread => thread.key === item.threadKey); if (room) selectRoom(room); }}><strong>{item.customerName || "ลูกค้า"}</strong><small><Facebook /> {item.pageName || "ไม่ระบุเพจ"} · {timeLabel(item.messageAt)}</small><small>{item.message}</small></button>)}</div> : <p className="mobile-inbox-notification-empty">ยังไม่มีข้อความใหม่สำหรับเพจนี้</p>}</section> : null}
+    {notificationOpen ? <section className="mobile-inbox-notification-panel"><div className="mobile-inbox-notification-head"><strong>การแจ้งเตือน</strong><div className="mobile-inbox-notification-actions"><button type="button" className="mobile-inbox-notification-read" onClick={markAllNotificationsRead}><Check /><span>อ่านแล้ว</span></button><button type="button" className="mobile-inbox-notification-sound" onClick={toggleNotificationSound}>{notificationSoundEnabled ? <Volume2 /> : <VolumeX />}<span>{notificationSoundEnabled ? "เปิดเสียง" : "ปิดเสียง"}</span></button></div></div><div className="mobile-inbox-notification-summary"><span>ข้อความใหม่ <b>{visibleChatUnreadCount}</b></span><span>ออเดอร์ใหม่ <b>{orderUnreadCount}</b></span></div>{visibleChatNotifications.length ? <div className="mobile-inbox-notification-list">{visibleChatNotifications.slice(0, 8).map(item => <button type="button" key={item.threadKey} onClick={() => { void openNotificationRoom(item); }}><strong>{item.customerName || "ลูกค้า"}</strong><small><Facebook /> {item.pageName || "ไม่ระบุเพจ"} · {timeLabel(item.messageAt)}</small><small>{item.message}</small></button>)}</div> : <p className="mobile-inbox-notification-empty">ยังไม่มีข้อความใหม่สำหรับเพจนี้</p>}</section> : null}
     {drawerOpen && !customPanel ? <><button type="button" aria-label="ปิดเมนู" className="mobile-inbox-drawer-scrim" onClick={() => setDrawerOpen(false)} /><aside className="mobile-inbox-drawer"><div className="mobile-inbox-drawer-head"><strong>เมนูจัดการแชท</strong><button type="button" onClick={() => setDrawerOpen(false)}><X /></button></div><button type="button" onClick={() => openCustomizer("theme")}><Palette /><span>ธีม</span></button><button type="button" onClick={() => openCustomizer("stock")}><Boxes /><span>คลังสินค้า · Product Master</span></button></aside></> : null}
     {customPanel === "theme" ? <section className="mobile-inbox-custom-panel"><div className="mobile-inbox-theme-panel-head"><div><strong>ธีมแอป</strong><small>จาก app_themes · เลือกแล้วเห็นผลทันที</small></div><button type="button" onClick={() => setCustomPanel(null)}><X /></button></div><MobileInboxDisplayPaletteControl palette={displayPalette} onChange={updateDisplayPalette} /><div className="mobile-inbox-theme-grid">{themeOptions.map(preset => <button type="button" key={`${preset.name}-${preset.preset}`} className={`mobile-inbox-theme-swatch ${cyberTheme.name === preset.name ? "is-active" : ""}`} style={{ "--swatch-bg": preset.bg, "--swatch-primary": preset.primary, "--swatch-accent": preset.accent } as React.CSSProperties} onClick={() => chooseTheme(preset)}><span className="mobile-inbox-theme-swatch-light" /><span>{preset.name}</span>{cyberTheme.name === preset.name ? <Check /> : null}</button>)}</div></section> : null}
     {customPanel === "stock" ? <MobileStockPanel onClose={() => setCustomPanel(null)} /> : null}
