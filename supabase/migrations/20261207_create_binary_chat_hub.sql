@@ -224,6 +224,7 @@ latest_room_row as (
     message_time_display,
     preview,
     customer_message_text,
+    page_message_text,
     message_text,
     has_attachment,
     attachment_type,
