@@ -579,9 +579,13 @@ function normalizeChatReadRows(sourceRows: any[]) {
   const speakerFor = (row: any): "customer" | "page" | "system" => {
     const explicit = String(row?.speaker ?? row?.speaker_type ?? "").trim().toLowerCase();
     if (explicit === "system") return "system";
+    // n8n already writes the authoritative lane. Prefer it over the table
+    // name because bot replies may be stored in Cust_Chat as well.
+    if (["page", "bot", "assistant", "ai", "admin", "agent", "staff"].includes(explicit)) return "page";
+    if (["customer", "user", "client"].includes(explicit)) return "customer";
+    // Legacy rows without speaker still fall back to their source table.
     if (row?._source_table === "Pg_Chat⭐BINARY_xXx_STAR") return "page";
     if (row?._source_table === "Cust_Chat⭐BINARY_xXx_STAR") return "customer";
-    if (["page", "admin", "agent", "staff"].includes(explicit)) return "page";
     return "customer";
   };
   const normalizeOne = (row: any, speaker: "customer" | "page" | "system", text: unknown, occurredOverride?: unknown) => {
