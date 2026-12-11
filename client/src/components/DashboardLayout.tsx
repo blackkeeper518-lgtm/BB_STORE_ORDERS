@@ -11,7 +11,7 @@ import { Button } from "./ui/button";
 import { PRESENTATION_MODE } from "@shared/presentation";
 import { readCanonicalOrders } from "@/lib/canonical";
 import { trpc } from "@/lib/trpc";
-import { CHAT_NOTIFICATION_EVENT, CHAT_NOTIFICATION_SETTINGS_EVENT, countUnreadChatEvents, countUnreadChatMessages, filterChatNotificationsForEnabledPages, isChatNotificationSoundEnabled, markChatNotificationsRead, playChatNotificationSound, playThemeUiSound, readChatNotificationPageSettings, readChatNotificationState, reconcileChatNotificationRows, setChatNotificationSoundEnabled, setThemeSoundProfile, unlockChatNotificationAudio, writeChatNotificationState, type ChatNotification } from "@/lib/chat-notifications";
+import { CHAT_NOTIFICATION_EVENT, CHAT_NOTIFICATION_SETTINGS_EVENT, countUnreadChatEvents, countUnreadChatMessages, filterChatNotificationsForEnabledPages, isChatNotificationSoundEnabled, markChatNotificationsRead, playChatNotificationSound, playThemeUiSound, readChatNotificationPageSettings, readChatNotificationState, setChatNotificationSoundEnabled, setThemeSoundProfile, unlockChatNotificationAudio, writeChatNotificationState, type ChatNotification } from "@/lib/chat-notifications";
 import { themeRoomFromPath } from "@/lib/theme-lab";
 import { useGlobalThemeRuntime } from "@/contexts/GlobalThemeRuntime";
 
@@ -92,8 +92,6 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
   const orderNotifications = chatNotifications.filter(item => item.kind === "order");
   const trackingNotifications = chatNotifications.filter(item => item.kind === "tracking");
   const [soundEnabled, setSoundEnabled] = useState(() => isChatNotificationSoundEnabled());
-  const pollNotificationsMutation = trpc.chat.pollNotifications.useMutation();
-  const pollNotifications = pollNotificationsMutation.mutateAsync;
   const chatUnreadCount = countUnreadChatMessages({ ...chatNotificationState, pending: chatNotifications });
   const filteredChatNotificationState = { ...chatNotificationState, pending: chatNotifications };
   const newNotificationCount = chatUnreadCount + countUnreadChatEvents(filteredChatNotificationState, "order") + countUnreadChatEvents(filteredChatNotificationState, "tracking");
@@ -134,71 +132,9 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
       window.removeEventListener("storage", sync);
     };
   }, []);
-  useEffect(() => {
-    if (!hasServerChatConfig) return;
-    let cancelled = false;
-    let inFlight = false;
-    const pollWithLock = async () => {
-      if (cancelled) return;
-      const current = readChatNotificationState(undefined);
-      const response = await pollNotifications({ afterRowId: current.cursorRowId });
-      if (cancelled) return;
-      const result = reconcileChatNotificationRows(current, response.rows, Date.now(), response.cursorRowId);
-      const pageSettings = readChatNotificationPageSettings(undefined);
-      const changed = filterChatNotificationsForEnabledPages(result.changed, pageSettings);
-      const nextState = { ...result.state, pending: filterChatNotificationsForEnabledPages(result.state.pending, pageSettings) };
-      writeChatNotificationState(nextState, undefined);
-      setChatNotificationState(nextState);
-      if (!changed.length) return;
-      Array.from(new Set(changed.map(item => item.pageId))).forEach((pageId, index) => {
-        window.setTimeout(() => playChatNotificationSound(pageId, undefined), index * 220);
-      });
-      if (document.visibilityState !== "hidden" || typeof Notification === "undefined" || Notification.permission !== "granted") return;
-      const newest = changed[changed.length - 1];
-      if (!newest) return;
-      const systemNotification = new Notification(`ข้อความใหม่ ${changed.length} รายการ`, {
-        body: `${newest.customerName} · ${newest.pageName}: ${newest.message}`,
-        tag: `bb-chat:${newest.threadKey}`,
-        icon: "/favicon.ico",
-      });
-      systemNotification.onclick = () => {
-        systemNotification.close();
-        window.focus();
-        const next = markChatNotificationsRead(readChatNotificationState(undefined), newest.threadKey);
-        writeChatNotificationState(next, undefined);
-        setChatNotificationState(next);
-        setNotificationsOpen(false);
-        setLocation(`/chats?page_id=${encodeURIComponent(newest.pageId)}&thread_id=${encodeURIComponent(newest.threadId)}`);
-      };
-    };
-    const poll = async () => {
-      if (cancelled || inFlight) return;
-      inFlight = true;
-      try {
-        if (typeof navigator !== "undefined" && navigator.locks?.request) {
-          await navigator.locks.request("bb-chat-notification-poll:server-backed", { ifAvailable: true }, async lock => {
-            if (lock) await pollWithLock();
-          });
-        } else {
-          await pollWithLock();
-        }
-      } catch {
-        // A transient Chat/Supabase error must not block the dashboard; retry next interval.
-      } finally {
-        inFlight = false;
-      }
-    };
-    void poll();
-    const timer = window.setInterval(() => void poll(), 8_000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [hasServerChatConfig, pollNotifications, setLocation]);
   const toggleNotifications = () => {
-    setNotificationsOpen(value => !value);
-    void unlockChatNotificationAudio();
-    if (typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission();
+    setNotificationsOpen(false);
+    setLocation("/mobile-inbox");
   };
   const markAllNotificationsRead = () => {
     const next = markChatNotificationsRead(readChatNotificationState(undefined));
