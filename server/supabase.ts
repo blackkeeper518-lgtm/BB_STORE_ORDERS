@@ -532,7 +532,7 @@ const CHAT_SOURCE_COMMON_SELECT = [
   "shares_link", "source_lane", "sync_status",
 ].join(",");
 const CHAT_CUSTOMER_SELECT = `${CHAT_SOURCE_COMMON_SELECT},customer_message_text,customer_message_time_th`;
-const CHAT_PAGE_SELECT = `${CHAT_SOURCE_COMMON_SELECT},page_message_text,page_message_time_th`;
+const CHAT_PAGE_SELECT = `${CHAT_SOURCE_COMMON_SELECT},page_message_text`;
 type ChatReadFilter = { pageId?: string; threadId?: string };
 function chatReadPath(table: string, filter: ChatReadFilter = {}, history = false, limit = CHAT_HISTORY_INITIAL_LIMIT) {
   const query = new URLSearchParams();
@@ -701,7 +701,7 @@ const CHAT_ACTIVITY_COMMON_SELECT = [
 ].join(",");
 function chatActivityPath(table: string, afterRowId: string | null) {
   const query = new URLSearchParams({
-    select: `${CHAT_ACTIVITY_COMMON_SELECT},${table === CHAT_CUSTOMER_TABLE ? "customer_message_text,customer_message_time_th" : "page_message_text,page_message_time_th"}`,
+    select: `${CHAT_ACTIVITY_COMMON_SELECT},${table === CHAT_CUSTOMER_TABLE ? "customer_message_text,customer_message_time_th" : "page_message_text"}`,
     order: afterRowId === null ? "message_row_id.desc" : "message_row_id.asc",
     limit: String(CHAT_ACTIVITY_PAGE_SIZE),
   });
