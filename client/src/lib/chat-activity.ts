@@ -12,7 +12,7 @@ export function chatActivityRoomKey(row: ChatActivityRow): string {
 
 function activityTimestamp(row: ChatActivityRow): number {
   const parsed = Date.parse(
-    text(row.occurred_at ?? row.time ?? row.created_at),
+    text(row.occurred_at ?? row.time),
   );
   return Number.isFinite(parsed) ? parsed : 0;
 }
@@ -23,6 +23,84 @@ function activitySignature(row: ChatActivityRow): string {
   return source && id
     ? `${source}:${id}`
     : `${source}:${text(row.occurred_at)}:${text(row.preview)}`;
+}
+
+function cardTimestamp(row: ChatActivityRow): number {
+  const parsed = Date.parse(text(row.__activityOccurredAt ?? row.occurred_at ?? row.time));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function cardSignature(row: ChatActivityRow): string {
+  return [
+    text(row.message_row_id ?? row.message_id ?? row.dedupe_key),
+    text(row.speaker),
+    text(row.preview ?? row.customer_message_text ?? row.page_message_text),
+  ].join("\u001f");
+}
+
+/** Return only recent CHAT_HUB cards that are new or represent newer activity. */
+export function findChangedChatHubRows(
+  existing: ChatActivityRow[],
+  incoming: ChatActivityRow[],
+): ChatActivityRow[] {
+  const existingByRoom = new Map(
+    existing
+      .map((row) => [chatActivityRoomKey(row), row])
+      .filter(([key]) => Boolean(key)) as Array<[string, ChatActivityRow]>,
+  );
+  return incoming.filter((row) => {
+    const key = chatActivityRoomKey(row);
+    if (!key) return false;
+    const previous = existingByRoom.get(key);
+    if (!previous) return true;
+    const nextTime = cardTimestamp(row);
+    const previousTime = cardTimestamp(previous);
+    if (nextTime > previousTime) return true;
+    if (nextTime < previousTime) return false;
+    return cardSignature(row) !== cardSignature(previous);
+  });
+}
+
+function historyRowKey(row: ChatActivityRow): string {
+  const source = text(row._source_table ?? row.source_table);
+  const id = text(row.message_row_id ?? row.message_id ?? row.dedupe_key);
+  return source && id
+    ? `${source}:${id}`
+    : `${source}:${text(row.occurred_at ?? row.time)}:${text(row.speaker)}:${text(row.message_text ?? row.customer_message_text ?? row.page_message_text)}`;
+}
+
+function historyRowTimestamp(row: ChatActivityRow): number {
+  const parsed = Date.parse(text(row.occurred_at ?? row.time));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/** Keep a bounded, deduplicated union so an older response cannot erase recent chat rows. */
+export function mergeChatHistoryRows(
+  existing: ChatActivityRow[] | undefined,
+  incoming: ChatActivityRow[],
+  max = 300,
+): ChatActivityRow[] {
+  const merged = new Map<string, ChatActivityRow>();
+  for (const row of [...(existing ?? []), ...incoming]) {
+    const key = historyRowKey(row);
+    if (!key) continue;
+    const previous = merged.get(key);
+    if (!previous) {
+      merged.set(key, row);
+      continue;
+    }
+    const next = historyRowTimestamp(row) >= historyRowTimestamp(previous) ? row : previous;
+    const fallback = next === row ? previous : row;
+    const combined = { ...fallback, ...next };
+    for (const [field, value] of Object.entries(fallback)) {
+      if (combined[field] == null || (typeof combined[field] === "string" && !combined[field].trim()))
+        combined[field] = value;
+    }
+    merged.set(key, combined);
+  }
+  return Array.from(merged.values())
+    .sort((left, right) => historyRowTimestamp(right) - historyRowTimestamp(left))
+    .slice(0, Math.max(0, max));
 }
 
 function compareActivity(

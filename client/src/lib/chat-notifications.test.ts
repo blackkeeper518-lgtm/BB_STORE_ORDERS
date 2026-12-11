@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  countUnreadChatEvents,
   countUnreadChatMessages,
   filterChatNotificationsForEnabledPages,
   isChatNotificationPageEnabled,
@@ -68,6 +69,19 @@ describe("chat notification reconciliation", () => {
     expect(result.state.pending.find(item => item.kind === "message")?.count).toBe(2);
     expect(result.state.pending.find(item => item.kind === "order")?.count).toBe(1);
     expect(countUnreadChatMessages(result.state)).toBe(2);
+  });
+
+  it("does not classify a non-order alert as an order just because it has an order number", () => {
+    const baseline = reconcileChatNotificationRows(initial, [], 100, "10").state;
+    const result = reconcileChatNotificationRows(baseline, [{
+      ...alertRow(11, "new_message", "message-11", "มีข้อความใหม่"),
+      order_number: "ORD-123",
+    }], 200, "11");
+
+    expect(result.state.pending).toHaveLength(1);
+    expect(result.state.pending[0]?.kind).toBe("message");
+    expect(countUnreadChatEvents(result.state, "order")).toBe(0);
+    expect(countUnreadChatMessages(result.state)).toBe(1);
   });
 
   it("does not create an event for unsupported alert types", () => {

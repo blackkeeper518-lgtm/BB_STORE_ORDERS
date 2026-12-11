@@ -208,7 +208,7 @@ export function reconcileChatNotificationRows(
     const text = String(row.preview ?? "").trim();
     const orderNumber = usableIdentifier(row.order_number) || null;
     const alertType = String(row.alert_type ?? "").trim().toLowerCase();
-    const kind: ChatNotificationKind | null = alertType === "new_order" || orderNumber
+    const kind: ChatNotificationKind | null = alertType === "new_order"
         ? "order"
         : alertType === "new_message"
         ? "message"

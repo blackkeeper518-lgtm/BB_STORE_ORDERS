@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useIsMobile } from "@/hooks/useMobile";
 import { extractChatImageUrls, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, reconcileOptimisticMessages } from "@/lib/canonical";
-import { promoteChatHubRoomSnapshot } from "@/lib/chat-activity";
+import { mergeChatHistoryRows, promoteChatHubRoomSnapshot } from "@/lib/chat-activity";
 import { uploadChatImageToVault } from "@/lib/chat-image-upload";
 import { buildMetaConversationUrl } from "@/lib/meta-inbox";
 import { metaTransientSendNotice } from "@/lib/meta-send-notice";
@@ -59,7 +59,7 @@ function hasTrackingOver24Hours(thread: Record<string, any>) {
 }
 type ChatHubRow = Record<string, unknown>;
 function chatHubRoomKey(row: ChatHubRow) { return `${String(row.page_id ?? "").trim()}:${String(row.thread_id ?? "").trim()}`; }
-function chatHubRowTime(row: ChatHubRow) { const value = Date.parse(String(row.occurred_at ?? row.created_at ?? "")); return Number.isFinite(value) ? value : 0; }
+function chatHubRowTime(row: ChatHubRow) { const value = Date.parse(String(row.occurred_at ?? row.time ?? "")); return Number.isFinite(value) ? value : 0; }
 function chatHubRowSignature(row: ChatHubRow) { return `${String(row.source_table ?? row._source_table ?? "")}:${String(row.message_row_id ?? row.message_id ?? row.dedupe_key ?? "")}`; }
 function mergeChatHubRows(existing: ChatHubRow[], incoming: ChatHubRow[], max = 300) {
   const merged = new Map<string, ChatHubRow>();
@@ -76,10 +76,10 @@ function mergeChatHubRows(existing: ChatHubRow[], incoming: ChatHubRow[], max = 
       if (String(latest[field] ?? "").trim() === "") combined[field] = fallback[field];
     });
     combined.__activitySignature = latest.__activitySignature || chatHubRowSignature(latest);
-    combined.__activityOccurredAt = latest.occurred_at ?? latest.created_at ?? null;
+    combined.__activityOccurredAt = latest.occurred_at ?? latest.time ?? null;
     merged.set(key, combined);
   });
-  return Array.from(merged.values()).sort((a, b) => String(b.occurred_at ?? b.created_at ?? "").localeCompare(String(a.occurred_at ?? a.created_at ?? ""))).slice(0, max);
+  return Array.from(merged.values()).sort((a, b) => chatHubRowTime(b) - chatHubRowTime(a)).slice(0, max);
 }
 
 
@@ -210,8 +210,17 @@ export default function ChatHub() {
     chatHubStageCursorRef.current = rows[rows.length - 1] ? String(rows[rows.length - 1].occurred_at ?? "").trim() || null : null;
     setChatSyncStatus(`CHAT_HUB initial · ${rows.length} ห้อง`);
   }, [threadsQuery.data?.rows]);
-  const fetchChatHubStage = async (limit: 5 | 20 | 50, reason: string, afterOccurredAt?: string | null) => {
-    if (chatHubFetchInFlightRef.current || !hasServerChatConfig) return false;
+  const fetchChatHubStage = async (limit: 20 | 50, reason: string, afterOccurredAt?: string | null) => {
+    const scheduleStageRetry = () => {
+      if (!reason.startsWith("staged")) return;
+      if (chatHubStageTimerRef.current !== null) window.clearTimeout(chatHubStageTimerRef.current);
+      chatHubStageTimerRef.current = window.setTimeout(() => {
+        chatHubStageTimerRef.current = null;
+        void fetchChatHubStage(50, "staged retry", chatHubStageCursorRef.current);
+      }, 15_000);
+    };
+    if (chatHubFetchInFlightRef.current) { scheduleStageRetry(); return false; }
+    if (!hasServerChatConfig) return false;
     chatHubFetchInFlightRef.current = true;
     setChatHubRefreshing(true);
     const started = performance.now();
@@ -224,7 +233,7 @@ export default function ChatHub() {
         chatHubStageCursorRef.current = oldest ? String(oldest.occurred_at ?? "").trim() || chatHubStageCursorRef.current : chatHubStageCursorRef.current;
         chatHubStageLoadedRef.current = Math.min(300, chatHubStageLoadedRef.current + result.rows.length);
         if (result.rows.length > 0 && chatHubStageLoadedRef.current < 300 && chatHubStageCursorRef.current) {
-          chatHubStageTimerRef.current = window.setTimeout(() => void fetchChatHubStage(50, "staged +50 every 3 minutes", chatHubStageCursorRef.current), 180_000);
+          chatHubStageTimerRef.current = window.setTimeout(() => { chatHubStageTimerRef.current = null; void fetchChatHubStage(50, "staged +50 every 3 minutes", chatHubStageCursorRef.current); }, 180_000);
         }
       }
       const elapsed = Math.round(performance.now() - started);
@@ -234,13 +243,14 @@ export default function ChatHub() {
     } catch (error) {
       console.warn("[chat-hub] browser sync failed; keeping existing rooms", error);
       setChatSyncStatus("CHAT_HUB sync ช้า/ล้มเหลว · คงรายการเดิมไว้");
+      scheduleStageRetry();
       return false;
     } finally { chatHubFetchInFlightRef.current = false; setChatHubRefreshing(false); }
   };
   useEffect(() => {
     if (!threadsQuery.data?.rows?.length || chatHubStageStartedRef.current) return;
     chatHubStageStartedRef.current = true;
-    chatHubStageTimerRef.current = window.setTimeout(() => void fetchChatHubStage(50, "staged +50 after 1 minute", chatHubStageCursorRef.current), 60_000);
+    chatHubStageTimerRef.current = window.setTimeout(() => { chatHubStageTimerRef.current = null; void fetchChatHubStage(50, "staged +50 after 1 minute", chatHubStageCursorRef.current); }, 60_000);
   }, [threadsQuery.data?.rows, fetchChatHubStage]);
   useEffect(() => () => {
     if (chatHubStageTimerRef.current !== null) window.clearTimeout(chatHubStageTimerRef.current);
@@ -289,6 +299,7 @@ export default function ChatHub() {
     refetchOnReconnect: false,
     retry: false,
     select: mapChatRowsToMessages,
+    structuralSharing: (oldData, newData) => Array.isArray(oldData) && Array.isArray(newData) ? mergeChatHistoryRows(oldData as ChatHubRow[], newData as ChatHubRow[]) : newData,
   });
   useEffect(() => {
     olderHistoryCursorRef.current = null;
@@ -825,7 +836,7 @@ export default function ChatHub() {
     {!hasServerChatConfig ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/25 bg-amber-300/[0.06] px-4 py-3 text-xs text-amber-100"><span>ยังไม่ได้ตั้งค่า CHAT server · ระบบจะยังไม่เรียกฐานข้อมูลแชท</span><Button size="sm" variant="outline" onClick={() => setLocation("/secret-gallery")} className="border-amber-200/25 bg-transparent text-amber-100">ตั้งค่า ROOM 02</Button></div> : null}
     {threadsQuery.isError ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-400/20 bg-red-400/[0.06] px-4 py-3 text-xs text-red-200"><span>โหลดห้องแชทไม่สำเร็จ: {threadsQuery.error.message}</span><Button size="sm" variant="outline" onClick={() => threadsQuery.refetch()} className="border-red-300/20 bg-transparent text-red-100">ลองใหม่</Button></div> : null}
     {threads.find(thread => thread.orderCountError)?.orderCountError ? <div role="alert" className="rounded-2xl border border-cyan-400/25 bg-cyan-400/[0.06] px-4 py-3 text-xs leading-5 text-cyan-200">โหลดแชทได้ แต่การเชื่อมแถวออเดอร์มีปัญหา: {String(threads.find(thread => thread.orderCountError)?.orderCountError)}</div> : null}
-    <header className="neon-sign relative shrink-0 overflow-hidden rounded-2xl border border-cyan-300/35 bg-gradient-to-r from-[#0c1421] via-[#151020] to-[#170d1d] px-4 py-3 shadow-[0_0_14px_rgba(34,211,238,.24),0_0_32px_rgba(168,85,247,.20),inset_0_0_20px_rgba(217,70,239,.10)] backdrop-blur-xl"><div className="hero-orbit pointer-events-none opacity-60" aria-hidden="true" /><div className="relative z-10 flex items-center justify-between gap-3"><div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-fuchsia-300">COSMIC · CHAT CONTROL</p><button type="button" onClick={() => { void Promise.all([fetchChatHubStage(5, "manual refresh"), messagesQuery.refetch()]); }} className="mt-1 text-left text-xl font-semibold tracking-tight text-white drop-shadow-[0_0_8px_rgba(244,114,182,.95)] hover:text-cyan-200">กล่องข้อความ{(chatHubRefreshing || threadsQuery.isFetching) ? <RefreshCw className="ml-2 inline h-4 w-4 animate-spin" /> : null}</button><p aria-live="polite" className="mt-1 truncate text-[10px] text-fuchsia-100/45">{chatSyncStatus}</p></div><span className="hidden text-[10px] text-fuchsia-100/35 sm:inline">กดชื่อเพื่อรีเฟรชข้อมูล</span></div></header>
+    <header className="neon-sign relative shrink-0 overflow-hidden rounded-2xl border border-cyan-300/35 bg-gradient-to-r from-[#0c1421] via-[#151020] to-[#170d1d] px-4 py-3 shadow-[0_0_14px_rgba(34,211,238,.24),0_0_32px_rgba(168,85,247,.20),inset_0_0_20px_rgba(217,70,239,.10)] backdrop-blur-xl"><div className="hero-orbit pointer-events-none opacity-60" aria-hidden="true" /><div className="relative z-10 flex items-center justify-between gap-3"><div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-fuchsia-300">COSMIC · CHAT CONTROL</p><button type="button" onClick={() => { void Promise.all([fetchChatHubStage(20, "manual refresh"), messagesQuery.refetch()]); }} className="mt-1 text-left text-xl font-semibold tracking-tight text-white drop-shadow-[0_0_8px_rgba(244,114,182,.95)] hover:text-cyan-200">กล่องข้อความ{(chatHubRefreshing || threadsQuery.isFetching) ? <RefreshCw className="ml-2 inline h-4 w-4 animate-spin" /> : null}</button><p aria-live="polite" className="mt-1 truncate text-[10px] text-fuchsia-100/45">{chatSyncStatus}</p></div><span className="hidden text-[10px] text-fuchsia-100/35 sm:inline">กดชื่อเพื่อรีเฟรชข้อมูล</span></div></header>
     <div className="relative flex min-h-0 flex-1 flex-nowrap gap-3 overflow-x-auto overscroll-x-contain pb-1 [-webkit-overflow-scrolling:touch] xl:gap-4 xl:overflow-hidden"><Card className="flex w-[min(290px,84vw)] min-h-0 shrink-0 flex-col overflow-hidden rounded-3xl border-cyan-300/20 bg-[#0b111c]/95 shadow-[0_8px_32px_rgba(34,211,238,.08),0_0_24px_rgba(168,85,247,.06)] backdrop-blur-xl"><CardHeader className="border-b border-fuchsia-500/10 pb-3"><div className="flex items-center justify-between"><CardTitle className="text-base">ห้องแชท <span className="ml-1 text-xs font-normal text-fuchsia-100/35">{filteredThreads.length}</span></CardTitle><button onClick={() => setPageFilterOpen(value => !value)} className={`chat-tool-action chat-tool-action--filter ${selectedPages.length ? "chat-tool-action--active" : ""}`}><span className="h-2 w-2 rounded-sm border border-current" />เพจ{selectedPages.length ? ` · ${selectedPages.length}` : ""}<ChevronDown className="h-3 w-3" /></button></div>
       <div className="relative mt-3"><Search className="absolute left-3 top-2.5 h-4 w-4 text-fuchsia-100/30" /><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="ค้นหาชื่อลูกค้าหรือข้อความ…" className="rounded-xl border-fuchsia-500/15 bg-black/20 pl-9 text-white placeholder:text-fuchsia-100/25 focus-visible:ring-fuchsia-400" />{pageFilterOpen ? <div className="absolute right-0 top-12 z-20 w-64 rounded-2xl border border-fuchsia-400/20 bg-[#181020] p-3 shadow-2xl shadow-black/50"><div className="mb-2 flex items-center justify-between"><p className="text-[10px] font-semibold uppercase tracking-wider text-fuchsia-300">เลือกเพจ</p><button onClick={() => setSelectedPages([])} className="text-[10px] text-fuchsia-100/40 hover:text-white">ล้าง</button></div>{availablePages.map(([pageId, pageName, codToday, enabledWeb]) => { const active = selectedPages.includes(pageId); return <div key={pageId} className="rounded-xl border border-fuchsia-300/10 bg-black/15 p-1.5"><button type="button" onClick={() => setSelectedPages(current => active ? current.filter(item => item !== pageId) : [...current, pageId])} className={`page-holo-label group flex w-full items-center gap-2 rounded-lg border px-2 py-2 text-left text-xs transition ${codToday ? "page-holo-label--live" : ""} ${active ? "border-cyan-300/55 bg-cyan-300/15 text-cyan-50 shadow-[0_0_16px_rgba(34,211,238,.20)]" : "border-transparent text-fuchsia-50/70 hover:border-fuchsia-300/35 hover:bg-fuchsia-500/10"}`}><span className={`relative flex h-2.5 w-2.5 shrink-0 rounded-full ${codToday ? "bg-fuchsia-100 shadow-[0_0_12px_rgba(255,255,255,.95)]" : active ? "bg-cyan-300 shadow-[0_0_10px_rgba(34,211,238,.9)]" : "bg-fuchsia-200/25"}`} /><span className="min-w-0 flex-1 truncate">{pageName}</span><span className="font-mono text-[9px] text-fuchsia-100/35">ST.{pageId.slice(-4)}</span>{codToday ? <span className="cod-neon-sign" aria-label="มีออเดอร์วันนี้">วันนี้</span> : null}</button><button type="button" disabled={setPageWebStatus.isPending} onClick={() => setPageWebStatus.mutate({ pageId, enabled: !enabledWeb })} className={`mt-1 flex w-full items-center justify-center gap-1 rounded-md border px-2 py-1 text-[10px] font-semibold ${enabledWeb ? "border-emerald-300/25 bg-emerald-400/10 text-emerald-200" : "border-red-300/25 bg-red-400/10 text-red-200"}`}><Power className="h-3 w-3" />เว็บ {enabledWeb ? "ON" : "OFF"}</button></div>; })}{!availablePages.length ? <p className="p-2 text-xs text-fuchsia-100/35">ยังไม่มีรายชื่อเพจ</p> : null}</div> : null}</div>
       <div className="mt-3 flex flex-wrap gap-1.5">{([ ["all", "ทั้งหมด"], ["ordered", "ออเดอร์"], ["tracking_over_24h", "เลขพัสดุ"] ] as const).map(([value, label]) => <button key={value} type="button" onClick={() => setStatusFilter(value)} className={`chat-tool-action chat-tool-action--filter ${statusFilter === value ? "chat-tool-action--active" : ""}`}>{label}</button>)}</div></CardHeader><CardContent className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 [-webkit-overflow-scrolling:touch]">{threadsQuery.isLoading ? <div className="flex items-center justify-center gap-2 p-12 text-sm text-fuchsia-100/40"><RefreshCw className="h-4 w-4 animate-spin" />กำลังโหลดห้อง…</div> : filteredThreads.length === 0 ? <div className="p-12 text-center text-sm text-fuchsia-100/40"><MessageCircle className="mx-auto mb-3 h-8 w-8 text-fuchsia-100/15" />ยังไม่มีห้องตามตัวกรอง</div> : filteredThreads.map((thread, index) => { const roomFrame = cyberFrameRooms[thread.key] || cyberFrame; const isSelectedRoom = selected?.key === thread.key; return <div key={thread.key} role="button" tabIndex={0} onClick={() => { setSelectedKey(thread.key); if (isMobile) setMobileOpen(true); }} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedKey(thread.key); if (isMobile) setMobileOpen(true); } }} className={`room-list-card ${isSelectedRoom ? "room-list-card--selected" : ""} relative mb-1 flex w-full items-start gap-3 rounded-2xl p-3.5 text-left transition ${isSelectedRoom ? "bg-gradient-to-r from-fuchsia-400/[0.13] via-violet-500/[0.08] to-pink-500/[0.10]" : "hover:bg-cyan-300/[0.06] hover:ring-1 hover:ring-cyan-300/15"}`}><span className="cyber-frame-avatar-wrap relative mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center"><span className={`flex h-10 w-10 items-center justify-center rounded-full text-xs font-semibold ${index % 2 ? "bg-fuchsia-500/20 text-fuchsia-200" : "bg-fuchsia-500/20 text-fuchsia-200"}`}>{(thread.customerName || "").slice(0, 1)}</span></span><span className="min-w-0 flex-1"><span className="flex items-center justify-between gap-2"><span className="chat-customer-list-label min-w-0 truncate text-sm font-semibold">{thread.customerName || ""}</span><span className="shrink-0 text-xs text-cyan-100/55">{timeLabel(thread.latestAt)}</span></span><span className="room-card-preview mt-1 block truncate text-xs text-fuchsia-100/45">{thread.preview || "ยังไม่มีข้อความล่าสุด"}</span><span className="room-card-meta mt-1 flex min-w-0 items-center gap-1.5 truncate text-xs text-fuchsia-100/75">{framePickerRoom === thread.key ? <select autoFocus aria-label={`เลือกกรอบของ ${thread.customerName || ""}`} value={roomFrame || ""} onClick={event => event.stopPropagation()} onChange={event => { setRoomFrame(thread.key, event.target.value); setFramePickerRoom(null); }} onBlur={() => setFramePickerRoom(null)} className="cyber-frame-inline-picker" title="เลือกกรอบการ์ดลูกค้า"><option value="">ปกติ</option>{CYBER_FRAME_OPTIONS.map(option => <option key={option.id} value={option.id}>{option.id.toUpperCase()} · {option.name}</option>)}</select> : <button type="button" onClick={event => { event.stopPropagation(); setFramePickerRoom(thread.key); }} className="room-card-page room-card-page-trigger min-w-0 truncate text-left" title="กดชื่อเพจเพื่อเลือกกรอบลูกค้า">{thread.pageName || "ไม่ระบุเพจ"} · {thread.parcel_status_emoji || "—"}</button>}</span></span></div>})}</CardContent></Card>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeChatActivityRows, promoteChatHubRoomSnapshot, promoteSentChatHubRoom } from "./chat-activity";
+import { findChangedChatHubRows, mergeChatActivityRows, mergeChatHistoryRows, promoteChatHubRoomSnapshot, promoteSentChatHubRoom } from "./chat-activity";
 
 const customerTable = "Cust_Chat⭐BINARY_xXx_STAR";
 const pageTable = "Pg_Chat⭐BINARY_xXx_STAR";
@@ -20,6 +20,68 @@ function room(
     preview: `${threadId} message ${messageRowId}`,
   };
 }
+
+describe("findChangedChatHubRows", () => {
+  it("returns only new rooms or rooms with newer activity, keyed by page and thread", () => {
+    const existing = [
+      { page_id: "p1", thread_id: "same", occurred_at: "2026-12-11T10:00:00.000Z", message_id: "m1", preview: "เดิม" },
+      { page_id: "p1", thread_id: "unchanged", occurred_at: "2026-12-11T09:00:00.000Z", message_id: "m2", preview: "เดิม" },
+    ];
+    const incoming = [
+      { page_id: "p1", thread_id: "same", occurred_at: "2026-12-11T11:00:00.000Z", message_id: "m3", preview: "ใหม่" },
+      { page_id: "p2", thread_id: "same", occurred_at: "2026-12-11T10:30:00.000Z", message_id: "m4", preview: "อีกเพจ" },
+      { page_id: "p1", thread_id: "unchanged", occurred_at: "2026-12-11T09:00:00.000Z", message_id: "m2", preview: "เดิม" },
+      { page_id: "p1", thread_id: "older", occurred_at: "2026-12-11T08:00:00.000Z", message_id: "m0", preview: "เก่า" },
+    ];
+
+    expect(findChangedChatHubRows(existing, incoming).map((row) => `${row.page_id}:${row.thread_id}`)).toEqual([
+      "p1:same",
+      "p2:same",
+      "p1:older",
+    ]);
+  });
+
+  it("detects a changed preview when the event timestamp is equal", () => {
+    const existing = [{ page_id: "p1", thread_id: "a", occurred_at: "2026-12-11T10:00:00.000Z", message_id: "m1", preview: "ก่อน" }];
+    const incoming = [{ page_id: "p1", thread_id: "a", occurred_at: "2026-12-11T10:00:00.000Z", message_id: "m1", preview: "หลัง" }];
+    expect(findChangedChatHubRows(existing, incoming)).toEqual(incoming);
+  });
+
+  it("does not refetch when the same message is represented by a history row and a CHAT_HUB card", () => {
+    const existing = [{ page_id: "p1", thread_id: "a", occurred_at: "2026-12-11T10:00:00.000Z", message_id: "m1", speaker: "customer", preview: "ข้อความเดิม", source_table: customerTable }];
+    const incoming = [{ page_id: "p1", thread_id: "a", occurred_at: "2026-12-11T10:00:00.000Z", message_id: "m1", speaker: "customer", preview: "ข้อความเดิม", source_table: "🌠BINARY_xXx_CHAT_HUB" }];
+    expect(findChangedChatHubRows(existing, incoming)).toEqual([]);
+  });
+});
+
+describe("mergeChatHistoryRows", () => {
+  it("keeps the newest rows when a stale response arrives and deduplicates by source row", () => {
+    const customer = "Cust_Chat⭐BINARY_xXx_STAR";
+    const page = "Pg_Chat⭐BINARY_xXx_STAR";
+    const existing = [
+      { _source_table: page, message_row_id: 22, occurred_at: "2026-12-11T12:00:00.000Z", page_message_text: "ล่าสุด" },
+      { _source_table: customer, message_row_id: 21, occurred_at: "2026-12-11T11:00:00.000Z", customer_message_text: "ลูกค้าทัก" },
+    ];
+    const staleResponse = [
+      { _source_table: customer, message_row_id: 20, occurred_at: "2026-12-11T10:00:00.000Z", customer_message_text: "เก่า" },
+      { _source_table: page, message_row_id: 22, occurred_at: "2026-12-11T12:00:00.000Z", page_message_text: "ล่าสุด" },
+    ];
+
+    const merged = mergeChatHistoryRows(existing, staleResponse);
+
+    expect(merged.map((row) => row.message_row_id)).toEqual([22, 21, 20]);
+    expect(merged.filter((row) => row.message_row_id === 22)).toHaveLength(1);
+  });
+
+  it("caps the retained history", () => {
+    const rows = Array.from({ length: 5 }, (_, index) => ({
+      _source_table: customerTable,
+      message_row_id: index + 1,
+      occurred_at: `2026-12-11T10:0${index}:00.000Z`,
+    }));
+    expect(mergeChatHistoryRows([], rows, 3)).toHaveLength(3);
+  });
+});
 
 describe("mergeChatActivityRows", () => {
   it("moves only changed rooms to the top, ordered by their latest event", () => {
