@@ -617,7 +617,7 @@ export async function assertChatPageEnabled(pageId: string, credentials?: ChatSu
 const CHAT_HUB_SELECT = [
   "source_table", "page_id", "page_name", "portal_key", "assigned_agent", "assigned_hashtag",
   "thread_id", "customer_id", "customer_name", "recipient_id", "facebook_name", "profile_picture_url",
-  "message_id", "dedupe_key", "chat_link_key", "parcel_status_emoji", "speaker", "is_sent",
+  "message_row_id", "message_id", "dedupe_key", "chat_link_key", "parcel_status_emoji", "speaker", "is_sent",
   "time", "occurred_at", "time_th", "message_time_display", "has_attachment", "attachment_type", "preview",
 ].join(",");
 const CHAT_HUB_INITIAL_ROOMS = 20;
@@ -658,7 +658,7 @@ export async function fetchChatRoomSnapshot(input: { pageId: string; threadId: s
     select: CHAT_HUB_SELECT,
     page_id: `eq.${input.pageId}`,
     thread_id: `eq.${input.threadId}`,
-    order: "occurred_at.desc",
+    order: "occurred_at.desc,message_row_id.desc",
     limit: "1",
   });
   const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_HUB_VIEW)}?${query.toString()}`, "chat", credentials, { timeoutMs: 15_000, attempts: 1 });

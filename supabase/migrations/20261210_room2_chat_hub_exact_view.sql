@@ -22,6 +22,7 @@ with latest_cust as (
     recipient_id,
     facebook_name,
     profile_picture_url,
+    message_row_id,
     message_id,
     dedupe_key,
     chat_link_key,
@@ -44,7 +45,7 @@ with latest_cust as (
   ) as cust_source
   where nullif(trim(page_id), '') is not null
     and nullif(trim(thread_id), '') is not null
-  order by page_id, thread_id, occurred_at desc nulls last
+  order by page_id, thread_id, occurred_at desc nulls last, message_row_id desc nulls last
 ),
 latest_pg as (
   select distinct on (page_id, thread_id)
@@ -60,6 +61,7 @@ latest_pg as (
     recipient_id,
     facebook_name,
     profile_picture_url,
+    message_row_id,
     message_id,
     dedupe_key,
     chat_link_key,
@@ -82,7 +84,7 @@ latest_pg as (
   ) as pg_source
   where nullif(trim(page_id), '') is not null
     and nullif(trim(thread_id), '') is not null
-  order by page_id, thread_id, occurred_at desc nulls last
+  order by page_id, thread_id, occurred_at desc nulls last, message_row_id desc nulls last
 ),
 both_sides as (
   select * from latest_cust
@@ -96,6 +98,7 @@ order by
   page_id,
   thread_id,
   occurred_at desc nulls last,
+  message_row_id desc nulls last,
   (source_table = 'Cust_Chat⭐BINARY_xXx_STAR') desc;
 
 commit;
