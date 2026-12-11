@@ -145,7 +145,7 @@ Mobile ต้องถือเป็นผลิตภัณฑ์คนละ�
 
 ### ส่วนที่ใช้ร่วมกันได้
 
-ส่วนที่ Web และ Mobile ใช้ร่วมกันได้คือ data contract, source authority, การแยก Cust/Pg, key semantics, notification และ upload helper เช่น `client/src/lib/chat-to-canonical.ts`, `client/src/lib/chat-notifications.ts` และ `client/src/lib/chat-image-upload.ts` แต่ UI state, layout state และ interaction state ต้องแยกกัน
+ส่วนที่ Web และ Mobile ใช้ร่วมกันได้คือ data contract, source authority, การแยก Cust/Pg, key semantics, notification และ upload helper เช่น `client/src/lib/chat-notifications.ts` และ `client/src/lib/chat-image-upload.ts` แต่ UI state, layout state และ interaction state ต้องแยกกัน
 
 ## 8. กฎห้ามผสม Web/Mobile
 

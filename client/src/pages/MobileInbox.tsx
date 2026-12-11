@@ -43,7 +43,7 @@ function chatHubRoomKey(row: ChatHubRow) { return `${String(row.page_id ?? "").t
 function mergeChatHubRows(existing: ChatHubRow[], incoming: ChatHubRow[], max = 200) {
   const merged = new Map<string, ChatHubRow>();
   [...existing, ...incoming].forEach(row => { const key = chatHubRoomKey(row); if (key !== ":") merged.set(key, row); });
-  return Array.from(merged.values()).sort((a, b) => String(b.__notificationOccurredAt ?? b.occurred_at ?? b.created_at ?? "").localeCompare(String(a.__notificationOccurredAt ?? a.occurred_at ?? a.created_at ?? ""))).slice(0, max);
+  return Array.from(merged.values()).sort((a, b) => String(b.__notificationOccurredAt ?? b.occurred_at ?? "").localeCompare(String(a.__notificationOccurredAt ?? a.occurred_at ?? ""))).slice(0, max);
 }
 
 function promoteChatHubRooms(rows: ChatHubRow[], notifications: ChatNotification[]) {
@@ -96,7 +96,7 @@ function imageUrls(value: string | null | undefined) {
 }
 function messageText(message: Record<string, any> | null | undefined) {
   if (!message || typeof message !== "object") return "";
-  return String(message.text ?? message.message_text ?? (imageUrls(message.attachmentsJson).length ? "ส่งรูปภาพ" : ""));
+  return String(message.text ?? (imageUrls(message.attachmentsJson).length ? "ส่งรูปภาพ" : ""));
 }
 function profileAvatar(thread: Thread) { return thread.profilePictureUrl ? <img src={thread.profilePictureUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : (thread.customerName || "").slice(0, 1); }
 function isPhoneSearchTerm(value: string) {
@@ -882,7 +882,7 @@ export default function MobileInbox() {
     if (!selectedCustomerId) { setNotice("ห้องนี้ยังไม่มี Customer PSID"); return; }
     const optimisticId = `optimistic-${Date.now()}`;
     optimisticMessageIdRef.current = optimisticId;
-    setOptimisticMessages(current => [...current, { id: optimisticId, text: text || "ส่งรูปภาพ", message_text: text, direction: "outbound", senderType: "page", side: "right", occurredAt: new Date().toISOString(), attachmentsJson: replyImages.length ? JSON.stringify(replyImages.map(image => ({ url: image.url }))) : "[]" }]);
+    setOptimisticMessages(current => [...current, { id: optimisticId, text: text || "ส่งรูปภาพ", direction: "outbound", senderType: "page", side: "right", occurredAt: new Date().toISOString(), attachmentsJson: replyImages.length ? JSON.stringify(replyImages.map(image => ({ url: image.url }))) : "[]" }]);
     sendReply.mutate({ pageId: selectedPageId, pageName: selected?.pageName ?? undefined, facebookName: String(selected?.facebook_name ?? "").trim() || undefined, portalKey: selected?.portalKey ?? undefined, chatLinkKey: selected?.chatLinkKey ?? undefined, threadId: selectedThreadId, recipientId: selectedCustomerId, text: text || undefined, imageUrls: replyImages.map(image => image.sendUrl || image.url), surface: "mobile" });
   };
   const chooseTheme = (preset: CyberTheme) => {

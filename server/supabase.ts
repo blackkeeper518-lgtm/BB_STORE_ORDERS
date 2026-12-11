@@ -521,10 +521,21 @@ const CHAT_READ_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
 const CHAT_READ_MAX_ROWS = 10_000;
 const CHAT_READ_PAGE_SIZE = 1_000;
 const CHAT_HISTORY_INITIAL_LIMIT = 50;
+const CHAT_SOURCE_COMMON_SELECT = [
+  "message_row_id", "page_id", "page_name", "portal_key", "assigned_agent", "assigned_hashtag",
+  "thread_id", "customer_id", "customer_name", "recipient_id", "facebook_name", "profile_picture_url",
+  "phone", "message_id", "dedupe_key", "chat_link_key", "tracking_number", "drakside_tracking_message",
+  "parcel_status_emoji", "speaker", "is_sent", "time", "occurred_at", "time_th", "message_time_display",
+  "has_attachment", "attachment_type", "attachment_url", "attachment_urls", "attachments_raw", "sticker_url",
+  "shares_link", "send_facebook_route", "is_24h_window_valid", "is_within_24h", "can_send_standard",
+  "customer_chat_age_hours", "chat_age_hours", "messaging_tag_required", "source_lane", "sync_status",
+].join(",");
+const CHAT_CUSTOMER_SELECT = `${CHAT_SOURCE_COMMON_SELECT},customer_message_text,customer_message_time_th`;
+const CHAT_PAGE_SELECT = `${CHAT_SOURCE_COMMON_SELECT},page_message_text,page_message_time_th`;
 type ChatReadFilter = { pageId?: string; threadId?: string };
 function chatReadPath(table: string, filter: ChatReadFilter = {}, history = false, limit = CHAT_READ_MAX_ROWS, offset = 0) {
   const query = new URLSearchParams();
-  query.set("select", "*");
+  query.set("select", table === CHAT_CUSTOMER_TABLE ? CHAT_CUSTOMER_SELECT : CHAT_PAGE_SELECT);
   // รายการห้องใช้ recent window เพื่อลดภาระ แต่ห้องที่เปิดอยู่ต้องเห็นประวัติทั้ง thread
   if (!history) query.set("occurred_at", `gte.${new Date(Date.now() - CHAT_READ_WINDOW_MS).toISOString()}`);
   query.set("order", "occurred_at.desc");
@@ -682,8 +693,8 @@ export async function fetchChatMessageRows(input: { pageId: string; threadId: st
   return fetchChatRows({ pageId: input.pageId, threadId: input.threadId }, credentials, true);
 }
 const CHAT_CONNECTION_CHECKS = [
-  { name: CHAT_CUSTOMER_TABLE, columns: "id,page_id,thread_id,message_text,customer_message_text,phone" },
-  { name: CHAT_PAGE_TABLE, columns: "id,page_id,thread_id,message_text" },
+  { name: CHAT_CUSTOMER_TABLE, columns: "message_row_id,page_id,thread_id,customer_message_text,occurred_at" },
+  { name: CHAT_PAGE_TABLE, columns: "message_row_id,page_id,thread_id,page_message_text,occurred_at" },
   { name: CHAT_PAGE_TOKEN_TABLE, columns: "page_id,access_token" },
   { name: "delivery_pre_send_checks", columns: "*" },
   { name: "delivery_red_zone_provinces", columns: "*" },
@@ -749,7 +760,6 @@ export async function recordOutgoingChatMessage(input: { portalKey?: string; cha
     message_id: messageId,
     speaker: "page",
     is_sent: true,
-    message_text: input.text?.trim() || (input.imageUrl ? "📷 ส่งรูปภาพ" : null),
     page_message_text: input.text?.trim() || (input.imageUrl ? "📷 ส่งรูปภาพ" : null),
     has_attachment: Boolean(attachmentUrl),
     attachment_type: attachmentUrl ? "image" : null,
@@ -759,33 +769,17 @@ export async function recordOutgoingChatMessage(input: { portalKey?: string; cha
     sync_status: "SENT",
     dedupe_key: messageId ? `${roomChatLinkKey}:${messageId}` : chatLinkKey,
   };
-  const isMissingPageMessageTextColumn = (error: unknown) => {
-    const message = error instanceof Error ? error.message : String(error ?? "");
-    return /page_message_text/i.test(message) && /PGRST204|42703|column|schema cache|could not find/i.test(message);
-  };
   const postPageMessage = (payload: unknown) =>
     supabasePost<Record<string, unknown>[]>(encodeURIComponent(CHAT_PAGE_TABLE), payload, "chat", "return=representation", credentials);
   try {
     return await postPageMessage(pageMessagePayload);
-  } catch (error) {
-    let insertError = error;
-    // The base chat DDL has message_text; page_message_text is an optional follow-up migration.
-    // Retry with the BB-compatible base field if that migration is not present in this project.
-    if (isMissingPageMessageTextColumn(error)) {
-      const { page_message_text: _unsupportedField, ...legacyPayload } = pageMessagePayload;
-      try {
-        return await postPageMessage(legacyPayload);
-      } catch (legacyError) {
-        insertError = legacyError;
-      }
-    }
+  } catch (insertError) {
     // A webhook may have inserted the Meta message first. In that race, the
     // provider message_id is unique; enrich that existing row with the image
     // instead of losing the attachment after the next polling refresh.
     if (!messageId || !attachmentUrl) throw insertError;
     const patchPayload: Record<string, unknown> = {
       page_message_text: pageMessagePayload.page_message_text,
-      message_text: pageMessagePayload.message_text,
       has_attachment: true,
       attachment_type: "image",
       attachment_url: attachmentUrl,
@@ -804,16 +798,8 @@ export async function recordOutgoingChatMessage(input: { portalKey?: string; cha
         credentials,
       );
       if (patched.length) return patched;
-    } catch (patchError) {
-      if (!isMissingPageMessageTextColumn(patchError)) throw patchError;
-      const { page_message_text: _unsupportedField, ...legacyPatchPayload } = patchPayload;
-      const patched = await supabasePatch<Record<string, unknown>[]>(
-        `${encodeURIComponent(CHAT_PAGE_TABLE)}?message_id=eq.${encodeURIComponent(messageId)}`,
-        legacyPatchPayload,
-        "chat",
-        credentials,
-      );
-      if (patched.length) return patched;
+    } catch {
+      // Keep the original insert error; do not retry with a legacy schema.
     }
     throw insertError;
   }

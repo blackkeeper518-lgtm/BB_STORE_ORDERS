@@ -98,14 +98,10 @@ function chatAttachmentPayload(row: any) {
     }
     if (typeof value === "object") values.push(value);
   };
-  // Chat tables have existed with several attachment column names over time.
-  // Normalize all of them here so an image row is not discarded before render.
+  // ROOM2 attachment contract: these are the fields emitted by the current
+  // Cust/Pg schema. Do not read legacy snapshot column names here.
   for (const value of [
     row?.attachments_raw,
-    row?.attachments_json,
-    row?.attachments,
-    row?.image_urls,
-    row?.image_url,
     row?.attachment_urls,
     row?.attachment_url,
     row?.sticker_url,
@@ -601,28 +597,19 @@ function normalizeChatReadRows(sourceRows: any[]) {
   };
 
   return sourceRowsDeduped.flatMap(row => {
-    const hasPerMessageText = [row.preview, row.message_text, row.customer_message_text, row.page_message_text, row.text, row.message]
-      .some(value => asText(value).trim());
-    // Legacy n8n snapshots can contain only the last message from either or both sides.
-    // Expand each populated side so a customer message is not lost when the Pg row is read.
-    if (row._source_table === "Pg_Chat⭐BINARY_xXx_STAR" && !hasPerMessageText) {
+    // Compatibility adapter only: current server selects never request these
+    // legacy fields, but old tests/ROOM integrations may still pass snapshots.
+    if (row._source_table === "Pg_Chat⭐BINARY_xXx_STAR" && ![row.preview, row.customer_message_text, row.page_message_text].some(value => asText(value).trim())) {
       const customerLatest = asText(row.customer_latest_message).trim();
       const pageLatest = asText(row.page_latest_message).trim();
       if (customerLatest || pageLatest) {
         const snapshotId = `${String(row._source_table ?? "chat")}:${String(row.id ?? row.message_row_id ?? row.message_id ?? row.dedupe_key ?? row.thread_id ?? "chat")}`;
-        const bubbles = [];
-        if (customerLatest) bubbles.push({
-          ...normalizeOne(row, "customer", customerLatest, row.occurred_at),
-          _bubble_id: `${snapshotId}:customer_latest`,
-        });
-        if (pageLatest) bubbles.push({
-          ...normalizeOne(row, "page", pageLatest, row.occurred_at),
-          _bubble_id: `${snapshotId}:page_latest`,
-        });
-        return bubbles;
+        return [
+          ...(customerLatest ? [{ ...normalizeOne(row, "customer", customerLatest), _bubble_id: `${snapshotId}:customer_latest` }] : []),
+          ...(pageLatest ? [{ ...normalizeOne(row, "page", pageLatest), _bubble_id: `${snapshotId}:page_latest` }] : []),
+        ];
       }
     }
-
     const speaker = speakerFor(row);
     const isPage = speaker === "page";
     const text = speaker === "system"
@@ -668,7 +655,7 @@ function chatCustomerNameCandidate(row: any) {
 }
 function canonicalChatLinkKey(row: any) {
   const pageId = String(row?.page_id ?? "").trim();
-  const threadId = String(row?.thread_id ?? row?.threadId ?? "").trim();
+  const threadId = String(row?.thread_id ?? "").trim();
   const value = String(row?.chat_link_key ?? "").trim();
   return /^\d+_t_\d+$/.test(value) ? value : (pageId && threadId ? `${pageId}_t_${threadId}` : value || null);
 }
