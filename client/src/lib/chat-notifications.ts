@@ -10,6 +10,7 @@ export type ChatNotification = {
   message: string;
   messageId: string | null;
   messageAt: string | null;
+  orderNumber?: string | null;
   count: number;
   updatedAt: number;
   kind?: ChatNotificationKind;
@@ -205,11 +206,12 @@ export function reconcileChatNotificationRows(
     const rowId = usableIdentifier(row.alert_id);
     if (/^\d+$/.test(rowId) && compareRowIds(rowId, nextCursorRowId) > 0) nextCursorRowId = rowId;
     const text = String(row.preview ?? "").trim();
+    const orderNumber = usableIdentifier(row.order_number) || null;
     const alertType = String(row.alert_type ?? "").trim().toLowerCase();
-    const kind: ChatNotificationKind | null = alertType === "new_message"
-      ? "message"
-      : alertType === "new_order"
+    const kind: ChatNotificationKind | null = alertType === "new_order" || orderNumber
         ? "order"
+        : alertType === "new_message"
+        ? "message"
         : alertType === "tracking" || alertType === "new_tracking"
           ? "tracking"
         : null;
@@ -219,7 +221,7 @@ export function reconcileChatNotificationRows(
     if (!pageId || !threadId) continue;
 
     const hasAttachment = Boolean(row.has_attachment || row.attachment_url || row.attachment_urls || row.attachments_raw);
-    if (!text && !hasAttachment) continue;
+    if (!text && !hasAttachment && !orderNumber && kind !== "order") continue;
 
     const messageId = usableIdentifier(row.dedupe_key) || rowId || null;
     const seenKey = `${pageId}:${threadId}:${messageId || rowId}`;
@@ -237,9 +239,10 @@ export function reconcileChatNotificationRows(
       threadId,
       pageName: String(row.page_name ?? "ไม่ระบุเพจ"),
       customerName: String(row.facebook_name ?? "").trim(),
-      message: text || "ส่งไฟล์แนบ",
+      message: text || (orderNumber ? `ออเดอร์ ${orderNumber}` : kind === "order" ? "มีออเดอร์ใหม่" : "ส่งไฟล์แนบ"),
       messageId,
       messageAt: String(row.alert_time_display ?? "").trim() || String(row.occurred_at ?? "").trim() || null,
+      orderNumber,
       count: (existing?.count ?? 0) + 1,
       updatedAt: now,
       kind,

@@ -61,7 +61,7 @@ type ChatHubRow = Record<string, unknown>;
 function chatHubRoomKey(row: ChatHubRow) { return `${String(row.page_id ?? "").trim()}:${String(row.thread_id ?? "").trim()}`; }
 function chatHubRowTime(row: ChatHubRow) { const value = Date.parse(String(row.occurred_at ?? row.created_at ?? "")); return Number.isFinite(value) ? value : 0; }
 function chatHubRowSignature(row: ChatHubRow) { return `${String(row.source_table ?? row._source_table ?? "")}:${String(row.message_row_id ?? row.message_id ?? row.dedupe_key ?? "")}`; }
-function mergeChatHubRows(existing: ChatHubRow[], incoming: ChatHubRow[], max = 200) {
+function mergeChatHubRows(existing: ChatHubRow[], incoming: ChatHubRow[], max = 300) {
   const merged = new Map<string, ChatHubRow>();
   [...existing, ...incoming].forEach(row => {
     const key = chatHubRoomKey(row);
@@ -190,6 +190,9 @@ export default function ChatHub() {
   const [chatSyncStatus, setChatSyncStatus] = useState("กำลังเตรียม CHAT_HUB");
   const [chatHubRefreshing, setChatHubRefreshing] = useState(false);
   const chatHubFetchInFlightRef = useRef(false);
+  const chatHubStageCursorRef = useRef<string | null>(null);
+  const chatHubStageLoadedRef = useRef(20);
+  const chatHubStageStartedRef = useRef(false);
   const threadsQuery = trpc.chat.threadsPage.useQuery({ surface: "web", limit: 20 }, {
     enabled: hasServerChatConfig,
     staleTime: 10_000,
@@ -202,18 +205,27 @@ export default function ChatHub() {
   useEffect(() => {
     const rows = threadsQuery.data?.rows as ChatHubRow[] | undefined;
     if (!rows?.length) return;
-    setChatHubRows(current => mergeChatHubRows(current, rows, 200));
+    setChatHubRows(current => mergeChatHubRows(current, rows, 300));
+    chatHubStageCursorRef.current = rows[rows.length - 1] ? String(rows[rows.length - 1].occurred_at ?? "").trim() || null : null;
     setChatSyncStatus(`CHAT_HUB initial · ${rows.length} ห้อง`);
   }, [threadsQuery.data?.rows]);
-  const fetchChatHubStage = async (limit: 5 | 20, reason: string) => {
+  const fetchChatHubStage = async (limit: 5 | 20 | 50, reason: string, afterOccurredAt?: string | null) => {
     if (chatHubFetchInFlightRef.current || !hasServerChatConfig) return false;
     chatHubFetchInFlightRef.current = true;
     setChatHubRefreshing(true);
     const started = performance.now();
     setChatSyncStatus(`กำลัง sync CHAT_HUB · ${limit} ห้อง · ${reason}`);
     try {
-      const result = await trpcUtils.chat.threadsPage.fetch({ surface: "web", limit });
-      setChatHubRows(current => mergeChatHubRows(current, result.rows as ChatHubRow[], 200));
+      const result = await trpcUtils.chat.threadsPage.fetch({ surface: "web", limit, afterOccurredAt: afterOccurredAt ?? undefined });
+      setChatHubRows(current => mergeChatHubRows(current, result.rows as ChatHubRow[], 300));
+      if (reason.startsWith("staged")) {
+        const oldest = result.rows[result.rows.length - 1] as ChatHubRow | undefined;
+        chatHubStageCursorRef.current = oldest ? String(oldest.occurred_at ?? "").trim() || chatHubStageCursorRef.current : chatHubStageCursorRef.current;
+        chatHubStageLoadedRef.current = Math.min(300, chatHubStageLoadedRef.current + result.rows.length);
+        if (result.rows.length > 0 && chatHubStageLoadedRef.current < 300 && chatHubStageCursorRef.current) {
+          window.setTimeout(() => void fetchChatHubStage(50, "staged +50 every 3 minutes", chatHubStageCursorRef.current), 180_000);
+        }
+      }
       const elapsed = Math.round(performance.now() - started);
       console.info("[chat-hub] browser sync", { requestedLimit: limit, returnedRows: result.rows.length, elapsedMs: elapsed, telemetry: result.telemetry, source: result.telemetry?.source });
       setChatSyncStatus(`CHAT_HUB sync แล้ว · ${result.rows.length} ห้อง · ${elapsed} ms`);
@@ -224,6 +236,11 @@ export default function ChatHub() {
       return false;
     } finally { chatHubFetchInFlightRef.current = false; setChatHubRefreshing(false); }
   };
+  useEffect(() => {
+    if (!threadsQuery.data?.rows?.length || chatHubStageStartedRef.current) return;
+    chatHubStageStartedRef.current = true;
+    window.setTimeout(() => void fetchChatHubStage(50, "staged +50 after 1 minute", chatHubStageCursorRef.current), 60_000);
+  }, [threadsQuery.data?.rows, fetchChatHubStage]);
   // ตัวกรองเพจใช้ข้อมูลที่มากับ CHAT_HUB โดยตรง ไม่อ่านตาราง token/page catalog เก่า
   const setPageWebStatus = trpc.chat.setPageWebStatus.useMutation();
   const threads = useMemo(() => mapChatRowsToThreads(chatHubRows), [chatHubRows]);
