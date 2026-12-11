@@ -326,9 +326,6 @@ with
       cust_recent.message_time_display,
       cust_recent.has_attachment,
       cust_recent.attachment_type,
-      cust_recent.send_facebook_route,
-      cust_recent.is_24h_window_valid,
-      cust_recent.messaging_tag_required,
       cust_recent.customer_message_text as preview
     from
       (
@@ -377,9 +374,6 @@ with
       pg_recent.message_time_display,
       pg_recent.has_attachment,
       pg_recent.attachment_type,
-      pg_recent.send_facebook_route,
-      pg_recent.is_24h_window_valid,
-      pg_recent.messaging_tag_required,
       pg_recent.page_message_text as preview
     from
       (
@@ -425,9 +419,6 @@ with
       latest_cust.message_time_display,
       latest_cust.has_attachment,
       latest_cust.attachment_type,
-      latest_cust.send_facebook_route,
-      latest_cust.is_24h_window_valid,
-      latest_cust.messaging_tag_required,
       latest_cust.preview
     from
       latest_cust
@@ -461,9 +452,6 @@ with
       latest_pg.message_time_display,
       latest_pg.has_attachment,
       latest_pg.attachment_type,
-      latest_pg.send_facebook_route,
-      latest_pg.is_24h_window_valid,
-      latest_pg.messaging_tag_required,
       latest_pg.preview
     from
       latest_pg
@@ -497,9 +485,6 @@ select distinct
   message_time_display,
   has_attachment,
   attachment_type,
-  send_facebook_route,
-  is_24h_window_valid,
-  messaging_tag_required,
   preview
 from
   both_sides

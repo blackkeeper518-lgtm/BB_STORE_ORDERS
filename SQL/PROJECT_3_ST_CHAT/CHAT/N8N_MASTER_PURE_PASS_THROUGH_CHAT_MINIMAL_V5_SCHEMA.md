@@ -67,11 +67,17 @@
 - `customer_message_time_th`
 - `page_message_time_th`
 
+## การลบคอลัมน์ legacy
+
+เมื่อ Four Signal พร้อมใช้งานแล้ว คอลัมน์ `send_facebook_route`, `is_24h_window_valid`, `is_within_24h`, `can_send_standard`, `customer_chat_age_hours`, `chat_age_hours` และ `messaging_tag_required` ถูกถอดออกจาก Code node, server select และ logic ของ ParcelMapping แล้ว ไฟล์ `ROOM2_DROP_LEGACY_CHAT_SIGNAL_COLUMNS.sql` เป็น migration สำหรับให้เจ้าของ Supabase รันเอง
+
+ไฟล์ migration ไม่ใช้ `CASCADE` เพื่อป้องกันการลบ view/function ที่ยังพึ่งคอลัมน์อยู่โดยไม่ตั้งใจ ต้อง deploy definition ของ `CHAT_HUB` ที่ไม่อ้างคอลัมน์เหล่านี้ก่อน หากฐานข้อมูลยังมี dependency คำสั่งจะหยุดและ rollback แทนการลบแบบเงียบ ๆ
+
 ## ข้อควรระวังก่อนลบจริง
 
 1. ตาราง `Cust_Chat` ต้องมี `customer_message_text` และตาราง `Pg_Chat` ต้องมี `page_message_text` ถ้าเว็บยังอ่านข้อความจากสองคอลัมน์นี้อยู่ ถ้า schema ปัจจุบันไม่มี `customer_message_text` ห้ามใช้ V5 แบบตัดสินใจเอง ต้องเพิ่ม/ปรับ mapping ก่อน
 2. ต้องคง `page_id`, `thread_id`, `occurred_at`, `message_row_id` และดัชนี `(page_id, thread_id, occurred_at desc)` ไว้เสมอ
 3. ต้องคง `dedupe_key` และ unique/upsert contract เดิมไว้เพื่อกัน execution ซ้อนเขียนซ้ำ
 4. `CHAT_HUB` ต้องเลือกเฉพาะคอลัมน์ที่ยังเหลือ และต้องคง cutoff 2 วันกับ hard cap 5000 ตามกติกา ROOM2
-5. การส่งข้อความและ token ไม่ควรพึ่งคอลัมน์อายุแชทที่ Code node สร้างซ้ำ ให้คำนวณ/ตรวจจาก server และ token route ที่มีอยู่
+5. Four Signal ต้องมีข้อมูลสถานะล่าสุดสำหรับ ParcelMapping ก่อนรัน migration ลบคอลัมน์ legacy
 6. ไฟล์ Code node นี้แก้เฉพาะการผลิตแถวข้อมูล ไม่ได้แก้ trigger ของ n8n การซ้อน execution ต้องตั้ง concurrency/queue แยกต่างหาก

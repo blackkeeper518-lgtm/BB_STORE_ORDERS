@@ -50,12 +50,9 @@ type ParcelMappingRow = {
   drakside_tracking_message?: string | null;
   facebook_tracking_status?: string | null;
   parcel_status_emoji?: string | null;
-  send_facebook_route?: string | null;
   customer_message_time_th?: string | null;
   customer_latest_message?: string | null;
   page_latest_message?: string | null;
-  can_send_standard?: boolean | string | number | null;
-  is_within_24h?: boolean | string | number | null;
   page_id?: string | null;
   thread_id?: string | null;
   threadId?: string | null;
@@ -116,7 +113,6 @@ function orbitLane(row: ParcelMappingRow): OrbitLane {
   if (status.includes("🟢")) return "waiting";
   if (isSent(row)) return "sent";
   if (!clean(row.customer_message_time_th || row.customer_latest_message)) return "waiting";
-  if (clean(row.send_facebook_route).toUpperCase() === "BLOCK_FB_EXPIRED" || (row.can_send_standard != null && !asBool(row.can_send_standard))) return "expired";
   return "send";
 }
 function orbitMeta(lane: OrbitLane) {
@@ -269,7 +265,7 @@ export default function ParcelMapping() {
       const lane = orbitLane(row);
       const status = rowStatus(row);
       const { pageId, threadId } = chatRoomIds(row);
-      const over24Hours = lane === "expired" || status === "over24" || status === "over48" || (row.is_within_24h != null && !asBool(row.is_within_24h));
+      const over24Hours = lane === "expired" || status === "over24" || status === "over48";
       const readyToOpen = lane === "send" && clean(row.tracking_number) && Boolean(messageToCopy(row));
       return !isSent(row) && (readyToOpen || over24Hours) && Boolean(pageId && threadId);
     }).filter(row => {

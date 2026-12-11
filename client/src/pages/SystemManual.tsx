@@ -584,7 +584,7 @@ export default function SystemManual() {
               </p>
               <p className="mt-2 text-xs leading-5 text-slate-300/65">
                 จัดเก็บประวัติสนทนา ป้องกันข้อความซ้ำด้วย message_id หรือ dedupe_key
-                และคำนวณข้อมูลอายุแชทกับสิทธิ์การส่งตามเงื่อนไขของระบบ
+                และใช้ Four Signal เป็นแหล่งสถานะล่าสุดของการส่งและพัสดุ
               </p>
             </div>
             <ArrowRight className="mx-auto hidden h-5 w-5 text-fuchsia-300/60 lg:block" />
@@ -593,8 +593,8 @@ export default function SystemManual() {
                 ข้อมูลสัญญาณที่อนุญาตให้ระบบอื่นใช้งาน
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <ToneBadge tone="pink">chat_age_hours</ToneBadge>
-                <ToneBadge tone="pink">send_facebook_route</ToneBadge>
+                <ToneBadge tone="pink">facebook_tracking_status</ToneBadge>
+                <ToneBadge tone="pink">parcel_status_emoji</ToneBadge>
                 <ToneBadge tone="pink">thread_id</ToneBadge>
                 <ToneBadge tone="pink">page_id</ToneBadge>
               </div>

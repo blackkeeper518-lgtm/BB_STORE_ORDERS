@@ -529,8 +529,7 @@ const CHAT_SOURCE_COMMON_SELECT = [
   "phone", "message_id", "dedupe_key", "chat_link_key", "tracking_number", "drakside_tracking_message",
   "parcel_status_emoji", "speaker", "is_sent", "time", "occurred_at", "time_th", "message_time_display",
   "has_attachment", "attachment_type", "attachment_url", "attachment_urls", "attachments_raw", "sticker_url",
-  "shares_link", "send_facebook_route", "is_24h_window_valid", "is_within_24h", "can_send_standard",
-  "customer_chat_age_hours", "chat_age_hours", "messaging_tag_required", "source_lane", "sync_status",
+  "shares_link", "source_lane", "sync_status",
 ].join(",");
 const CHAT_CUSTOMER_SELECT = `${CHAT_SOURCE_COMMON_SELECT},customer_message_text,customer_message_time_th`;
 const CHAT_PAGE_SELECT = `${CHAT_SOURCE_COMMON_SELECT},page_message_text,page_message_time_th`;
