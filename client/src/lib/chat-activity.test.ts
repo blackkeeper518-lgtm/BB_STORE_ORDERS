@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeChatActivityRows, promoteChatHubRoomSnapshot } from "./chat-activity";
+import { mergeChatActivityRows, promoteChatHubRoomSnapshot, promoteSentChatHubRoom } from "./chat-activity";
 
 const customerTable = "Cust_Chat⭐BINARY_xXx_STAR";
 const pageTable = "Pg_Chat⭐BINARY_xXx_STAR";
@@ -115,5 +115,44 @@ describe("mergeChatActivityRows", () => {
     expect(merged.map((row) => row.thread_id)).toEqual(["b", "a", "c"]);
     expect(merged[0]).toMatchObject({ preview: "จาก CHAT_HUB ล่าสุด", preserved: "keep-b" });
     expect(merged.slice(1)).toEqual([existing[0], existing[2]]);
+  });
+
+  it("promotes the existing room after a successful page send without creating a customer notification", () => {
+    const existing = [
+      room("p1", "a", "2026-12-11T10:00:00.000Z", 1),
+      room("p1", "b", "2026-12-11T09:00:00.000Z", 2),
+      room("p1", "c", "2026-12-11T08:00:00.000Z", 3),
+    ];
+
+    const promoted = promoteSentChatHubRoom(existing, {
+      pageId: "p1",
+      threadId: "b",
+      messageId: "sent-123",
+      text: "ตอบลูกค้าแล้ว",
+      occurredAt: "2026-12-11T12:00:00.000Z",
+      time: "2026-12-11T12:00:00.000Z",
+      timeTh: "12/12/2569 19:00:00",
+      messageTimeDisplay: "19:00",
+      pageMessageTimeTh: "12/12/2569 19:00:00",
+    });
+
+    expect(promoted.map((row) => row.thread_id)).toEqual(["b", "a", "c"]);
+    expect(promoted[0]).toMatchObject({
+      source_table: pageTable,
+      speaker: "page",
+      is_sent: true,
+      message_id: "sent-123",
+      preview: "ตอบลูกค้าแล้ว",
+      occurred_at: "2026-12-11T12:00:00.000Z",
+      message_time_display: "19:00",
+      __activityOccurredAt: "2026-12-11T12:00:00.000Z",
+    });
+    expect(promoted.slice(1)).toEqual(existing.filter((row) => row.thread_id !== "b"));
+    expect(promoteSentChatHubRoom(existing, {
+      pageId: "p2",
+      threadId: "missing-room",
+      occurredAt: "2026-12-11T12:00:00.000Z",
+      text: "ไม่สร้างห้องใหม่",
+    })).toBe(existing);
   });
 });

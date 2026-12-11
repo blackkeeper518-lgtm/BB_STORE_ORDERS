@@ -665,6 +665,32 @@ export async function fetchChatRoomSnapshot(input: { pageId: string; threadId: s
   if (!Array.isArray(rows)) throw new Error("CHAT_HUB room response is not an array");
   return rows[0] ? { ...rows[0], _source_table: CHAT_HUB_VIEW } : null;
 }
+export function room2EventTimeFields(occurredAt: Date) {
+  const iso = occurredAt.toISOString();
+  const fullThai = new Intl.DateTimeFormat("th-TH", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).format(occurredAt);
+  const messageTimeDisplay = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Bangkok",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(occurredAt);
+  return {
+    time: iso,
+    occurred_at: iso,
+    time_th: fullThai,
+    message_time_display: messageTimeDisplay,
+    page_message_time_th: fullThai,
+  };
+}
 export async function fetchChatNotificationRows(afterRowId: string | null, credentials?: ChatSupabaseCredentials) {
   const notificationLimit = 50;
   const select = "alert_id,dedupe_key,alert_type,page_id,thread_id,facebook_name,preview,order_number,occurred_at,alert_time_display";
@@ -822,6 +848,7 @@ export async function supabasePatch<T>(path: string, body: unknown, project: Sup
 export async function supabaseDelete<T>(path: string, project: SupabaseProject = "main", browserChatCredentials?: ChatSupabaseCredentials): Promise<T> { const { baseUrl, key } = config(project); const response = await fetch(`${baseUrl}/rest/v1/${path.replace(/^\/+/, "")}`, { method: "DELETE", headers: { apikey: key, Authorization: `Bearer ${key}`, Prefer: "return=representation" } }); if (!response.ok) throw new Error(`Supabase returned HTTP ${response.status}: ${(await response.text()).slice(0, 500)}`); const text = await response.text(); return (text ? JSON.parse(text) : []) as T; }
 export async function recordOutgoingChatMessage(input: { portalKey?: string; chatLinkKey?: string; pageId: string; pageName?: string; facebookName?: string; threadId: string; recipientId: string; messageId?: string; text?: string; imageUrl?: string; occurredAt?: Date }, credentials?: ChatSupabaseCredentials) {
   const messageId = input.messageId?.trim() || null;
+  const timeFields = room2EventTimeFields(input.occurredAt ?? new Date());
   const roomChatLinkKey = input.chatLinkKey?.trim() || `${input.pageId}_t_${input.threadId}`;
   // ST's current Pg schema uses chat_link_key as the primary key even though
   // one room contains many messages. Keep the canonical room key as a prefix,
@@ -840,6 +867,7 @@ export async function recordOutgoingChatMessage(input: { portalKey?: string; cha
     thread_id: input.threadId,
     recipient_id: input.recipientId,
     message_id: messageId,
+    ...timeFields,
     speaker: "page",
     is_sent: true,
     page_message_text: input.text?.trim() || (input.imageUrl ? "📷 ส่งรูปภาพ" : null),

@@ -232,6 +232,36 @@ describe("saveChatPage", () => {
 });
 
 describe("recordOutgoingChatMessage", () => {
+  it("persists the explicit event timestamp using ROOM2 page-time fields", async () => {
+    vi.stubEnv("CHAT_SUPABASE_URL", "https://server-chat.supabase.co");
+    vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "server-chat-key");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response("[]", { status: 201, headers: { "Content-Type": "application/json" } }),
+    );
+
+    try {
+      await recordOutgoingChatMessage({
+        pageId: "page-1",
+        threadId: "thread-1",
+        recipientId: "customer-1",
+        messageId: "sent-at-123",
+        text: "ส่งสำเร็จ",
+        occurredAt: new Date("2026-12-11T17:29:26.000Z"),
+      }, { url: "https://chat-project.supabase.co", serviceRoleKey: "test-key" });
+
+      const payload = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body));
+      expect(payload.occurred_at).toBe("2026-12-11T17:29:26.000Z");
+      expect(payload.time).toBe(payload.occurred_at);
+      expect(payload.message_time_display).toBe("00:29");
+      expect(payload.time_th).toBeTruthy();
+      expect(payload.page_message_time_th).toBe(payload.time_th);
+      expect(payload).not.toHaveProperty("created_at");
+      expect(payload).not.toHaveProperty("customer_message_time_th");
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
   it("persists each outgoing image URL alongside its own provider message ID", async () => {
     vi.stubEnv("CHAT_SUPABASE_URL", "https://server-chat.supabase.co");
     vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "server-chat-key");

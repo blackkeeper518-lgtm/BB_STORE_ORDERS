@@ -176,3 +176,49 @@ export function promoteChatHubRoomSnapshot(
   const otherRooms = existing.filter((row) => chatActivityRoomKey(row) !== key);
   return [merged, ...otherRooms].slice(0, Math.max(0, max));
 }
+
+export function promoteSentChatHubRoom(
+  existing: ChatActivityRow[],
+  sent: {
+    pageId: string;
+    threadId: string;
+    messageId?: string | null;
+    text?: string | null;
+    hasAttachment?: boolean;
+    occurredAt: string;
+    time?: string | null;
+    timeTh?: string | null;
+    messageTimeDisplay?: string | null;
+    pageMessageTimeTh?: string | null;
+  },
+  max = 300,
+): ChatActivityRow[] {
+  const key = `${text(sent.pageId)}:${text(sent.threadId)}`;
+  const previous = existing.find((row) => chatActivityRoomKey(row) === key);
+  if (!previous || !sent.occurredAt) return existing;
+  const preview = text(sent.text) || (sent.hasAttachment ? "📷 ส่งรูปภาพ" : "ส่งข้อความ");
+  const messageId = text(sent.messageId);
+  return promoteChatHubRoomSnapshot(
+    existing,
+    {
+      ...previous,
+      page_id: sent.pageId,
+      thread_id: sent.threadId,
+      source_table: "Pg_Chat⭐BINARY_xXx_STAR",
+      _source_table: "Pg_Chat⭐BINARY_xXx_STAR",
+      message_id: messageId || previous.message_id,
+      speaker: "page",
+      is_sent: true,
+      page_message_text: preview,
+      preview,
+      time: sent.time || sent.occurredAt,
+      occurred_at: sent.occurredAt,
+      time_th: sent.timeTh || previous.time_th,
+      message_time_display: sent.messageTimeDisplay || previous.message_time_display,
+      page_message_time_th: sent.pageMessageTimeTh || sent.timeTh || previous.page_message_time_th,
+      __activitySignature: messageId ? `Pg_Chat⭐BINARY_xXx_STAR:${messageId}` : `Pg_Chat⭐BINARY_xXx_STAR:${sent.occurredAt}`,
+      __activityOccurredAt: sent.occurredAt,
+    },
+    max,
+  );
+}

@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { extractChatImageUrls, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, readStockProducts, reconcileOptimisticMessages, type StockProduct } from "@/lib/canonical";
 import { shouldAutoScrollTimeline } from "@/lib/mobile-inbox-scroll";
-import { promoteChatHubRoomSnapshot } from "@/lib/chat-activity";
+import { promoteChatHubRoomSnapshot, promoteSentChatHubRoom } from "@/lib/chat-activity";
 import { uploadChatImageToVault } from "@/lib/chat-image-upload";
 import { getLatestBBChatCustomerMessage, getSelectedOrderMessageText, isImportableLatestCustomerMessage } from "@/lib/order-deck-context";
 import { applySharedDeckHighlights, selectFeaturedDeckImageProducts } from "@/lib/order-deck-product-index";
@@ -858,11 +858,23 @@ export default function MobileInbox() {
       if (replyImages.length > 0 || replyText.trim()) setProductDockCollapsed(true);
       setReplyText("");
       setReplyImages([]);
-      setNotice("ส่งแล้ว");
-      void messagesQuery.refetch();
-      void trpcUtils.chat.roomSnapshot.fetch({ pageId: variables.pageId, threadId: variables.threadId }).then(snapshot => {
-        if (snapshot) setChatHubRows(current => promoteChatHubRoomSnapshot(current, snapshot, 200) as ChatHubRow[]);
-      }).catch(error => console.warn("[mobile-inbox] sent room snapshot refresh failed", error));
+      setNotice(result.chatHistoryPersisted ? "ส่งแล้ว" : "ส่งแล้ว · ข้อความถึงลูกค้าแล้ว แต่ประวัติแชทยัง sync ไม่สำเร็จ");
+      const occurredAt = String(result.occurred_at ?? "").trim();
+      if (occurredAt) {
+        setChatHubRows(current => promoteSentChatHubRoom(current, {
+          pageId: variables.pageId,
+          threadId: variables.threadId,
+          messageId: result.message_id,
+          text: variables.text,
+          hasAttachment: Boolean(variables.imageUrls?.length),
+          occurredAt,
+          time: result.time,
+          timeTh: result.time_th,
+          messageTimeDisplay: result.message_time_display,
+          pageMessageTimeTh: result.page_message_time_th,
+        }, 300) as ChatHubRow[]);
+      }
+      void refreshRoomOnce(variables.pageId, variables.threadId);
     },
     onError: error => {
       const failedId = optimisticMessageIdRef.current;
