@@ -524,10 +524,10 @@ export async function supabaseGet<T>(path: string, project: SupabaseProject = "m
 const CHAT_READ_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
 const CHAT_HISTORY_INITIAL_LIMIT = 50;
 const CHAT_SOURCE_COMMON_SELECT = [
-  "message_row_id", "page_id", "page_name", "portal_key", "assigned_agent", "assigned_hashtag",
+  "message_row_id", "page_id", "page_name", "portal_key",
   "thread_id", "customer_id", "customer_name", "recipient_id", "facebook_name", "profile_picture_url",
   "phone", "message_id", "dedupe_key", "chat_link_key", "tracking_number", "drakside_tracking_message",
-  "parcel_status_emoji", "speaker", "is_sent", "time", "occurred_at", "time_th", "message_time_display",
+  "parcel_status_emoji", "speaker", "is_sent", "occurred_at", "message_time_display",
   "has_attachment", "attachment_type", "attachment_url", "attachment_urls", "attachments_raw", "sticker_url",
   "shares_link", "source_lane", "sync_status",
 ].join(",");
@@ -615,10 +615,10 @@ export async function assertChatPageEnabled(pageId: string, credentials?: ChatSu
   if (activeIds && !activeIds.has(pageId.trim())) throw new Error("เพจนี้ถูกปิดใช้งานโดยผู้ดูแลระบบ");
 }
 const CHAT_HUB_SELECT = [
-  "source_table", "page_id", "page_name", "portal_key", "assigned_agent", "assigned_hashtag",
+  "source_table", "page_id", "page_name", "portal_key",
   "thread_id", "customer_id", "customer_name", "recipient_id", "facebook_name", "profile_picture_url",
   "message_row_id", "message_id", "dedupe_key", "chat_link_key", "parcel_status_emoji", "speaker", "is_sent",
-  "time", "occurred_at", "time_th", "message_time_display", "has_attachment", "attachment_type", "preview",
+  "occurred_at", "message_time_display", "has_attachment", "attachment_type", "preview",
 ].join(",");
 const CHAT_HUB_INITIAL_ROOMS = 20;
 const CHAT_HUB_MAX_ROOMS = 300;
@@ -693,13 +693,11 @@ export async function fetchChatNotificationRows(afterRowId: string | null, crede
   return { rows, cursorRowId };
 }
 const CHAT_ACTIVITY_COMMON_SELECT = [
-  "message_row_id", "page_id", "page_name", "portal_key", "assigned_agent", "assigned_hashtag",
-  "thread_id", "customer_id", "customer_name", "recipient_id", "recipient_name", "facebook_name",
-  "profile_picture_url", "phone", "message_id", "dedupe_key", "chat_link_key", "speaker", "is_sent",
-  "time", "occurred_at", "created_at", "time_th", "message_time_display", "message_text", "has_attachment",
-  "attachment_type", "attachment_url", "attachment_urls", "attachments_raw", "sticker_url", "shares_link",
-  "order_number", "order_number_display", "order_time", "order_time_display", "cod_amount", "manus_for_packer",
-  "tracking_number", "parcel_status_emoji", "shipping_carrier", "facebook_tracking_message", "drakside_tracking_message",
+  "message_row_id", "page_id", "page_name", "portal_key", "thread_id", "customer_id", "customer_name",
+  "recipient_id", "facebook_name", "profile_picture_url", "phone", "message_id", "dedupe_key", "chat_link_key",
+  "tracking_number", "drakside_tracking_message", "parcel_status_emoji", "speaker", "is_sent", "occurred_at",
+  "message_time_display", "has_attachment", "attachment_type", "attachment_url", "attachment_urls", "attachments_raw",
+  "sticker_url", "shares_link", "source_lane", "sync_status",
 ].join(",");
 function chatActivityPath(table: string, afterRowId: string | null) {
   const query = new URLSearchParams({

@@ -1,6 +1,6 @@
 -- ROOM2 · 🌌BB_CHAT#DARKSIDE
--- Central room-card view: latest Cust row + latest Pg row, then latest per room.
--- This migration only creates the view; it does not alter either n8n-owned table.
+-- CHAT_HUB ใช้เฉพาะคอลัมน์ที่มีร่วมกันในโต๊ะหลัก Cust_Chat และ Pg_Chat รุ่นล่าสุด.
+-- ไม่แก้ตาราง ไม่ลบข้อมูล และไม่อ้างคอลัมน์ legacy ที่ถูกลบออกแล้ว.
 
 begin;
 
@@ -14,8 +14,6 @@ with latest_cust as (
     page_id,
     page_name,
     portal_key,
-    assigned_agent,
-    assigned_hashtag,
     thread_id,
     customer_id,
     customer_name,
@@ -29,18 +27,37 @@ with latest_cust as (
     parcel_status_emoji,
     speaker,
     is_sent,
-    time,
     occurred_at,
-    time_th,
     message_time_display,
     has_attachment,
     attachment_type,
     customer_message_text as preview
   from (
-    select *
+    select
+      page_id,
+      page_name,
+      portal_key,
+      thread_id,
+      customer_id,
+      customer_name,
+      recipient_id,
+      facebook_name,
+      profile_picture_url,
+      message_row_id,
+      message_id,
+      dedupe_key,
+      chat_link_key,
+      parcel_status_emoji,
+      speaker,
+      is_sent,
+      occurred_at,
+      message_time_display,
+      has_attachment,
+      attachment_type,
+      customer_message_text
     from public."Cust_Chat⭐BINARY_xXx_STAR"
     where occurred_at >= now() - interval '2 days'
-    order by occurred_at desc nulls last
+    order by occurred_at desc nulls last, message_row_id desc nulls last
     limit 5000
   ) as cust_source
   where nullif(trim(page_id), '') is not null
@@ -53,8 +70,6 @@ latest_pg as (
     page_id,
     page_name,
     portal_key,
-    assigned_agent,
-    assigned_hashtag,
     thread_id,
     customer_id,
     customer_name,
@@ -68,18 +83,37 @@ latest_pg as (
     parcel_status_emoji,
     speaker,
     is_sent,
-    time,
     occurred_at,
-    time_th,
     message_time_display,
     has_attachment,
     attachment_type,
     page_message_text as preview
   from (
-    select *
+    select
+      page_id,
+      page_name,
+      portal_key,
+      thread_id,
+      customer_id,
+      customer_name,
+      recipient_id,
+      facebook_name,
+      profile_picture_url,
+      message_row_id,
+      message_id,
+      dedupe_key,
+      chat_link_key,
+      parcel_status_emoji,
+      speaker,
+      is_sent,
+      occurred_at,
+      message_time_display,
+      has_attachment,
+      attachment_type,
+      page_message_text
     from public."Pg_Chat⭐BINARY_xXx_STAR"
     where occurred_at >= now() - interval '2 days'
-    order by occurred_at desc nulls last
+    order by occurred_at desc nulls last, message_row_id desc nulls last
     limit 5000
   ) as pg_source
   where nullif(trim(page_id), '') is not null
