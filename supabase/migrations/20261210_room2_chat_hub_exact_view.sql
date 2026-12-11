@@ -33,6 +33,8 @@ with latest_cust as (
     message_time_display,
     has_attachment,
     attachment_type,
+    customer_message_time_th,
+    null::text as page_message_time_th,
     customer_message_text as preview
   from (
     select
@@ -56,6 +58,7 @@ with latest_cust as (
       occurred_at,
       time_th,
       message_time_display,
+      customer_message_time_th,
       has_attachment,
       attachment_type,
       customer_message_text
@@ -93,6 +96,8 @@ latest_pg as (
     message_time_display,
     has_attachment,
     attachment_type,
+    null::text as customer_message_time_th,
+    page_message_time_th,
     page_message_text as preview
   from (
     select
@@ -116,6 +121,7 @@ latest_pg as (
       occurred_at,
       time_th,
       message_time_display,
+      page_message_time_th,
       has_attachment,
       attachment_type,
       page_message_text
