@@ -575,12 +575,12 @@ export default function MobileInbox() {
   const lineConversationsQuery = trpc.line.conversations.useQuery({ surface: "mobile" }, { enabled: hasConfig && platform === "line", staleTime: 60_000, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false });
   const pollNotificationsMutation = trpc.chat.pollNotifications.useMutation();
   const pollNotifications = pollNotificationsMutation.mutateAsync;
-  const refreshRoomOnce = useCallback(async (pageId: string, threadId: string, orderNumber?: string | null) => {
+  const refreshRoomOnce = useCallback(async (pageId: string, threadId: string, orderNumber?: string | null): Promise<ChatHubRow[]> => {
     const roomKey = `${pageId}:${threadId}`;
-    if (!pageId || !threadId) return;
-    if (inFlightRooms.current.has(roomKey)) { queuedRooms.current.add(roomKey); return; }
+    if (!pageId || !threadId) return [];
+    if (inFlightRooms.current.has(roomKey)) { queuedRooms.current.add(roomKey); return []; }
     const previous = lastRefreshAt.current.get(roomKey) ?? 0;
-    if (Date.now() - previous < 1_200) { queuedRooms.current.add(roomKey); return; }
+    if (Date.now() - previous < 1_200) { queuedRooms.current.add(roomKey); return []; }
     inFlightRooms.current.add(roomKey);
     lastRefreshAt.current.set(roomKey, Date.now());
     try {
@@ -598,11 +598,15 @@ export default function MobileInbox() {
             ? { currentThreadTotalBills: 1, order_number: orderNumber || null, order_number_display: orderNumber || null }
             : {};
           setChatHubRows(current => mergeChatHubRows(current, [{ ...snapshot, ...orderFields } as ChatHubRow], 300));
+          trpcUtils.chat.messages.setData({ pageId, threadId, surface: "mobile" }, rows);
+          return [{ ...snapshot, ...orderFields } as ChatHubRow];
         }
       }
       trpcUtils.chat.messages.setData({ pageId, threadId, surface: "mobile" }, rows);
+      return rows as ChatHubRow[];
     } catch (error) {
       console.warn("[mobile-inbox] room refresh failed", { roomKey, error });
+      return [];
     } finally {
       inFlightRooms.current.delete(roomKey);
       if (queuedRooms.current.delete(roomKey)) {
@@ -916,16 +920,13 @@ export default function MobileInbox() {
       return;
     }
     try {
-      const result = await trpcUtils.chat.threadsPage.fetch({ surface: "mobile", limit: 200 });
-      const rows = result.rows as ChatHubRow[];
-      setChatHubRows(current => mergeChatHubRows(current, rows, 300));
-      setVisibleThreadCount(300);
+      const rows = await refreshRoomOnce(item.pageId, item.threadId, item.kind === "order" ? item.orderNumber : undefined);
       const room = mapChatRowsToThreads(rows).find(thread => thread.key === item.threadKey);
       if (room) {
         selectRoom(room);
         setTimelineScrollRequest(request => request + 1);
       } else {
-        setNotice("ไม่พบห้องนี้ในรายการล่าสุดของ CHAT_HUB");
+        setNotice("ดึงห้องจากกระดิ่งไม่สำเร็จ · ลองกดอีกครั้ง");
       }
     } catch {
       setNotice("โหลดห้องจากแจ้งเตือนไม่สำเร็จ · ฐานข้อมูลแชทอาจยังไม่ตอบ");
