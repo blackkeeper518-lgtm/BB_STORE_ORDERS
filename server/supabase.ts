@@ -15,6 +15,7 @@ export const CHAT_CUSTOMER_TABLE = "Cust_Chat⭐BINARY_xXx_STAR";
 export const CHAT_PAGE_TABLE = "Pg_Chat⭐BINARY_xXx_STAR";
 export const CHAT_PAGE_TOKEN_TABLE = "🌈MILKY_WAY_xXx_TOKEN _PAGE";
 export const CHAT_HUB_VIEW = "🌠BINARY_xXx_CHAT_HUB";
+const CHAT_ACTIVITY_PAGE_SIZE = 25;
 
 function config(project: SupabaseProject = "main") {
   // Tracking and Parcel are two functional lanes backed by the same SB parcel account.
@@ -497,12 +498,13 @@ async function fetchSupabaseWithTimeout(input: RequestInfo | URL, init: RequestI
     clearTimeout(timer);
   }
 }
-export async function supabaseGet<T>(path: string, project: SupabaseProject = "main", browserChatCredentials?: ChatSupabaseCredentials): Promise<T> {
+export type SupabaseGetOptions = { timeoutMs?: number; attempts?: number };
+export async function supabaseGet<T>(path: string, project: SupabaseProject = "main", browserChatCredentials?: ChatSupabaseCredentials, options: SupabaseGetOptions = {}): Promise<T> {
   const { baseUrl, key } = config(project);
   const target = `${baseUrl}/rest/v1/${path.replace(/^\/+/, "")}`;
   let lastError: unknown = null;
-  const attempts = project === "chat" ? 3 : 3;
-  const timeoutMs = project === "chat" ? 5_000 : 30_000;
+  const attempts = options.attempts ?? 3;
+  const timeoutMs = options.timeoutMs ?? (project === "chat" ? 5_000 : 30_000);
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
       const response = await fetchSupabaseWithTimeout(target, { headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json", "Cache-Control": "no-cache" } }, timeoutMs);
@@ -625,7 +627,7 @@ export async function assertChatPageEnabled(pageId: string, credentials?: ChatSu
 const CHAT_HUB_SELECT = [
   "source_table", "page_id", "page_name", "portal_key", "assigned_agent", "assigned_hashtag",
   "thread_id", "customer_id", "customer_name", "recipient_id", "facebook_name", "profile_picture_url",
-  "message_id", "dedupe_key", "chat_link_key", "parcel_status_emoji", "speaker", "is_sent",
+  "message_row_id", "message_id", "dedupe_key", "chat_link_key", "parcel_status_emoji", "speaker", "is_sent",
   "time", "occurred_at", "time_th", "message_time_display", "has_attachment", "attachment_type", "preview",
 ].join(",");
 const CHAT_HUB_INITIAL_ROOMS = 50;
@@ -644,7 +646,7 @@ export async function fetchChatThreadRowsPage(input: ChatHubPageInput | number, 
   const query = new URLSearchParams({ select: CHAT_HUB_SELECT, order: "occurred_at.desc", limit: String(limit) });
   if (afterOccurredAt) query.set("occurred_at", `lt.${afterOccurredAt}`);
   const startedAt = Date.now();
-  const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_HUB_VIEW)}?${query.toString()}`, "chat", credentials);
+  const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_HUB_VIEW)}?${query.toString()}`, "chat", credentials, { timeoutMs: 15_000, attempts: 1 });
   const elapsedMs = Date.now() - startedAt;
   if (!Array.isArray(rows)) throw new Error("CHAT_HUB response is not an array");
   return {
@@ -687,6 +689,53 @@ export async function fetchChatNotificationRows(afterRowId: string | null, crede
     .filter(value => /^\d+$/.test(value))
     .sort((a, b) => BigInt(b) > BigInt(a) ? 1 : BigInt(b) < BigInt(a) ? -1 : 0)[0] ?? afterRowId;
   return { rows, cursorRowId };
+}
+const CHAT_ACTIVITY_COMMON_SELECT = [
+  "message_row_id", "page_id", "page_name", "portal_key", "assigned_agent", "assigned_hashtag",
+  "thread_id", "customer_id", "customer_name", "recipient_id", "recipient_name", "facebook_name",
+  "profile_picture_url", "phone", "message_id", "dedupe_key", "chat_link_key", "speaker", "is_sent",
+  "time", "occurred_at", "created_at", "time_th", "message_time_display", "message_text", "has_attachment",
+  "attachment_type", "attachment_url", "attachment_urls", "attachments_raw", "sticker_url", "shares_link",
+  "order_number", "order_number_display", "order_time", "order_time_display", "cod_amount", "manus_for_packer",
+  "tracking_number", "parcel_status_emoji", "shipping_carrier", "facebook_tracking_message", "drakside_tracking_message",
+].join(",");
+function chatActivityPath(table: string, afterRowId: string | null) {
+  const query = new URLSearchParams({
+    select: `${CHAT_ACTIVITY_COMMON_SELECT},${table === CHAT_CUSTOMER_TABLE ? "customer_message_text,customer_message_time_th" : "page_message_text,page_message_time_th"}`,
+    order: afterRowId === null ? "message_row_id.desc" : "message_row_id.asc",
+    limit: String(CHAT_ACTIVITY_PAGE_SIZE),
+  });
+  if (afterRowId !== null) query.set("message_row_id", `gt.${afterRowId}`);
+  return `${encodeURIComponent(table)}?${query.toString()}`;
+}
+function newestChatActivityCursor(rows: Array<Record<string, unknown>>, previous: string | null) {
+  let latest = /^\d+$/.test(previous ?? "") ? BigInt(previous!) : 0n;
+  for (const row of rows) {
+    const value = String(row.message_row_id ?? "");
+    if (/^\d+$/.test(value) && BigInt(value) > latest) latest = BigInt(value);
+  }
+  return latest.toString();
+}
+export async function fetchChatRecentActivity(
+  input: { afterCustomerRowId: string | null; afterPageRowId: string | null },
+  credentials?: ChatSupabaseCredentials,
+) {
+  const [customerRows, pageRows] = await Promise.all([
+    supabaseGet<Array<Record<string, unknown>>>(chatActivityPath(CHAT_CUSTOMER_TABLE, input.afterCustomerRowId), "chat", credentials),
+    supabaseGet<Array<Record<string, unknown>>>(chatActivityPath(CHAT_PAGE_TABLE, input.afterPageRowId), "chat", credentials),
+  ]);
+  if (!Array.isArray(customerRows) || !Array.isArray(pageRows)) throw new Error("Chat activity response ไม่ใช่รายการข้อมูล");
+  const rows = [
+    ...customerRows.map(row => ({ ...row, source_table: CHAT_CUSTOMER_TABLE, _source_table: CHAT_CUSTOMER_TABLE, preview: row.customer_message_text || row.message_text || "" })),
+    ...pageRows.map(row => ({ ...row, source_table: CHAT_PAGE_TABLE, _source_table: CHAT_PAGE_TABLE, preview: row.page_message_text || row.message_text || row.customer_message_text || "" })),
+  ];
+  return {
+    rows,
+    cursors: {
+      afterCustomerRowId: newestChatActivityCursor(customerRows, input.afterCustomerRowId),
+      afterPageRowId: newestChatActivityCursor(pageRows, input.afterPageRowId),
+    },
+  };
 }
 export async function fetchChatMessageRows(input: { pageId: string; threadId: string }, credentials?: ChatSupabaseCredentials, _surface: "web" | "mobile" = "web") {
   // Keep room history readable even when the page toggle is OFF.

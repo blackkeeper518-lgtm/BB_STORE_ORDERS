@@ -10,10 +10,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { extractChatImageUrls, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, readStockProducts, reconcileOptimisticMessages, type StockProduct } from "@/lib/canonical";
 import { shouldAutoScrollTimeline } from "@/lib/mobile-inbox-scroll";
+import { mergeChatActivityRows } from "@/lib/chat-activity";
 import { uploadChatImageToVault } from "@/lib/chat-image-upload";
 import { getLatestBBChatCustomerMessage, getSelectedOrderMessageText, isImportableLatestCustomerMessage } from "@/lib/order-deck-context";
 import { applySharedDeckHighlights, selectFeaturedDeckImageProducts } from "@/lib/order-deck-product-index";
 import { useChatProductHighlights } from "@/hooks/useChatProductHighlights";
+import { useChatRecentActivity } from "@/hooks/useChatRecentActivity";
 import { CYBER_FRAME_EVENT, CYBER_FRAME_OPTIONS, readCyberFrame, readCyberFrameRooms, saveCyberFrame, saveCyberFrameRoom } from "@/lib/cyber-frame";
 import { CYBER_THEME_PRESETS, readCyberTheme, saveCyberTheme, type CyberTheme } from "@/lib/theme-lab";
 import { CHAT_NOTIFICATION_EVENT, countUnreadChatEvents, countUnreadChatMessages, isChatNotificationSoundEnabled, markChatNotificationsRead, playChatNotificationSound, readChatNotificationState, reconcileChatNotificationRows, setChatNotificationSound, setChatNotificationSoundEnabled, unlockChatNotificationAudio, writeChatNotificationState, type ChatNotification } from "@/lib/chat-notifications";
@@ -40,19 +42,27 @@ const SELECTED_ROOM_KEY = "bb-orders-mobile-inbox-selected-v1";
 type Thread = ReturnType<typeof mapChatRowsToThreads>[number];
 type ChatHubRow = Record<string, unknown>;
 function chatHubRoomKey(row: ChatHubRow) { return `${String(row.page_id ?? "").trim()}:${String(row.thread_id ?? "").trim()}`; }
+function chatHubRowTime(row: ChatHubRow) { const value = Date.parse(String(row.__activityOccurredAt ?? row.occurred_at ?? row.created_at ?? "")); return Number.isFinite(value) ? value : 0; }
+function chatHubRowSignature(row: ChatHubRow) { return `${String(row.source_table ?? row._source_table ?? "")}:${String(row.message_row_id ?? row.message_id ?? row.dedupe_key ?? "")}`; }
 function mergeChatHubRows(existing: ChatHubRow[], incoming: ChatHubRow[], max = 200) {
   const merged = new Map<string, ChatHubRow>();
-  [...existing, ...incoming].forEach(row => { const key = chatHubRoomKey(row); if (key !== ":") merged.set(key, row); });
-  return Array.from(merged.values()).sort((a, b) => String(b.__notificationOccurredAt ?? b.occurred_at ?? "").localeCompare(String(a.__notificationOccurredAt ?? a.occurred_at ?? ""))).slice(0, max);
-}
-
-function promoteChatHubRooms(rows: ChatHubRow[], notifications: ChatNotification[]) {
-  if (!notifications.length) return rows;
-  const timestamps = new Map(notifications.map(item => [item.threadKey, String(item.updatedAt)]));
-  return rows.map(row => {
-    const timestamp = timestamps.get(chatHubRoomKey(row));
-    return timestamp ? { ...row, __notificationOccurredAt: timestamp } : row;
+  [...existing, ...incoming].forEach(row => {
+    const key = chatHubRoomKey(row);
+    if (key === ":") return;
+    const previous = merged.get(key);
+    if (!previous) { merged.set(key, row); return; }
+    const rowIsNewer = chatHubRowTime(row) >= chatHubRowTime(previous);
+    const latest = rowIsNewer ? row : previous;
+    const fallback = rowIsNewer ? previous : row;
+    const combined = { ...fallback, ...latest };
+    Object.keys(fallback).forEach(field => {
+      if (String(latest[field] ?? "").trim() === "") combined[field] = fallback[field];
+    });
+    combined.__activitySignature = latest.__activitySignature || chatHubRowSignature(latest);
+    combined.__activityOccurredAt = latest.__activityOccurredAt ?? latest.occurred_at ?? latest.created_at ?? null;
+    merged.set(key, combined);
   });
+  return Array.from(merged.values()).sort((a, b) => chatHubRowTime(b) - chatHubRowTime(a)).slice(0, max);
 }
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 type SelectedOrderMessage = { id: string; threadKey: string; text: string };
@@ -253,7 +263,7 @@ export default function MobileInbox() {
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [chatHubRows, setChatHubRows] = useState<ChatHubRow[]>([]);
-  const [visibleThreadCount, setVisibleThreadCount] = useState(100);
+  const [visibleThreadCount, setVisibleThreadCount] = useState(50);
   const [chatSyncStatus, setChatSyncStatus] = useState("กำลังเตรียม CHAT_HUB");
   const chatHubFetchInFlightRef = useRef(false);
   const [loadingMoreThreads, setLoadingMoreThreads] = useState(false);
@@ -532,13 +542,16 @@ export default function MobileInbox() {
   const chatConfiguredQuery = trpc.chat.configured.useQuery(undefined, { staleTime: 60_000, retry: false });
   const hasConfig = Boolean(chatConfiguredQuery.data?.configured);
   const trpcUtils = trpc.useUtils();
-  const threadsQuery = trpc.chat.threadsPage.useQuery({ surface: "mobile", limit: 100 }, { enabled: hasConfig && platform === "facebook", staleTime: 10_000, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false });
+  const threadsQuery = trpc.chat.threadsPage.useQuery({ surface: "mobile", limit: 50 }, { enabled: hasConfig && platform === "facebook", staleTime: 10_000, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false });
+  useChatRecentActivity(hasConfig && platform === "facebook", rows => {
+    setChatHubRows(current => mergeChatActivityRows(current, rows as ChatHubRow[], 200));
+  });
   const baseChatRows = chatHubRows;
   useEffect(() => {
     const rows = threadsQuery.data?.rows as ChatHubRow[] | undefined;
     if (!rows?.length) return;
     setChatHubRows(current => mergeChatHubRows(current, rows, 200));
-    setVisibleThreadCount(current => Math.max(100, Math.min(200, current)));
+    setVisibleThreadCount(current => Math.max(50, Math.min(200, current)));
     setChatSyncStatus(`CHAT_HUB initial · ${rows.length} ห้อง`);
   }, [threadsQuery.data?.rows]);
   const threads = useMemo(() => mapChatRowsToThreads(baseChatRows), [baseChatRows]);
@@ -561,7 +574,6 @@ export default function MobileInbox() {
         const result = reconcileChatNotificationRows(current, response.rows, Date.now(), response.cursorRowId);
         writeChatNotificationState(result.state);
         setChatNotificationItems(result.state.pending);
-        if (result.changed.length) setChatHubRows(current => mergeChatHubRows(promoteChatHubRooms(current, result.changed), [], 200));
         const changedForPage = pageFilter === "all" ? result.changed : result.changed.filter(item => item.pageId === pageFilter);
         if (changedForPage.length) { playChatNotificationSound(); void showChatNotifications(changedForPage); }
         consecutiveFailures = 0;
@@ -614,7 +626,7 @@ export default function MobileInbox() {
   }, [threads, search, isPhoneSearch, filter, pageFilter, unreadThreadKeys, orderRoomKeys]);
   const visibleFilteredThreads = useMemo(() => filteredThreads.slice(0, visibleThreadCount), [filteredThreads, visibleThreadCount]);
   const canLoadMoreThreads = filteredThreads.length > visibleThreadCount || nextChatOffsetForMore !== null;
-  const fetchChatHubStage = async (limit: 20 | 100 | 200, reason: string) => {
+  const fetchChatHubStage = async (limit: 50 | 200, reason: string) => {
     if (chatHubFetchInFlightRef.current || !hasConfig || platform !== "facebook") return false;
     chatHubFetchInFlightRef.current = true;
     const started = performance.now();
@@ -634,13 +646,6 @@ export default function MobileInbox() {
     } finally { chatHubFetchInFlightRef.current = false; }
   };
   const loadMoreThreads = async () => { await fetchChatHubStage(200, "manual"); };
-  useEffect(() => {
-    if (!hasConfig || platform !== "facebook") return;
-    const timer = window.setInterval(() => {
-      void fetchChatHubStage(20, "fallback 2 นาที");
-    }, 2 * 60_000);
-    return () => window.clearInterval(timer);
-  }, [hasConfig, platform]);
   const parcelSearchCards = useMemo(() => {
     if (!isParcelSearch) return [] as Array<{ row: ParcelSearchRow; thread?: Thread }>;
     const rows = Array.isArray(parcelSearchQuery.data) ? parcelSearchQuery.data as ParcelSearchRow[] : [];
@@ -695,7 +700,7 @@ export default function MobileInbox() {
     });
   };
   const refreshInbox = () => runManualRefresh(() => {
-    const requests: Array<Promise<unknown>> = [fetchChatHubStage(100, "manual refresh")];
+    const requests: Array<Promise<unknown>> = [fetchChatHubStage(50, "manual refresh")];
     if (openRoom && selectedPageId && selectedThreadId) requests.push(messagesQuery.refetch());
     if (isParcelSearch) requests.push(parcelSearchQuery.refetch());
     return Promise.all(requests);
@@ -710,7 +715,7 @@ export default function MobileInbox() {
       setReplyText("");
       setReplyImages([]);
       setNotice("ส่งแล้ว");
-      void Promise.all([messagesQuery.refetch(), fetchChatHubStage(100, "send result")]);
+      void messagesQuery.refetch();
     },
     onError: error => {
       const failedId = optimisticMessageIdRef.current;
@@ -718,7 +723,7 @@ export default function MobileInbox() {
       optimisticMessageIdRef.current = null;
       const message = error.message || "ส่งไม่สำเร็จ";
       setNotice(metaTransientSendNotice(message) ?? message);
-      void Promise.all([messagesQuery.refetch(), fetchChatHubStage(100, "send result")]);
+      void messagesQuery.refetch();
     },
   });
   const generateSummary = trpc.orders.generateSummary.useMutation({

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchChatPages, fetchChatProductHighlights, getLiveOrderStats, recordOutgoingChatMessage, saveChatPage, saveChatProductHighlights, type LiveOrder } from "./supabase";
+import { CHAT_CUSTOMER_TABLE, CHAT_PAGE_TABLE, fetchChatPages, fetchChatProductHighlights, fetchChatRecentActivity, getLiveOrderStats, recordOutgoingChatMessage, saveChatPage, saveChatProductHighlights, type LiveOrder } from "./supabase";
 
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
@@ -74,6 +74,60 @@ describe("fetchChatPages", () => {
       expect(requestUrl.searchParams.get("limit")).toBe("5000");
       expect(requestUrl.searchParams.get("order")).toBe("page_id.asc");
       expect(requestUrl.searchParams.get("select")).toBe("page_id,page_name,status,status_web,updated_at");
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+});
+
+describe("fetchChatRecentActivity", () => {
+  it("reads no more than 25 rows from each source and initializes source cursors", async () => {
+    vi.stubEnv("CHAT_SUPABASE_URL", "https://chat-project.supabase.co");
+    vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-key");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
+      const path = decodeURIComponent(new URL(String(input)).pathname);
+      const isCustomer = path.endsWith(CHAT_CUSTOMER_TABLE);
+      const row = isCustomer
+        ? { message_row_id: 11, page_id: "p1", thread_id: "customer-thread", occurred_at: "2026-12-11T10:00:00Z", customer_message_text: "ลูกค้าทัก" }
+        : { message_row_id: 22, page_id: "p2", thread_id: "page-thread", occurred_at: "2026-12-11T10:01:00Z", page_message_text: "เพจตอบ" };
+      return new Response(JSON.stringify([row]), { status: 200, headers: { "Content-Type": "application/json" } });
+    });
+
+    try {
+      const result = await fetchChatRecentActivity({ afterCustomerRowId: null, afterPageRowId: null }, { url: "https://chat-project.supabase.co", serviceRoleKey: "test-key" });
+
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      expect(result.rows).toHaveLength(2);
+      expect(result.cursors).toEqual({ afterCustomerRowId: "11", afterPageRowId: "22" });
+      const requests = fetchSpy.mock.calls.map(([input]) => new URL(String(input)));
+      expect(requests.every(url => url.searchParams.get("limit") === "25")).toBe(true);
+      expect(requests.every(url => url.searchParams.get("order") === "message_row_id.desc")).toBe(true);
+      expect(requests.find(url => decodeURIComponent(url.pathname).endsWith(CHAT_CUSTOMER_TABLE))?.searchParams.get("select")).toContain("customer_message_text");
+      expect(requests.find(url => decodeURIComponent(url.pathname).endsWith(CHAT_PAGE_TABLE))?.searchParams.get("select")).toContain("page_message_text");
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it("uses keyset cursors and does not advance past rows returned from either source", async () => {
+    vi.stubEnv("CHAT_SUPABASE_URL", "https://chat-project.supabase.co");
+    vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-key");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
+      const path = decodeURIComponent(new URL(String(input)).pathname);
+      const row = path.endsWith(CHAT_CUSTOMER_TABLE)
+        ? { message_row_id: 13, page_id: "p1", thread_id: "t1", occurred_at: "2026-12-11T10:00:00Z", customer_message_text: "ใหม่" }
+        : { message_row_id: 24, page_id: "p1", thread_id: "t2", occurred_at: "2026-12-11T10:01:00Z", page_message_text: "ตอบ" };
+      return new Response(JSON.stringify([row]), { status: 200, headers: { "Content-Type": "application/json" } });
+    });
+
+    try {
+      const result = await fetchChatRecentActivity({ afterCustomerRowId: "12", afterPageRowId: "20" }, { url: "https://chat-project.supabase.co", serviceRoleKey: "test-key" });
+      const requests = fetchSpy.mock.calls.map(([input]) => new URL(String(input)));
+
+      expect(requests.every(url => url.searchParams.get("message_row_id")?.startsWith("gt.") === true)).toBe(true);
+      expect(requests.map(url => url.searchParams.get("message_row_id")).sort()).toEqual(["gt.12", "gt.20"]);
+      expect(result.cursors).toEqual({ afterCustomerRowId: "13", afterPageRowId: "24" });
+      expect(result.rows).toHaveLength(2);
     } finally {
       fetchSpy.mockRestore();
     }
