@@ -269,6 +269,7 @@ export default function MobileInbox() {
   const chatHubStageLoadedRef = useRef(20);
   const chatHubStageStartedRef = useRef(false);
   const chatHubStageTimerRef = useRef<number | null>(null);
+  const initialRoomEnrichmentSignatureRef = useRef("");
   const inFlightRooms = useRef(new Set<string>());
   const queuedRooms = useRef(new Set<string>());
   const lastRefreshAt = useRef(new Map<string, number>());
@@ -614,6 +615,28 @@ export default function MobileInbox() {
       }
     }
   }, [trpcUtils]);
+  useEffect(() => {
+    const rows = threadsQuery.data?.rows as ChatHubRow[] | undefined;
+    if (!rows?.length || !hasConfig || platform !== "facebook") return;
+    const initialRooms = rows
+      .map(row => ({ pageId: String(row.page_id ?? "").trim(), threadId: String(row.thread_id ?? "").trim() }))
+      .filter(room => room.pageId && room.threadId)
+      .slice(0, 20);
+    const signature = initialRooms.map(room => `${room.pageId}:${room.threadId}`).join("|");
+    if (!signature || initialRoomEnrichmentSignatureRef.current === signature) return;
+    initialRoomEnrichmentSignatureRef.current = signature;
+    let cancelled = false;
+    const enrich = async () => {
+      setChatSyncStatus(`กำลังเติม Cust/Pg · ${initialRooms.length} ห้อง`);
+      for (const room of initialRooms) {
+        if (cancelled) return;
+        await refreshRoomOnce(room.pageId, room.threadId);
+      }
+      if (!cancelled) setChatSyncStatus(`CHAT_HUB + Cust/Pg แล้ว · ${initialRooms.length} ห้อง`);
+    };
+    void enrich();
+    return () => { cancelled = true; };
+  }, [threadsQuery.data?.rows, hasConfig, platform, refreshRoomOnce]);
   useEffect(() => {
     if (!hasConfig) return;
     let cancelled = false;
