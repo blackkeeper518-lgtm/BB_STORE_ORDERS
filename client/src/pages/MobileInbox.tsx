@@ -915,8 +915,12 @@ export default function MobileInbox() {
     stickTimelineToBottomRef.current = true;
     const existingRoom = threads.find(thread => thread.key === item.threadKey);
     if (existingRoom) {
-      selectRoom(existingRoom);
-      setTimelineScrollRequest(request => request + 1);
+      try {
+        await refreshRoomOnce(item.pageId, item.threadId, item.kind === "order" ? item.orderNumber : undefined);
+      } finally {
+        selectRoom(existingRoom);
+        setTimelineScrollRequest(request => request + 1);
+      }
       return;
     }
     try {
