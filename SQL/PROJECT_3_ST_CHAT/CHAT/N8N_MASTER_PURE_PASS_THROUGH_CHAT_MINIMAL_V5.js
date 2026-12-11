@@ -200,8 +200,9 @@ for (const item of $input.all()) {
         has_attachment: media.has,
         attachment_type: media.type,
         attachment_url: media.urls[0] || null,
-        attachment_urls: media.urls,
-        attachments_raw: media.raw,
+        // Postgres node ต้องรับ JSONB เป็น JSON string ไม่ใช่ JavaScript array
+        attachment_urls: JSON.stringify(media.urls),
+        attachments_raw: JSON.stringify(media.raw),
         ...(isPage ? { page_message_text: displayText } : { customer_message_text: displayText }),
         source_lane: "🌌BB_CHAT",
         sync_status: "READY_TO_SAVE",
