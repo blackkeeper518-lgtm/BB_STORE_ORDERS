@@ -1073,12 +1073,13 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-search input:focus { box-shadow:none; }
 .mobile-inbox-search input::placeholder { color:#86979b; }
 .mobile-inbox-search.cyber-frame-card { --panel:var(--mobile-surface); --cyan:var(--mobile-primary); --pink:var(--mobile-accent); --purple:#a855f7; --lime:#8cff00; --glow:.9; --speed:1; --radius:14px; min-height:48px; height:48px; overflow:visible; animation:neon-frame-pulse 2.8s ease-in-out infinite !important; }
-.mobile-inbox-filters { display:flex; gap:8px; overflow-x:auto; padding:0 18px 12px; scrollbar-width:none; }
+.mobile-inbox-filters { display:flex; flex:0 0 auto; gap:8px; overflow-x:auto; padding:0 18px 12px; scrollbar-width:none; }
 .mobile-inbox-filters::-webkit-scrollbar { display:none; }
 .mobile-inbox-filters button { flex:none; height:34px; padding:0 14px; border:0; border-radius:10px; background:#e7efee; color:#607278; font-size:13px; font-weight:600; }
 .mobile-inbox-filters button.is-active { background:#172f3a; color:#fff; }
-.mobile-inbox-order-alerts { min-height:0; max-height:min(38dvh, 320px); flex:0 1 auto; overflow-y:auto; overscroll-behavior:contain; }
-.mobile-inbox-threads { min-height:0; flex:1 1 auto; overflow-y:auto; padding:0 16px 20px; overscroll-behavior:contain; }
+.mobile-inbox-led-hud { flex:0 0 auto; }
+.mobile-inbox-order-alerts { min-height:0; max-height:min(30dvh, 250px); flex:0 1 auto; overflow-y:auto; overscroll-behavior:contain; }
+.mobile-inbox-threads { min-height:0; flex:1 1 0; overflow-y:auto; padding:0 16px 20px; overscroll-behavior:contain; }
 .mobile-inbox-thread { display:flex; width:100%; gap:13px; padding:13px 4px; border:0; border-bottom:1px solid #e2ebea; background:transparent; color:#172b34; text-align:left; }
 .mobile-inbox-thread.is-selected { background:#eef6f4; }
 .mobile-inbox-avatar { display:grid; place-items:center; width:52px; height:52px; flex:none; border-radius:50%; background:#d9ebe8; color:#28707c; font-size:19px; font-weight:700; }
@@ -1405,8 +1406,8 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .mobile-inbox-filters button,.mobile-inbox-filters select { height:30px; border-radius:9px; font-size:12px; }
   .mobile-inbox-filters button { padding:0 12px; }
   .mobile-inbox-filters select { padding:0 23px 0 10px; }
-  .mobile-inbox-order-alerts { max-height:min(36dvh, 280px); }
-  .mobile-inbox-threads { min-height:0; flex:1 1 auto; padding:0 12px 14px; }
+  .mobile-inbox-order-alerts { max-height:min(24dvh, 190px); }
+  .mobile-inbox-threads { min-height:0; flex:1 1 0; padding:0 12px 14px; }
   .mobile-inbox-thread { gap:10px; padding:10px 2px; }
   .mobile-inbox-avatar { width:44px; height:44px; font-size:17px; }
   .mobile-inbox-thread-top strong { font-size:14px; }
