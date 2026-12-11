@@ -651,27 +651,28 @@ export async function fetchChatThreadRowsPage(input: ChatHubPageInput | number, 
   };
 }
 export async function fetchChatNotificationRows(afterRowId: string | null, credentials?: ChatSupabaseCredentials) {
+  const notificationLimit = 50;
+  const select = "alert_id,dedupe_key,alert_type,page_id,thread_id,facebook_name,preview,order_number,occurred_at,alert_time_display";
   if (afterRowId === null) {
-    const query = new URLSearchParams({ select: "message_row_id", order: "message_row_id.desc", limit: "1" });
-    const latestRows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_CUSTOMER_TABLE)}?${query.toString()}`, "chat", credentials);
-    const latest = String(latestRows[0]?.message_row_id ?? "0");
+    const query = new URLSearchParams({ select: "alert_id", order: "alert_id.desc", limit: "1" });
+    const latestRows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("inbox_alerts")}?${query.toString()}`, "chat", credentials);
+    const latest = String(latestRows[0]?.alert_id ?? "0");
     return { rows: [], cursorRowId: /^\d+$/.test(latest) ? latest : "0" };
   }
   if (!/^\d+$/.test(afterRowId)) throw new Error("Chat notification cursor ไม่ถูกต้อง");
 
-  const notificationLimit = 50;
   const query = new URLSearchParams({
-    select: "id,page_id,page_name,thread_id,customer_id,customer_name,facebook_name,message_id,dedupe_key,speaker,is_sent,time,occurred_at,time_th,message_time_display,customer_message_text,message_text,has_attachment,attachment_type,attachment_url,attachment_urls,attachments_raw,tracking_number,drakside_tracking_message,facebook_tracking_message",
-    message_row_id: `gt.${BigInt(afterRowId).toString()}`,
-    order: "message_row_id.asc",
+    select,
+    alert_id: `gt.${BigInt(afterRowId).toString()}`,
+    order: "alert_id.asc",
     limit: String(notificationLimit),
   });
-  const page = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_CUSTOMER_TABLE)}?${query.toString()}`, "chat", credentials);
+  const page = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("inbox_alerts")}?${query.toString()}`, "chat", credentials);
   if (!Array.isArray(page)) throw new Error("Chat notification response ไม่ใช่รายการข้อมูล");
 
-  const rows = page.map(row => ({ ...row, _source_table: CHAT_CUSTOMER_TABLE }));
+  const rows = page.map(row => ({ ...row, _source_table: "inbox_alerts" }));
   const cursorRowId = page
-    .map(row => String(row.message_row_id ?? ""))
+    .map(row => String(row.alert_id ?? ""))
     .filter(value => /^\d+$/.test(value))
     .sort((a, b) => BigInt(b) > BigInt(a) ? 1 : BigInt(b) < BigInt(a) ? -1 : 0)[0] ?? afterRowId;
   return { rows, cursorRowId };

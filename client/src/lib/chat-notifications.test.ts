@@ -172,6 +172,39 @@ describe("chat notification reconciliation", () => {
     expect(resumed.newMessageCount).toBe(1);
     expect(resumed.state.cursorRowId).toBe("903");
   });
+
+  it("maps inbox alerts into separate customer-message and page-order counters", () => {
+    const baseline = reconcileChatNotificationRows(initial, [], 100, "10").state;
+    const result = reconcileChatNotificationRows(baseline, [
+      {
+        _source_table: "inbox_alerts",
+        alert_id: 11,
+        dedupe_key: "message|page-1|thread-1|m-11",
+        alert_type: "new_message",
+        page_id: "page-1",
+        thread_id: "thread-1",
+        facebook_name: "ลูกค้า",
+        preview: "ขอเช็กเลขพัสดุ",
+        alert_time_display: "11/12/2569 10:00:00",
+      },
+      {
+        _source_table: "inbox_alerts",
+        alert_id: 12,
+        dedupe_key: "order|page-1|thread-1|ORD_20261211-100001",
+        alert_type: "new_order",
+        page_id: "page-1",
+        thread_id: "thread-1",
+        facebook_name: "ลูกค้า",
+        preview: "COD 250",
+        order_number: "ORD_20261211-100001",
+        alert_time_display: "11/12/2569 10:00:01",
+      },
+    ], 200, "12");
+
+    expect(countUnreadChatMessages(result.state)).toBe(1);
+    expect(result.state.pending.find(item => item.kind === "message")?.message).toBe("ขอเช็กเลขพัสดุ");
+    expect(result.state.pending.find(item => item.kind === "order")?.message).toBe("COD 250");
+  });
 });
 
 describe("per-page chat notification settings", () => {

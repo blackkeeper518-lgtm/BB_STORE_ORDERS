@@ -35,6 +35,7 @@ export const CHAT_NOTIFICATION_PAGE_SOUNDS_KEY = "bb-chat-notification-page-soun
 export const CHAT_SOUND_KEY = "nightops-chat-sound-v1";
 const CUSTOMER_TABLE = "Cust_Chat⭐BINARY_xXx_STAR";
 const PAGE_TABLE = "Pg_Chat⭐BINARY_xXx_STAR";
+const ALERTS_TABLE = "inbox_alerts";
 
 function stateStorageKey(projectUrl?: string): string {
   const project = projectUrl?.trim().replace(/\/+$/, "").toLowerCase() || "default";
@@ -206,19 +207,23 @@ export function reconcileChatNotificationRows(
   const changed: ChatNotification[] = [];
   let newMessageCount = 0;
   let nextCursorRowId = state.cursorRowId ?? "0";
+  const seenMessageKeys = new Set(state.seenMessageKeys);
 
   for (const row of rows) {
-    const rowId = usableIdentifier(row.message_row_id ?? row.id);
+    const isAlertRow = String(row._source_table ?? "") === ALERTS_TABLE;
+    const rowId = usableIdentifier(isAlertRow ? row.alert_id : (row.message_row_id ?? row.id));
     if (/^\d+$/.test(rowId) && compareRowIds(rowId, nextCursorRowId) > 0) nextCursorRowId = rowId;
-    const isCustomer = isCustomerMessage(row);
-    const text = String(isCustomer ? (row.customer_message_text ?? row.message_text ?? row.text ?? "") : (row.page_message_text ?? row.message_text ?? row.text ?? "")).trim();
-    const kind: ChatNotificationKind | null = isCustomer
-      ? "message"
-      : detectOrderSignal(text).detected
-        ? "order"
-        : String(row.tracking_number ?? row.drakside_tracking_message ?? "").trim()
-          ? "tracking"
-          : null;
+    const isCustomer = isAlertRow ? String(row.alert_type ?? "") === "new_message" : isCustomerMessage(row);
+    const text = String(isAlertRow ? (row.preview ?? "") : (isCustomer ? (row.customer_message_text ?? row.message_text ?? row.text ?? "") : (row.page_message_text ?? row.message_text ?? row.text ?? ""))).trim();
+    const kind: ChatNotificationKind | null = isAlertRow
+      ? row.alert_type === "new_message" ? "message" : row.alert_type === "new_order" ? "order" : null
+      : isCustomer
+        ? "message"
+        : detectOrderSignal(text).detected
+          ? "order"
+          : String(row.tracking_number ?? row.drakside_tracking_message ?? "").trim()
+            ? "tracking"
+            : null;
     if (!kind) continue;
     const pageId = String(row.page_id ?? "").trim();
     const threadId = String(row.thread_id ?? row.threadId ?? "").trim();
@@ -227,12 +232,15 @@ export function reconcileChatNotificationRows(
     const hasAttachment = Boolean(row.has_attachment || row.attachment_url || row.attachment_urls || row.attachments_raw);
     if (!text && !hasAttachment) continue;
 
+    const messageId = usableIdentifier(isAlertRow ? row.dedupe_key : row.message_id) || usableIdentifier(row.dedupe_key) || usableIdentifier(row.id) || null;
+    const seenKey = `${pageId}:${threadId}:${messageId || rowId}`;
+    if (seenMessageKeys.has(seenKey)) continue;
+    seenMessageKeys.add(seenKey);
     if (!state.initialized) continue;
 
     const threadKey = `${pageId}:${threadId}`;
     const existingIndex = pending.findIndex(item => item.threadKey === threadKey && (item.kind ?? "message") === kind);
     const existing = existingIndex >= 0 ? pending[existingIndex] : null;
-    const messageId = usableIdentifier(row.message_id) || usableIdentifier(row.dedupe_key) || usableIdentifier(row.id) || null;
     const notification: ChatNotification = {
       key: existing?.key ?? `${threadKey}:${now}`,
       threadKey,
@@ -242,7 +250,7 @@ export function reconcileChatNotificationRows(
       customerName: String(row.facebook_name ?? "").trim(),
       message: text || "ส่งไฟล์แนบ",
       messageId,
-      messageAt: String(row.message_time_display ?? "").trim() || null,
+      messageAt: String((isAlertRow ? row.alert_time_display : row.message_time_display) ?? "").trim() || String(row.occurred_at ?? "").trim() || String(row.time_th ?? "").trim() || null,
       count: (existing?.count ?? 0) + 1,
       updatedAt: now,
       kind,
@@ -260,7 +268,7 @@ export function reconcileChatNotificationRows(
     version: 2,
     initialized: true,
     cursorRowId: nextCursorRowId,
-    seenMessageKeys: [],
+    seenMessageKeys: Array.from(seenMessageKeys).slice(-5000),
     pending: pending.slice(0, 500),
     businessDay: currentBusinessDay,
   };

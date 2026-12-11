@@ -54,48 +54,48 @@ describe("Chat server-only credentials", () => {
     const requests: Array<{ url: string; init?: RequestInit }> = [];
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       requests.push({ url: String(input), init });
-      return new Response(JSON.stringify([{ message_row_id: 900 }]), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify([{ alert_id: 900 }]), { status: 200, headers: { "content-type": "application/json" } });
     });
 
     const result = await appRouter.createCaller(context()).chat.pollNotifications({ afterRowId: null });
     expect(requests).toHaveLength(1);
     const url = new URL(requests[0].url);
     expect(url.origin).toBe("https://server-chat.supabase.co");
-    expect(decodeURIComponent(url.pathname)).toContain("Cust_Chat⭐BINARY_xXx_STAR");
-    expect(url.searchParams.get("select")).toBe("message_row_id");
-    expect(url.searchParams.get("order")).toBe("message_row_id.desc");
+    expect(decodeURIComponent(url.pathname)).toContain("inbox_alerts");
+    expect(url.searchParams.get("select")).toBe("alert_id");
+    expect(url.searchParams.get("order")).toBe("alert_id.desc");
     expect(result).toEqual({ rows: [], cursorRowId: "900" });
     expect((requests[0].init?.headers as Record<string, string>).Authorization).toBe("Bearer server-chat-key");
   });
 
-  it("keyset-paginates every customer row beyond the 1,000-row page size", async () => {
+  it("reads at most 50 alert rows after the alert cursor", async () => {
     vi.stubEnv("CHAT_SUPABASE_URL", "https://server-chat.supabase.co");
     vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "server-chat-key");
     const requests: Array<{ url: string; init?: RequestInit }> = [];
-    const fullPage = Array.from({ length: 1000 }, (_, index) => ({
-      message_row_id: index + 101,
+    const fullPage = Array.from({ length: 50 }, (_, index) => ({
+      alert_id: index + 101,
       page_id: "page-1",
       thread_id: "thread-1",
       message_id: `message-${index + 101}`,
       message_text: "ข้อความ",
     }));
-    const finalRow = [{ message_row_id: 1101, page_id: "page-1", thread_id: "thread-1", message_id: "message-1101", message_text: "ข้อความ" }];
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       requests.push({ url, init });
-      const filter = new URL(url).searchParams.get("message_row_id");
-      const payload = filter === "gt.100" ? fullPage : filter === "gt.1100" ? finalRow : [];
+      const filter = new URL(url).searchParams.get("alert_id");
+      const payload = filter === "gt.100" ? fullPage : [];
       return new Response(JSON.stringify(payload), { status: 200, headers: { "content-type": "application/json" } });
     });
 
     const result = await appRouter.createCaller(context()).chat.pollNotifications({ afterRowId: "100" });
 
-    expect(requests).toHaveLength(2);
-    expect(new URL(requests[0].url).searchParams.get("message_row_id")).toBe("gt.100");
-    expect(new URL(requests[1].url).searchParams.get("message_row_id")).toBe("gt.1100");
-    expect(result.rows).toHaveLength(1001);
-    expect(result.rows.every(row => row._source_table === "Cust_Chat⭐BINARY_xXx_STAR")).toBe(true);
-    expect(result.cursorRowId).toBe("1101");
+    expect(requests).toHaveLength(1);
+    expect(decodeURIComponent(new URL(requests[0].url).pathname)).toContain("inbox_alerts");
+    expect(new URL(requests[0].url).searchParams.get("alert_id")).toBe("gt.100");
+    expect(new URL(requests[0].url).searchParams.get("limit")).toBe("50");
+    expect(result.rows).toHaveLength(50);
+    expect(result.rows.every(row => row._source_table === "inbox_alerts")).toBe(true);
+    expect(result.cursorRowId).toBe("150");
   });
 
   it("routes every thread query through server CHAT credentials", async () => {
