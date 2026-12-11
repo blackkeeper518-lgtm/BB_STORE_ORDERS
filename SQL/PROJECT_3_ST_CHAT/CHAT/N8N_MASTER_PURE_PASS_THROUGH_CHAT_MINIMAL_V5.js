@@ -55,6 +55,23 @@ function thaiDisplay(ms) {
   return `${day}/${month} ${clock}`;
 }
 
+function thaiFullDisplay(ms) {
+  if (!Number.isFinite(ms)) return "";
+  const date = new Date(ms);
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Bangkok",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const value = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${value.day}/${value.month}/${Number(value.year) + 543} ${value.hour}:${value.minute}:${value.second}`;
+}
+
 function profileUrl(value) {
   if (!value || typeof value !== "object") return "";
   const row = value;
@@ -176,6 +193,8 @@ for (const item of $input.all()) {
       const messageText = firstText(message?.message, message?.text);
       const displayText = messageText || (media.type === "sticker" ? "[สติกเกอร์]" : media.has ? "[รูปภาพ]" : "");
       const chatLinkKey = `${page.page_id}_${conversationId}`;
+      const occurredAt = new Date(entry.ms).toISOString();
+      const timeTh = thaiFullDisplay(entry.ms);
       const row = {
         page_id: page.page_id,
         page_name: page.page_name,
@@ -195,7 +214,10 @@ for (const item of $input.all()) {
         parcel_status_emoji: parcelStatusEmoji,
         speaker: isPage ? "page" : "customer",
         is_sent: isPage,
-        occurred_at: new Date(entry.ms).toISOString(),
+        // ROOM2 time contract: all values come from the Facebook message event.
+        time: occurredAt,
+        occurred_at: occurredAt,
+        time_th: timeTh,
         message_time_display: thaiDisplay(entry.ms),
         has_attachment: media.has,
         attachment_type: media.type,
@@ -203,7 +225,9 @@ for (const item of $input.all()) {
         // Postgres node ต้องรับ JSONB เป็น JSON string ไม่ใช่ JavaScript array
         attachment_urls: JSON.stringify(media.urls),
         attachments_raw: JSON.stringify(media.raw),
-        ...(isPage ? { page_message_text: displayText } : { customer_message_text: displayText }),
+        ...(isPage
+          ? { page_message_text: displayText, page_message_time_th: timeTh }
+          : { customer_message_text: displayText, customer_message_time_th: timeTh }),
         source_lane: "🌌BB_CHAT",
         sync_status: "READY_TO_SAVE",
       };

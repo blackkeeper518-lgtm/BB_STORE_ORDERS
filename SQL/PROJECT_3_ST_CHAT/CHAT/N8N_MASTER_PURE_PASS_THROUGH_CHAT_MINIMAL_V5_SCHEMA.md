@@ -21,13 +21,17 @@
 - `chat_link_key`
 - `speaker`
 - `is_sent`
+- `time` (timestamp ISO ของเหตุการณ์จาก Facebook)
 - `occurred_at`
+- `time_th` (เวลาไทยเต็มจากเหตุการณ์)
 - `message_time_display`
 
 คอลัมน์ข้อความและสื่อ:
 
 - `customer_message_text` เฉพาะแถวฝั่งลูกค้า
+- `customer_message_time_th` เฉพาะแถวฝั่งลูกค้า
 - `page_message_text` เฉพาะแถวฝั่งเพจ
+- `page_message_time_th` เฉพาะแถวฝั่งเพจ
 - `has_attachment`
 - `attachment_type`
 - `attachment_url`
@@ -55,8 +59,6 @@
 - `assigned_hashtag`
 - `"threadId"` (ซ้ำกับ `thread_id`)
 - `recipient_name`
-- `time` (ซ้ำกับ `occurred_at`)
-- `time_th`
 - `sticker_url` (รวมอยู่ใน `attachments_raw` และ `attachment_urls`)
 - `shares_link` (รวมอยู่ใน `attachments_raw` และ `attachment_urls`)
 - `send_facebook_route`
@@ -66,8 +68,6 @@
 - `customer_chat_age_hours`
 - `chat_age_hours`
 - `messaging_tag_required`
-- `customer_message_time_th`
-- `page_message_time_th`
 
 ## การลบคอลัมน์ legacy
 
