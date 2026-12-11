@@ -128,16 +128,6 @@ function participantInfo(conversation, page) {
   };
 }
 
-function parcelEmoji(conversation, payload, latestCustomerMs) {
-  const supplied = firstText(conversation?.parcel_status_emoji, payload?.parcel_status_emoji);
-  if (supplied) return supplied;
-  if (!Number.isFinite(latestCustomerMs)) return null;
-  const ageHours = (Date.now() - latestCustomerMs) / 3600000;
-  if (ageHours >= 48) return "🔴";
-  if (ageHours >= 24) return "🟡";
-  return "🟢";
-}
-
 const cutoffMs = Date.now() - DAYS_LOOKBACK * 24 * 60 * 60 * 1000;
 const output = [];
 const seen = new Set();
@@ -164,22 +154,13 @@ for (const item of $input.all()) {
 
     if (!recentMessages.length) continue;
 
-    let latestCustomerMs = null;
-    for (const entry of recentMessages) {
-      const senderId = text(entry.message?.from?.id);
-      const isPage = senderId === page.page_id || entry.message?.is_echo === true;
-      if (!isPage) {
-        latestCustomerMs = entry.ms;
-        break;
-      }
-    }
-
     const person = participantInfo(conversation, page);
     const customerName = person.customerName;
     const phone = firstText(conversation?.phone, payload?.phone, person.customer?.phone);
     const trackingNumber = firstText(conversation?.tracking_number, payload?.tracking_number);
     const trackingMessage = firstText(conversation?.drakside_tracking_message, payload?.drakside_tracking_message);
-    const parcelStatusEmoji = parcelEmoji(conversation, payload, latestCustomerMs);
+    // Four Signal เป็นเจ้าของสถานะพัสดุแล้ว ห้ามเดาจากอายุข้อความแชท
+    const parcelStatusEmoji = firstText(conversation?.parcel_status_emoji, payload?.parcel_status_emoji) || null;
 
     for (const entry of recentMessages) {
       const message = entry.message;

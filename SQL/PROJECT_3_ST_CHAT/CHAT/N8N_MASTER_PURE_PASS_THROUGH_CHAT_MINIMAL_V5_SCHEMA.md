@@ -40,6 +40,8 @@
 - `drakside_tracking_message`
 - `parcel_status_emoji`
 
+`parcel_status_emoji` รับเฉพาะค่าที่ upstream/Four Signal ส่งมาเท่านั้น Code node ไม่สร้าง `🔴`, `🟡` หรือ `🟢` จากอายุข้อความอีกต่อไป
+
 คอลัมน์สถานะ ingestion:
 
 - `source_lane`
