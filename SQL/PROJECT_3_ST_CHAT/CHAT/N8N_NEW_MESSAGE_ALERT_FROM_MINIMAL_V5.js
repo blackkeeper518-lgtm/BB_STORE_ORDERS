@@ -21,6 +21,7 @@ return items
         dedupe_key: alertDedupeKey,
         alert_type: "new_message",
         page_id: row.page_id ?? null,
+        page_name: row.page_name ?? null,
         thread_id: row.thread_id ?? null,
         facebook_name: row.facebook_name ?? row.customer_name ?? null,
         preview: messageText.slice(0, 120),

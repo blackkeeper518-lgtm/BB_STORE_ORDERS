@@ -191,10 +191,10 @@ export default function ChatHub() {
   const [chatHubRefreshing, setChatHubRefreshing] = useState(false);
   const chatHubFetchInFlightRef = useRef(false);
   const chatHubStageCursorRef = useRef<string | null>(null);
-  const chatHubStageLoadedRef = useRef(20);
+  const chatHubStageLoadedRef = useRef(50);
   const chatHubStageStartedRef = useRef(false);
   const chatHubStageTimerRef = useRef<number | null>(null);
-  const threadsQuery = trpc.chat.threadsPage.useQuery({ surface: "web", limit: 20 }, {
+  const threadsQuery = trpc.chat.threadsPage.useQuery({ surface: "web", limit: 50 }, {
     enabled: hasServerChatConfig,
     staleTime: 10_000,
     refetchInterval: false,

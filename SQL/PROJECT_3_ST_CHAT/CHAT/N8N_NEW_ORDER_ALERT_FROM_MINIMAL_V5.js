@@ -79,6 +79,7 @@ return $input.all()
         dedupe_key: `order|${text(row.page_id)}|${text(row.thread_id)}|${number}`,
         alert_type: "new_order",
         page_id: row.page_id ?? null,
+        page_name: row.page_name ?? null,
         thread_id: row.thread_id ?? null,
         facebook_name: row.facebook_name ?? row.customer_name ?? null,
         preview: message.slice(0, 120),

@@ -230,10 +230,13 @@ export function reconcileChatNotificationRows(
     if (!state.initialized) continue;
 
     const threadKey = `${pageId}:${threadId}`;
-    const existingIndex = pending.findIndex(item => item.threadKey === threadKey && (item.kind ?? "message") === kind);
+    const existingIndex = pending.findIndex(item => {
+      if (item.threadKey !== threadKey || (item.kind ?? "message") !== kind) return false;
+      return kind !== "order" || item.messageId === messageId;
+    });
     const existing = existingIndex >= 0 ? pending[existingIndex] : null;
     const notification: ChatNotification = {
-      key: existing?.key ?? `${threadKey}:${now}`,
+      key: existing?.key ?? (kind === "order" ? `${threadKey}:order:${messageId || rowId}` : `${threadKey}:${now}`),
       threadKey,
       pageId,
       threadId,
@@ -265,6 +268,25 @@ export function reconcileChatNotificationRows(
     businessDay: currentBusinessDay,
   };
   return { state: nextState, newMessageCount, changed };
+}
+
+export function getPendingChatNotificationRooms(
+  notifications: ChatNotification[],
+  existingRoomKeys: ReadonlySet<string>,
+  attemptedRoomUpdatedAt: ReadonlyMap<string, number>,
+  limit = 20,
+): ChatNotification[] {
+  const latestByRoom = new Map<string, ChatNotification>();
+  for (const item of notifications) {
+    if (existingRoomKeys.has(item.threadKey)) continue;
+    const attemptedAt = attemptedRoomUpdatedAt.get(item.threadKey);
+    if (attemptedAt !== undefined && attemptedAt >= item.updatedAt) continue;
+    const previous = latestByRoom.get(item.threadKey);
+    if (!previous || item.updatedAt >= previous.updatedAt) latestByRoom.set(item.threadKey, item);
+  }
+  return Array.from(latestByRoom.values())
+    .sort((left, right) => right.updatedAt - left.updatedAt)
+    .slice(0, Math.max(0, Math.floor(limit)));
 }
 
 export function markChatNotificationsRead(state: ChatNotificationState, threadKey?: string): ChatNotificationState {

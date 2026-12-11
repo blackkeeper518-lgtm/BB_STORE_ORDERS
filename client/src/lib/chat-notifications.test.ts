@@ -3,6 +3,7 @@ import {
   countUnreadChatEvents,
   countUnreadChatMessages,
   filterChatNotificationsForEnabledPages,
+  getPendingChatNotificationRooms,
   isChatNotificationPageEnabled,
   markChatNotificationsRead,
   reconcileChatNotificationRows,
@@ -69,6 +70,26 @@ describe("chat notification reconciliation", () => {
     expect(result.state.pending.find(item => item.kind === "message")?.count).toBe(2);
     expect(result.state.pending.find(item => item.kind === "order")?.count).toBe(1);
     expect(countUnreadChatMessages(result.state)).toBe(2);
+  });
+
+  it("keeps each new_order dedupe key as a separate detail and scopes it by page plus thread", () => {
+    const baseline = reconcileChatNotificationRows(initial, [], 100, "10").state;
+    const result = reconcileChatNotificationRows(baseline, [
+      { ...alertRow(11, "new_order", "order-11", "COD 250"), order_number: "ORD-11" },
+      { ...alertRow(12, "new_order", "order-12", "COD 350"), order_number: "ORD-12" },
+      { ...alertRow(13, "new_order", "order-13", "COD 450"), page_id: "page-2", page_name: "อีกเพจ", order_number: "ORD-13" },
+    ], 200, "13");
+    const orders = result.state.pending.filter(item => item.kind === "order");
+
+    expect(orders).toHaveLength(3);
+    expect(orders.map(item => item.orderNumber)).toEqual(["ORD-11", "ORD-12", "ORD-13"]);
+    expect(new Set(orders.map(item => item.key)).size).toBe(3);
+    expect(orders.map(item => item.threadKey)).toEqual(["page-1:thread-1", "page-1:thread-1", "page-2:thread-1"]);
+    expect(orders[2]?.pageName).toBe("อีกเพจ");
+    expect(countUnreadChatEvents(result.state, "order")).toBe(3);
+    const missingRoom = getPendingChatNotificationRooms(orders, new Set(["page-2:thread-1"]), new Map(), 20);
+    expect(missingRoom).toHaveLength(1);
+    expect(missingRoom[0]).toMatchObject({ pageId: "page-1", threadId: "thread-1", orderNumber: "ORD-12" });
   });
 
   it("does not classify a non-order alert as an order just because it has an order number", () => {

@@ -164,6 +164,7 @@ where
   dedupe_key text not null,
   alert_type text not null,
   page_id text not null,
+  page_name text null,
   thread_id text not null,
   facebook_name text null,
   preview text null,
@@ -173,6 +174,8 @@ where
   constraint inbox_alerts_pkey primary key (alert_id),
   constraint inbox_alerts_dedupe_key_key unique (dedupe_key)
 ) TABLESPACE pg_default;
+
+alter table public.inbox_alerts add column if not exists page_name text null;
 
 create index IF not exists idx_inbox_alerts_recent on public.inbox_alerts using btree (occurred_at desc, alert_id desc) TABLESPACE pg_default;
 

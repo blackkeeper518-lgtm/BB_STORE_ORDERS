@@ -620,7 +620,7 @@ const CHAT_HUB_SELECT = [
   "message_row_id", "message_id", "dedupe_key", "chat_link_key", "parcel_status_emoji", "speaker", "is_sent",
   "time", "occurred_at", "time_th", "message_time_display", "customer_message_time_th", "page_message_time_th", "has_attachment", "attachment_type", "preview",
 ].join(",");
-const CHAT_HUB_INITIAL_ROOMS = 20;
+const CHAT_HUB_INITIAL_ROOMS = 50;
 const CHAT_HUB_MAX_ROOMS = 300;
 type ChatHubPageInput = { limit: number; afterOccurredAt?: string | null };
 export async function fetchChatThreadRows(credentials?: ChatSupabaseCredentials, _surface: "web" | "mobile" = "web") {
@@ -693,7 +693,7 @@ export function room2EventTimeFields(occurredAt: Date) {
 }
 export async function fetchChatNotificationRows(afterRowId: string | null, credentials?: ChatSupabaseCredentials) {
   const notificationLimit = 50;
-  const select = "alert_id,dedupe_key,alert_type,page_id,thread_id,facebook_name,preview,order_number,occurred_at,alert_time_display";
+  const select = "alert_id,dedupe_key,alert_type,page_id,page_name,thread_id,facebook_name,preview,order_number,occurred_at,alert_time_display";
   if (afterRowId === null) {
     const query = new URLSearchParams({ select: "alert_id", order: "alert_id.desc", limit: "1" });
     const latestRows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("inbox_alerts")}?${query.toString()}`, "chat", credentials);
