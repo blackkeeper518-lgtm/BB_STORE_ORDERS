@@ -7,7 +7,8 @@
 -- Safe behavior:
 --   * Does not drop chat tables or delete data.
 --   * Uses IF NOT EXISTS for tables and indexes.
---   * Replaces only the two derived views and the page timestamp trigger.
+--   * Replaces only the two derived views, the page-timestamp trigger function,
+--     and its trigger; it does not replace source-table data or workflows.
 --   * Run this file in the ROOM2 Chat Supabase project, not Production Order DB.
 -- ============================================================
 
@@ -334,9 +335,6 @@ with
       (
         select *
         from public."Cust_Chat⭐BINARY_xXx_STAR"
-        where occurred_at >= now() - interval '2 days'
-        order by occurred_at desc, message_row_id desc
-        limit 5000
       ) as cust_recent
     order by
       cust_recent.page_id,
@@ -385,9 +383,6 @@ with
       (
         select *
         from public."Pg_Chat⭐BINARY_xXx_STAR"
-        where occurred_at >= now() - interval '2 days'
-        order by occurred_at desc, message_row_id desc
-        limit 5000
       ) as pg_recent
     order by
       pg_recent.page_id,
