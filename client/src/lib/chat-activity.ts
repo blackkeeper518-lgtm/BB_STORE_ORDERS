@@ -155,3 +155,24 @@ export function mergeChatActivityRows(
     Math.max(0, max),
   );
 }
+
+/** Replace one canonical CHAT_HUB card and promote it without reordering other rooms. */
+export function promoteChatHubRoomSnapshot(
+  existing: ChatActivityRow[],
+  snapshot: ChatActivityRow,
+  max = 300,
+): ChatActivityRow[] {
+  const key = chatActivityRoomKey(snapshot);
+  if (!key) return existing;
+  const previous = existing.find((row) => chatActivityRoomKey(row) === key);
+  const merged: ChatActivityRow = { ...previous, ...snapshot };
+  if (previous) {
+    for (const [field, value] of Object.entries(snapshot)) {
+      if (value == null || (typeof value === "string" && !value.trim()))
+        merged[field] = previous[field];
+    }
+  }
+  merged._source_table = text(snapshot._source_table ?? snapshot.source_table) || "🌠BINARY_xXx_CHAT_HUB";
+  const otherRooms = existing.filter((row) => chatActivityRoomKey(row) !== key);
+  return [merged, ...otherRooms].slice(0, Math.max(0, max));
+}

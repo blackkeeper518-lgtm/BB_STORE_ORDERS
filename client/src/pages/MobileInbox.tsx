@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { extractChatImageUrls, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, readStockProducts, reconcileOptimisticMessages, type StockProduct } from "@/lib/canonical";
 import { shouldAutoScrollTimeline } from "@/lib/mobile-inbox-scroll";
-import { mergeChatActivityRows } from "@/lib/chat-activity";
+import { mergeChatActivityRows, promoteChatHubRoomSnapshot } from "@/lib/chat-activity";
 import { uploadChatImageToVault } from "@/lib/chat-image-upload";
 import { getLatestBBChatCustomerMessage, getSelectedOrderMessageText, isImportableLatestCustomerMessage } from "@/lib/order-deck-context";
 import { applySharedDeckHighlights, selectFeaturedDeckImageProducts } from "@/lib/order-deck-product-index";
@@ -288,6 +288,10 @@ export default function MobileInbox() {
   const [notice, setNotice] = useState("");
   const [copiedParcelTracking, setCopiedParcelTracking] = useState("");
   const [optimisticMessages, setOptimisticMessages] = useState<any[]>([]);
+  const [olderMessages, setOlderMessages] = useState<any[]>([]);
+  const olderHistoryCursorRef = useRef<{ roomKey: string; customer: string; page: string } | null>(null);
+  const olderHistoryInFlightRef = useRef(false);
+  const selectedHistoryRoomKeyRef = useRef("");
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -685,13 +689,54 @@ export default function MobileInbox() {
   const selected = (openRoom ? threads : filteredThreads).find(thread => thread.key === selectedKey) ?? filteredThreads[0];
   const selectedPageId = selected?.pageId ?? "";
   const selectedThreadId = selected?.threadId ?? "";
+  selectedHistoryRoomKeyRef.current = `${selectedPageId}:${selectedThreadId}`;
   const selectedMetaConversationUrl = buildMetaConversationUrl(selected?.chatLinkKey || (selectedPageId && selectedThreadId ? `${selectedPageId}_t_${selectedThreadId}` : ""));
   const selectedCustomerId = selected?.customerId ?? "";
   const selectedTrackingNumber = String(selected?.tracking_number ?? "").trim();
   const selectedTrackingMessage = String(selected?.facebook_tracking_message ?? "").trim()
     || String(selected?.drakside_tracking_message ?? "").trim()
     || selectedTrackingNumber;
-  const messagesQuery = trpc.chat.messages.useQuery({ pageId: selectedPageId, threadId: selectedThreadId, surface: "mobile" }, { enabled: hasConfig && platform === "facebook" && openRoom && Boolean(selectedPageId && selectedThreadId), staleTime: 5 * 60_000, gcTime: 30 * 60_000, refetchInterval: 8_000, refetchIntervalInBackground: false, refetchOnWindowFocus: false, refetchOnReconnect: true, select: mapChatRowsToMessages });
+  const messagesQuery = trpc.chat.messages.useQuery({ pageId: selectedPageId, threadId: selectedThreadId, surface: "mobile" }, { enabled: hasConfig && platform === "facebook" && openRoom && Boolean(selectedPageId && selectedThreadId), staleTime: 5 * 60_000, gcTime: 30 * 60_000, refetchInterval: 30_000, refetchIntervalInBackground: false, refetchOnWindowFocus: false, refetchOnReconnect: true, select: mapChatRowsToMessages });
+  useEffect(() => {
+    olderHistoryCursorRef.current = null;
+    setOlderMessages([]);
+  }, [selectedPageId, selectedThreadId]);
+  const loadOlderHistory = async () => {
+    const pageId = selectedPageId;
+    const threadId = selectedThreadId;
+    const roomKey = `${pageId}:${threadId}`;
+    if (!openRoom || !pageId || !threadId || olderHistoryInFlightRef.current || selectedHistoryRoomKeyRef.current !== roomKey) return;
+    let cursor = olderHistoryCursorRef.current;
+    if (!cursor || cursor.roomKey !== roomKey) {
+      const oldest = (table: string) => {
+        const ids = (messagesQuery.data ?? []).filter(message => String(message.sourceTable ?? "") === table).map(message => String(message.messageRowId ?? "")).filter((id): id is string => /^\d+$/.test(id));
+        return ids.length ? ids.reduce((min, id) => BigInt(id) < BigInt(min) ? id : min) : "0";
+      };
+      cursor = { roomKey, customer: oldest("Cust_Chat⭐BINARY_xXx_STAR"), page: oldest("Pg_Chat⭐BINARY_xXx_STAR") };
+      olderHistoryCursorRef.current = cursor;
+    }
+    if (cursor.customer === "0" && cursor.page === "0") return;
+    olderHistoryInFlightRef.current = true;
+    const element = timelineRef.current;
+    const oldHeight = element?.scrollHeight ?? 0;
+    const oldTop = element?.scrollTop ?? 0;
+    try {
+      const result = await trpcUtils.chat.messagesOlder.fetch({ pageId, threadId, beforeCustomerRowId: cursor.customer, beforePageRowId: cursor.page });
+      if (selectedHistoryRoomKeyRef.current !== roomKey) return;
+      const mapped = mapChatRowsToMessages(result.rows as any[]);
+      setOlderMessages(current => {
+        const seen = new Set(current.map(message => String(message.id)));
+        return [...mapped.filter(message => !seen.has(String(message.id))), ...current];
+      });
+      olderHistoryCursorRef.current = { roomKey, customer: result.cursors.beforeCustomerRowId, page: result.cursors.beforePageRowId };
+      requestAnimationFrame(() => {
+        const node = timelineRef.current;
+        if (node && selectedHistoryRoomKeyRef.current === roomKey) node.scrollTop = oldTop + node.scrollHeight - oldHeight;
+      });
+    } catch (error) {
+      console.warn("[mobile-inbox] older history failed; keeping existing messages and cursor", error);
+    } finally { olderHistoryInFlightRef.current = false; }
+  };
   const runManualRefresh = (refresh: () => Promise<unknown>) => {
     const requestId = ++manualRefreshRequestIdRef.current;
     setManualRefreshActive(true);
@@ -709,13 +754,17 @@ export default function MobileInbox() {
   const optimisticMessageIdRef = useRef<string | null>(null);
   const sendReply = trpc.chat.sendReply.useMutation({
     onMutate: () => setNotice("กำลังส่งไปยัง Facebook…"),
-    onSuccess: result => {
+    onSuccess: (result, variables) => {
+      if (!variables) return;
       setOptimisticMessages(current => current.map(message => message.id === optimisticMessageIdRef.current ? { ...message, messageId: result.message_id } : message));
       if (replyImages.length > 0 || replyText.trim()) setProductDockCollapsed(true);
       setReplyText("");
       setReplyImages([]);
       setNotice("ส่งแล้ว");
       void messagesQuery.refetch();
+      void trpcUtils.chat.roomSnapshot.fetch({ pageId: variables.pageId, threadId: variables.threadId }).then(snapshot => {
+        if (snapshot) setChatHubRows(current => promoteChatHubRoomSnapshot(current, snapshot, 200) as ChatHubRow[]);
+      }).catch(error => console.warn("[mobile-inbox] sent room snapshot refresh failed", error));
     },
     onError: error => {
       const failedId = optimisticMessageIdRef.current;
@@ -986,7 +1035,7 @@ export default function MobileInbox() {
     setChatNotificationSoundEnabled(next);
     setNotificationSoundEnabled(next);
   };
-  const messages = [...(messagesQuery.data ?? []), ...optimisticMessages].filter(message => messageText(message).trim());
+  const messages = [...olderMessages, ...(messagesQuery.data ?? []), ...optimisticMessages].filter(message => messageText(message).trim());
   const selectedOrderMessageText = getSelectedOrderMessageText(selectedOrderMessage, selected?.key);
   const { settings: sharedProductHighlights, saveProductNames: saveSharedProductHighlights } = useChatProductHighlights();
   const featuredImageProducts = useMemo(() => selectFeaturedDeckImageProducts(applySharedDeckHighlights(deckImageProducts, sharedProductHighlights)), [deckImageProducts, sharedProductHighlights]);
@@ -1147,7 +1196,7 @@ export default function MobileInbox() {
     {openRoom && selected ? <div className="mobile-inbox-deck-bridge" aria-hidden="true">
       <OrderDeckFrame surface="mobile" pageId={selectedPageId} pageName={selected.pageName || "ไม่ระบุเพจ"} threadId={selectedThreadId} customerName={selected.customerName || "ลูกค้า"} customerPhone={String(selected.customerPhone || selected.phone || "")} selectedCustomerMessage={selectedOrderMessageText} messageMode="latest" roomStatus="พร้อมใช้งาน" onProductImagesSelected={receiveProductImages} onProductImagesResponse={(product, imageCount) => { if (imageCount === 0) setLoadingProduct(current => !product || current === product ? null : current); }} onProductIndexReady={setDeckImageProducts} sharedHighlights={sharedProductHighlights} onFeaturedProductsChange={saveSharedProductHighlights} productImagesRequest={productImagesRequest} onClose={() => {}} />
     </div> : null}
-    {openRoom && selected ? <div className="mobile-inbox-conversation"><div className="mobile-inbox-conversation-shell"><header className="mobile-inbox-conversation-header"><button type="button" aria-label="กลับไปหน้ารวมแชท" onClick={closeRoom}><ArrowLeft /></button><span className="mobile-inbox-avatar">{profileAvatar(selected)}</span><div className="min-w-0 flex-1"><strong className="block truncate">{selected.customerName || ""}</strong><small>{selected.pageName || "ไม่ระบุเพจ"}</small></div><button type="button" className="mobile-inbox-room-search-button" aria-label="ค้นหาในแชท" title="ค้นหาในแชท" onClick={() => { setRoomSearchOpen(true); requestAnimationFrame(() => roomSearchInputRef.current?.focus()); }}><Search /></button>{selectedMetaConversationUrl ? <a href={selectedMetaConversationUrl} target="_blank" rel="noreferrer" className="mobile-inbox-meta-link-button" aria-label="เปิดห้องนี้ใน Meta Business Suite" title="เปิดห้องนี้ใน Meta Business Suite"><ExternalLink /><span>Meta</span></a> : null}<button type="button" onClick={openOrderDeck} disabled={messagesQuery.isLoading || messagesQuery.isFetching} className="mobile-inbox-order-summary-button" aria-label="ดึงข้อความลูกค้าล่าสุด ณ เวลากดแล้วเปิดสรุปบิล" title="กดเพื่อดึงข้อความลูกค้าล่าสุดจาก 🌌ST_CHAT แล้วเปิดสรุปบิล"><Clipboard /><span>{messagesQuery.isFetching ? "กำลังดึง…" : "🧾สรุปบิล"}</span></button></header>{roomSearchOpen ? <section className="mobile-inbox-room-search-panel" aria-label="ค้นหาห้องแชท"><div className="mobile-inbox-room-search-head"><Search /><Input ref={roomSearchInputRef} autoFocus value={search} onChange={event => setSearch(event.target.value)} placeholder="ชื่อ / เบอร์ / ORD / พัสดุ…" aria-label="ค้นหาในห้องแชท" /><button type="button" aria-label="ปิดการค้นหา" onClick={() => { setRoomSearchOpen(false); setSearch(""); }}><X /></button></div><div className="mobile-inbox-room-search-results">{search.trim() && filteredThreads.slice(0, 8).map(thread => { const tracking = String(thread.tracking_number ?? "").trim(); return <div className="mobile-inbox-room-search-result" key={thread.key}><strong>{thread.customerName || "ลูกค้า"}</strong><span>{thread.pageName || "Facebook"} · {tracking || thread.customerPhone || thread.latestOrderNumber || "พบห้องแชท"}</span>{tracking ? <button type="button" aria-label={`คัดลอกเลข ${tracking}`} title="คัดลอกเลขพัสดุ" onClick={() => void copyParcelTracking(tracking)}>{copiedParcelTracking === tracking ? <Check /> : <Copy />}</button> : <small>ยังไม่มีเลขพัสดุ</small>}</div>; })}{search.trim() && isParcelSearch && parcelSearchCards.slice(0, 8).map((card, index) => { const tracking = String(card.row.tracking_number ?? "").trim(); return <div className="mobile-inbox-room-search-parcel" key={`room-parcel-${tracking || index}`}><strong>{tracking || "ไม่ระบุเลข"}</strong><span>{card.thread?.customerName || String(card.row.phone_number ?? "พบจากโต๊ะเลข")}</span>{tracking ? <button type="button" aria-label={`คัดลอกเลข ${tracking}`} title="คัดลอกเลขพัสดุ" onClick={() => void copyParcelTracking(tracking)}>{copiedParcelTracking === tracking ? <Check /> : <Copy />}</button> : <small>ยังไม่มีเลขพัสดุ</small>}</div>; })}{!search.trim() ? <small>พิมพ์ชื่อ เบอร์ เลขออเดอร์ หรือเลขพัสดุ</small> : null}{search.trim() && !filteredThreads.length && !parcelSearchCards.length ? <small>ไม่พบห้องหรือเลขพัสดุ</small> : null}</div></section> : null}<div ref={timelineRef} onScroll={event => { const node = event.currentTarget; stickTimelineToBottomRef.current = node.scrollHeight - node.scrollTop - node.clientHeight < 48; }} className="mobile-inbox-timeline">{messagesQuery.isLoading && messages.length === 0 ? <MobileInboxRoomLoader /> : messagesQuery.isError && messages.length === 0 ? <div className="mobile-inbox-empty"><MessageCircle /><p>โหลดประวัติจากตารางแชทไม่สำเร็จ</p><button type="button" onClick={() => void messagesQuery.refetch()}>ลองโหลดใหม่</button></div> : messages.length ? messages.map(message => { const outgoing = message.direction === "outbound" || message.senderType === "page"; const text = messageText(message); const images = imageUrls(message.attachmentsJson); const mediaOnly = images.length > 0 && (!text.trim() || /^\[รูปภาพ\]$|^ส่งรูปภาพ$/i.test(text.trim())); const roomFrame = frameForRoom(selected.key); return (
+    {openRoom && selected ? <div className="mobile-inbox-conversation"><div className="mobile-inbox-conversation-shell"><header className="mobile-inbox-conversation-header"><button type="button" aria-label="กลับไปหน้ารวมแชท" onClick={closeRoom}><ArrowLeft /></button><span className="mobile-inbox-avatar">{profileAvatar(selected)}</span><div className="min-w-0 flex-1"><strong className="block truncate">{selected.customerName || ""}</strong><small>{selected.pageName || "ไม่ระบุเพจ"}</small></div><button type="button" className="mobile-inbox-room-search-button" aria-label="ค้นหาในแชท" title="ค้นหาในแชท" onClick={() => { setRoomSearchOpen(true); requestAnimationFrame(() => roomSearchInputRef.current?.focus()); }}><Search /></button>{selectedMetaConversationUrl ? <a href={selectedMetaConversationUrl} target="_blank" rel="noreferrer" className="mobile-inbox-meta-link-button" aria-label="เปิดห้องนี้ใน Meta Business Suite" title="เปิดห้องนี้ใน Meta Business Suite"><ExternalLink /><span>Meta</span></a> : null}<button type="button" onClick={openOrderDeck} disabled={messagesQuery.isLoading || messagesQuery.isFetching} className="mobile-inbox-order-summary-button" aria-label="ดึงข้อความลูกค้าล่าสุด ณ เวลากดแล้วเปิดสรุปบิล" title="กดเพื่อดึงข้อความลูกค้าล่าสุดจาก 🌌ST_CHAT แล้วเปิดสรุปบิล"><Clipboard /><span>{messagesQuery.isFetching ? "กำลังดึง…" : "🧾สรุปบิล"}</span></button></header>{roomSearchOpen ? <section className="mobile-inbox-room-search-panel" aria-label="ค้นหาห้องแชท"><div className="mobile-inbox-room-search-head"><Search /><Input ref={roomSearchInputRef} autoFocus value={search} onChange={event => setSearch(event.target.value)} placeholder="ชื่อ / เบอร์ / ORD / พัสดุ…" aria-label="ค้นหาในห้องแชท" /><button type="button" aria-label="ปิดการค้นหา" onClick={() => { setRoomSearchOpen(false); setSearch(""); }}><X /></button></div><div className="mobile-inbox-room-search-results">{search.trim() && filteredThreads.slice(0, 8).map(thread => { const tracking = String(thread.tracking_number ?? "").trim(); return <div className="mobile-inbox-room-search-result" key={thread.key}><strong>{thread.customerName || "ลูกค้า"}</strong><span>{thread.pageName || "Facebook"} · {tracking || thread.customerPhone || thread.latestOrderNumber || "พบห้องแชท"}</span>{tracking ? <button type="button" aria-label={`คัดลอกเลข ${tracking}`} title="คัดลอกเลขพัสดุ" onClick={() => void copyParcelTracking(tracking)}>{copiedParcelTracking === tracking ? <Check /> : <Copy />}</button> : <small>ยังไม่มีเลขพัสดุ</small>}</div>; })}{search.trim() && isParcelSearch && parcelSearchCards.slice(0, 8).map((card, index) => { const tracking = String(card.row.tracking_number ?? "").trim(); return <div className="mobile-inbox-room-search-parcel" key={`room-parcel-${tracking || index}`}><strong>{tracking || "ไม่ระบุเลข"}</strong><span>{card.thread?.customerName || String(card.row.phone_number ?? "พบจากโต๊ะเลข")}</span>{tracking ? <button type="button" aria-label={`คัดลอกเลข ${tracking}`} title="คัดลอกเลขพัสดุ" onClick={() => void copyParcelTracking(tracking)}>{copiedParcelTracking === tracking ? <Check /> : <Copy />}</button> : <small>ยังไม่มีเลขพัสดุ</small>}</div>; })}{!search.trim() ? <small>พิมพ์ชื่อ เบอร์ เลขออเดอร์ หรือเลขพัสดุ</small> : null}{search.trim() && !filteredThreads.length && !parcelSearchCards.length ? <small>ไม่พบห้องหรือเลขพัสดุ</small> : null}</div></section> : null}<div ref={timelineRef} onScroll={event => { const node = event.currentTarget; if (node.scrollTop <= 56) void loadOlderHistory(); stickTimelineToBottomRef.current = node.scrollHeight - node.scrollTop - node.clientHeight < 48; }} className="mobile-inbox-timeline">{messagesQuery.isLoading && messages.length === 0 ? <MobileInboxRoomLoader /> : messagesQuery.isError && messages.length === 0 ? <div className="mobile-inbox-empty"><MessageCircle /><p>โหลดประวัติจากตารางแชทไม่สำเร็จ</p><button type="button" onClick={() => void messagesQuery.refetch()}>ลองโหลดใหม่</button></div> : messages.length ? messages.map(message => { const outgoing = message.direction === "outbound" || message.senderType === "page"; const text = messageText(message); const images = imageUrls(message.attachmentsJson); const mediaOnly = images.length > 0 && (!text.trim() || /^\[รูปภาพ\]$|^ส่งรูปภาพ$/i.test(text.trim())); const roomFrame = frameForRoom(selected.key); return (
               <div key={message.id} className={`mobile-inbox-message-row ${outgoing ? "is-outgoing" : ""}`}>
                 <div className={`mobile-inbox-message chat-bubble-frame ${roomFrame ? `cyber-frame-card cyber-frame-${roomFrame}` : ""} ${mediaOnly ? "is-media-only" : ""}`}>
                   {!mediaOnly && text ? <p>{text}</p> : null}

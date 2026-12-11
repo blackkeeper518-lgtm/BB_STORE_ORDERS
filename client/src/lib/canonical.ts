@@ -885,6 +885,8 @@ export function mapChatRowsToMessages(sourceRows: any[]) {
     page_message_text: row.page_message_text,
     direction: row._speaker === "page" ? "outbound" : "inbound",
     senderType: row._speaker,
+    sourceTable: row._source_table ?? row.source_table,
+    messageRowId: row.message_row_id,
     source_lane: row.source_lane,
     senderName: row._name,
     side: row._side,

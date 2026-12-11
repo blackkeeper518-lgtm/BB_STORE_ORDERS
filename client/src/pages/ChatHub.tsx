@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useIsMobile } from "@/hooks/useMobile";
 import { useChatRecentActivity } from "@/hooks/useChatRecentActivity";
 import { extractChatImageUrls, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, reconcileOptimisticMessages } from "@/lib/canonical";
-import { mergeChatActivityRows } from "@/lib/chat-activity";
+import { mergeChatActivityRows, promoteChatHubRoomSnapshot } from "@/lib/chat-activity";
 import { uploadChatImageToVault } from "@/lib/chat-image-upload";
 import { buildMetaConversationUrl } from "@/lib/meta-inbox";
 import { metaTransientSendNotice } from "@/lib/meta-send-notice";
@@ -138,6 +138,10 @@ export default function ChatHub() {
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
   const [stickerId, setStickerId] = useState("");
   const [optimisticMessages, setOptimisticMessages] = useState<any[]>([]);
+  const [olderMessages, setOlderMessages] = useState<any[]>([]);
+  const olderHistoryCursorRef = useRef<{ roomKey: string; customer: string; page: string } | null>(null);
+  const olderHistoryInFlightRef = useRef(false);
+  const selectedHistoryRoomKeyRef = useRef("");
   const optimisticMessageIdRef = useRef<string | null>(null);
   const [deliveryStatus, setDeliveryStatus] = useState<"idle" | "sending" | "sent" | "warning" | "failed">("idle");
   const [replyNotice, setReplyNotice] = useState("");
@@ -249,6 +253,7 @@ export default function ChatHub() {
   const selectedPageId = selected?.pageId ?? selected?.orders[0]?.page_id ?? "";
   const selectedThreadId = selected?.threadId ?? "";
   const selectedRoomKey = selected?.key ?? "";
+  selectedHistoryRoomKeyRef.current = `${selectedPageId}:${selectedThreadId}`;
   const orderDeckRequestRoomKeyRef = useRef("");
   orderDeckRequestRoomKeyRef.current = `${selectedPageId}:${selectedThreadId}`;
   const selectedCustomerId = selected?.customerId ?? "";
@@ -261,12 +266,52 @@ export default function ChatHub() {
   const messagesQuery = trpc.chat.messages.useQuery({ pageId: selectedPageId, threadId: selectedThreadId, surface: "web" }, {
     enabled: hasServerChatConfig && Boolean(selectedPageId && selectedThreadId),
     staleTime: 0,
-    refetchInterval: 8_000,
+    refetchInterval: 30_000,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
     select: mapChatRowsToMessages,
   });
+  useEffect(() => {
+    olderHistoryCursorRef.current = null;
+    setOlderMessages([]);
+  }, [selectedPageId, selectedThreadId]);
+  const loadOlderHistory = async () => {
+    const pageId = selectedPageId;
+    const threadId = selectedThreadId;
+    const roomKey = `${pageId}:${threadId}`;
+    if (!pageId || !threadId || olderHistoryInFlightRef.current || selectedHistoryRoomKeyRef.current !== roomKey) return;
+    let cursor = olderHistoryCursorRef.current;
+    if (!cursor || cursor.roomKey !== roomKey) {
+      const oldest = (table: string) => {
+        const ids = (messagesQuery.data ?? []).filter(message => String(message.sourceTable ?? "") === table).map(message => String(message.messageRowId ?? "")).filter((id): id is string => /^\d+$/.test(id));
+        return ids.length ? ids.reduce((min, id) => BigInt(id) < BigInt(min) ? id : min) : "0";
+      };
+      cursor = { roomKey, customer: oldest("Cust_Chat⭐BINARY_xXx_STAR"), page: oldest("Pg_Chat⭐BINARY_xXx_STAR") };
+      olderHistoryCursorRef.current = cursor;
+    }
+    if (cursor.customer === "0" && cursor.page === "0") return;
+    olderHistoryInFlightRef.current = true;
+    const element = chatTimelineRef.current;
+    const oldHeight = element?.scrollHeight ?? 0;
+    const oldTop = element?.scrollTop ?? 0;
+    try {
+      const result = await trpcUtils.chat.messagesOlder.fetch({ pageId, threadId, beforeCustomerRowId: cursor.customer, beforePageRowId: cursor.page });
+      if (selectedHistoryRoomKeyRef.current !== roomKey) return;
+      const mapped = mapChatRowsToMessages(result.rows as any[]);
+      setOlderMessages(current => {
+        const seen = new Set(current.map(message => String(message.id)));
+        return [...mapped.filter(message => !seen.has(String(message.id))), ...current];
+      });
+      olderHistoryCursorRef.current = { roomKey, customer: result.cursors.beforeCustomerRowId, page: result.cursors.beforePageRowId };
+      requestAnimationFrame(() => {
+        const node = chatTimelineRef.current;
+        if (node && selectedHistoryRoomKeyRef.current === roomKey) node.scrollTop = oldTop + node.scrollHeight - oldHeight;
+      });
+    } catch (error) {
+      console.warn("[chat-hub] older history failed; keeping existing messages and cursor", error);
+    } finally { olderHistoryInFlightRef.current = false; }
+  };
   const selectedOrderMessageText = getSelectedOrderMessageText(selectedOrderMessage, selected?.key);
   useEffect(() => {
     setProductFloatVisible(false);
@@ -353,7 +398,8 @@ export default function ChatHub() {
   const totalMessages = useMemo(() => threads.reduce((total, thread) => total + thread.messageCount, 0), [threads]);
   const sendReply = trpc.chat.sendReply.useMutation({
     onMutate: () => { setDeliveryStatus("sending"); setReplyNotice("กำลังส่งไปยัง Facebook…"); },
-    onSuccess: result => {
+    onSuccess: (result, variables) => {
+      if (!variables) return;
       const historyFailed = result.chatHistoryPersisted === false;
       setDeliveryStatus(historyFailed ? "warning" : "sent");
       setReplyNotice(historyFailed
@@ -368,6 +414,9 @@ export default function ChatHub() {
       setEmojiPickerOpen(false);
       setStickerId("");
       void messagesQuery.refetch();
+      void trpcUtils.chat.roomSnapshot.fetch({ pageId: variables.pageId, threadId: variables.threadId }).then(snapshot => {
+        if (snapshot) setChatHubRows(current => promoteChatHubRoomSnapshot(current, snapshot, 200) as ChatHubRow[]);
+      }).catch(error => console.warn("[chat-hub] sent room snapshot refresh failed", error));
     },
     onError: error => {
       setDeliveryStatus("failed");
@@ -492,6 +541,7 @@ export default function ChatHub() {
   const handleTimelineScroll = () => {
     const element = chatTimelineRef.current;
     if (!element) return;
+    if (element.scrollTop <= 56) void loadOlderHistory();
     nearBottomRef.current = element.scrollHeight - element.clientHeight - element.scrollTop <= 100;
     if (nearBottomRef.current) setShowNewMessages(false);
   };
@@ -679,7 +729,7 @@ export default function ChatHub() {
   window.setTimeout(() => setCopied(false), 1600);
 };
   const visibleTimeline = (selected?.chatTimeline ?? []).filter((line: string) => stripSpeakerPrefix(line).trim() && (messageFilter === "all" || (messageFilter === "page" ? isPageTimelineLine(line) : isCustomerTimelineLine(line))));
-  const visibleStoredMessages = [...(messagesQuery.data ?? []), ...optimisticMessages].filter(message => {
+  const visibleStoredMessages = [...olderMessages, ...(messagesQuery.data ?? []), ...optimisticMessages].filter(message => {
     if (!message || typeof message !== "object") return false;
     const hasContent = String(message.text ?? "").trim().length > 0 || imageUrls(message.attachmentsJson).length > 0;
     const matchesFilter = messageFilter === "all" || (messageFilter === "page" ? message.direction === "outbound" : message.direction === "inbound");

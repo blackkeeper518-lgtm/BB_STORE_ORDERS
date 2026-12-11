@@ -663,6 +663,18 @@ export async function fetchChatThreadRowsPage(input: ChatHubPageInput | number, 
     },
   };
 }
+export async function fetchChatRoomSnapshot(input: { pageId: string; threadId: string }, credentials?: ChatSupabaseCredentials) {
+  const query = new URLSearchParams({
+    select: CHAT_HUB_SELECT,
+    page_id: `eq.${input.pageId}`,
+    thread_id: `eq.${input.threadId}`,
+    order: "occurred_at.desc,message_row_id.desc",
+    limit: "1",
+  });
+  const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_HUB_VIEW)}?${query.toString()}`, "chat", credentials, { timeoutMs: 15_000, attempts: 1 });
+  if (!Array.isArray(rows)) throw new Error("CHAT_HUB room response is not an array");
+  return rows[0] ? { ...rows[0], _source_table: CHAT_HUB_VIEW } : null;
+}
 export async function fetchChatNotificationRows(afterRowId: string | null, credentials?: ChatSupabaseCredentials) {
   const notificationLimit = 50;
   const select = "alert_id,dedupe_key,alert_type,page_id,thread_id,facebook_name,preview,order_number,occurred_at,alert_time_display";
@@ -740,6 +752,39 @@ export async function fetchChatRecentActivity(
 export async function fetchChatMessageRows(input: { pageId: string; threadId: string }, credentials?: ChatSupabaseCredentials, _surface: "web" | "mobile" = "web") {
   // Keep room history readable even when the page toggle is OFF.
   return fetchChatRows({ pageId: input.pageId, threadId: input.threadId }, credentials, true);
+}
+export async function fetchChatMessageRowsBefore(input: { pageId: string; threadId: string; beforeCustomerRowId: string; beforePageRowId: string }, credentials?: ChatSupabaseCredentials) {
+  const pageSize = CHAT_HISTORY_INITIAL_LIMIT;
+  const readPage = (table: string, beforeRowId: string) => {
+    const query = new URLSearchParams({
+      select: table === CHAT_CUSTOMER_TABLE ? CHAT_CUSTOMER_SELECT : CHAT_PAGE_SELECT,
+      page_id: `eq.${input.pageId}`,
+      thread_id: `eq.${input.threadId}`,
+      order: "message_row_id.desc",
+      limit: String(pageSize),
+    });
+    query.set("message_row_id", `lt.${beforeRowId}`);
+    return supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(table)}?${query.toString()}`, "chat", credentials);
+  };
+  const [customerRows, pageRows] = await Promise.all([
+    readPage(CHAT_CUSTOMER_TABLE, input.beforeCustomerRowId),
+    readPage(CHAT_PAGE_TABLE, input.beforePageRowId),
+  ]);
+  if (!Array.isArray(customerRows) || !Array.isArray(pageRows)) throw new Error("Older chat history response is not an array");
+  const oldestCursor = (rows: Array<Record<string, unknown>>, previous: string) => {
+    const ids = rows.map(row => String(row.message_row_id ?? "")).filter(id => /^\d+$/.test(id));
+    return ids.length ? ids.reduce((min, id) => BigInt(id) < BigInt(min) ? id : min) : previous;
+  };
+  return {
+    rows: [
+      ...customerRows.map(row => ({ ...row, _source_table: CHAT_CUSTOMER_TABLE })),
+      ...pageRows.map(row => ({ ...row, _source_table: CHAT_PAGE_TABLE })),
+    ],
+    cursors: {
+      beforeCustomerRowId: customerRows.length < pageSize ? "0" : oldestCursor(customerRows, input.beforeCustomerRowId),
+      beforePageRowId: pageRows.length < pageSize ? "0" : oldestCursor(pageRows, input.beforePageRowId),
+    },
+  };
 }
 const CHAT_CONNECTION_CHECKS = [
   { name: CHAT_CUSTOMER_TABLE, columns: "message_row_id,page_id,thread_id,customer_message_text,occurred_at" },

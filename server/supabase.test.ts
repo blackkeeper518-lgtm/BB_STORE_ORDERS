@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CHAT_CUSTOMER_TABLE, CHAT_PAGE_TABLE, fetchChatPages, fetchChatProductHighlights, fetchChatRecentActivity, getLiveOrderStats, recordOutgoingChatMessage, saveChatPage, saveChatProductHighlights, type LiveOrder } from "./supabase";
+import { CHAT_CUSTOMER_TABLE, CHAT_PAGE_TABLE, fetchChatMessageRowsBefore, fetchChatPages, fetchChatProductHighlights, fetchChatRecentActivity, fetchChatRoomSnapshot, getLiveOrderStats, recordOutgoingChatMessage, saveChatPage, saveChatProductHighlights, type LiveOrder } from "./supabase";
 
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
@@ -131,6 +131,45 @@ describe("fetchChatRecentActivity", () => {
     } finally {
       fetchSpy.mockRestore();
     }
+  });
+});
+
+describe("targeted chat room reads", () => {
+  it("reads a single CHAT_HUB card by page and thread without loading the room list", async () => {
+    vi.stubEnv("CHAT_SUPABASE_URL", "https://chat-project.supabase.co");
+    vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-key");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify([
+      { page_id: "p1", thread_id: "t1", preview: "latest", occurred_at: "2026-12-11T12:00:00Z" },
+    ]), { status: 200, headers: { "Content-Type": "application/json" } }));
+    try {
+      const row = await fetchChatRoomSnapshot({ pageId: "p1", threadId: "t1" }, { url: "https://chat-project.supabase.co", serviceRoleKey: "test-key" });
+      const url = new URL(String(fetchSpy.mock.calls[0]?.[0]));
+      expect(url.searchParams.get("page_id")).toBe("eq.p1");
+      expect(url.searchParams.get("thread_id")).toBe("eq.t1");
+      expect(url.searchParams.get("limit")).toBe("1");
+      expect(row).toMatchObject({ page_id: "p1", thread_id: "t1", _source_table: "🌠BINARY_xXx_CHAT_HUB" });
+    } finally { fetchSpy.mockRestore(); }
+  });
+
+  it("loads older history with separate keyset cursors and 50-row caps per source", async () => {
+    vi.stubEnv("CHAT_SUPABASE_URL", "https://chat-project.supabase.co");
+    vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-key");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
+      const url = new URL(String(input));
+      const table = decodeURIComponent(url.pathname);
+      const isCustomer = table.endsWith(CHAT_CUSTOMER_TABLE);
+      return new Response(JSON.stringify([{ message_row_id: isCustomer ? 7 : 13, page_id: "p1", thread_id: "t1" }]), { status: 200, headers: { "Content-Type": "application/json" } });
+    });
+    try {
+      const result = await fetchChatMessageRowsBefore({ pageId: "p1", threadId: "t1", beforeCustomerRowId: "8", beforePageRowId: "14" }, { url: "https://chat-project.supabase.co", serviceRoleKey: "test-key" });
+      const requests = fetchSpy.mock.calls.map(([input]) => new URL(String(input)));
+      expect(requests).toHaveLength(2);
+      expect(requests.every(url => url.searchParams.get("limit") === "50" && url.searchParams.get("order") === "message_row_id.desc")).toBe(true);
+      expect(requests.every(url => url.searchParams.get("page_id") === "eq.p1" && url.searchParams.get("thread_id") === "eq.t1")).toBe(true);
+      expect(requests.map(url => url.searchParams.get("message_row_id")).sort()).toEqual(["lt.14", "lt.8"]);
+      expect(result.cursors).toEqual({ beforeCustomerRowId: "0", beforePageRowId: "0" });
+      expect(result.rows).toHaveLength(2);
+    } finally { fetchSpy.mockRestore(); }
   });
 });
 

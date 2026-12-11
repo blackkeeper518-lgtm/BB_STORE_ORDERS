@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeChatActivityRows } from "./chat-activity";
+import { mergeChatActivityRows, promoteChatHubRoomSnapshot } from "./chat-activity";
 
 const customerTable = "Cust_Chat⭐BINARY_xXx_STAR";
 const pageTable = "Pg_Chat⭐BINARY_xXx_STAR";
@@ -94,5 +94,26 @@ describe("mergeChatActivityRows", () => {
         preview: "new-thread message 99",
       },
     ]);
+  });
+
+  it("promotes only the room from a canonical CHAT_HUB snapshot and preserves other room order", () => {
+    const existing = [
+      { ...room("p1", "a", "2026-12-11T10:00:00.000Z", 1), preserved: "keep-a" },
+      { ...room("p1", "b", "2026-12-11T09:00:00.000Z", 2), preserved: "keep-b" },
+      { ...room("p1", "c", "2026-12-11T08:00:00.000Z", 3), preserved: "keep-c" },
+    ];
+    const snapshot = {
+      page_id: "p1",
+      thread_id: "b",
+      occurred_at: "2026-12-11T12:00:00.000Z",
+      preview: "จาก CHAT_HUB ล่าสุด",
+      _source_table: "🌠BINARY_xXx_CHAT_HUB",
+    };
+
+    const merged = promoteChatHubRoomSnapshot(existing, snapshot);
+
+    expect(merged.map((row) => row.thread_id)).toEqual(["b", "a", "c"]);
+    expect(merged[0]).toMatchObject({ preview: "จาก CHAT_HUB ล่าสุด", preserved: "keep-b" });
+    expect(merged.slice(1)).toEqual([existing[0], existing[2]]);
   });
 });
