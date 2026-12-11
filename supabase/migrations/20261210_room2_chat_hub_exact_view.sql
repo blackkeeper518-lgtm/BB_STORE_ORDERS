@@ -35,7 +35,13 @@ with latest_cust as (
     has_attachment,
     attachment_type,
     customer_message_text as preview
-  from public."Cust_Chat⭐BINARY_xXx_STAR"
+  from (
+    select *
+    from public."Cust_Chat⭐BINARY_xXx_STAR"
+    where occurred_at >= now() - interval '2 days'
+    order by occurred_at desc nulls last
+    limit 5000
+  ) as cust_source
   where nullif(trim(page_id), '') is not null
     and nullif(trim(thread_id), '') is not null
   order by page_id, thread_id, occurred_at desc nulls last
@@ -67,7 +73,13 @@ latest_pg as (
     has_attachment,
     attachment_type,
     page_message_text as preview
-  from public."Pg_Chat⭐BINARY_xXx_STAR"
+  from (
+    select *
+    from public."Pg_Chat⭐BINARY_xXx_STAR"
+    where occurred_at >= now() - interval '2 days'
+    order by occurred_at desc nulls last
+    limit 5000
+  ) as pg_source
   where nullif(trim(page_id), '') is not null
     and nullif(trim(thread_id), '') is not null
   order by page_id, thread_id, occurred_at desc nulls last

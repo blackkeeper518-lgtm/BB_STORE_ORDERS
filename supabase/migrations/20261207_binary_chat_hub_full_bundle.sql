@@ -2,8 +2,7 @@
 -- BINARY CHAT HUB FULL MOVE BUNDLE
 -- Run once in the destination Supabase project.
 -- This bundle never drops source tables or deletes message/token data.
--- It creates missing tables/columns and replaces the page timestamp function,
--- the central room view, and supporting indexes. It does not replace source data.
+-- It creates missing tables/columns and replaces only the central view/indexes.
 -- =========================================================
 -- Destructive reset is intentionally NOT automatic. If the destination is
 -- disposable and you explicitly need a blank reset, run these manually first:
@@ -377,7 +376,8 @@ with source_rows as (
     c.drakside_tracking_message,
     c.created_at
   from public."Cust_Chat⭐BINARY_xXx_STAR" c
-  where nullif(trim(c.page_id::text), '') is not null
+  where coalesce(c.occurred_at, c.created_at) >= now() - interval '2 days'
+    and nullif(trim(c.page_id::text), '') is not null
     and nullif(trim(c.thread_id::text), '') is not null
 
   union all
@@ -431,7 +431,8 @@ with source_rows as (
     p.drakside_tracking_message,
     p.created_at
   from public."Pg_Chat⭐BINARY_xXx_STAR" p
-  where nullif(trim(p.page_id::text), '') is not null
+  where coalesce(p.occurred_at, p.created_at) >= now() - interval '2 days'
+    and nullif(trim(p.page_id::text), '') is not null
     and nullif(trim(p.thread_id::text), '') is not null
 
 ),
