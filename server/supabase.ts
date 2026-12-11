@@ -658,7 +658,7 @@ export async function fetchChatRoomSnapshot(input: { pageId: string; threadId: s
     select: CHAT_HUB_SELECT,
     page_id: `eq.${input.pageId}`,
     thread_id: `eq.${input.threadId}`,
-    order: "occurred_at.desc,message_row_id.desc",
+    order: "occurred_at.desc",
     limit: "1",
   });
   const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_HUB_VIEW)}?${query.toString()}`, "chat", credentials, { timeoutMs: 15_000, attempts: 1 });
