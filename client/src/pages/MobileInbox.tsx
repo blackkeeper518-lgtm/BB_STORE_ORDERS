@@ -584,7 +584,7 @@ export default function MobileInbox() {
   const lineConversationsQuery = trpc.line.conversations.useQuery({ surface: "mobile" }, { enabled: hasConfig && platform === "line", staleTime: 60_000, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false });
   const pollNotificationsMutation = trpc.chat.pollNotifications.useMutation();
   const pollNotifications = pollNotificationsMutation.mutateAsync;
-  const refreshRoomOnce = useCallback(async (pageId: string, threadId: string, orderNumber?: string | null): Promise<ChatHubRow[]> => {
+  const refreshRoomOnce = useCallback(async (pageId: string, threadId: string): Promise<ChatHubRow[]> => {
     const roomKey = `${pageId}:${threadId}`;
     if (!pageId || !threadId) return [];
     if (inFlightRooms.current.has(roomKey)) { queuedRooms.current.add(roomKey); return []; }
@@ -596,19 +596,13 @@ export default function MobileInbox() {
       const rows = await trpcUtils.chat.messages.fetch({ pageId, threadId, surface: "mobile" });
       const latest = [...(rows as ChatHubRow[])].sort((a, b) => chatHubRowTime(b) - chatHubRowTime(a))[0];
       if (latest) {
-        const orderFields = orderNumber !== undefined
-          ? { currentThreadTotalBills: 1, order_number: orderNumber || null, order_number_display: orderNumber || null }
-          : {};
-        commitChatHubRows(current => mergeChatHubRows(current, [{ ...latest, ...orderFields }], 300));
+        commitChatHubRows(current => mergeChatHubRows(current, [latest], 300));
       } else {
         const snapshot = await trpcUtils.chat.roomSnapshot.fetch({ pageId, threadId });
         if (snapshot) {
-          const orderFields = orderNumber !== undefined
-            ? { currentThreadTotalBills: 1, order_number: orderNumber || null, order_number_display: orderNumber || null }
-            : {};
-          commitChatHubRows(current => mergeChatHubRows(current, [{ ...snapshot, ...orderFields } as ChatHubRow], 300));
+          commitChatHubRows(current => mergeChatHubRows(current, [snapshot as ChatHubRow], 300));
           trpcUtils.chat.messages.setData({ pageId, threadId, surface: "mobile" }, old => mergeChatHistoryRows(old as ChatHubRow[] | undefined, rows as ChatHubRow[], 300, roomKey));
-          return [{ ...snapshot, ...orderFields } as ChatHubRow];
+          return [snapshot as ChatHubRow];
         }
       }
       trpcUtils.chat.messages.setData({ pageId, threadId, surface: "mobile" }, old => mergeChatHistoryRows(old as ChatHubRow[] | undefined, rows as ChatHubRow[], 300, roomKey));
@@ -619,7 +613,7 @@ export default function MobileInbox() {
     } finally {
       inFlightRooms.current.delete(roomKey);
       if (queuedRooms.current.delete(roomKey)) {
-        window.setTimeout(() => void refreshRoomOnce(pageId, threadId, orderNumber), 1_200);
+        window.setTimeout(() => void refreshRoomOnce(pageId, threadId), 1_200);
       }
     }
   }, [trpcUtils, commitChatHubRows]);
@@ -671,7 +665,7 @@ export default function MobileInbox() {
           void showChatNotifications(changedForPage);
         }
         const rooms = new Map(result.changed.map(item => [item.threadKey, item]));
-        for (const item of rooms.values()) void refreshRoomOnce(item.pageId, item.threadId, item.kind === "order" ? item.orderNumber : undefined);
+        for (const item of rooms.values()) void refreshRoomOnce(item.pageId, item.threadId);
         consecutiveFailures = 0;
       } catch {
         consecutiveFailures = Math.min(consecutiveFailures + 1, 4);
@@ -695,7 +689,7 @@ export default function MobileInbox() {
         if (cancelled) return;
         pendingRoomHydrationRef.current.set(item.threadKey, item.updatedAt);
         try {
-          await refreshRoomOnce(item.pageId, item.threadId, item.kind === "order" ? item.orderNumber : undefined);
+          await refreshRoomOnce(item.pageId, item.threadId);
         } catch {
           // The alert card still carries the detail; opening it can retry the exact room later.
         }
@@ -723,7 +717,10 @@ export default function MobileInbox() {
     return Array.from(new Map(threads.filter(thread => thread.pageId && thread.pageName && thread.pageName !== "ไม่ระบุเพจ").map(thread => [thread.pageId, thread.pageName])).entries());
   }, [threads]);
   const unreadThreadKeys = useMemo(() => new Set(chatNotificationItems.filter(item => (item.kind ?? "message") === "message").map(item => item.threadKey)), [chatNotificationItems]);
-  const trackingRoomCount = useMemo(() => threads.filter(thread => Boolean(String(thread.tracking_number ?? "").trim() || String(thread.drakside_tracking_message ?? "").trim())).length, [threads]);
+  const trackingRoomCount = useMemo(() => threads.filter(thread =>
+    (pageFilter === "all" || thread.pageId === pageFilter)
+    && Boolean(String(thread.tracking_number ?? "").trim() || String(thread.drakside_tracking_message ?? "").trim()),
+  ).length, [threads, pageFilter]);
   const orderRoomKeys = useMemo(() => getOrderFilterRoomKeys(chatNotificationItems, pageFilter), [chatNotificationItems, pageFilter]);
   const filteredThreads = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -853,6 +850,7 @@ export default function MobileInbox() {
     }));
   }, [chatNotificationItems, pageFilter, notificationPageNames]);
   const visibleOrderNotifications = useMemo(() => visibleChatNotifications.filter(item => item.kind === "order"), [visibleChatNotifications]);
+  const visibleOrderRoomCount = useMemo(() => new Set(visibleOrderNotifications.map(item => item.threadKey)).size, [visibleOrderNotifications]);
   const visibleChatUnreadCount = useMemo(() => visibleChatNotifications.filter(item => (item.kind ?? "message") === "message").reduce((total, item) => total + Math.max(0, Number(item.count) || 0), 0), [visibleChatNotifications]);
   const visibleOrderUnreadCount = useMemo(() => visibleChatNotifications.filter(item => item.kind === "order").reduce((total, item) => total + Math.max(0, Number(item.count) || 0), 0), [visibleChatNotifications]);
   const visibleUnreadRoomCount = useMemo(() => new Set(visibleChatNotifications.filter(item => (item.kind ?? "message") === "message").map(item => item.threadKey)).size, [visibleChatNotifications]);
@@ -1025,7 +1023,7 @@ export default function MobileInbox() {
     const existingRoom = threads.find(thread => thread.key === item.threadKey);
     if (existingRoom) {
       try {
-        await refreshRoomOnce(item.pageId, item.threadId, item.kind === "order" ? item.orderNumber : undefined);
+        await refreshRoomOnce(item.pageId, item.threadId);
       } finally {
         selectRoom(existingRoom);
         setTimelineScrollRequest(request => request + 1);
@@ -1033,7 +1031,7 @@ export default function MobileInbox() {
       return;
     }
     try {
-      const rows = await refreshRoomOnce(item.pageId, item.threadId, item.kind === "order" ? item.orderNumber : undefined);
+      const rows = await refreshRoomOnce(item.pageId, item.threadId);
       const room = mapChatRowsToThreads(rows).find(thread => thread.key === item.threadKey);
       if (room) {
         selectRoom(room);
@@ -1392,8 +1390,8 @@ export default function MobileInbox() {
       </section>
       <div className="mobile-inbox-filters"><select aria-label="เลือกเพจ" value={pageFilter} onChange={event => setPageFilter(event.target.value)}><option value="all">ทุกเพจ</option>{availablePages.map(([pageId, pageName]) => <option key={pageId} value={pageId}>{pageName}</option>)}</select>{([ ["all", "ทั้งหมด"], ["order", "ออเดอร์"], ["tracking", "เลขพัสดุ"], ["unread", `ยังไม่อ่าน ${visibleUnreadRoomCount}`] ] as const).map(([value, label]) => <button key={value} type="button" className={filter === value ? "is-active" : ""} onClick={() => setFilter(value)}>{label}{value === "order" ? <span className="mobile-inbox-filter-count" aria-label={`${visibleOrderUnreadCount} ออเดอร์ใหม่`}>{visibleOrderUnreadCount}</span> : value === "tracking" ? <span className="mobile-inbox-filter-count" aria-label={`${trackingRoomCount} ห้องมีเลขพัสดุ`}>{trackingRoomCount}</span> : null}</button>)}</div>
       {filter === "order" && visibleOrderNotifications.length ? (
-        <section className="mx-3 my-3 space-y-2" aria-label="รายละเอียดออเดอร์ใหม่">
-          <div className="flex items-center justify-between px-1 text-xs text-emerald-100/80"><strong>รายละเอียดออเดอร์ใหม่</strong><span>{visibleOrderUnreadCount} รายการ</span></div>
+        <section className="mobile-inbox-order-alerts mx-3 my-3 space-y-2" aria-label="รายละเอียดออเดอร์ใหม่">
+          <div className="flex items-center justify-between px-1 text-xs text-emerald-100/80"><strong>รายละเอียดออเดอร์ใหม่</strong><span>{visibleOrderUnreadCount} อีเวนต์ · {visibleOrderRoomCount} ห้อง</span></div>
           {visibleOrderNotifications.slice(0, 50).map(item => (
             <button type="button" key={item.key} onClick={() => { void openNotificationRoom(item); }} className="flex w-full min-w-0 flex-col gap-1 rounded-xl border border-emerald-400/25 bg-emerald-950/20 px-3 py-2 text-left text-white/90 transition hover:bg-emerald-900/30">
               <span className="flex w-full min-w-0 items-center justify-between gap-2"><strong className="truncate text-sm text-emerald-100">{item.orderNumber ? `ออเดอร์ ${item.orderNumber}` : "มีออเดอร์เข้าใหม่"}{item.count > 1 ? ` · รวม ${item.count}` : ""}</strong><time className="shrink-0 text-[11px] text-white/60">{timeLabel(item.messageAt)}</time></span>

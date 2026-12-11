@@ -6,9 +6,9 @@ export type ChatOrderFilterNotification = {
 };
 
 /**
- * An order-number-bearing alert can identify a real order room for the Orders
- * filter even when the alert itself is a message event. Badge counts must still
- * use the notification kind (`new_order`) separately.
+ * Only new_order events may add a room to the transient Orders alert set.
+ * Legacy message alerts that happen to carry an order number must not leak into
+ * the order filter or its event count.
  */
 export function getOrderFilterRoomKeys(
   notifications: ChatOrderFilterNotification[],
@@ -16,10 +16,7 @@ export function getOrderFilterRoomKeys(
 ): Set<string> {
   return new Set(
     notifications
-      .filter((item) =>
-        (item.kind === "order" || Boolean(String(item.orderNumber ?? "").trim()))
-        && (pageFilter === "all" || item.pageId === pageFilter),
-      )
+      .filter((item) => item.kind === "order" && (pageFilter === "all" || item.pageId === pageFilter))
       .map((item) => item.threadKey)
       .filter(Boolean),
   );

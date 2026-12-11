@@ -87,6 +87,7 @@ describe("chat notification reconciliation", () => {
     expect(orders.map(item => item.threadKey)).toEqual(["page-1:thread-1", "page-1:thread-1", "page-2:thread-1"]);
     expect(orders[2]?.pageName).toBe("อีกเพจ");
     expect(countUnreadChatEvents(result.state, "order")).toBe(3);
+    expect(new Set(orders.map(item => item.threadKey)).size).toBe(2);
     const missingRoom = getPendingChatNotificationRooms(orders, new Set(["page-2:thread-1"]), new Map(), 20);
     expect(missingRoom).toHaveLength(1);
     expect(missingRoom[0]).toMatchObject({ pageId: "page-1", threadId: "thread-1", orderNumber: "ORD-12" });
