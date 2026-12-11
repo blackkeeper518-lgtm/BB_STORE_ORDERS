@@ -268,6 +268,7 @@ export default function MobileInbox() {
   const chatHubStageCursorRef = useRef<string | null>(null);
   const chatHubStageLoadedRef = useRef(20);
   const chatHubStageStartedRef = useRef(false);
+  const chatHubStageTimerRef = useRef<number | null>(null);
   const inFlightRooms = useRef(new Set<string>());
   const queuedRooms = useRef(new Set<string>());
   const lastRefreshAt = useRef(new Map<string, number>());
@@ -564,8 +565,13 @@ export default function MobileInbox() {
   }, [threadsQuery.data?.rows]);
   const threads = useMemo(() => mapChatRowsToThreads(baseChatRows), [baseChatRows]);
   const nextChatOffsetForMore = null;
-  const isParcelSearch = isParcelSearchTerm(search);
-  const parcelSearchQuery = trpc.parcels.mobileSearch.useQuery({ term: isParcelSearch ? search.trim() : "" }, { enabled: hasConfig && platform === "facebook" && isParcelSearch, staleTime: 0, refetchOnWindowFocus: false, retry: false });
+  const [debouncedParcelSearch, setDebouncedParcelSearch] = useState("");
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedParcelSearch(search.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+  const isParcelSearch = isParcelSearchTerm(debouncedParcelSearch);
+  const parcelSearchQuery = trpc.parcels.mobileSearch.useQuery({ term: debouncedParcelSearch }, { enabled: hasConfig && platform === "facebook" && isParcelSearch, staleTime: 10_000, refetchOnWindowFocus: false, retry: false });
   const lineConversationsQuery = trpc.line.conversations.useQuery({ surface: "mobile" }, { enabled: hasConfig && platform === "line", staleTime: 60_000, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false });
   const pollNotificationsMutation = trpc.chat.pollNotifications.useMutation();
   const pollNotifications = pollNotificationsMutation.mutateAsync;
@@ -692,7 +698,7 @@ export default function MobileInbox() {
         chatHubStageCursorRef.current = oldest ? String(oldest.occurred_at ?? "").trim() || chatHubStageCursorRef.current : chatHubStageCursorRef.current;
         chatHubStageLoadedRef.current = Math.min(300, chatHubStageLoadedRef.current + result.rows.length);
         if (result.rows.length > 0 && chatHubStageLoadedRef.current < 300 && chatHubStageCursorRef.current) {
-          window.setTimeout(() => void fetchChatHubStage(50, "staged +50 every 3 minutes", chatHubStageCursorRef.current), 180_000);
+          chatHubStageTimerRef.current = window.setTimeout(() => void fetchChatHubStage(50, "staged +50 every 3 minutes", chatHubStageCursorRef.current), 180_000);
         }
       }
       const elapsed = Math.round(performance.now() - started);
@@ -708,8 +714,11 @@ export default function MobileInbox() {
   useEffect(() => {
     if (!threadsQuery.data?.rows?.length || chatHubStageStartedRef.current) return;
     chatHubStageStartedRef.current = true;
-    window.setTimeout(() => void fetchChatHubStage(50, "staged +50 after 1 minute", chatHubStageCursorRef.current), 60_000);
+    chatHubStageTimerRef.current = window.setTimeout(() => void fetchChatHubStage(50, "staged +50 after 1 minute", chatHubStageCursorRef.current), 60_000);
   }, [threadsQuery.data?.rows, fetchChatHubStage]);
+  useEffect(() => () => {
+    if (chatHubStageTimerRef.current !== null) window.clearTimeout(chatHubStageTimerRef.current);
+  }, []);
   const loadMoreThreads = async () => { await fetchChatHubStage(200, "manual"); };
   const parcelSearchCards = useMemo(() => {
     if (!isParcelSearch) return [] as Array<{ row: ParcelSearchRow; thread?: Thread }>;
@@ -757,7 +766,7 @@ export default function MobileInbox() {
   const selectedTrackingMessage = String(selected?.facebook_tracking_message ?? "").trim()
     || String(selected?.drakside_tracking_message ?? "").trim()
     || selectedTrackingNumber;
-  const messagesQuery = trpc.chat.messages.useQuery({ pageId: selectedPageId, threadId: selectedThreadId, surface: "mobile" }, { enabled: hasConfig && platform === "facebook" && openRoom && Boolean(selectedPageId && selectedThreadId), staleTime: 5 * 60_000, gcTime: 30 * 60_000, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, select: mapChatRowsToMessages });
+  const messagesQuery = trpc.chat.messages.useQuery({ pageId: selectedPageId, threadId: selectedThreadId, surface: "mobile" }, { enabled: hasConfig && platform === "facebook" && openRoom && Boolean(selectedPageId && selectedThreadId), staleTime: 5 * 60_000, gcTime: 30 * 60_000, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false, select: mapChatRowsToMessages });
   useEffect(() => {
     olderHistoryCursorRef.current = null;
     setOlderMessages([]);

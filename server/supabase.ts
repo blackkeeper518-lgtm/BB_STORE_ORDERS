@@ -503,7 +503,9 @@ export async function supabaseGet<T>(path: string, project: SupabaseProject = "m
   const { baseUrl, key } = config(project);
   const target = `${baseUrl}/rest/v1/${path.replace(/^\/+/, "")}`;
   let lastError: unknown = null;
-  const attempts = options.attempts ?? 3;
+  // A timed-out chat query is usually still unwinding in PostgREST/Postgres.
+  // Retrying it immediately multiplies pressure on the same project.
+  const attempts = options.attempts ?? (project === "chat" ? 1 : 3);
   const timeoutMs = options.timeoutMs ?? (project === "chat" ? 5_000 : 30_000);
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
@@ -567,11 +569,17 @@ function effectiveWebStatus(row: Record<string, unknown>) {
 function effectiveChatStatus(row: Record<string, unknown>, surface: "web" | "mobile") {
   return surface === "mobile" ? row.status : effectiveWebStatus(row);
 }
+const activeChatPageIdsCache = new Map<string, { ids: Set<string>; expiresAt: number }>();
 async function getActiveChatPageIds(credentials?: ChatSupabaseCredentials, surface: "web" | "mobile" = "web") {
+  const cacheKey = `${surface}:${credentials?.url ?? "server"}`;
+  const cached = activeChatPageIdsCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.ids;
   const query = new URLSearchParams({ select: "page_id,status,status_web", limit: "5000" });
   const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)}?${query.toString()}`, "chat", credentials);
   if (!rows.some(row => Object.prototype.hasOwnProperty.call(row, "status_web") || Object.prototype.hasOwnProperty.call(row, "status"))) return null;
-  return new Set(rows.filter(row => isChatStatusEnabled(effectiveChatStatus(row, surface))).map(row => String(row.page_id ?? "").trim()).filter(Boolean));
+  const ids = new Set(rows.filter(row => isChatStatusEnabled(effectiveChatStatus(row, surface))).map(row => String(row.page_id ?? "").trim()).filter(Boolean));
+  activeChatPageIdsCache.set(cacheKey, { ids, expiresAt: Date.now() + 15_000 });
+  return ids;
 }
 export async function fetchChatPages(credentials?: ChatSupabaseCredentials) {
   const query = new URLSearchParams({ select: "page_id,page_name,status,status_web,updated_at", order: "page_id.asc", limit: "5000" });

@@ -4,8 +4,12 @@ import { getChatSupabaseConfig, type ChatSupabaseCredentials } from "./supabase"
 export type MetaAttachment = { type: string; url?: string; payload?: Record<string, unknown> };
 
 const CHAT_PAGE_TOKEN_TABLE = "🌈MILKY_WAY_xXx_TOKEN _PAGE";
+const pageTokenCache = new Map<string, { token: string | undefined; expiresAt: number }>();
 
 async function pageToken(pageId: string, credentials?: ChatSupabaseCredentials, surface: "web" | "mobile" = "web") {
+  const cacheKey = `${credentials?.url ?? process.env.CHAT_SUPABASE_URL ?? "server"}:${surface}:${pageId}`;
+  const cached = pageTokenCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.token;
   let supabaseUrl: string;
   let serviceRoleKey: string;
   if (credentials) {
@@ -35,7 +39,9 @@ async function pageToken(pageId: string, credentials?: ChatSupabaseCredentials, 
     const status = String(statusValue).trim().toUpperCase();
     if (!["ON", "TRUE", "1", "ACTIVE"].includes(status)) throw new Error(`Meta page ${pageId} is disabled for ${surface} (status=${status})`);
     const token = row?.access_token;
-    return typeof token === "string" && token.trim() ? token.trim() : undefined;
+    const normalized = typeof token === "string" && token.trim() ? token.trim() : undefined;
+    if (normalized) pageTokenCache.set(cacheKey, { token: normalized, expiresAt: Date.now() + 30_000 });
+    return normalized;
   } catch (error) {
     throw new Error(`Page token lookup failed: CHAT: ${error instanceof Error ? error.message : String(error)}`);
   }

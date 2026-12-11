@@ -193,6 +193,7 @@ export default function ChatHub() {
   const chatHubStageCursorRef = useRef<string | null>(null);
   const chatHubStageLoadedRef = useRef(20);
   const chatHubStageStartedRef = useRef(false);
+  const chatHubStageTimerRef = useRef<number | null>(null);
   const threadsQuery = trpc.chat.threadsPage.useQuery({ surface: "web", limit: 20 }, {
     enabled: hasServerChatConfig,
     staleTime: 10_000,
@@ -223,7 +224,7 @@ export default function ChatHub() {
         chatHubStageCursorRef.current = oldest ? String(oldest.occurred_at ?? "").trim() || chatHubStageCursorRef.current : chatHubStageCursorRef.current;
         chatHubStageLoadedRef.current = Math.min(300, chatHubStageLoadedRef.current + result.rows.length);
         if (result.rows.length > 0 && chatHubStageLoadedRef.current < 300 && chatHubStageCursorRef.current) {
-          window.setTimeout(() => void fetchChatHubStage(50, "staged +50 every 3 minutes", chatHubStageCursorRef.current), 180_000);
+          chatHubStageTimerRef.current = window.setTimeout(() => void fetchChatHubStage(50, "staged +50 every 3 minutes", chatHubStageCursorRef.current), 180_000);
         }
       }
       const elapsed = Math.round(performance.now() - started);
@@ -239,8 +240,11 @@ export default function ChatHub() {
   useEffect(() => {
     if (!threadsQuery.data?.rows?.length || chatHubStageStartedRef.current) return;
     chatHubStageStartedRef.current = true;
-    window.setTimeout(() => void fetchChatHubStage(50, "staged +50 after 1 minute", chatHubStageCursorRef.current), 60_000);
+    chatHubStageTimerRef.current = window.setTimeout(() => void fetchChatHubStage(50, "staged +50 after 1 minute", chatHubStageCursorRef.current), 60_000);
   }, [threadsQuery.data?.rows, fetchChatHubStage]);
+  useEffect(() => () => {
+    if (chatHubStageTimerRef.current !== null) window.clearTimeout(chatHubStageTimerRef.current);
+  }, []);
   // ตัวกรองเพจใช้ข้อมูลที่มากับ CHAT_HUB โดยตรง ไม่อ่านตาราง token/page catalog เก่า
   const setPageWebStatus = trpc.chat.setPageWebStatus.useMutation();
   const threads = useMemo(() => mapChatRowsToThreads(chatHubRows), [chatHubRows]);
@@ -283,6 +287,7 @@ export default function ChatHub() {
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+    retry: false,
     select: mapChatRowsToMessages,
   });
   useEffect(() => {
