@@ -1,5 +1,9 @@
 # BB_STORE_ORDERS_ORDERS — Overlay สำหรับวางทับไฟล์
 
+> **ต้องอ่านก่อนแก้ทุกครั้ง:** [กติกาหลัก ChatHub และ ROOM2](./00-CHAT_READ_REFRESH_RULES_TH.md)
+>
+> เอกสารนี้ล็อกเส้นทาง Matrix 20 การ์ด, กระดิ่ง `inbox_alerts`, การเติม `Cust_Chat`/`Pg_Chat` เฉพาะห้อง, refresh สำรอง 5 การ์ด, การดันการ์ดทั้งรับและส่ง และกติกา index/Supabase
+
 ZIP นี้เป็นชุดไฟล์ source ที่แก้ล่าสุด ไม่ใช่ Git patch: แตกไฟล์ลงในโฟลเดอร์รากของ repo `BB_STORE_ORDERS_ORDERS` แล้วเลือกเขียนทับไฟล์เดิม
 
 ## สิ่งที่รวม
