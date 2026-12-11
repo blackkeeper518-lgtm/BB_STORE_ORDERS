@@ -622,7 +622,7 @@ export default function MobileInbox() {
     try {
       const result = await trpcUtils.chat.threadsPage.fetch({ surface: "mobile", limit });
       setChatHubRows(current => mergeChatHubRows(current, result.rows as ChatHubRow[], 200));
-      setVisibleThreadCount(limit);
+      setVisibleThreadCount(current => Math.max(current, limit));
       const elapsed = Math.round(performance.now() - started);
       console.info("[chat-hub] browser sync", { requestedLimit: limit, returnedRows: result.rows.length, elapsedMs: elapsed, telemetry: result.telemetry, source: result.telemetry?.source });
       setChatSyncStatus(`CHAT_HUB sync แล้ว · ${result.rows.length} ห้อง · ${elapsed} ms`);
