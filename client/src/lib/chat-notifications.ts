@@ -24,7 +24,10 @@ export type ChatNotificationState = {
   businessDay?: string;
 };
 
-export const CHAT_NOTIFICATION_STATE_KEY = "bb-chat-notification-state-v2";
+// v3 resets cursors created by the old Cust/Pg message-row polling contract.
+// inbox_alerts has its own alert_id sequence; reusing the old cursor can skip
+// every new alert whose alert_id is below the stale message_row_id.
+export const CHAT_NOTIFICATION_STATE_KEY = "bb-chat-notification-state-v3";
 export const CHAT_NOTIFICATION_EVENT = "bb-chat-notifications-updated";
 export const CHAT_NOTIFICATION_SETTINGS_EVENT = "bb-chat-notification-settings-updated";
 export const CHAT_NOTIFICATION_PAGE_SETTINGS_KEY = "bb-chat-notification-page-settings-v1";
@@ -202,10 +205,13 @@ export function reconcileChatNotificationRows(
     const rowId = usableIdentifier(row.alert_id);
     if (/^\d+$/.test(rowId) && compareRowIds(rowId, nextCursorRowId) > 0) nextCursorRowId = rowId;
     const text = String(row.preview ?? "").trim();
-    const kind: ChatNotificationKind | null = row.alert_type === "new_message"
+    const alertType = String(row.alert_type ?? "").trim().toLowerCase();
+    const kind: ChatNotificationKind | null = alertType === "new_message"
       ? "message"
-      : row.alert_type === "new_order"
+      : alertType === "new_order"
         ? "order"
+        : alertType === "tracking" || alertType === "new_tracking"
+          ? "tracking"
         : null;
     if (!kind) continue;
     const pageId = String(row.page_id ?? "").trim();
