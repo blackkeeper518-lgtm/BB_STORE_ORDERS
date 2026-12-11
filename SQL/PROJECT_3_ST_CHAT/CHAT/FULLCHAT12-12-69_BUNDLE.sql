@@ -332,6 +332,8 @@ with
       "Cust_Chat⭐BINARY_xXx_STAR".customer_message_text as preview
     from
       "Cust_Chat⭐BINARY_xXx_STAR"
+    where
+      "Cust_Chat⭐BINARY_xXx_STAR".occurred_at >= now() - interval '2 days'
     order by
       "Cust_Chat⭐BINARY_xXx_STAR".page_id,
       "Cust_Chat⭐BINARY_xXx_STAR".thread_id,
@@ -377,6 +379,8 @@ with
       "Pg_Chat⭐BINARY_xXx_STAR".page_message_text as preview
     from
       "Pg_Chat⭐BINARY_xXx_STAR"
+    where
+      "Pg_Chat⭐BINARY_xXx_STAR".occurred_at >= now() - interval '2 days'
     order by
       "Pg_Chat⭐BINARY_xXx_STAR".page_id,
       "Pg_Chat⭐BINARY_xXx_STAR".thread_id,
