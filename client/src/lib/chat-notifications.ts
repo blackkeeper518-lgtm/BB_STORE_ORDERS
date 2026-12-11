@@ -1,6 +1,3 @@
-import { getSupabase } from "@/lib/canonical";
-import { detectOrderSignal } from "../../../server/order-summary";
-
 export type ChatNotificationKind = "message" | "order" | "tracking";
 
 export type ChatNotification = {
@@ -33,8 +30,6 @@ export const CHAT_NOTIFICATION_SETTINGS_EVENT = "bb-chat-notification-settings-u
 export const CHAT_NOTIFICATION_PAGE_SETTINGS_KEY = "bb-chat-notification-page-settings-v1";
 export const CHAT_NOTIFICATION_PAGE_SOUNDS_KEY = "bb-chat-notification-page-sounds-v1";
 export const CHAT_SOUND_KEY = "nightops-chat-sound-v1";
-const CUSTOMER_TABLE = "Cust_Chat⭐BINARY_xXx_STAR";
-const PAGE_TABLE = "Pg_Chat⭐BINARY_xXx_STAR";
 const ALERTS_TABLE = "inbox_alerts";
 
 function stateStorageKey(projectUrl?: string): string {
@@ -173,14 +168,6 @@ export function setChatNotificationPageEnabled(pageId: string, enabled: boolean,
   }
 }
 
-function isCustomerMessage(row: Record<string, unknown>): boolean {
-  const source = String(row._source_table ?? "");
-  if (source === PAGE_TABLE) return false;
-  if (source === CUSTOMER_TABLE) return true;
-  const speaker = String(row.speaker ?? row.speaker_type ?? row.source_side ?? "").toLowerCase();
-  return /customer|client|inbound|ลูกค้า/.test(speaker);
-}
-
 function usableIdentifier(value: unknown): string {
   const raw = String(value ?? "").trim();
   return /^(?:null|undefined)$/i.test(raw) ? "" : raw;
@@ -211,19 +198,15 @@ export function reconcileChatNotificationRows(
 
   for (const row of rows) {
     const isAlertRow = String(row._source_table ?? "") === ALERTS_TABLE;
-    const rowId = usableIdentifier(isAlertRow ? row.alert_id : (row.message_row_id ?? row.id));
+    if (!isAlertRow) continue;
+    const rowId = usableIdentifier(row.alert_id);
     if (/^\d+$/.test(rowId) && compareRowIds(rowId, nextCursorRowId) > 0) nextCursorRowId = rowId;
-    const isCustomer = isAlertRow ? String(row.alert_type ?? "") === "new_message" : isCustomerMessage(row);
-    const text = String(isAlertRow ? (row.preview ?? "") : (isCustomer ? (row.customer_message_text ?? row.message_text ?? row.text ?? "") : (row.page_message_text ?? row.message_text ?? row.text ?? ""))).trim();
-    const kind: ChatNotificationKind | null = isAlertRow
-      ? row.alert_type === "new_message" ? "message" : row.alert_type === "new_order" ? "order" : null
-      : isCustomer
-        ? "message"
-        : detectOrderSignal(text).detected
-          ? "order"
-          : String(row.tracking_number ?? row.drakside_tracking_message ?? "").trim()
-            ? "tracking"
-            : null;
+    const text = String(row.preview ?? "").trim();
+    const kind: ChatNotificationKind | null = row.alert_type === "new_message"
+      ? "message"
+      : row.alert_type === "new_order"
+        ? "order"
+        : null;
     if (!kind) continue;
     const pageId = String(row.page_id ?? "").trim();
     const threadId = String(row.thread_id ?? row.threadId ?? "").trim();
@@ -232,7 +215,7 @@ export function reconcileChatNotificationRows(
     const hasAttachment = Boolean(row.has_attachment || row.attachment_url || row.attachment_urls || row.attachments_raw);
     if (!text && !hasAttachment) continue;
 
-    const messageId = usableIdentifier(isAlertRow ? row.dedupe_key : row.message_id) || usableIdentifier(row.dedupe_key) || usableIdentifier(row.id) || null;
+    const messageId = usableIdentifier(row.dedupe_key) || rowId || null;
     const seenKey = `${pageId}:${threadId}:${messageId || rowId}`;
     if (seenMessageKeys.has(seenKey)) continue;
     seenMessageKeys.add(seenKey);
@@ -250,7 +233,7 @@ export function reconcileChatNotificationRows(
       customerName: String(row.facebook_name ?? "").trim(),
       message: text || "ส่งไฟล์แนบ",
       messageId,
-      messageAt: String((isAlertRow ? row.alert_time_display : row.message_time_display) ?? "").trim() || String(row.occurred_at ?? "").trim() || String(row.time_th ?? "").trim() || null,
+      messageAt: String(row.alert_time_display ?? "").trim() || String(row.occurred_at ?? "").trim() || null,
       count: (existing?.count ?? 0) + 1,
       updatedAt: now,
       kind,
