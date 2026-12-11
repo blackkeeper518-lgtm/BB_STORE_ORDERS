@@ -1,6 +1,5 @@
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
 import type { User } from "../../drizzle/schema";
-import { sdk } from "./sdk";
 import { PRESENTATION_MODE, PRESENTATION_USER } from "../../shared/presentation";
 
 export type TrpcContext = {
@@ -18,13 +17,18 @@ function headerValue(value: string | string[] | undefined) {
 export async function createContext(
   opts: CreateExpressContextOptions
 ): Promise<TrpcContext> {
-  let user: User | null = null;
+  // BB_STORE does not use Manus OAuth. Avoid constructing the Manus SDK in
+  // this mode because its startup path requires OAUTH_SERVER_URL.
+  let user: User | null = PRESENTATION_MODE ? (PRESENTATION_USER as User) : null;
 
-  try {
-    user = await sdk.authenticateRequest(opts.req);
-  } catch (error) {
-    // Authentication is optional for public procedures.
-    user = null;
+  if (!PRESENTATION_MODE) {
+    try {
+      const { sdk } = await import("./sdk");
+      user = await sdk.authenticateRequest(opts.req);
+    } catch (error) {
+      // Authentication is optional for public procedures.
+      user = null;
+    }
   }
 
   const adminDeviceId = headerValue(opts.req.headers["x-admin-device-id"]).slice(0, 160);
@@ -33,7 +37,7 @@ export async function createContext(
   return {
     req: opts.req,
     res: opts.res,
-    user: user ?? (PRESENTATION_MODE ? (PRESENTATION_USER as User) : null),
+    user,
     adminDeviceId,
     userAgent,
   };

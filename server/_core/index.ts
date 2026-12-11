@@ -9,7 +9,6 @@ import express from "express";
 import { createServer } from "http";
 import net from "net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
@@ -17,6 +16,7 @@ import { serveStatic, setupVite } from "./vite";
 import { extractMetaMessages, verifyMetaSignature } from "../meta";
 import { createAuditLog, saveChatMessage } from "../db";
 import { saveLineInboundMessage } from "../line";
+import { PRESENTATION_MODE } from "../../shared/presentation";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -54,7 +54,12 @@ async function startServer() {
     return res.status(200).json({ version });
   });
   registerStorageProxy(app);
-  registerOAuthRoutes(app);
+  // BB_STORE does not use Manus OAuth. Keep its callback out of this process
+  // so a missing OAUTH_SERVER_URL cannot create production auth noise.
+  if (!PRESENTATION_MODE) {
+    const { registerOAuthRoutes } = await import("./oauth");
+    registerOAuthRoutes(app);
+  }
   app.get("/api/meta/webhook", (req, res) => {
     const mode = String(req.query["hub.mode"] ?? "");
     const token = String(req.query["hub.verify_token"] ?? "");

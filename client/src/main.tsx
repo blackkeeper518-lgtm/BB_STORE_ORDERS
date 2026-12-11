@@ -5,7 +5,6 @@ import { httpBatchLink, TRPCClientError } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
-import { startLogin } from "./const";
 import "./index.css";
 import "./styles/darkside-skin-engine.css";
 import "./styles/ops-console-desktop.css";
@@ -31,7 +30,9 @@ const redirectToLoginIfUnauthorized = (error: unknown) => {
 
   if (!isUnauthorized) return;
 
-  startLogin();
+  // BB_STORE does not use Manus OAuth. Report the protected request failure
+  // without redirecting to an unconfigured external login portal.
+  console.error("[Auth] Protected request rejected; BB_STORE auth is not configured for this browser");
 };
 
 queryClient.getQueryCache().subscribe(event => {
