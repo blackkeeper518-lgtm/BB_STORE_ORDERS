@@ -10,12 +10,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { extractChatImageUrls, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, readStockProducts, reconcileOptimisticMessages, type StockProduct } from "@/lib/canonical";
 import { shouldAutoScrollTimeline } from "@/lib/mobile-inbox-scroll";
-import { mergeChatActivityRows, promoteChatHubRoomSnapshot } from "@/lib/chat-activity";
+import { promoteChatHubRoomSnapshot } from "@/lib/chat-activity";
 import { uploadChatImageToVault } from "@/lib/chat-image-upload";
 import { getLatestBBChatCustomerMessage, getSelectedOrderMessageText, isImportableLatestCustomerMessage } from "@/lib/order-deck-context";
 import { applySharedDeckHighlights, selectFeaturedDeckImageProducts } from "@/lib/order-deck-product-index";
 import { useChatProductHighlights } from "@/hooks/useChatProductHighlights";
-import { useChatRecentActivity } from "@/hooks/useChatRecentActivity";
 import { CYBER_FRAME_EVENT, CYBER_FRAME_OPTIONS, readCyberFrame, readCyberFrameRooms, saveCyberFrame, saveCyberFrameRoom } from "@/lib/cyber-frame";
 import { CYBER_THEME_PRESETS, readCyberTheme, saveCyberTheme, type CyberTheme } from "@/lib/theme-lab";
 import { CHAT_NOTIFICATION_EVENT, countUnreadChatEvents, countUnreadChatMessages, isChatNotificationSoundEnabled, markChatNotificationsRead, playChatNotificationSound, readChatNotificationState, reconcileChatNotificationRows, setChatNotificationSound, setChatNotificationSoundEnabled, unlockChatNotificationAudio, writeChatNotificationState, type ChatNotification } from "@/lib/chat-notifications";
@@ -31,7 +30,7 @@ import { ChatReplyScriptPicker } from "@/components/chat/ChatReplyScriptPicker";
 import { MobileInboxProductDock } from "@/components/chat/MobileInboxProductDock";
 import MobileStockPanel from "@/components/chat/MobileStockPanel";
 import { ArrowLeft, Bell, Boxes, Brush, Check, Clipboard, Copy, Download, ExternalLink, Facebook, LoaderCircle, Menu, MessageCircle, MessagesSquare, PackageSearch, Palette, Paperclip, RefreshCw, Search, Send, Smile, Volume2, VolumeX, X } from "lucide-react";
-import { type ClipboardEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ClipboardEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "wouter";
 import "@/styles/cyber-frames.css";
@@ -263,9 +262,12 @@ export default function MobileInbox() {
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [chatHubRows, setChatHubRows] = useState<ChatHubRow[]>([]);
-  const [visibleThreadCount, setVisibleThreadCount] = useState(50);
+  const [visibleThreadCount, setVisibleThreadCount] = useState(20);
   const [chatSyncStatus, setChatSyncStatus] = useState("กำลังเตรียม CHAT_HUB");
   const chatHubFetchInFlightRef = useRef(false);
+  const inFlightRooms = useRef(new Set<string>());
+  const queuedRooms = useRef(new Set<string>());
+  const lastRefreshAt = useRef(new Map<string, number>());
   const [loadingMoreThreads, setLoadingMoreThreads] = useState(false);
   const loadingMoreThreadsRef = useRef(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -546,16 +548,13 @@ export default function MobileInbox() {
   const chatConfiguredQuery = trpc.chat.configured.useQuery(undefined, { staleTime: 60_000, retry: false });
   const hasConfig = Boolean(chatConfiguredQuery.data?.configured);
   const trpcUtils = trpc.useUtils();
-  const threadsQuery = trpc.chat.threadsPage.useQuery({ surface: "mobile", limit: 50 }, { enabled: hasConfig && platform === "facebook", staleTime: 10_000, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false });
-  useChatRecentActivity(hasConfig && platform === "facebook", rows => {
-    setChatHubRows(current => mergeChatActivityRows(current, rows as ChatHubRow[], 200));
-  });
+  const threadsQuery = trpc.chat.threadsPage.useQuery({ surface: "mobile", limit: 20 }, { enabled: hasConfig && platform === "facebook", staleTime: 10_000, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false });
   const baseChatRows = chatHubRows;
   useEffect(() => {
     const rows = threadsQuery.data?.rows as ChatHubRow[] | undefined;
     if (!rows?.length) return;
     setChatHubRows(current => mergeChatHubRows(current, rows, 200));
-    setVisibleThreadCount(current => Math.max(50, Math.min(200, current)));
+    setVisibleThreadCount(current => Math.max(20, Math.min(200, current)));
     setChatSyncStatus(`CHAT_HUB initial · ${rows.length} ห้อง`);
   }, [threadsQuery.data?.rows]);
   const threads = useMemo(() => mapChatRowsToThreads(baseChatRows), [baseChatRows]);
@@ -565,6 +564,28 @@ export default function MobileInbox() {
   const lineConversationsQuery = trpc.line.conversations.useQuery({ surface: "mobile" }, { enabled: hasConfig && platform === "line", staleTime: 60_000, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false });
   const pollNotificationsMutation = trpc.chat.pollNotifications.useMutation();
   const pollNotifications = pollNotificationsMutation.mutateAsync;
+  const refreshRoomOnce = useCallback(async (pageId: string, threadId: string) => {
+    const roomKey = `${pageId}:${threadId}`;
+    if (!pageId || !threadId) return;
+    if (inFlightRooms.current.has(roomKey)) { queuedRooms.current.add(roomKey); return; }
+    const previous = lastRefreshAt.current.get(roomKey) ?? 0;
+    if (Date.now() - previous < 1_200) { queuedRooms.current.add(roomKey); return; }
+    inFlightRooms.current.add(roomKey);
+    lastRefreshAt.current.set(roomKey, Date.now());
+    try {
+      const rows = await trpcUtils.chat.messages.fetch({ pageId, threadId, surface: "mobile" });
+      const latest = [...(rows as ChatHubRow[])].sort((a, b) => chatHubRowTime(b) - chatHubRowTime(a))[0];
+      if (latest) setChatHubRows(current => mergeChatHubRows(current, [latest], 200));
+      trpcUtils.chat.messages.setData({ pageId, threadId, surface: "mobile" }, rows);
+    } catch (error) {
+      console.warn("[mobile-inbox] room refresh failed", { roomKey, error });
+    } finally {
+      inFlightRooms.current.delete(roomKey);
+      if (queuedRooms.current.delete(roomKey)) {
+        window.setTimeout(() => void refreshRoomOnce(pageId, threadId), 1_200);
+      }
+    }
+  }, [trpcUtils]);
   useEffect(() => {
     if (!hasConfig) return;
     let cancelled = false;
@@ -579,7 +600,12 @@ export default function MobileInbox() {
         writeChatNotificationState(result.state);
         setChatNotificationItems(result.state.pending);
         const changedForPage = pageFilter === "all" ? result.changed : result.changed.filter(item => item.pageId === pageFilter);
-        if (changedForPage.length) { playChatNotificationSound(); void showChatNotifications(changedForPage); }
+        if (changedForPage.length) {
+          playChatNotificationSound();
+          void showChatNotifications(changedForPage);
+          const rooms = new Map(changedForPage.map(item => [item.threadKey, item]));
+          for (const item of rooms.values()) void refreshRoomOnce(item.pageId, item.threadId);
+        }
         consecutiveFailures = 0;
       } catch {
         consecutiveFailures = Math.min(consecutiveFailures + 1, 4);
@@ -592,7 +618,7 @@ export default function MobileInbox() {
     };
     void poll();
     return () => { cancelled = true; if (timer !== null) window.clearTimeout(timer); };
-  }, [hasConfig, pageFilter, pollNotifications]);
+  }, [hasConfig, pageFilter, pollNotifications, refreshRoomOnce]);
   // ROOM 02 ไม่อ่าน HERMES เพื่อทำตัวนับออเดอร์; ลดการอ่านข้าม Room และ polling ซ้ำ
   useEffect(() => {
     let cancelled = false;
@@ -630,7 +656,7 @@ export default function MobileInbox() {
   }, [threads, search, isPhoneSearch, filter, pageFilter, unreadThreadKeys, orderRoomKeys]);
   const visibleFilteredThreads = useMemo(() => filteredThreads.slice(0, visibleThreadCount), [filteredThreads, visibleThreadCount]);
   const canLoadMoreThreads = filteredThreads.length > visibleThreadCount || nextChatOffsetForMore !== null;
-  const fetchChatHubStage = async (limit: 50 | 200, reason: string) => {
+  const fetchChatHubStage = async (limit: 5 | 20 | 200, reason: string) => {
     if (chatHubFetchInFlightRef.current || !hasConfig || platform !== "facebook") return false;
     chatHubFetchInFlightRef.current = true;
     const started = performance.now();
@@ -696,7 +722,7 @@ export default function MobileInbox() {
   const selectedTrackingMessage = String(selected?.facebook_tracking_message ?? "").trim()
     || String(selected?.drakside_tracking_message ?? "").trim()
     || selectedTrackingNumber;
-  const messagesQuery = trpc.chat.messages.useQuery({ pageId: selectedPageId, threadId: selectedThreadId, surface: "mobile" }, { enabled: hasConfig && platform === "facebook" && openRoom && Boolean(selectedPageId && selectedThreadId), staleTime: 5 * 60_000, gcTime: 30 * 60_000, refetchInterval: 30_000, refetchIntervalInBackground: false, refetchOnWindowFocus: false, refetchOnReconnect: true, select: mapChatRowsToMessages });
+  const messagesQuery = trpc.chat.messages.useQuery({ pageId: selectedPageId, threadId: selectedThreadId, surface: "mobile" }, { enabled: hasConfig && platform === "facebook" && openRoom && Boolean(selectedPageId && selectedThreadId), staleTime: 5 * 60_000, gcTime: 30 * 60_000, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, select: mapChatRowsToMessages });
   useEffect(() => {
     olderHistoryCursorRef.current = null;
     setOlderMessages([]);
@@ -726,7 +752,8 @@ export default function MobileInbox() {
       const mapped = mapChatRowsToMessages(result.rows as any[]);
       setOlderMessages(current => {
         const seen = new Set(current.map(message => String(message.id)));
-        return [...mapped.filter(message => !seen.has(String(message.id))), ...current];
+        const merged = [...mapped.filter(message => !seen.has(String(message.id))), ...current];
+        return merged.slice(-Math.max(0, 300 - (messagesQuery.data?.length ?? 0)));
       });
       olderHistoryCursorRef.current = { roomKey, customer: result.cursors.beforeCustomerRowId, page: result.cursors.beforePageRowId };
       requestAnimationFrame(() => {
@@ -745,7 +772,7 @@ export default function MobileInbox() {
     });
   };
   const refreshInbox = () => runManualRefresh(() => {
-    const requests: Array<Promise<unknown>> = [fetchChatHubStage(50, "manual refresh")];
+    const requests: Array<Promise<unknown>> = [fetchChatHubStage(5, "manual refresh")];
     if (openRoom && selectedPageId && selectedThreadId) requests.push(messagesQuery.refetch());
     if (isParcelSearch) requests.push(parcelSearchQuery.refetch());
     return Promise.all(requests);

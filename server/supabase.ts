@@ -518,10 +518,8 @@ export async function supabaseGet<T>(path: string, project: SupabaseProject = "m
   }
   throw new Error(`Supabase connection failed after ${attempts} attempt${attempts === 1 ? "" : "s"} (${path}): ${lastError instanceof Error ? lastError.message : String(lastError)}. Target=${target}`);
 }
-// สัญญาอ่าน ChatHub: อ่านสองฝั่งต้นทางโดยตรง แล้วให้ canonical layer รวมเป็นห้องเดียว
+// ChatHub ใช้ CHAT_HUB เป็นแหล่งรายการห้อง ส่วนสองตารางต้นทางใช้เฉพาะประวัติห้องที่เลือก
 const CHAT_READ_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
-const CHAT_READ_MAX_ROWS = 10_000;
-const CHAT_READ_PAGE_SIZE = 1_000;
 const CHAT_HISTORY_INITIAL_LIMIT = 50;
 const CHAT_SOURCE_COMMON_SELECT = [
   "message_row_id", "page_id", "page_name", "portal_key", "assigned_agent", "assigned_hashtag",
@@ -535,38 +533,23 @@ const CHAT_SOURCE_COMMON_SELECT = [
 const CHAT_CUSTOMER_SELECT = `${CHAT_SOURCE_COMMON_SELECT},customer_message_text,customer_message_time_th`;
 const CHAT_PAGE_SELECT = `${CHAT_SOURCE_COMMON_SELECT},page_message_text,page_message_time_th`;
 type ChatReadFilter = { pageId?: string; threadId?: string };
-function chatReadPath(table: string, filter: ChatReadFilter = {}, history = false, limit = CHAT_READ_MAX_ROWS, offset = 0) {
+function chatReadPath(table: string, filter: ChatReadFilter = {}, history = false, limit = CHAT_HISTORY_INITIAL_LIMIT) {
   const query = new URLSearchParams();
   query.set("select", table === CHAT_CUSTOMER_TABLE ? CHAT_CUSTOMER_SELECT : CHAT_PAGE_SELECT);
   // รายการห้องใช้ recent window เพื่อลดภาระ แต่ห้องที่เปิดอยู่ต้องเห็นประวัติทั้ง thread
   if (!history) query.set("occurred_at", `gte.${new Date(Date.now() - CHAT_READ_WINDOW_MS).toISOString()}`);
   query.set("order", "occurred_at.desc");
   query.set("limit", String(limit));
-  if (offset > 0) query.set("offset", String(offset));
   if (filter.pageId) query.set("page_id", `eq.${filter.pageId}`);
   if (filter.threadId) query.set("thread_id", `eq.${filter.threadId}`);
   return `${encodeURIComponent(table)}?${query.toString()}`;
 }
-async function fetchRecentChatTableRows(table: string, credentials?: ChatSupabaseCredentials) {
-  const rows: Array<Record<string, unknown>> = [];
-  for (let offset = 0; offset < CHAT_READ_MAX_ROWS; offset += CHAT_READ_PAGE_SIZE) {
-    const page = await supabaseGet<Array<Record<string, unknown>>>(chatReadPath(table, {}, false, CHAT_READ_PAGE_SIZE, offset), "chat", credentials);
-    if (!Array.isArray(page)) throw new Error(`Chat rows response is not an array for ${table}`);
-    rows.push(...page);
-    if (page.length < CHAT_READ_PAGE_SIZE) break;
-  }
-  return rows;
-}
 async function fetchChatRows(filter: ChatReadFilter = {}, credentials?: ChatSupabaseCredentials, history = false): Promise<Array<Record<string, unknown>>> {
-  const [customerRows, pageRows] = history || filter.pageId || filter.threadId
-    ? await Promise.all([
-        supabaseGet<Array<Record<string, unknown>>>(chatReadPath(CHAT_CUSTOMER_TABLE, filter, history, history ? CHAT_HISTORY_INITIAL_LIMIT : CHAT_READ_MAX_ROWS), "chat", credentials),
-        supabaseGet<Array<Record<string, unknown>>>(chatReadPath(CHAT_PAGE_TABLE, filter, history, history ? CHAT_HISTORY_INITIAL_LIMIT : CHAT_READ_MAX_ROWS), "chat", credentials),
-      ])
-    : await Promise.all([
-        fetchRecentChatTableRows(CHAT_CUSTOMER_TABLE, credentials),
-        fetchRecentChatTableRows(CHAT_PAGE_TABLE, credentials),
-      ]);
+  if (!filter.pageId || !filter.threadId) throw new Error("Chat history requires page_id and thread_id");
+  const [customerRows, pageRows] = await Promise.all([
+    supabaseGet<Array<Record<string, unknown>>>(chatReadPath(CHAT_CUSTOMER_TABLE, filter, history, CHAT_HISTORY_INITIAL_LIMIT), "chat", credentials),
+    supabaseGet<Array<Record<string, unknown>>>(chatReadPath(CHAT_PAGE_TABLE, filter, history, CHAT_HISTORY_INITIAL_LIMIT), "chat", credentials),
+  ]);
   return [
     ...customerRows.map(row => ({ ...row, _source_table: CHAT_CUSTOMER_TABLE })),
     ...pageRows.map(row => ({ ...row, _source_table: CHAT_PAGE_TABLE })),
@@ -630,7 +613,7 @@ const CHAT_HUB_SELECT = [
   "message_row_id", "message_id", "dedupe_key", "chat_link_key", "parcel_status_emoji", "speaker", "is_sent",
   "time", "occurred_at", "time_th", "message_time_display", "has_attachment", "attachment_type", "preview",
 ].join(",");
-const CHAT_HUB_INITIAL_ROOMS = 50;
+const CHAT_HUB_INITIAL_ROOMS = 20;
 const CHAT_HUB_MAX_ROOMS = 300;
 type ChatHubPageInput = { limit: number; afterOccurredAt?: string | null };
 export async function fetchChatThreadRows(credentials?: ChatSupabaseCredentials, _surface: "web" | "mobile" = "web") {
