@@ -299,7 +299,7 @@ export default function ChatHub() {
     refetchOnReconnect: false,
     retry: false,
     select: mapChatRowsToMessages,
-    structuralSharing: (oldData, newData) => Array.isArray(oldData) && Array.isArray(newData) ? mergeChatHistoryRows(oldData as ChatHubRow[], newData as ChatHubRow[]) : newData,
+    structuralSharing: (oldData, newData) => Array.isArray(oldData) && Array.isArray(newData) ? mergeChatHistoryRows(oldData as ChatHubRow[], newData as ChatHubRow[], 300, `${selectedPageId}:${selectedThreadId}`) : newData,
   });
   useEffect(() => {
     olderHistoryCursorRef.current = null;

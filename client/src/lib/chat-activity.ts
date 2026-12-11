@@ -79,9 +79,11 @@ export function mergeChatHistoryRows(
   existing: ChatActivityRow[] | undefined,
   incoming: ChatActivityRow[],
   max = 300,
+  expectedRoomKey?: string,
 ): ChatActivityRow[] {
   const merged = new Map<string, ChatActivityRow>();
   for (const row of [...(existing ?? []), ...incoming]) {
+    if (expectedRoomKey && chatActivityRoomKey(row) !== expectedRoomKey) continue;
     const key = historyRowKey(row);
     if (!key) continue;
     const previous = merged.get(key);

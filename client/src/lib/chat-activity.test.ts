@@ -81,6 +81,14 @@ describe("mergeChatHistoryRows", () => {
     }));
     expect(mergeChatHistoryRows([], rows, 3)).toHaveLength(3);
   });
+
+  it("rejects cached or incoming rows from another page or thread", () => {
+    const expected = { page_id: "p1", thread_id: "t1", _source_table: customerTable, message_row_id: 1, occurred_at: "2026-12-11T10:00:00.000Z" };
+    const wrongPage = { page_id: "p2", thread_id: "t1", _source_table: customerTable, message_row_id: 2, occurred_at: "2026-12-11T11:00:00.000Z" };
+    const wrongThread = { page_id: "p1", thread_id: "t2", _source_table: customerTable, message_row_id: 3, occurred_at: "2026-12-11T12:00:00.000Z" };
+
+    expect(mergeChatHistoryRows([wrongPage], [expected, wrongThread], 300, "p1:t1")).toEqual([expected]);
+  });
 });
 
 describe("mergeChatActivityRows", () => {

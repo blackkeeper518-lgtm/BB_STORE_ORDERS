@@ -18,6 +18,7 @@ import { useChatProductHighlights } from "@/hooks/useChatProductHighlights";
 import { CYBER_FRAME_EVENT, CYBER_FRAME_OPTIONS, readCyberFrame, readCyberFrameRooms, saveCyberFrame, saveCyberFrameRoom } from "@/lib/cyber-frame";
 import { CYBER_THEME_PRESETS, readCyberTheme, saveCyberTheme, type CyberTheme } from "@/lib/theme-lab";
 import { CHAT_NOTIFICATION_EVENT, countUnreadChatMessages, isChatNotificationSoundEnabled, markChatNotificationsRead, playChatNotificationSound, readChatNotificationState, reconcileChatNotificationRows, setChatNotificationSound, setChatNotificationSoundEnabled, unlockChatNotificationAudio, writeChatNotificationState, type ChatNotification } from "@/lib/chat-notifications";
+import { getOrderFilterRoomKeys } from "@/lib/chat-room-filters";
 import { metaTransientSendNotice } from "@/lib/meta-send-notice";
 import { buildMetaConversationUrl } from "@/lib/meta-inbox";
 import { trpc } from "@/lib/trpc";
@@ -605,11 +606,11 @@ export default function MobileInbox() {
             ? { currentThreadTotalBills: 1, order_number: orderNumber || null, order_number_display: orderNumber || null }
             : {};
           commitChatHubRows(current => mergeChatHubRows(current, [{ ...snapshot, ...orderFields } as ChatHubRow], 300));
-          trpcUtils.chat.messages.setData({ pageId, threadId, surface: "mobile" }, old => mergeChatHistoryRows(old as ChatHubRow[] | undefined, rows as ChatHubRow[]));
+          trpcUtils.chat.messages.setData({ pageId, threadId, surface: "mobile" }, old => mergeChatHistoryRows(old as ChatHubRow[] | undefined, rows as ChatHubRow[], 300, roomKey));
           return [{ ...snapshot, ...orderFields } as ChatHubRow];
         }
       }
-      trpcUtils.chat.messages.setData({ pageId, threadId, surface: "mobile" }, old => mergeChatHistoryRows(old as ChatHubRow[] | undefined, rows as ChatHubRow[]));
+      trpcUtils.chat.messages.setData({ pageId, threadId, surface: "mobile" }, old => mergeChatHistoryRows(old as ChatHubRow[] | undefined, rows as ChatHubRow[], 300, roomKey));
       return rows as ChatHubRow[];
     } catch (error) {
       console.warn("[mobile-inbox] room refresh failed", { roomKey, error });
@@ -696,7 +697,7 @@ export default function MobileInbox() {
   }, [threads]);
   const unreadThreadKeys = useMemo(() => new Set(chatNotificationItems.filter(item => (item.kind ?? "message") === "message").map(item => item.threadKey)), [chatNotificationItems]);
   const trackingRoomCount = useMemo(() => threads.filter(thread => Boolean(String(thread.tracking_number ?? "").trim() || String(thread.drakside_tracking_message ?? "").trim())).length, [threads]);
-  const orderRoomKeys = useMemo(() => new Set(chatNotificationItems.filter(item => item.kind === "order" && (pageFilter === "all" || item.pageId === pageFilter)).map(item => item.threadKey)), [chatNotificationItems, pageFilter]);
+  const orderRoomKeys = useMemo(() => getOrderFilterRoomKeys(chatNotificationItems, pageFilter), [chatNotificationItems, pageFilter]);
   const filteredThreads = useMemo(() => {
     const query = search.trim().toLowerCase();
     const phoneQuery = phoneDigits(search);
@@ -710,6 +711,7 @@ export default function MobileInbox() {
       const hasOrderCard = orderRoomKeys.has(thread.key)
         || Number(thread.currentThreadTotalBills ?? 0) > 0
         || Number(thread.orderCount ?? 0) > 0
+        || Boolean(String(thread.latestOrderNumber ?? thread.order_number_display ?? thread.order_number ?? "").trim())
         || (Array.isArray(thread.orders) && thread.orders.length > 0);
       const matchesFilter = filter === "all" || (filter === "order" ? hasOrderCard : filter === "tracking" ? hasTracking : isUnread);
       return (pageFilter === "all" || thread.pageId === pageFilter) && (!query || textMatch || phoneMatch) && matchesFilter;
@@ -768,7 +770,7 @@ export default function MobileInbox() {
     let cancelled = false;
     let timer: number | null = null;
     const schedule = () => {
-      timer = window.setTimeout(() => { void runBackup(); }, 60_000);
+      timer = window.setTimeout(() => { void runBackup(); }, 120_000);
     };
     const runBackup = async () => {
       if (cancelled) return;
@@ -832,7 +834,7 @@ export default function MobileInbox() {
   const selectedTrackingMessage = String(selected?.facebook_tracking_message ?? "").trim()
     || String(selected?.drakside_tracking_message ?? "").trim()
     || selectedTrackingNumber;
-  const messagesQuery = trpc.chat.messages.useQuery({ pageId: selectedPageId, threadId: selectedThreadId, surface: "mobile" }, { enabled: hasConfig && platform === "facebook" && openRoom && Boolean(selectedPageId && selectedThreadId), staleTime: 5 * 60_000, gcTime: 30 * 60_000, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false, select: mapChatRowsToMessages, structuralSharing: (oldData, newData) => Array.isArray(oldData) && Array.isArray(newData) ? mergeChatHistoryRows(oldData as ChatHubRow[], newData as ChatHubRow[]) : newData });
+  const messagesQuery = trpc.chat.messages.useQuery({ pageId: selectedPageId, threadId: selectedThreadId, surface: "mobile" }, { enabled: hasConfig && platform === "facebook" && openRoom && Boolean(selectedPageId && selectedThreadId), staleTime: 5 * 60_000, gcTime: 30 * 60_000, refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false, select: mapChatRowsToMessages, structuralSharing: (oldData, newData) => Array.isArray(oldData) && Array.isArray(newData) ? mergeChatHistoryRows(oldData as ChatHubRow[], newData as ChatHubRow[], 300, `${selectedPageId}:${selectedThreadId}`) : newData });
   useEffect(() => {
     olderHistoryCursorRef.current = null;
     setOlderMessages([]);
