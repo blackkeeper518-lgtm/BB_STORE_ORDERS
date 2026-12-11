@@ -614,7 +614,7 @@ export default function MobileInbox() {
   }, [threads, search, isPhoneSearch, filter, pageFilter, unreadThreadKeys, orderRoomKeys]);
   const visibleFilteredThreads = useMemo(() => filteredThreads.slice(0, visibleThreadCount), [filteredThreads, visibleThreadCount]);
   const canLoadMoreThreads = filteredThreads.length > visibleThreadCount || nextChatOffsetForMore !== null;
-  const fetchChatHubStage = async (limit: 100 | 200, reason: string) => {
+  const fetchChatHubStage = async (limit: 20 | 100 | 200, reason: string) => {
     if (chatHubFetchInFlightRef.current || !hasConfig || platform !== "facebook") return false;
     chatHubFetchInFlightRef.current = true;
     const started = performance.now();
@@ -634,6 +634,13 @@ export default function MobileInbox() {
     } finally { chatHubFetchInFlightRef.current = false; }
   };
   const loadMoreThreads = async () => { await fetchChatHubStage(200, "manual"); };
+  useEffect(() => {
+    if (!hasConfig || platform !== "facebook") return;
+    const timer = window.setInterval(() => {
+      void fetchChatHubStage(20, "fallback 2 นาที");
+    }, 2 * 60_000);
+    return () => window.clearInterval(timer);
+  }, [hasConfig, platform]);
   const parcelSearchCards = useMemo(() => {
     if (!isParcelSearch) return [] as Array<{ row: ParcelSearchRow; thread?: Thread }>;
     const rows = Array.isArray(parcelSearchQuery.data) ? parcelSearchQuery.data as ParcelSearchRow[] : [];
