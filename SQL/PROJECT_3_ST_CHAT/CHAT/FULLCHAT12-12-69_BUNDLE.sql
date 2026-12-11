@@ -296,96 +296,104 @@ with
   latest_cust as (
     select distinct
       on (
-        "Cust_Chat⭐BINARY_xXx_STAR".page_id,
-        "Cust_Chat⭐BINARY_xXx_STAR".thread_id
+        cust_recent.page_id,
+        cust_recent.thread_id
       ) 'Cust_Chat⭐BINARY_xXx_STAR'::text as source_table,
-      "Cust_Chat⭐BINARY_xXx_STAR".message_row_id,
-      "Cust_Chat⭐BINARY_xXx_STAR".page_id,
-      "Cust_Chat⭐BINARY_xXx_STAR".page_name,
-      "Cust_Chat⭐BINARY_xXx_STAR".portal_key,
-      "Cust_Chat⭐BINARY_xXx_STAR".assigned_agent,
-      "Cust_Chat⭐BINARY_xXx_STAR".assigned_hashtag,
-      "Cust_Chat⭐BINARY_xXx_STAR".thread_id,
-      "Cust_Chat⭐BINARY_xXx_STAR".customer_id,
-      "Cust_Chat⭐BINARY_xXx_STAR".customer_name,
-      "Cust_Chat⭐BINARY_xXx_STAR".recipient_id,
-      "Cust_Chat⭐BINARY_xXx_STAR".facebook_name,
-      "Cust_Chat⭐BINARY_xXx_STAR".profile_picture_url,
-      "Cust_Chat⭐BINARY_xXx_STAR".phone,
-      "Cust_Chat⭐BINARY_xXx_STAR".message_id,
-      "Cust_Chat⭐BINARY_xXx_STAR".dedupe_key,
-      "Cust_Chat⭐BINARY_xXx_STAR".chat_link_key,
-      "Cust_Chat⭐BINARY_xXx_STAR".tracking_number,
-      "Cust_Chat⭐BINARY_xXx_STAR".drakside_tracking_message,
-      "Cust_Chat⭐BINARY_xXx_STAR".parcel_status_emoji,
-      "Cust_Chat⭐BINARY_xXx_STAR".speaker,
-      "Cust_Chat⭐BINARY_xXx_STAR".is_sent,
-      "Cust_Chat⭐BINARY_xXx_STAR"."time",
-      "Cust_Chat⭐BINARY_xXx_STAR".occurred_at,
-      "Cust_Chat⭐BINARY_xXx_STAR".time_th,
-      "Cust_Chat⭐BINARY_xXx_STAR".message_time_display,
-      "Cust_Chat⭐BINARY_xXx_STAR".has_attachment,
-      "Cust_Chat⭐BINARY_xXx_STAR".attachment_type,
-      "Cust_Chat⭐BINARY_xXx_STAR".send_facebook_route,
-      "Cust_Chat⭐BINARY_xXx_STAR".is_24h_window_valid,
-      "Cust_Chat⭐BINARY_xXx_STAR".messaging_tag_required,
-      "Cust_Chat⭐BINARY_xXx_STAR".customer_message_text as preview
+      cust_recent.message_row_id,
+      cust_recent.page_id,
+      cust_recent.page_name,
+      cust_recent.portal_key,
+      cust_recent.assigned_agent,
+      cust_recent.assigned_hashtag,
+      cust_recent.thread_id,
+      cust_recent.customer_id,
+      cust_recent.customer_name,
+      cust_recent.recipient_id,
+      cust_recent.facebook_name,
+      cust_recent.profile_picture_url,
+      cust_recent.phone,
+      cust_recent.message_id,
+      cust_recent.dedupe_key,
+      cust_recent.chat_link_key,
+      cust_recent.tracking_number,
+      cust_recent.drakside_tracking_message,
+      cust_recent.parcel_status_emoji,
+      cust_recent.speaker,
+      cust_recent.is_sent,
+      cust_recent."time",
+      cust_recent.occurred_at,
+      cust_recent.time_th,
+      cust_recent.message_time_display,
+      cust_recent.has_attachment,
+      cust_recent.attachment_type,
+      cust_recent.send_facebook_route,
+      cust_recent.is_24h_window_valid,
+      cust_recent.messaging_tag_required,
+      cust_recent.customer_message_text as preview
     from
-      "Cust_Chat⭐BINARY_xXx_STAR"
-    where
-      "Cust_Chat⭐BINARY_xXx_STAR".occurred_at >= now() - interval '2 days'
+      (
+        select *
+        from public."Cust_Chat⭐BINARY_xXx_STAR"
+        where occurred_at >= now() - interval '2 days'
+        order by occurred_at desc, message_row_id desc
+        limit 5000
+      ) as cust_recent
     order by
-      "Cust_Chat⭐BINARY_xXx_STAR".page_id,
-      "Cust_Chat⭐BINARY_xXx_STAR".thread_id,
-      "Cust_Chat⭐BINARY_xXx_STAR".occurred_at desc,
-      "Cust_Chat⭐BINARY_xXx_STAR".message_row_id desc
+      cust_recent.page_id,
+      cust_recent.thread_id,
+      cust_recent.occurred_at desc,
+      cust_recent.message_row_id desc
   ),
   latest_pg as (
     select distinct
       on (
-        "Pg_Chat⭐BINARY_xXx_STAR".page_id,
-        "Pg_Chat⭐BINARY_xXx_STAR".thread_id
+        pg_recent.page_id,
+        pg_recent.thread_id
       ) 'Pg_Chat⭐BINARY_xXx_STAR'::text as source_table,
-      "Pg_Chat⭐BINARY_xXx_STAR".message_row_id,
-      "Pg_Chat⭐BINARY_xXx_STAR".page_id,
-      "Pg_Chat⭐BINARY_xXx_STAR".page_name,
-      "Pg_Chat⭐BINARY_xXx_STAR".portal_key,
-      "Pg_Chat⭐BINARY_xXx_STAR".assigned_agent,
-      "Pg_Chat⭐BINARY_xXx_STAR".assigned_hashtag,
-      "Pg_Chat⭐BINARY_xXx_STAR".thread_id,
-      "Pg_Chat⭐BINARY_xXx_STAR".customer_id,
-      "Pg_Chat⭐BINARY_xXx_STAR".customer_name,
-      "Pg_Chat⭐BINARY_xXx_STAR".recipient_id,
-      "Pg_Chat⭐BINARY_xXx_STAR".facebook_name,
-      "Pg_Chat⭐BINARY_xXx_STAR".profile_picture_url,
-      "Pg_Chat⭐BINARY_xXx_STAR".phone,
-      "Pg_Chat⭐BINARY_xXx_STAR".message_id,
-      "Pg_Chat⭐BINARY_xXx_STAR".dedupe_key,
-      "Pg_Chat⭐BINARY_xXx_STAR".chat_link_key,
-      "Pg_Chat⭐BINARY_xXx_STAR".tracking_number,
-      "Pg_Chat⭐BINARY_xXx_STAR".drakside_tracking_message,
-      "Pg_Chat⭐BINARY_xXx_STAR".parcel_status_emoji,
-      "Pg_Chat⭐BINARY_xXx_STAR".speaker,
-      "Pg_Chat⭐BINARY_xXx_STAR".is_sent,
-      "Pg_Chat⭐BINARY_xXx_STAR"."time",
-      "Pg_Chat⭐BINARY_xXx_STAR".occurred_at,
-      "Pg_Chat⭐BINARY_xXx_STAR".time_th,
-      "Pg_Chat⭐BINARY_xXx_STAR".message_time_display,
-      "Pg_Chat⭐BINARY_xXx_STAR".has_attachment,
-      "Pg_Chat⭐BINARY_xXx_STAR".attachment_type,
-      "Pg_Chat⭐BINARY_xXx_STAR".send_facebook_route,
-      "Pg_Chat⭐BINARY_xXx_STAR".is_24h_window_valid,
-      "Pg_Chat⭐BINARY_xXx_STAR".messaging_tag_required,
-      "Pg_Chat⭐BINARY_xXx_STAR".page_message_text as preview
+      pg_recent.message_row_id,
+      pg_recent.page_id,
+      pg_recent.page_name,
+      pg_recent.portal_key,
+      pg_recent.assigned_agent,
+      pg_recent.assigned_hashtag,
+      pg_recent.thread_id,
+      pg_recent.customer_id,
+      pg_recent.customer_name,
+      pg_recent.recipient_id,
+      pg_recent.facebook_name,
+      pg_recent.profile_picture_url,
+      pg_recent.phone,
+      pg_recent.message_id,
+      pg_recent.dedupe_key,
+      pg_recent.chat_link_key,
+      pg_recent.tracking_number,
+      pg_recent.drakside_tracking_message,
+      pg_recent.parcel_status_emoji,
+      pg_recent.speaker,
+      pg_recent.is_sent,
+      pg_recent."time",
+      pg_recent.occurred_at,
+      pg_recent.time_th,
+      pg_recent.message_time_display,
+      pg_recent.has_attachment,
+      pg_recent.attachment_type,
+      pg_recent.send_facebook_route,
+      pg_recent.is_24h_window_valid,
+      pg_recent.messaging_tag_required,
+      pg_recent.page_message_text as preview
     from
-      "Pg_Chat⭐BINARY_xXx_STAR"
-    where
-      "Pg_Chat⭐BINARY_xXx_STAR".occurred_at >= now() - interval '2 days'
+      (
+        select *
+        from public."Pg_Chat⭐BINARY_xXx_STAR"
+        where occurred_at >= now() - interval '2 days'
+        order by occurred_at desc, message_row_id desc
+        limit 5000
+      ) as pg_recent
     order by
-      "Pg_Chat⭐BINARY_xXx_STAR".page_id,
-      "Pg_Chat⭐BINARY_xXx_STAR".thread_id,
-      "Pg_Chat⭐BINARY_xXx_STAR".occurred_at desc,
-      "Pg_Chat⭐BINARY_xXx_STAR".message_row_id desc
+      pg_recent.page_id,
+      pg_recent.thread_id,
+      pg_recent.occurred_at desc,
+      pg_recent.message_row_id desc
   ),
   both_sides as (
     select
