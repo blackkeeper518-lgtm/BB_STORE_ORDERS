@@ -527,12 +527,12 @@ const CHAT_SOURCE_COMMON_SELECT = [
   "message_row_id", "page_id", "page_name", "portal_key",
   "thread_id", "customer_id", "customer_name", "recipient_id", "facebook_name", "profile_picture_url",
   "phone", "message_id", "dedupe_key", "chat_link_key", "tracking_number", "drakside_tracking_message",
-  "parcel_status_emoji", "speaker", "is_sent", "occurred_at", "message_time_display",
+  "parcel_status_emoji", "speaker", "is_sent", "time", "occurred_at", "time_th", "message_time_display",
   "has_attachment", "attachment_type", "attachment_url", "attachment_urls", "attachments_raw", "sticker_url",
   "shares_link", "source_lane", "sync_status",
 ].join(",");
 const CHAT_CUSTOMER_SELECT = `${CHAT_SOURCE_COMMON_SELECT},customer_message_text,customer_message_time_th`;
-const CHAT_PAGE_SELECT = `${CHAT_SOURCE_COMMON_SELECT},page_message_text`;
+const CHAT_PAGE_SELECT = `${CHAT_SOURCE_COMMON_SELECT},page_message_text,page_message_time_th`;
 type ChatReadFilter = { pageId?: string; threadId?: string };
 function chatReadPath(table: string, filter: ChatReadFilter = {}, history = false, limit = CHAT_HISTORY_INITIAL_LIMIT) {
   const query = new URLSearchParams();
@@ -618,7 +618,7 @@ const CHAT_HUB_SELECT = [
   "source_table", "page_id", "page_name", "portal_key",
   "thread_id", "customer_id", "customer_name", "recipient_id", "facebook_name", "profile_picture_url",
   "message_row_id", "message_id", "dedupe_key", "chat_link_key", "parcel_status_emoji", "speaker", "is_sent",
-  "occurred_at", "message_time_display", "has_attachment", "attachment_type", "preview",
+  "time", "occurred_at", "time_th", "message_time_display", "has_attachment", "attachment_type", "preview",
 ].join(",");
 const CHAT_HUB_INITIAL_ROOMS = 20;
 const CHAT_HUB_MAX_ROOMS = 300;
@@ -695,13 +695,13 @@ export async function fetchChatNotificationRows(afterRowId: string | null, crede
 const CHAT_ACTIVITY_COMMON_SELECT = [
   "message_row_id", "page_id", "page_name", "portal_key", "thread_id", "customer_id", "customer_name",
   "recipient_id", "facebook_name", "profile_picture_url", "phone", "message_id", "dedupe_key", "chat_link_key",
-  "tracking_number", "drakside_tracking_message", "parcel_status_emoji", "speaker", "is_sent", "occurred_at",
+  "tracking_number", "drakside_tracking_message", "parcel_status_emoji", "speaker", "is_sent", "time", "occurred_at", "time_th",
   "message_time_display", "has_attachment", "attachment_type", "attachment_url", "attachment_urls", "attachments_raw",
   "sticker_url", "shares_link", "source_lane", "sync_status",
 ].join(",");
 function chatActivityPath(table: string, afterRowId: string | null) {
   const query = new URLSearchParams({
-    select: `${CHAT_ACTIVITY_COMMON_SELECT},${table === CHAT_CUSTOMER_TABLE ? "customer_message_text,customer_message_time_th" : "page_message_text"}`,
+    select: `${CHAT_ACTIVITY_COMMON_SELECT},${table === CHAT_CUSTOMER_TABLE ? "customer_message_text,customer_message_time_th" : "page_message_text,page_message_time_th"}`,
     order: afterRowId === null ? "message_row_id.desc" : "message_row_id.asc",
     limit: String(CHAT_ACTIVITY_PAGE_SIZE),
   });

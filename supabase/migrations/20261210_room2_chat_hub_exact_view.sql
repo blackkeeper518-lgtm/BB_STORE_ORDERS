@@ -1,6 +1,6 @@
 -- ROOM2 · 🌌BB_CHAT#DARKSIDE
--- CHAT_HUB ใช้เฉพาะคอลัมน์ที่มีร่วมกันในโต๊ะหลัก Cust_Chat และ Pg_Chat รุ่นล่าสุด.
--- ไม่แก้ตาราง ไม่ลบข้อมูล และไม่อ้างคอลัมน์ legacy ที่ถูกลบออกแล้ว.
+-- CHAT_HUB ใช้คอลัมน์ร่วมของโต๊ะหลัก และคงฟิลด์เวลาที่ n8n เตรียมจาก Facebook.
+-- ไม่แก้ตาราง ไม่ลบข้อมูล และไม่สร้างเวลาใหม่จาก created_at หรือ ROOM3.
 
 begin;
 
@@ -27,7 +27,9 @@ with latest_cust as (
     parcel_status_emoji,
     speaker,
     is_sent,
+    time,
     occurred_at,
+    time_th,
     message_time_display,
     has_attachment,
     attachment_type,
@@ -50,7 +52,9 @@ with latest_cust as (
       parcel_status_emoji,
       speaker,
       is_sent,
+      time,
       occurred_at,
+      time_th,
       message_time_display,
       has_attachment,
       attachment_type,
@@ -83,7 +87,9 @@ latest_pg as (
     parcel_status_emoji,
     speaker,
     is_sent,
+    time,
     occurred_at,
+    time_th,
     message_time_display,
     has_attachment,
     attachment_type,
@@ -106,7 +112,9 @@ latest_pg as (
       parcel_status_emoji,
       speaker,
       is_sent,
+      time,
       occurred_at,
+      time_th,
       message_time_display,
       has_attachment,
       attachment_type,
