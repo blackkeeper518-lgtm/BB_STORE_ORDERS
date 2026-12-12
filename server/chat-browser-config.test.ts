@@ -164,11 +164,15 @@ describe("Chat server-only credentials", () => {
     const caller = appRouter.createCaller(context());
     const result = await caller.chat.threadsPage({ limit: 20 });
     const initialResult = await caller.chat.threadsPage({});
+    const cursor = "2026-12-11T12:00:00.000Z";
+    const stagedResult = await caller.chat.threadsPage({ limit: 100, afterOccurredAt: cursor });
 
     expect(result).toEqual(expect.objectContaining({ rows: [], nextOffset: null, telemetry: expect.objectContaining({ source: "🌠BINARY_xXx_CHAT_HUB", requestedLimit: 20 }) }));
     expect(initialResult).toEqual(expect.objectContaining({ rows: [], nextOffset: null, telemetry: expect.objectContaining({ source: "🌠BINARY_xXx_CHAT_HUB", requestedLimit: 50 }) }));
-    expect(requests).toHaveLength(2);
-    expect(requests.map(request => new URL(request.url).searchParams.get("limit"))).toEqual(["20", "50"]);
+    expect(stagedResult).toEqual(expect.objectContaining({ rows: [], nextOffset: null, telemetry: expect.objectContaining({ source: "🌠BINARY_xXx_CHAT_HUB", requestedLimit: 100 }) }));
+    expect(requests).toHaveLength(3);
+    expect(requests.map(request => new URL(request.url).searchParams.get("limit"))).toEqual(["20", "50", "100"]);
+    expect(new URL(requests[2].url).searchParams.get("occurred_at")).toBe(`lt.${cursor}`);
     expect(requests.every(request => request.url.includes("https://server-chat.supabase.co/rest/v1/%F0%9F%8C%A0BINARY_xXx_CHAT_HUB"))).toBe(true);
     expect(requests.every(request => new Headers(request.init?.headers).get("Authorization") === "Bearer server-chat-key")).toBe(true);
   });

@@ -1,3 +1,5 @@
+import { CHAT_HUB_MAX_ROOM_COUNT } from "./chat-room-stage";
+
 export type ChatActivityRow = Record<string, unknown>;
 
 function text(value: unknown): string {
@@ -240,7 +242,7 @@ export function mergeChatActivityRows(
 export function promoteChatHubRoomSnapshot(
   existing: ChatActivityRow[],
   snapshot: ChatActivityRow,
-  max = 300,
+  max = CHAT_HUB_MAX_ROOM_COUNT,
 ): ChatActivityRow[] {
   const key = chatActivityRoomKey(snapshot);
   if (!key) return existing;
@@ -271,7 +273,7 @@ export function promoteSentChatHubRoom(
     messageTimeDisplay?: string | null;
     pageMessageTimeTh?: string | null;
   },
-  max = 300,
+  max = CHAT_HUB_MAX_ROOM_COUNT,
 ): ChatActivityRow[] {
   const key = `${text(sent.pageId)}:${text(sent.threadId)}`;
   const previous = existing.find((row) => chatActivityRoomKey(row) === key);

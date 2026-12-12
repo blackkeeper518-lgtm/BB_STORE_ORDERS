@@ -225,4 +225,19 @@ describe("mergeChatActivityRows", () => {
       text: "ไม่สร้างห้องใหม่",
     })).toBe(existing);
   });
+
+  it("keeps all 500 loaded room cards when promoting one existing room", () => {
+    const existing = Array.from({ length: 500 }, (_, index) =>
+      room("p1", `t${index}`, "2026-12-11T10:00:00.000Z", index + 1),
+    );
+    const promoted = promoteChatHubRoomSnapshot(existing, {
+      ...existing[499],
+      occurred_at: "2026-12-11T12:00:00.000Z",
+      preview: "อัปเดตห้องเดิม",
+    });
+
+    expect(promoted).toHaveLength(500);
+    expect(new Set(promoted.map((row) => `${row.page_id}:${row.thread_id}`)).size).toBe(500);
+    expect(promoted[0]).toMatchObject({ thread_id: "t499", preview: "อัปเดตห้องเดิม" });
+  });
 });

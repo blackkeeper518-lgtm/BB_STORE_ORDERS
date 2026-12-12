@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useIsMobile } from "@/hooks/useMobile";
 import { extractChatImageUrls, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, reconcileOptimisticMessages } from "@/lib/canonical";
 import { mergeChatHistoryRows, promoteChatHubRoomSnapshot } from "@/lib/chat-activity";
+import { CHAT_HUB_INITIAL_ROOM_COUNT, CHAT_HUB_MAX_ROOM_COUNT, CHAT_HUB_STAGE_FIRST_DELAY_MS, CHAT_HUB_STAGE_INTERVAL_MS, CHAT_HUB_STAGE_RETRY_DELAY_MS, nextChatHubStageBatchSize } from "@/lib/chat-room-stage";
 import { uploadChatImageToVault } from "@/lib/chat-image-upload";
 import { buildMetaConversationUrl } from "@/lib/meta-inbox";
 import { metaTransientSendNotice } from "@/lib/meta-send-notice";
@@ -61,7 +62,7 @@ type ChatHubRow = Record<string, unknown>;
 function chatHubRoomKey(row: ChatHubRow) { return `${String(row.page_id ?? "").trim()}:${String(row.thread_id ?? "").trim()}`; }
 function chatHubRowTime(row: ChatHubRow) { const value = Date.parse(String(row.occurred_at ?? row.time ?? "")); return Number.isFinite(value) ? value : 0; }
 function chatHubRowSignature(row: ChatHubRow) { return `${String(row.source_table ?? row._source_table ?? "")}:${String(row.message_row_id ?? row.message_id ?? row.dedupe_key ?? "")}`; }
-function mergeChatHubRows(existing: ChatHubRow[], incoming: ChatHubRow[], max = 300) {
+function mergeChatHubRows(existing: ChatHubRow[], incoming: ChatHubRow[], max = CHAT_HUB_MAX_ROOM_COUNT) {
   const merged = new Map<string, ChatHubRow>();
   [...existing, ...incoming].forEach(row => {
     const key = chatHubRoomKey(row);
@@ -191,10 +192,10 @@ export default function ChatHub() {
   const [chatHubRefreshing, setChatHubRefreshing] = useState(false);
   const chatHubFetchInFlightRef = useRef(false);
   const chatHubStageCursorRef = useRef<string | null>(null);
-  const chatHubStageLoadedRef = useRef(50);
+  const chatHubStageLoadedRef = useRef(CHAT_HUB_INITIAL_ROOM_COUNT);
   const chatHubStageStartedRef = useRef(false);
   const chatHubStageTimerRef = useRef<number | null>(null);
-  const threadsQuery = trpc.chat.threadsPage.useQuery({ surface: "web", limit: 50 }, {
+  const threadsQuery = trpc.chat.threadsPage.useQuery({ surface: "web", limit: CHAT_HUB_INITIAL_ROOM_COUNT }, {
     enabled: hasServerChatConfig,
     staleTime: 10_000,
     refetchInterval: false,
@@ -206,18 +207,21 @@ export default function ChatHub() {
   useEffect(() => {
     const rows = threadsQuery.data?.rows as ChatHubRow[] | undefined;
     if (!rows?.length) return;
-    setChatHubRows(current => mergeChatHubRows(current, rows, 300));
+    if (!chatHubStageStartedRef.current) chatHubStageLoadedRef.current = Math.min(CHAT_HUB_MAX_ROOM_COUNT, rows.length);
+    setChatHubRows(current => mergeChatHubRows(current, rows, CHAT_HUB_MAX_ROOM_COUNT));
     chatHubStageCursorRef.current = rows[rows.length - 1] ? String(rows[rows.length - 1].occurred_at ?? "").trim() || null : null;
     setChatSyncStatus(`CHAT_HUB initial · ${rows.length} ห้อง`);
   }, [threadsQuery.data?.rows]);
-  const fetchChatHubStage = async (limit: 20 | 50, reason: string, afterOccurredAt?: string | null) => {
+  const fetchChatHubStage = async (limit: number, reason: string, afterOccurredAt?: string | null) => {
     const scheduleStageRetry = () => {
       if (!reason.startsWith("staged")) return;
+      const retryLimit = nextChatHubStageBatchSize(chatHubStageLoadedRef.current);
+      if (retryLimit <= 0) return;
       if (chatHubStageTimerRef.current !== null) window.clearTimeout(chatHubStageTimerRef.current);
       chatHubStageTimerRef.current = window.setTimeout(() => {
         chatHubStageTimerRef.current = null;
-        void fetchChatHubStage(50, "staged retry", chatHubStageCursorRef.current);
-      }, 15_000);
+        void fetchChatHubStage(retryLimit, "staged retry", chatHubStageCursorRef.current);
+      }, CHAT_HUB_STAGE_RETRY_DELAY_MS);
     };
     if (chatHubFetchInFlightRef.current) { scheduleStageRetry(); return false; }
     if (!hasServerChatConfig) return false;
@@ -227,13 +231,14 @@ export default function ChatHub() {
     setChatSyncStatus(`กำลัง sync CHAT_HUB · ${limit} ห้อง · ${reason}`);
     try {
       const result = await trpcUtils.chat.threadsPage.fetch({ surface: "web", limit, afterOccurredAt: afterOccurredAt ?? undefined });
-      setChatHubRows(current => mergeChatHubRows(current, result.rows as ChatHubRow[], 300));
+      setChatHubRows(current => mergeChatHubRows(current, result.rows as ChatHubRow[], CHAT_HUB_MAX_ROOM_COUNT));
       if (reason.startsWith("staged")) {
         const oldest = result.rows[result.rows.length - 1] as ChatHubRow | undefined;
         chatHubStageCursorRef.current = oldest ? String(oldest.occurred_at ?? "").trim() || chatHubStageCursorRef.current : chatHubStageCursorRef.current;
-        chatHubStageLoadedRef.current = Math.min(300, chatHubStageLoadedRef.current + result.rows.length);
-        if (result.rows.length > 0 && chatHubStageLoadedRef.current < 300 && chatHubStageCursorRef.current) {
-          chatHubStageTimerRef.current = window.setTimeout(() => { chatHubStageTimerRef.current = null; void fetchChatHubStage(50, "staged +50 every 3 minutes", chatHubStageCursorRef.current); }, 180_000);
+        chatHubStageLoadedRef.current = Math.min(CHAT_HUB_MAX_ROOM_COUNT, chatHubStageLoadedRef.current + result.rows.length);
+        const nextLimit = nextChatHubStageBatchSize(chatHubStageLoadedRef.current);
+        if (result.rows.length > 0 && nextLimit > 0 && chatHubStageCursorRef.current) {
+          chatHubStageTimerRef.current = window.setTimeout(() => { chatHubStageTimerRef.current = null; void fetchChatHubStage(nextLimit, `staged +${nextLimit} every 2 minutes`, chatHubStageCursorRef.current); }, CHAT_HUB_STAGE_INTERVAL_MS);
         }
       }
       const elapsed = Math.round(performance.now() - started);
@@ -250,7 +255,9 @@ export default function ChatHub() {
   useEffect(() => {
     if (!threadsQuery.data?.rows?.length || chatHubStageStartedRef.current) return;
     chatHubStageStartedRef.current = true;
-    chatHubStageTimerRef.current = window.setTimeout(() => { chatHubStageTimerRef.current = null; void fetchChatHubStage(50, "staged +50 after 1 minute", chatHubStageCursorRef.current); }, 60_000);
+    const firstLimit = nextChatHubStageBatchSize(chatHubStageLoadedRef.current);
+    if (firstLimit <= 0) return;
+    chatHubStageTimerRef.current = window.setTimeout(() => { chatHubStageTimerRef.current = null; void fetchChatHubStage(firstLimit, `staged +${firstLimit} after 1 minute`, chatHubStageCursorRef.current); }, CHAT_HUB_STAGE_FIRST_DELAY_MS);
   }, [threadsQuery.data?.rows, fetchChatHubStage]);
   useEffect(() => () => {
     if (chatHubStageTimerRef.current !== null) window.clearTimeout(chatHubStageTimerRef.current);
@@ -445,7 +452,7 @@ export default function ChatHub() {
       setStickerId("");
       void messagesQuery.refetch();
       void trpcUtils.chat.roomSnapshot.fetch({ pageId: variables.pageId, threadId: variables.threadId }).then(snapshot => {
-        if (snapshot) setChatHubRows(current => promoteChatHubRoomSnapshot(current, snapshot, 200) as ChatHubRow[]);
+        if (snapshot) setChatHubRows(current => promoteChatHubRoomSnapshot(current, snapshot, CHAT_HUB_MAX_ROOM_COUNT) as ChatHubRow[]);
       }).catch(error => console.warn("[chat-hub] sent room snapshot refresh failed", error));
     },
     onError: error => {
