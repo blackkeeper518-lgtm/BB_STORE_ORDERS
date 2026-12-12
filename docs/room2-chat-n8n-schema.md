@@ -89,7 +89,9 @@ n8n สร้างค่าเวลาจากเวลาของข้อ�
 
 ## ขอบเขตข้อมูลพัสดุ
 
-`tracking_number`, `facebook_tracking_message`, `drakside_tracking_message` และ `phone` เป็นฟิลด์ที่ workflow ROOM2 ส่งติดมากับแถวแชทตาม payload ที่ n8n เตรียมไว้ การมีฟิลด์เหล่านี้ไม่ได้เปลี่ยนเจ้าของระบบของแชท และไม่ได้ทำให้ ROOM2 ต้องอ่านตารางจาก ROOM3
+`tracking_number`, `facebook_tracking_message` และ `drakside_tracking_message` เป็น operational state ของ `chat_order_inbox_current` ไม่ใช่ฟิลด์ของวิว `🌠BINARY_xXx_CHAT_HUB` อีกต่อไป `phone` เป็นข้อมูลระบุตัวผู้สนทนาเมื่ออยู่ใน source contract แต่ไม่ใช้เป็นตัวสร้างการ์ดห้อง
+
+Workflow อาจมีฟิลด์ tracking อยู่ใน payload ระหว่างทางได้ แต่ต้องเขียนลง `chat_order_inbox_current` ตาม `chat_link_key` และห้ามนำฟิลด์เหล่านี้ไปสร้างหรือขยายแถวใน `CHAT_HUB`
 
 ROOM2 อ่านจาก CHAT Supabase บัญชีของ ROOM2 เท่านั้น:
 
