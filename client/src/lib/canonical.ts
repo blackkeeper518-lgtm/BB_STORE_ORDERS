@@ -879,6 +879,16 @@ export function mapChatRowsToMessages(sourceRows: any[]) {
   return normalizeChatReadRows(sourceRows).map((row: any) => ({
     // บางโต๊ะแชทไม่มี id ของแถว; ห้ามปล่อย undefined ซ้ำทุก bubble
     id: row._bubble_id ?? row.id ?? row.message_id ?? row.dedupe_key ?? `${row._thread}:${row._occurred}:${row._speaker}:${row._text}`,
+    // Keep canonical read metadata so React Query structural sharing can merge
+    // mapped bubbles by room and source-row identity after a refetch.
+    page_id: row.page_id,
+    thread_id: row._thread,
+    _source_table: row._source_table ?? row.source_table,
+    message_row_id: row.message_row_id,
+    message_id: row.message_id,
+    dedupe_key: row.dedupe_key,
+    speaker: row._speaker,
+    occurred_at: row._occurred,
     text: row._text,
     message_text: row._text,
     customer_message_text: row.customer_message_text,

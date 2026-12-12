@@ -9,6 +9,7 @@ import {
   fetchChatThreadRowsPage,
 } from "../../../server/supabase";
 import { extractChatImageUrls, mapChatRowsToMessages, mapChatRowsToThreads, reconcileOptimisticMessages } from "./canonical";
+import { mergeChatHistoryRows } from "./chat-activity";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -596,6 +597,36 @@ describe("ChatHub read contract v5", () => {
     ]);
     expect(messages[0].customer_message_text).toBe("ลูกค้าทักสด");
     expect(messages[0].source_lane).toBe("🌌ST_CHAT");
+  });
+
+  it("preserves room history when structural sharing merges mapped bubbles after refresh", () => {
+    const initial = mapChatRowsToMessages([
+      {
+        _source_table: CHAT_CUSTOMER_TABLE,
+        page_id: "page-1", thread_id: "thread-1", message_row_id: 101,
+        message_id: "customer-101", speaker: "customer", customer_message_text: "ข้อความก่อนส่ง",
+        occurred_at: "2026-12-12T10:00:00.000Z",
+      },
+    ]);
+    const refreshed = mapChatRowsToMessages([
+      {
+        _source_table: CHAT_CUSTOMER_TABLE,
+        page_id: "page-1", thread_id: "thread-1", message_row_id: 101,
+        message_id: "customer-101", speaker: "customer", customer_message_text: "ข้อความก่อนส่ง",
+        occurred_at: "2026-12-12T10:00:00.000Z",
+      },
+      {
+        _source_table: CHAT_PAGE_TABLE,
+        page_id: "page-1", thread_id: "thread-1", message_row_id: 102,
+        message_id: "page-102", speaker: "page", page_message_text: "ข้อความที่เพิ่งส่ง",
+        occurred_at: "2026-12-12T10:01:00.000Z",
+      },
+    ]);
+
+    const merged = mergeChatHistoryRows(initial, refreshed, 300, "page-1:thread-1");
+
+    expect(merged.map(message => message.text)).toEqual(["ข้อความที่เพิ่งส่ง", "ข้อความก่อนส่ง"]);
+    expect(merged.map(message => message.id)).toEqual(["Pg_Chat⭐BINARY_xXx_STAR:102:page", "Cust_Chat⭐BINARY_xXx_STAR:101:customer"]);
   });
 
   it("keeps a late-arriving old-time message in history but never replaces the room's newest preview", () => {
