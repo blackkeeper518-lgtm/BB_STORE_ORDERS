@@ -189,10 +189,12 @@ describe("chat notification reconciliation", () => {
   it("marks one room or all pending rooms read without resetting the cursor", () => {
     const baseline = reconcileChatNotificationRows(initial, [], 100, "10").state;
     const changed = reconcileChatNotificationRows(baseline, [alertRow(11, "new_message", "message-11", "ข้อความใหม่")], 200, "11").state;
-    const one = markChatNotificationsRead(changed, "page-1:thread-1");
-    const all = markChatNotificationsRead(changed);
-    expect(one.pending).toEqual([]);
-    expect(all.pending).toEqual([]);
+    const order = { ...changed.pending[0]!, key: "page-1:thread-1:order:order-12", messageId: "order-12", orderNumber: "ORD-12", kind: "order" as const };
+    const stateWithOrder: ChatNotificationState = { ...changed, pending: [...changed.pending, order] };
+    const one = markChatNotificationsRead(stateWithOrder, "page-1:thread-1");
+    const all = markChatNotificationsRead(stateWithOrder);
+    expect(one.pending).toEqual([order]);
+    expect(all.pending).toEqual([order]);
     expect(all.cursorRowId).toBe(changed.cursorRowId);
     expect(all.seenMessageKeys).toEqual(changed.seenMessageKeys);
   });

@@ -302,7 +302,7 @@ export function getPendingChatNotificationRooms(
 export function markChatNotificationsRead(state: ChatNotificationState, threadKey?: string): ChatNotificationState {
   return {
     ...state,
-    pending: threadKey ? state.pending.filter(item => item.threadKey !== threadKey) : [],
+    pending: state.pending.filter(item => item.kind === "order" || (threadKey ? item.threadKey !== threadKey : false)),
   };
 }
 
