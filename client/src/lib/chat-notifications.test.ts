@@ -62,6 +62,41 @@ describe("chat notification reconciliation", () => {
     expect(countUnreadChatEvents(resumed.state, "order")).toBe(1);
   });
 
+  it("expires unread orders and messages at the Bangkok business-day cutoff", () => {
+    const oldOrder = {
+      key: "page-1:thread-1:order:order-11",
+      threadKey: "page-1:thread-1",
+      pageId: "page-1",
+      threadId: "thread-1",
+      pageName: "เพจตัวอย่าง",
+      customerName: "ลูกค้าตัวอย่าง",
+      message: "COD 250",
+      messageId: "order-11",
+      messageAt: "11/12/2569 10:00:00",
+      orderNumber: "ORD-11",
+      count: 1,
+      updatedAt: 100,
+      kind: "order" as const,
+    };
+    const oldMessage = { ...oldOrder, key: "page-1:thread-1:message", messageId: "message-11", kind: "message" as const };
+    const previousDay: ChatNotificationState = {
+      ...initial,
+      initialized: true,
+      cursorRowId: "20",
+      seenMessageKeys: ["page-1:thread-1:order-11", "page-1:thread-1:message-11"],
+      pending: [oldOrder, oldMessage],
+      businessDay: "2026-12-11",
+      orderBaselineBusinessDay: "2026-12-11",
+    };
+
+    const result = reconcileChatNotificationRows(previousDay, [], Date.parse("2026-12-12T03:00:00.000Z"), "20");
+
+    expect(result.state.businessDay).toBe("2026-12-12");
+    expect(result.state.pending).toEqual([]);
+    expect(countUnreadChatEvents(result.state, "order")).toBe(0);
+    expect(countUnreadChatMessages(result.state)).toBe(0);
+  });
+
   it("accepts only inbox_alerts and ignores source-table rows", () => {
     const result = reconcileChatNotificationRows(initial, [{
       _source_table: "Cust_Chat⭐BINARY_xXx_STAR",
