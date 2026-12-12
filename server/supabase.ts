@@ -331,8 +331,11 @@ export async function searchChatTrackingMessages(phone: string, surface: "web" |
   if (!/^0\d{9}$/.test(searchPhone)) throw new Error("กรุณากรอกเบอร์โทรศัพท์ 10 หลัก");
   const params = new URLSearchParams({
     select: "id,chat_link_key,page_id,page_name,thread_id,customer_name,facebook_name,phone,tracking_number,drakside_tracking_message,facebook_tracking_message,order_number_display,order_time_display,occurred_at,shipping_carrier",
-    phone: `eq.${searchPhone}`,
-    or: "(tracking_number.not.is.null,drakside_tracking_message.not.is.null,facebook_tracking_message.not.is.null)",
+    // Phone is the only tracking/customer mapping key. The suffix variant
+    // lets formatted values such as 081-870-3471 be found in legacy rows;
+    // the exact normalized comparison below rejects false matches.
+    or: `(phone.eq.${searchPhone},phone.ilike.*${searchPhone.slice(-9)})`,
+    and: "(or(tracking_number.not.is.null,drakside_tracking_message.not.is.null,facebook_tracking_message.not.is.null))",
     order: "occurred_at.desc",
     limit: "200",
   });
@@ -341,7 +344,8 @@ export async function searchChatTrackingMessages(phone: string, surface: "web" |
     getActiveChatPageIds(undefined, surface),
   ]);
   const seen = new Set<string>();
-  const data = rows.filter(row => !activePageIds || activePageIds.has(String(row.page_id ?? "").trim()))
+  const data = rows.filter(row => normalizeLookupPhone(row.phone) === searchPhone)
+    .filter(row => !activePageIds || activePageIds.has(String(row.page_id ?? "").trim()))
     .filter(row => [row.tracking_number, row.drakside_tracking_message, row.facebook_tracking_message].some(value => String(value ?? "").trim()))
     .filter(row => {
       const key = [row.page_id, row.thread_id, row.tracking_number, row.drakside_tracking_message, row.facebook_tracking_message].map(value => String(value ?? "").trim()).join("\u0000");

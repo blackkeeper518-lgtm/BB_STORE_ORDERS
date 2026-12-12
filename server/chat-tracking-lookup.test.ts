@@ -23,11 +23,20 @@ describe("Order Deck chat tracking lookup", () => {
           page_id: "page-1",
           page_name: "เพจตัวอย่าง",
           thread_id: "thread-1",
-          phone: "0947832752",
+          phone: "094-783-2752",
+          order_number_display: "ORD-SAME-ORDER",
           tracking_number: "TH-CHAT-001",
           drakside_tracking_message: "╳╳ [ DRKSIDE CHAT MESSAGE ] ╳╳",
           facebook_tracking_message: "FACEBOOK CHAT MESSAGE",
           occurred_at: "2026-12-03T14:00:00.000Z",
+        }, {
+          id: 6,
+          page_id: "page-2",
+          thread_id: "thread-2",
+          phone: "081-870-3471",
+          order_number_display: "ORD-SAME-ORDER",
+          tracking_number: "TH-WRONG-PHONE",
+          drakside_tracking_message: "wrong customer",
         }]), { status: 200, headers: { "content-type": "application/json" } });
       }
       return new Response("not found", { status: 404 });
@@ -39,9 +48,10 @@ describe("Order Deck chat tracking lookup", () => {
     expect(chatRequest).toBeTruthy();
     const chatUrl = new URL(chatRequest!);
     expect(chatUrl.origin).toBe("https://chat-project.supabase.co");
-    expect(chatUrl.searchParams.get("phone")).toBe("eq.0947832752");
+    expect(chatUrl.searchParams.get("or")).toBe("(phone.eq.0947832752,phone.ilike.*947832752)");
+    expect(chatUrl.searchParams.get("and")).toContain("tracking_number.not.is.null");
     expect(chatUrl.searchParams.get("select")).toContain("drakside_tracking_message");
-    expect(chatUrl.searchParams.get("or")).toContain("drakside_tracking_message.not.is.null");
+    expect(chatUrl.searchParams.get("and")).toContain("drakside_tracking_message.not.is.null");
     expect(requests.some(url => url.includes("rpc/get_parcel_by_phone_v2"))).toBe(false);
   });
 });

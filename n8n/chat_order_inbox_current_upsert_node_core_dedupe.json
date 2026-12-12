@@ -24,7 +24,7 @@
             "chat_link_key": "={{ ($json.page_id || $json.pageId || String($json.chat_link_key || '').split('_t_')[0]) + '_' + ($json.thread_id || $json.threadId || ('t_' + String($json.chat_link_key || '').split('_t_')[1])) }}",
             "page_name": "={{ $json.page_name || $json.pageName || null }}",
             "facebook_name": "={{ $json.facebook_name || $json.customer_name || $json.customerName || null }}",
-            "phone": "={{ $json.phone || $json.phone_number || $json.extracted_phone || null }}",
+            "phone": "={{ String($json.phone || $json.phone_number || $json.extracted_phone || '').replace(/\\D/g, '') || null }}",
             "preview": "={{ $json.preview || null }}",
             "order_number_display": "={{ $json.order_number_display || $json.order_number || null }}",
             "order_time": "={{ $json.order_time || null }}",

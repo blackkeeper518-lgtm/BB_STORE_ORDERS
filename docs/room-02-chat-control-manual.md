@@ -8,7 +8,7 @@ ROOM 02 รับผิดชอบการอ่านแชทลูกค้
 
 ROOM 02 ไม่ใช้ Order Project, Parcel Project หรือ Private Vault เป็นแหล่งข้อความแชท และไม่ใช้ข้อมูลจาก ROOM 03 มาแทนเวลา ข้อความ หรือ sender ของ ROOM 02
 
-ข้อมูลออเดอร์และ tracking ที่จับคู่กับการ์ดห้องอ่านได้เฉพาะในฐานะข้อมูลเสริมของห้องเดียวกัน โดยจับคู่ด้วย `chat_link_key` และห้ามสร้างการ์ดเพิ่มจากข้อมูลเสริมหนึ่งแถว
+ข้อมูลออเดอร์และ tracking ที่จับคู่กับการ์ดห้องอ่านได้เฉพาะในฐานะข้อมูลเสริมของห้องเดียวกัน โดย `chat_link_key` ใช้ชี้การ์ด/ห้องเท่านั้น ส่วนการแมฟเลขพัสดุเข้ากับลูกค้าและออเดอร์ต้องใช้ `phone` ที่ normalize แล้วเป็นคีย์หลัก ห้ามใช้เลขออเดอร์ ข้อความ preview หรือ room key แทนเบอร์
 
 ## 2. แหล่งข้อมูลตามหน้าที่
 
@@ -24,7 +24,7 @@ ROOM 02 ไม่ใช้ Order Project, Parcel Project หรือ Private Va
 
 หากมี current order/tracking แต่ไม่มีแถวใน `CHAT_HUB` ระบบจะอัปเดตข้อมูลเงียบ ๆ แล้วไม่สร้างการ์ดใหม่ ข้อมูลนั้นจะปรากฏเมื่อห้องเข้ามาใน `CHAT_HUB` หรือเมื่อผู้ดูแลเปิดแท็บที่อ่าน source นั้นโดยตรง
 
-`chat_order_inbox_current` เป็นตารางถาวรหนึ่งแถวต่อหนึ่งห้องออเดอร์ปัจจุบัน ใช้ `order_inbox_id` เป็น identity และใช้ `chat_link_key` เป็น unique room key ของ current order/tracking
+`chat_order_inbox_current` เป็นตารางถาวรหนึ่งแถวต่อหนึ่งห้องออเดอร์ปัจจุบัน ใช้ `order_inbox_id` เป็น identity และใช้ `chat_link_key` เป็น unique room key ของ current order/tracking โดยทุกแถวที่มี tracking ต้องมี `phone` และต้องตรงกับเบอร์ของออเดอร์หลัง normalize
 
 ## 3. คีย์ห้องและกฎ 1 ต่อ 1
 
