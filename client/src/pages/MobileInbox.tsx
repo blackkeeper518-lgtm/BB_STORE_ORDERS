@@ -143,8 +143,8 @@ function threadChatTime(thread: Thread) {
   return Number.isFinite(value) ? value : 0;
 }
 function threadCardTime(thread: Thread, filter: string) {
-  if (filter === "order" || filter === "tracking") return String(thread.order_time_display || thread.order_time || thread.message_time_display || "");
-  return String(thread.message_time_display || thread.order_time_display || "");
+  void filter;
+  return String(thread.message_time_display || "");
 }
 function ParcelSearchCard({ row, thread, copied, onCopy, onOpen }: { row: ParcelSearchRow; thread?: Thread; copied: string; onCopy: (value: string) => void; onOpen: (thread: Thread) => void }) {
   const tracking = parcelTracking(row);

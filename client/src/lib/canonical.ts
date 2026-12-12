@@ -839,8 +839,27 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
     ].filter(Boolean).join(" ");
 
     const hasOrderNumber = Boolean(String(current.order_number_display ?? current.order_number ?? "").trim());
-    const orderTimeDisplay = current.order_time_display ?? row.order_time_display;
-    current.orderTodayActive = current.orderTodayActive || (hasOrderNumber && isCurrentBangkokBusinessDay(orderTimeDisplay));
+    // A current order can reach ROOM2 after the tracking lane has enriched it.
+    // Some of those rows do not repeat order_number, but tracking is still the
+    // paired parcel for the same chat_link_key and must remain an order too.
+    const hasTrackingOrderSignal = Boolean(
+      String(current.tracking_number ?? "").trim()
+      || String(current.drakside_tracking_message ?? "").trim()
+      || String(current.facebook_tracking_message ?? "").trim()
+      || String(current.facebook_tracking_status ?? "").trim()
+      || String(current.facebook_tracking_sent_at ?? current.sent_at ?? "").trim(),
+    );
+    const hasOrderSignal = hasOrderNumber || Number(current.currentThreadTotalBills ?? 0) > 0 || hasTrackingOrderSignal;
+    const orderTimeDisplay = current.order_time_display
+      ?? row.order_time_display
+      ?? current.order_time
+      ?? row.order_time
+      ?? current.facebook_tracking_sent_at
+      ?? current.sent_at
+      ?? row.facebook_tracking_sent_at
+      ?? row.sent_at
+      ?? row.occurred_at;
+    current.orderTodayActive = current.orderTodayActive || (hasOrderSignal && isCurrentBangkokBusinessDay(orderTimeDisplay));
     if (current.tracking_number) {
       const trackingTime = [
         current.tracking_created_at, current.tracking_number_created_at, current.tracking_time,
