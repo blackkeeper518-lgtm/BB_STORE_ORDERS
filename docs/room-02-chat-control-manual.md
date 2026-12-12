@@ -14,13 +14,15 @@ ROOM 02 ไม่ใช้ Order Project, Parcel Project หรือ Private Va
 
 | แหล่งข้อมูล | หน้าที่ | ใช้ทำอะไร |
 | --- | --- | --- |
-| `🌠BINARY_xXx_CHAT_HUB` | snapshot รายการห้อง | ดันการ์ดห้องและเลือกห้อง |
+| `🌠BINARY_xXx_CHAT_HUB` | snapshot รายการห้อง | ดันการ์ดห้องและเลือกห้อง โดยไม่มีฟิลด์ order/tracking/parcel |
 | `Cust_Chat⭐BINARY_xXx_STAR` | ข้อความฝั่งลูกค้า | อ่าน full history และ latest customer message |
 | `Pg_Chat⭐BINARY_xXx_STAR` | ข้อความฝั่งเพจ | อ่าน full history และ latest page message |
 | `chat_order_inbox_current` | current order/tracking ต่อห้อง | enrich การ์ด, นับออเดอร์, อ่านข้อความจ่อเลข |
 | notification/inbox alerts | กระดิ่งและ cursor | แจ้งเตือนเท่านั้น ไม่ใช่ source ของการ์ดห้องหรือ order count |
 
-`CHAT_HUB` เป็น source เดียวของการ์ดแท็บหลัก จำนวนห้อง การเรียงห้องพื้นฐาน และการเปิดห้อง หากมี current order/tracking แต่ไม่มีแถวใน `CHAT_HUB` ระบบจะอัปเดตข้อมูลเงียบ ๆ แล้วไม่สร้างการ์ดใหม่ ข้อมูลนั้นจะปรากฏเมื่อห้องเข้ามาใน `CHAT_HUB` หรือเมื่อผู้ดูแลเปิดแท็บที่อ่าน source นั้นโดยตรง
+`CHAT_HUB` เป็น source เดียวของการ์ดแท็บหลัก จำนวนห้อง การเรียงห้องพื้นฐาน และการเปิดห้อง วิวนี้มีเฉพาะข้อมูล identity, sender, message และเวลาแชท ห้ามเพิ่มฟิลด์ order/tracking/parcel ลงในวิว เพราะการเปลี่ยนเลขพัสดุจะทำให้ snapshot และตัวนับห้องแกว่ง
+
+หากมี current order/tracking แต่ไม่มีแถวใน `CHAT_HUB` ระบบจะอัปเดตข้อมูลเงียบ ๆ แล้วไม่สร้างการ์ดใหม่ ข้อมูลนั้นจะปรากฏเมื่อห้องเข้ามาใน `CHAT_HUB` หรือเมื่อผู้ดูแลเปิดแท็บที่อ่าน source นั้นโดยตรง
 
 `chat_order_inbox_current` เป็นตารางถาวรหนึ่งแถวต่อหนึ่งห้องออเดอร์ปัจจุบัน ใช้ `order_inbox_id` เป็น identity และใช้ `chat_link_key` เป็น unique room key ของ current order/tracking
 

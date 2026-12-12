@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CHAT_CUSTOMER_TABLE,
+  CHAT_HUB_VIEW,
   CHAT_PAGE_TABLE,
   CHAT_PAGE_TOKEN_TABLE,
   checkChatConnection,
@@ -40,6 +41,22 @@ describe("ChatHub read contract v5", () => {
     expect(requests.some(({ url }) => url.includes(encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)))).toBe(false);
     expect(rows.map(row => row._source_table)).toEqual([CHAT_CUSTOMER_TABLE, CHAT_PAGE_TABLE]);
     expect(requests.every(({ init }) => (init?.headers as Record<string, string>).Authorization === "Bearer test-chat-service-role-key")).toBe(true);
+  });
+
+  it("keeps the main CHAT_HUB room snapshot free of order and parcel fields", async () => {
+    vi.stubEnv("CHAT_SUPABASE_URL", "https://zxmczmgmtbnammtljdls.supabase.co");
+    vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-chat-service-role-key");
+    const requests: string[] = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      requests.push(String(input));
+      return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+    });
+
+    await fetchChatThreadRows(undefined, "mobile");
+    const hubRequest = requests.find(url => url.includes(encodeURIComponent(CHAT_HUB_VIEW)));
+    expect(hubRequest).toBeTruthy();
+    const select = new URL(hubRequest!).searchParams.get("select") || "";
+    expect(select).not.toMatch(/tracking|parcel|order_number|order_time/i);
   });
 
   it("loads recent chat rows in bounded pages without truncating the 10000-row window", async () => {
@@ -99,7 +116,7 @@ describe("ChatHub read contract v5", () => {
     expect(result.nextOffset).toBeNull();
   });
 
-  it("keeps MobileInbox tracking data on the chat rows and never reads ROOM 03", async () => {
+  it("keeps MobileInbox tracking off the main room cards and never reads ROOM 03", async () => {
     vi.stubEnv("CHAT_SUPABASE_URL", "https://zxmczmgmtbnammtljdls.supabase.co");
     vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-chat-service-role-key");
     const requests: string[] = [];
@@ -112,8 +129,7 @@ describe("ChatHub read contract v5", () => {
     });
 
     const rows = await fetchChatThreadRows(undefined, "mobile");
-    expect(rows[0]).toMatchObject({ page_id: "page-four" });
-    expect(rows[0]).toMatchObject({ tracking_number: "TH-FOUR-001", drakside_tracking_message: "ข้อความดาร์กไซด์ TH-FOUR-001", facebook_tracking_message: "เลขพัสดุ TH-FOUR-001" });
+    expect(rows).toEqual([]);
     expect(requests.some(url => url.includes(encodeURIComponent("xXx_🧿RDERCONTROL_xXx")))).toBe(false);
     expect(requests.some(url => url.includes(encodeURIComponent(CHAT_PAGE_TOKEN_TABLE)))).toBe(false);
     expect(requests.every(url => url.startsWith("https://zxmczmgmtbnammtljdls.supabase.co/rest/v1/"))).toBe(true);
