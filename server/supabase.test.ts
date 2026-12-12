@@ -295,6 +295,38 @@ describe("recordOutgoingChatMessage", () => {
     }
   });
 
+  it("patches an existing webhook row when a text-only write-back hits the same provider message_id", async () => {
+    vi.stubEnv("CHAT_SUPABASE_URL", "https://server-chat.supabase.co");
+    vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "server-chat-key");
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify({ code: "23505", message: "duplicate key value violates unique constraint on message_id" }), { status: 409, headers: { "Content-Type": "application/json" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ message_id: "meta-webhook-text-race", page_message_text: "ส่งสำเร็จ" }]), { status: 200, headers: { "Content-Type": "application/json" } }));
+
+    try {
+      const result = await recordOutgoingChatMessage({
+        pageId: "page-1",
+        pageName: "ร้านตัวอย่าง",
+        threadId: "thread-1",
+        recipientId: "customer-1",
+        messageId: "meta-webhook-text-race",
+        text: "ส่งสำเร็จ",
+        occurredAt: new Date("2026-12-12T04:08:35.000Z"),
+      }, { url: "https://chat-project.supabase.co", serviceRoleKey: "test-key" });
+
+      expect(fetchSpy.mock.calls.map(([, init]) => init?.method ?? "GET")).toEqual(["POST", "PATCH"]);
+      expect(new URL(String(fetchSpy.mock.calls[1]?.[0])).searchParams.get("message_id")).toBe("eq.meta-webhook-text-race");
+      const patch = JSON.parse(String(fetchSpy.mock.calls[1]?.[1]?.body));
+      expect(patch.page_message_text).toBe("ส่งสำเร็จ");
+      expect(patch.occurred_at).toBe("2026-12-12T04:08:35.000Z");
+      expect(patch.is_sent).toBe(true);
+      expect(patch.sync_status).toBe("SENT");
+      expect(patch.has_attachment).toBe(false);
+      expect(result).toEqual([{ message_id: "meta-webhook-text-race", page_message_text: "ส่งสำเร็จ" }]);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
   it("retries the webhook-race PATCH without page_message_text when the migration is absent", async () => {
     vi.stubEnv("CHAT_SUPABASE_URL", "https://server-chat.supabase.co");
     vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "server-chat-key");

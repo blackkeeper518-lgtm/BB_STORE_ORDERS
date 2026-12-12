@@ -153,7 +153,7 @@ export const appRouter = router({
         void db.createAuditLog({ actorUserId: ctx.user.id, actorName: ctx.user.name, action: "CHAT_REPLY_SENT", entityType: "chat_message", entityId: result.message_id, pageId: input.pageId, threadId: input.threadId, metadata: { deviceId: ctx.adminDeviceId || null, userAgent: ctx.userAgent || null, hasText: Boolean(item.text), hasImage: Boolean(item.imageUrl) } });
       }
       if (!finalResult) throw new Error("ไม่มีข้อความหรือรูปภาพสำหรับส่ง");
-      return { ...finalResult, chatHistoryPersisted, ...(finalEventTime ?? {}) };
+      return { ...finalResult, chatHistoryPersisted, sentBy: ctx.user?.name ?? null, ...(finalEventTime ?? {}) };
     }),
   }),
 

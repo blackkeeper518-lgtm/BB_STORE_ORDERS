@@ -889,6 +889,7 @@ export function mapChatRowsToMessages(sourceRows: any[]) {
     dedupe_key: row.dedupe_key,
     speaker: row._speaker,
     occurred_at: row._occurred,
+    time: row.time ?? null,
     text: row._text,
     message_text: row._text,
     customer_message_text: row.customer_message_text,
@@ -916,14 +917,34 @@ export function mapChatRowsToMessages(sourceRows: any[]) {
   }));
 }
 export function reconcileOptimisticMessages(optimistic: any[], persisted: any[]) {
-  const persistedIds = new Set(persisted
-    .filter(message => message.direction === "outbound")
-    .map(message => String(message.messageId ?? "").trim())
-    .filter(Boolean));
-  if (!persistedIds.size) return optimistic;
+  const persistedMessages = persisted
+    .filter(message => {
+      if (message.direction !== "outbound") return false;
+      const visibleText = [message.text, message.message_text, message.page_message_text, message.customer_message_text]
+        .some(value => String(value ?? "").trim());
+      const imageUrls = Array.isArray(message.imageUrls)
+        ? message.imageUrls
+        : extractChatImageUrls(message.attachmentsJson ?? message.attachment_urls ?? message.attachment_url);
+      return visibleText || imageUrls.length > 0;
+    })
+    .map(message => ({
+      id: String(message.messageId ?? "").trim(),
+      pageId: String(message.page_id ?? "").trim(),
+      threadId: String(message.thread_id ?? "").trim(),
+    }))
+    .filter(message => message.id);
+  if (!persistedMessages.length) return optimistic;
   const remaining = optimistic.filter(message => {
     const messageId = String(message.messageId ?? "").trim();
-    return !messageId || !persistedIds.has(messageId);
+    if (!messageId) return true;
+    const pageId = String(message.page_id ?? "").trim();
+    const threadId = String(message.thread_id ?? "").trim();
+    return !persistedMessages.some(persistedMessage => {
+      if (persistedMessage.id !== messageId) return false;
+      if (pageId && persistedMessage.pageId && pageId !== persistedMessage.pageId) return false;
+      if (threadId && persistedMessage.threadId && threadId !== persistedMessage.threadId) return false;
+      return true;
+    });
   });
   return remaining.length === optimistic.length ? optimistic : remaining;
 }

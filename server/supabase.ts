@@ -881,20 +881,38 @@ export async function recordOutgoingChatMessage(input: { portalKey?: string; cha
   };
   const postPageMessage = (payload: unknown) =>
     supabasePost<Record<string, unknown>[]>(encodeURIComponent(CHAT_PAGE_TABLE), payload, "chat", "return=representation", credentials);
+  const isMissingPageMessageText = (error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error ?? "");
+    return message.includes("page_message_text") && /PGRST204|column|schema cache/i.test(message);
+  };
+  const legacyPageMessagePayload = () => {
+    const { page_message_text, ...payload } = pageMessagePayload;
+    return { ...payload, message_text: page_message_text };
+  };
   try {
     return await postPageMessage(pageMessagePayload);
-  } catch (insertError) {
-    // A webhook may have inserted the Meta message first. In that race, the
-    // provider message_id is unique; enrich that existing row with the image
-    // instead of losing the attachment after the next polling refresh.
-    if (!messageId || !attachmentUrl) throw insertError;
+  } catch (firstInsertError) {
+    let insertError = firstInsertError;
+    if (isMissingPageMessageText(firstInsertError)) {
+      try {
+        return await postPageMessage(legacyPageMessagePayload());
+      } catch (legacyInsertError) {
+        insertError = legacyInsertError;
+      }
+    }
+    // Without the provider id there is no safe row to patch. Otherwise a
+    // webhook may already have inserted the Meta message, or PostgREST may
+    // have committed the insert before the network failed.
+    if (!messageId) throw insertError;
+    // Patch by provider message_id so text-only and image sends remain idempotent.
     const patchPayload: Record<string, unknown> = {
       page_message_text: pageMessagePayload.page_message_text,
-      has_attachment: true,
-      attachment_type: "image",
+      ...timeFields,
+      has_attachment: Boolean(attachmentUrl),
+      attachment_type: attachmentUrl ? "image" : null,
       attachment_url: attachmentUrl,
-      attachment_urls: [attachmentUrl],
-      attachments_raw: [{ url: attachmentUrl, type: "image" }],
+      attachment_urls: attachmentUrl ? [attachmentUrl] : [],
+      attachments_raw: attachmentUrl ? [{ url: attachmentUrl, type: "image" }] : [],
       is_sent: true,
       sync_status: "SENT",
     };
@@ -908,8 +926,21 @@ export async function recordOutgoingChatMessage(input: { portalKey?: string; cha
         credentials,
       );
       if (patched.length) return patched;
-    } catch {
-      // Keep the original insert error; do not retry with a legacy schema.
+    } catch (patchError) {
+      if (isMissingPageMessageText(patchError)) {
+        const { page_message_text, ...legacyPatch } = patchPayload;
+        try {
+          const patched = await supabasePatch<Record<string, unknown>[]>(
+            `${encodeURIComponent(CHAT_PAGE_TABLE)}?message_id=eq.${encodeURIComponent(messageId)}`,
+            { ...legacyPatch, message_text: page_message_text },
+            "chat",
+            credentials,
+          );
+          if (patched.length) return patched;
+        } catch {
+          // Preserve the original insert error when no write-back succeeded.
+        }
+      }
     }
     throw insertError;
   }

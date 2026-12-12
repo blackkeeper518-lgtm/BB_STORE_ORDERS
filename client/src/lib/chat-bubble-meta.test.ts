@@ -2,16 +2,28 @@ import { describe, expect, it } from "vitest";
 import { getChatBubbleMetadata } from "./chat-bubble-meta";
 
 describe("getChatBubbleMetadata", () => {
-  it("uses the selected ROOM2 page name and message_time_display for outgoing bubbles", () => {
+  it("shows the selected page identity on outgoing bubbles without repeating customer names", () => {
     expect(getChatBubbleMetadata({
       direction: "outbound",
       senderType: "page",
       senderName: "ชื่อเดิมจากแถว",
       messageTimeDisplay: "11:08",
       pageMessageTimeTh: "12/12/2569 11:08:00",
-    }, "เจ๊บี")).toEqual({
+    }, "เจ๊บี", "ชื่อลูกค้า")).toEqual({
       senderLabel: "🛒ร้าน:เจ๊บี",
       timeLabel: "11:08",
+    });
+  });
+
+  it("shows the authenticated responder when available, alongside the page", () => {
+    expect(getChatBubbleMetadata({
+      direction: "outbound",
+      senderType: "page",
+      sentBy: "แอดมินเอ",
+      pageMessageTimeTh: "12/12/2569 11:08:00",
+    }, "เจ๊บี")).toEqual({
+      senderLabel: "ส่งโดย:แอดมินเอ · 🛒ร้าน:เจ๊บี",
+      timeLabel: "12/12/2569 11:08:00",
     });
   });
 
@@ -26,25 +38,14 @@ describe("getChatBubbleMetadata", () => {
     });
   });
 
-  it("uses the customer-specific ROOM2 Thai timestamp for incoming bubbles", () => {
-    expect(getChatBubbleMetadata({
-      direction: "inbound",
-      customerMessageTimeTh: "12/12/2569 11:07:00",
-      timeTh: "12/12/2569 11:08:00",
-    }, "เจ๊บี")).toEqual({
-      senderLabel: "ลูกค้า",
-      timeLabel: "12/12/2569 11:07:00",
-    });
-  });
-
-  it("uses time_th only when the speaker-specific ROOM2 value is absent", () => {
+  it("hides incoming customer names on the bubble", () => {
     expect(getChatBubbleMetadata({
       direction: "inbound",
       senderName: "พงศกร จัดการ",
-      timeTh: "12/12/2569 11:08:00",
-    }, "เจ๊บี")).toEqual({
-      senderLabel: "พงศกร จัดการ",
-      timeLabel: "12/12/2569 11:08:00",
+      customerMessageTimeTh: "12/12/2569 11:07:00",
+    }, "เจ๊บี", "พงศกร จัดการ")).toEqual({
+      senderLabel: "",
+      timeLabel: "12/12/2569 11:07:00",
     });
   });
 
@@ -59,7 +60,7 @@ describe("getChatBubbleMetadata", () => {
       created_at: "2026-12-12T04:26:00.000Z",
     } as any, "เจ๊บี")).toEqual({
       senderLabel: "🛒ร้าน:เจ๊บี",
-      timeLabel: "เวลาไม่ระบุ",
+      timeLabel: "",
     });
   });
 

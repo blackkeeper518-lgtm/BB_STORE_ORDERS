@@ -426,6 +426,34 @@ describe("ChatHub read contract v5", () => {
     expect(reconcileOptimisticMessages(optimistic, persistedSameMessage)).toEqual([]);
   });
 
+  it("keeps an unconfirmed optimistic message across another room refresh", () => {
+    const optimistic = [{ id: "optimistic-2", page_id: "page-1", thread_id: "thread-1", messageId: "meta-new", text: "ตอบแล้ว", direction: "outbound" }];
+    const otherRoomSameProviderId = [{ page_id: "page-1", thread_id: "thread-2", messageId: "meta-new", text: "ตอบแล้ว", direction: "outbound" }];
+
+    expect(reconcileOptimisticMessages(optimistic, otherRoomSameProviderId)).toEqual(optimistic);
+  });
+
+  it("reconciles only with a renderable persisted row from the same room and provider id", () => {
+    const optimistic = [{ id: "optimistic-3", page_id: "page-1", thread_id: "thread-1", messageId: "meta-new", text: "ตอบแล้ว", direction: "outbound" }];
+    const persisted = [{ page_id: "page-1", thread_id: "thread-1", messageId: "meta-new", text: "ตอบแล้ว", direction: "outbound" }];
+
+    expect(reconcileOptimisticMessages(optimistic, persisted)).toEqual([]);
+  });
+
+  it("keeps the optimistic bubble while a matching history row has no renderable content", () => {
+    const optimistic = [{ id: "optimistic-4", page_id: "page-1", thread_id: "thread-1", messageId: "meta-new", text: "ตอบแล้ว", direction: "outbound" }];
+    const incompleteHistoryRow = [{ page_id: "page-1", thread_id: "thread-1", messageId: "meta-new", text: "", direction: "outbound" }];
+
+    expect(reconcileOptimisticMessages(optimistic, incompleteHistoryRow)).toEqual(optimistic);
+  });
+
+  it("reconciles a matching image message when its attachment is renderable", () => {
+    const optimistic = [{ id: "optimistic-5", page_id: "page-1", thread_id: "thread-1", messageId: "meta-image", text: "ส่งรูปภาพ", direction: "outbound" }];
+    const persistedImage = [{ page_id: "page-1", thread_id: "thread-1", messageId: "meta-image", direction: "outbound", attachmentsJson: '[{"url":"https://example.com/photo.jpg"}]' }];
+
+    expect(reconcileOptimisticMessages(optimistic, persistedImage)).toEqual([]);
+  });
+
   it("uses the per-message text and time for bubbles instead of room snapshots", () => {
     const row = {
       _source_table: CHAT_CUSTOMER_TABLE,

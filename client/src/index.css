@@ -1108,13 +1108,15 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-conversation-header strong { color:#172b34; font-size:16px; }
 .mobile-inbox-conversation-header small { margin-top:3px; color:#7b8d91; font-size:11px; }
 .mobile-inbox-timeline { min-height:0; flex:1; overflow-y:auto; padding:18px 14px; background:#f1f6f5; }
+.mobile-inbox-time-separator { display:flex; justify-content:center; margin:14px 0 9px; }
+.mobile-inbox-time-separator time { max-width:90%; border:1px solid rgba(87,113,117,.16); border-radius:999px; padding:4px 10px; background:rgba(226,236,235,.9); color:#63777b; font-size:11px; line-height:1.2; text-align:center; }
 .mobile-inbox-message-row { display:flex; flex-direction:column; align-items:flex-start; margin:4px 0; }
 .mobile-inbox-message-row.is-outgoing { align-items:flex-end; }
 .mobile-inbox-message-select { display:inline-flex; align-items:center; gap:4px; min-height:24px; margin:4px 0 0 6px; padding:3px 8px; border:1px solid rgba(157,124,255,.32); border-radius:999px; background:rgba(19,14,34,.78); color:#c7b7ff; font-size:10px; font-weight:600; line-height:1.2; cursor:pointer; transition:background .16s ease,border-color .16s ease,color .16s ease; }
 .mobile-inbox-message-select:hover,.mobile-inbox-message-select.is-selected { border-color:rgba(255,79,154,.6); background:rgba(255,79,154,.13); color:#ffe0ef; }
 .mobile-inbox-message-select:focus-visible { outline:2px solid #f58bc3; outline-offset:2px; }
 .mobile-inbox-message.is-selected-for-order { outline:2px solid rgba(255,79,154,.75); outline-offset:2px; }
-.mobile-inbox-message { max-width:82%; border-radius:18px 18px 18px 5px; padding:10px 13px 7px; background:#fff; color:#243b43; box-shadow:0 1px 3px rgba(30,66,72,.1); }
+.mobile-inbox-message { position:relative; max-width:82%; border-radius:18px 18px 18px 5px; padding:10px 13px 7px; background:#fff; color:#243b43; box-shadow:0 1px 3px rgba(30,66,72,.1); }
 .mobile-inbox-message-row.is-outgoing .mobile-inbox-message { border-radius:18px 18px 5px 18px; background:#d9f2e8; }
 .mobile-inbox-message p { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px; line-height:1.45; }
 .mobile-inbox-message img { display:block; max-width:100%; max-height:min(52vh,420px); margin-top:4px; border-radius:8px; object-fit:contain; }
@@ -1122,9 +1124,11 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-message.is-media-only img { width:100%; max-width:360px; max-height:none; margin-top:0; border-radius:14px; object-fit:contain; }
 .mobile-inbox-message.is-media-only img + img { margin-top:6px; }
 .mobile-inbox-message time { display:block; margin-top:4px; color:#8a9a9c; font-size:10px; text-align:right; }
-.mobile-inbox-message-meta { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:baseline; gap:2px; margin-top:4px; color:#8a9a9c; font-size:10px; line-height:1.25; text-align:right; overflow-wrap:anywhere; }
+.mobile-inbox-message-meta { display:block; margin-top:5px; color:#66827c; font-size:10px; line-height:1.25; text-align:right; overflow-wrap:anywhere; }
 .mobile-inbox-message-meta strong { font-weight:600; }
-.mobile-inbox-message .mobile-inbox-message-meta time { display:inline; margin:0; color:inherit; font-size:inherit; text-align:inherit; }
+.mobile-inbox-message-tooltip { position:absolute; z-index:5; bottom:calc(100% + 7px); left:8px; max-width:min(80vw,360px); margin:0 !important; border:1px solid rgba(255,255,255,.75); border-radius:8px; padding:5px 8px; background:rgba(35,51,55,.94); color:#fff !important; font-size:11px !important; line-height:1.25; text-align:left !important; white-space:nowrap; box-shadow:0 4px 12px rgba(20,45,49,.2); opacity:0; transform:translateY(3px); pointer-events:none; transition:opacity .12s ease,transform .12s ease; }
+.mobile-inbox-message-row.is-outgoing .mobile-inbox-message-tooltip { right:8px; left:auto; }
+.mobile-inbox-message:hover .mobile-inbox-message-tooltip,.mobile-inbox-message:focus-within .mobile-inbox-message-tooltip { opacity:1; transform:translateY(0); }
 .mobile-inbox-composer { position:relative; flex:none; padding:8px 10px calc(9px + env(safe-area-inset-bottom)); border-top:1px solid #dce8e6; background:#fff; }
 .mobile-inbox-deck-bridge { position:fixed; z-index:-1; left:-10000px; top:-10000px; width:1px; height:1px; overflow:hidden; opacity:0; pointer-events:none; visibility:hidden; }
 .mobile-inbox-deck-bridge > section,.mobile-inbox-deck-bridge iframe { width:1px !important; height:1px !important; min-height:0 !important; }
