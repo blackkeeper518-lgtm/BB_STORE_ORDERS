@@ -93,6 +93,20 @@ n8n สร้างค่าเวลาจากเวลาของข้อ�
 
 Workflow อาจมีฟิลด์ tracking อยู่ใน payload ระหว่างทางได้ แต่ต้องส่ง `phone` มาด้วยเสมอเมื่อมี tracking และต้องตรงกับ phone ของ current order หลัง normalize ส่วน `chat_link_key` ใช้เขียน/merge เข้าการ์ดห้องเท่านั้น ห้ามนำฟิลด์เหล่านี้ไปสร้างหรือขยายแถวใน `CHAT_HUB`
 
+### ประกาศสำหรับโฟร์ส่งเลข
+
+Flow โฟร์ต้องทำตามลำดับนี้ทุกครั้ง:
+
+```text
+tracking payload + phone
+  → normalize phone เป็นเลข 10 หลัก
+  → phone match กับ current order เท่านั้น
+  → ผ่านแล้วจึงใช้ chat_link_key ระบุห้อง
+  → ส่งข้อความและบันทึกประวัติลง Pg_Chat
+```
+
+ถ้าไม่มี phone, phone ไม่ตรงกับ current order หรือชนได้มากกว่าหนึ่งรายการ ให้หยุดส่งและเข้า queue ตรวจสอบ ห้าม fallback ไปชนด้วย `order_number`, ข้อความ preview, tracking number หรือ `chat_link_key` เพียงอย่างเดียว
+
 ROOM2 อ่านจาก CHAT Supabase บัญชีของ ROOM2 เท่านั้น:
 
 - `Cust_Chat⭐BINARY_xXx_STAR`
