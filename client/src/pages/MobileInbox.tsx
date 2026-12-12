@@ -680,7 +680,21 @@ export default function MobileInbox() {
           void showChatNotifications(changedForPage);
         }
         const rooms = new Map(result.changed.map(item => [item.threadKey, item]));
-        for (const item of rooms.values()) void refreshRoomOnce(item.pageId, item.threadId);
+        for (const item of rooms.values()) {
+          // Promote from the bell event first so the card moves immediately,
+          // even while full room hydration is still in flight. The refresh
+          // below then replaces the preview with the canonical room snapshot.
+          commitChatHubRows(current => promoteChatHubRoomSnapshot(current, {
+            page_id: item.pageId,
+            thread_id: item.threadId,
+            occurred_at: new Date(item.updatedAt).toISOString(),
+            preview: item.message,
+            page_name: item.pageName,
+            facebook_name: item.customerName,
+            source_table: "inbox_alerts",
+          }, CHAT_HUB_MAX_ROOM_COUNT) as ChatHubRow[]);
+          void refreshRoomOnce(item.pageId, item.threadId);
+        }
         consecutiveFailures = 0;
       } catch {
         consecutiveFailures = Math.min(consecutiveFailures + 1, 4);

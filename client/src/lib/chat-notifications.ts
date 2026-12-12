@@ -192,6 +192,29 @@ function compareRowIds(left: string, right: string): number {
   return left.localeCompare(right, undefined, { numeric: true });
 }
 
+function eventTimeMs(value: unknown): number | null {
+  const parsed = Date.parse(String(value ?? "").trim());
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function formatNotificationEventTime(occurredAt: unknown, fallback: unknown): string | null {
+  const timestamp = eventTimeMs(occurredAt);
+  if (timestamp === null) {
+    const legacy = String(fallback ?? "").trim();
+    return legacy || null;
+  }
+  return new Intl.DateTimeFormat("th-TH", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(timestamp));
+}
+
 export function reconcileChatNotificationRows(
   state: ChatNotificationState,
   rows: Array<Record<string, unknown>>,
@@ -242,6 +265,8 @@ export function reconcileChatNotificationRows(
       return kind !== "order" || item.messageId === messageId;
     });
     const existing = existingIndex >= 0 ? pending[existingIndex] : null;
+    const occurredAt = String(row.occurred_at ?? "").trim();
+    const eventTimestamp = eventTimeMs(occurredAt);
     const notification: ChatNotification = {
       key: existing?.key ?? (kind === "order" ? `${threadKey}:order:${messageId || rowId}` : `${threadKey}:${now}`),
       threadKey,
@@ -251,10 +276,13 @@ export function reconcileChatNotificationRows(
       customerName: String(row.facebook_name ?? "").trim(),
       message: text || (orderNumber ? `ออเดอร์ ${orderNumber}` : kind === "order" ? "มีออเดอร์ใหม่" : "ส่งไฟล์แนบ"),
       messageId,
-      messageAt: String(row.alert_time_display ?? "").trim() || String(row.occurred_at ?? "").trim() || null,
+      // occurred_at is the canonical event time. alert_time_display is only a
+      // fallback because it can be stale after an alert is retried.
+      messageAt: formatNotificationEventTime(occurredAt, row.alert_time_display),
       orderNumber,
       count: (existing?.count ?? 0) + 1,
-      updatedAt: now,
+      // Sort and hydrate by the event time, not by the polling time.
+      updatedAt: eventTimestamp ?? now,
       kind,
     };
     if (existingIndex >= 0) pending[existingIndex] = notification;

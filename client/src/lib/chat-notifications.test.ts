@@ -43,6 +43,20 @@ describe("chat notification reconciliation", () => {
     expect(result.state.pending).toEqual([]);
   });
 
+  it("shows the latest occurred_at time instead of a stale alert display time", () => {
+    const baseline = reconcileChatNotificationRows(initial, [], 100, "10").state;
+    const result = reconcileChatNotificationRows(baseline, [{
+      ...alertRow(11, "new_message", "message-11", "ข้อความล่าสุด"),
+      occurred_at: "2026-12-12T13:16:36.000Z",
+      alert_time_display: "11/12/2569 10:00:00",
+    }], 200, "11");
+
+    expect(result.state.pending[0]).toMatchObject({
+      messageAt: "12/12/2569 20:16:36",
+      updatedAt: Date.parse("2026-12-12T13:16:36.000Z"),
+    });
+  });
+
   it("hydrates baseline new_order alerts into the unread count without replaying sounds", () => {
     const result = reconcileChatNotificationRows(initial, [
       { ...alertRow(920, "new_order", "order-today", "COD 250"), order_number: "ORD-920", _baseline_order: true },
