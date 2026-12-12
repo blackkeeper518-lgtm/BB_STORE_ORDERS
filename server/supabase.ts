@@ -619,7 +619,6 @@ const CHAT_HUB_SELECT = [
   "thread_id", "customer_id", "customer_name", "recipient_id", "facebook_name", "profile_picture_url",
   "message_row_id", "message_id", "dedupe_key", "chat_link_key", "parcel_status_emoji", "speaker", "is_sent",
   "time", "occurred_at", "time_th", "message_time_display", "customer_message_time_th", "page_message_time_th", "has_attachment", "attachment_type", "preview",
-  "phone", "tracking_number", "drakside_tracking_message", "facebook_tracking_message", "order_number", "order_number_display", "order_time", "order_time_display", "cod_amount", "manus_for_packer", "shipping_carrier",
 ].join(",");
 const CHAT_HUB_INITIAL_ROOMS = 100;
 const CHAT_HUB_MAX_ROOMS = 500;
