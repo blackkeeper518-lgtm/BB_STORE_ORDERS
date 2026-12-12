@@ -1122,6 +1122,9 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-message.is-media-only img { width:100%; max-width:360px; max-height:none; margin-top:0; border-radius:14px; object-fit:contain; }
 .mobile-inbox-message.is-media-only img + img { margin-top:6px; }
 .mobile-inbox-message time { display:block; margin-top:4px; color:#8a9a9c; font-size:10px; text-align:right; }
+.mobile-inbox-message-meta { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:baseline; gap:2px; margin-top:4px; color:#8a9a9c; font-size:10px; line-height:1.25; text-align:right; overflow-wrap:anywhere; }
+.mobile-inbox-message-meta strong { font-weight:600; }
+.mobile-inbox-message .mobile-inbox-message-meta time { display:inline; margin:0; color:inherit; font-size:inherit; text-align:inherit; }
 .mobile-inbox-composer { position:relative; flex:none; padding:8px 10px calc(9px + env(safe-area-inset-bottom)); border-top:1px solid #dce8e6; background:#fff; }
 .mobile-inbox-deck-bridge { position:fixed; z-index:-1; left:-10000px; top:-10000px; width:1px; height:1px; overflow:hidden; opacity:0; pointer-events:none; visibility:hidden; }
 .mobile-inbox-deck-bridge > section,.mobile-inbox-deck-bridge iframe { width:1px !important; height:1px !important; min-height:0 !important; }
