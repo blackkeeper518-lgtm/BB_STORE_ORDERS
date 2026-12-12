@@ -20,7 +20,7 @@ ROOM 02 ไม่ใช้ Order Project, Parcel Project หรือ Private Va
 | `chat_order_inbox_current` | current order/tracking ต่อห้อง | enrich การ์ด, นับออเดอร์, อ่านข้อความจ่อเลข |
 | notification/inbox alerts | กระดิ่งและ cursor | แจ้งเตือนเท่านั้น ไม่ใช่ source ของการ์ดห้องหรือ order count |
 
-`CHAT_HUB` เป็น source ของจำนวนห้อง การเรียงห้องพื้นฐาน และการเปิดห้อง หากไม่มีแถวใน `CHAT_HUB` แต่มี current order ที่มี `chat_link_key` ระบบสร้าง synthetic room ได้หนึ่งใบต่อหนึ่งคีย์เท่านั้น
+`CHAT_HUB` เป็น source เดียวของการ์ดแท็บหลัก จำนวนห้อง การเรียงห้องพื้นฐาน และการเปิดห้อง หากมี current order/tracking แต่ไม่มีแถวใน `CHAT_HUB` ระบบจะอัปเดตข้อมูลเงียบ ๆ แล้วไม่สร้างการ์ดใหม่ ข้อมูลนั้นจะปรากฏเมื่อห้องเข้ามาใน `CHAT_HUB` หรือเมื่อผู้ดูแลเปิดแท็บที่อ่าน source นั้นโดยตรง
 
 `chat_order_inbox_current` เป็นตารางถาวรหนึ่งแถวต่อหนึ่งห้องออเดอร์ปัจจุบัน ใช้ `order_inbox_id` เป็น identity และใช้ `chat_link_key` เป็น unique room key ของ current order/tracking
 
@@ -47,8 +47,9 @@ chat_link_key = 1064404466767377_t_2509013922921188
 3. ห้ามสร้างการ์ดใหม่เพราะมี notification เพิ่ม
 4. ห้ามสร้างการ์ดใหม่เพราะมี tracking message เพิ่ม
 5. ถ้า `CHAT_HUB` และ `chat_order_inbox_current` มีห้องเดียวกัน ให้ merge เป็นการ์ดเดิม
-6. ถ้าไม่มี `chat_link_key` ให้ fallback ด้วยคู่ `page_id + thread_id` แล้วสร้าง canonical key ก่อนนำไปใช้งาน
-7. `message_id` และ `message_row_id` เป็นคีย์ของข้อความ ไม่ใช่คีย์ห้อง
+6. ถ้ามีเฉพาะ `chat_order_inbox_current` ห้ามสร้างการ์ดในแท็บทั้งหมด
+7. ถ้าไม่มี `chat_link_key` ให้ fallback ด้วยคู่ `page_id + thread_id` แล้วสร้าง canonical key ก่อนนำไปใช้งาน
+8. `message_id` และ `message_row_id` เป็นคีย์ของข้อความ ไม่ใช่คีย์ห้อง
 
 ใน client การ map ห้องใช้คีย์ runtime แบบ `page_id:thread_id` ได้ แต่ข้อมูลถาวรและการ join ระหว่างตารางต้องยึด `chat_link_key`
 
@@ -70,7 +71,7 @@ Server ใช้ `CHAT_HUB` เป็นรายการหลัก และ
 
 ห้ามส่ง service role key ไป browser ทุกกรณี Browser เรียก server route หรือ tRPC เท่านั้น
 
-ถ้า current row ไม่มีห้องใน `CHAT_HUB` ให้สร้าง synthetic room โดยใช้ข้อมูลของ current row เป็นข้อมูลเสริมของห้องเดียวกัน การสร้าง synthetic room ต้องเกิดได้สูงสุดหนึ่งครั้งต่อ `chat_link_key`
+ถ้า current row ไม่มีห้องใน `CHAT_HUB` ให้เก็บการอัปเดตไว้แบบเงียบ ๆ ห้ามใช้ current row เป็นเหตุผลในการเพิ่มการ์ดในรายการหลัก การ์ดจะเกิดจาก `CHAT_HUB` เท่านั้น
 
 ## 5. การอ่าน full history ของห้อง
 

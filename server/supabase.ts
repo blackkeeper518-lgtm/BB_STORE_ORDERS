@@ -674,11 +674,12 @@ function mergeChatRoomAlerts(hubRows: Array<Record<string, unknown>>, alertRows:
     const key = chatRoomJoinKey(alert) || `room:${String(alert.page_id ?? "").trim()}:${String(alert.thread_id ?? alert.threadId ?? "").trim()}`;
     const trackingAlert = alerts.find(item => String(item.tracking_number ?? "").trim() || String(item.drakside_tracking_message ?? "").trim() || String(item.facebook_tracking_message ?? "").trim() || trackingNumberFromAlertPreview(item.preview));
     const orderAlert = alerts.find(item => String(item.order_number ?? "").trim());
-    const orderTimeDisplay = String(orderAlert?.order_time_display ?? alert.order_time_display ?? "").trim();
-    const occurredAt = alert.occurred_at ?? orderAlert?.occurred_at ?? null;
     const preview = String(trackingAlert?.preview ?? alert.preview ?? trackingAlert?.facebook_tracking_message ?? trackingAlert?.drakside_tracking_message ?? "").trim();
     const trackingNumber = String(trackingAlert?.tracking_number ?? "").trim() || trackingNumberFromAlertPreview(trackingAlert?.preview ?? preview);
     const orderNumber = String(orderAlert?.order_number ?? orderAlert?.order_number_display ?? alert.order_number ?? alert.order_number_display ?? "").trim();
+    // CHAT_HUB owns the room-card identity, preview and clock. The current
+    // order row only enriches an existing card; it must never move or create
+    // a room card by changing CHAT_HUB's occurred_at/message fields.
     const fields: Record<string, unknown> = {
       chat_link_key: alert.chat_link_key ?? null,
       order_number: orderNumber || null,
@@ -704,9 +705,6 @@ function mergeChatRoomAlerts(hubRows: Array<Record<string, unknown>>, alertRows:
       order_time: orderAlert?.order_time ?? alert.order_time ?? null,
       order_time_display: orderAlert?.order_time_display ?? orderAlert?.alert_time_display ?? orderAlert?.occurred_at ?? alert.order_time_display ?? alert.alert_time_display ?? alert.occurred_at ?? null,
       cod_amount: orderAlert?.cod_amount ?? alert.cod_amount ?? null,
-      occurred_at: occurredAt,
-      page_name: alert.page_name ?? null,
-      facebook_name: alert.facebook_name ?? null,
     };
     const fallbackRoomKey = `room:${String(alert.page_id ?? "").trim()}:${String(alert.thread_id ?? alert.threadId ?? "").trim()}`;
     const existing = rowByJoinKey.get(key) ?? rowByJoinKey.get(fallbackRoomKey);
@@ -714,18 +712,6 @@ function mergeChatRoomAlerts(hubRows: Array<Record<string, unknown>>, alertRows:
       for (const [field, value] of Object.entries(fields)) {
         if (value != null && String(value).trim()) existing[field] = value;
       }
-    } else if (key) {
-      const synthetic = {
-        ...alert,
-        ...fields,
-        preview,
-        message_time_display: String(alert.message_time_display ?? orderTimeDisplay ?? occurredAt ?? "").trim() || null,
-        speaker: "page",
-        is_sent: true,
-        _source_table: CHAT_HUB_VIEW,
-      };
-      rows.push(synthetic);
-      rowByJoinKey.set(key, synthetic);
     }
   }
   return rows;

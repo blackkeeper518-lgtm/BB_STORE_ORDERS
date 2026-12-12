@@ -147,6 +147,26 @@ describe("ChatHub read contract v5", () => {
     });
   });
 
+  it("does not create a room card from a current order row without CHAT_HUB", async () => {
+    vi.stubEnv("CHAT_SUPABASE_URL", "https://zxmczmgmtbnammtljdls.supabase.co");
+    vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-chat-service-role-key");
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes(encodeURIComponent("chat_order_inbox_current"))) {
+        return new Response(JSON.stringify([{
+          order_inbox_id: 88, page_id: "page-only", thread_id: "thread-only",
+          chat_link_key: "page-only_thread-only", order_number: "ORD-ONLY",
+          tracking_number: "TH-ONLY", facebook_tracking_status: "⚡SENT",
+          occurred_at: "2026-12-13T00:00:00.000Z",
+        }]), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+    });
+
+    const rows = await fetchChatThreadRows(undefined, "mobile");
+    expect(rows).toEqual([]);
+  });
+
   it("cannot redirect Chat reads with a legacy credential argument", async () => {
     vi.stubEnv("CHAT_SUPABASE_URL", "https://server-chat.supabase.co");
     vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "server-chat-key");
