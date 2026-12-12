@@ -20,7 +20,7 @@ import { applySharedDeckHighlights, selectFeaturedDeckImageProducts } from "@/li
 import { useChatProductHighlights } from "@/hooks/useChatProductHighlights";
 import { CYBER_FRAME_EVENT, CYBER_FRAME_OPTIONS, readCyberFrame, readCyberFrameRooms, saveCyberFrame, saveCyberFrameRoom } from "@/lib/cyber-frame";
 import { CYBER_THEME_PRESETS, readCyberTheme, saveCyberTheme, type CyberTheme } from "@/lib/theme-lab";
-import { CHAT_NOTIFICATION_EVENT, countUnreadChatMessages, getPendingChatNotificationRooms, isChatNotificationSoundEnabled, markChatNotificationsRead, playChatNotificationSound, readChatNotificationState, reconcileChatNotificationRows, setChatNotificationSound, setChatNotificationSoundEnabled, unlockChatNotificationAudio, writeChatNotificationState, type ChatNotification } from "@/lib/chat-notifications";
+import { CHAT_NOTIFICATION_EVENT, countUnreadChatMessages, getChatNotificationBusinessDay, getPendingChatNotificationRooms, isChatNotificationSoundEnabled, markChatNotificationsRead, playChatNotificationSound, readChatNotificationState, reconcileChatNotificationRows, setChatNotificationSound, setChatNotificationSoundEnabled, unlockChatNotificationAudio, writeChatNotificationState, type ChatNotification } from "@/lib/chat-notifications";
 import { getOrderFilterRoomKeys } from "@/lib/chat-room-filters";
 import { metaTransientSendNotice } from "@/lib/meta-send-notice";
 import { buildMetaConversationUrl } from "@/lib/meta-inbox";
@@ -651,7 +651,9 @@ export default function MobileInbox() {
     const poll = async () => {
       try {
         const current = readChatNotificationState();
-        const response = await pollNotifications({ afterRowId: current.cursorRowId });
+        const businessDay = getChatNotificationBusinessDay();
+        const includeOrderBaseline = current.orderBaselineBusinessDay !== businessDay;
+        const response = await pollNotifications({ afterRowId: current.cursorRowId, includeOrderBaseline });
         if (cancelled) return;
         const pageNameById = new Map(chatHubRowsRef.current
           .map(row => [String(row.page_id ?? "").trim(), String(row.page_name ?? "").trim()] as const)
@@ -661,8 +663,12 @@ export default function MobileInbox() {
           return { ...row, page_name: String(row.page_name ?? "").trim() || pageNameById.get(pageId) || pageId || "ไม่ระบุเพจ" };
         });
         const result = reconcileChatNotificationRows(current, notificationRows, Date.now(), response.cursorRowId);
-        writeChatNotificationState(result.state);
-        setChatNotificationItems(result.state.pending);
+        const nextState = {
+          ...result.state,
+          orderBaselineBusinessDay: response.orderBaselineIncluded ? businessDay : current.orderBaselineBusinessDay,
+        };
+        writeChatNotificationState(nextState);
+        setChatNotificationItems(nextState.pending);
         const changedForPage = pageFilter === "all" ? result.changed : result.changed.filter(item => item.pageId === pageFilter);
         if (changedForPage.length) {
           playChatNotificationSound();

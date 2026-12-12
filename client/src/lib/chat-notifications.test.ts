@@ -43,6 +43,25 @@ describe("chat notification reconciliation", () => {
     expect(result.state.pending).toEqual([]);
   });
 
+  it("hydrates baseline new_order alerts into the unread count without replaying sounds", () => {
+    const result = reconcileChatNotificationRows(initial, [
+      { ...alertRow(920, "new_order", "order-today", "COD 250"), order_number: "ORD-920", _baseline_order: true },
+    ], 100, "900");
+
+    expect(result.newMessageCount).toBe(0);
+    expect(result.changed).toEqual([]);
+    expect(result.state.cursorRowId).toBe("900");
+    expect(countUnreadChatEvents(result.state, "order")).toBe(1);
+    expect(result.state.pending[0]).toMatchObject({ kind: "order", orderNumber: "ORD-920", count: 1 });
+
+    const resumed = reconcileChatNotificationRows(result.state, [
+      alertRow(920, "new_order", "order-today", "COD 250"),
+      alertRow(901, "new_message", "message-new", "ข้อความใหม่"),
+    ], 200, "920");
+    expect(resumed.changed.map(item => item.kind)).toEqual(["message"]);
+    expect(countUnreadChatEvents(resumed.state, "order")).toBe(1);
+  });
+
   it("accepts only inbox_alerts and ignores source-table rows", () => {
     const result = reconcileChatNotificationRows(initial, [{
       _source_table: "Cust_Chat⭐BINARY_xXx_STAR",

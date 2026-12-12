@@ -48,7 +48,7 @@ describe("Chat server-only credentials", () => {
     expect(result.checked).toContain("Pg_Chat⭐BINARY_xXx_STAR");
   });
 
-  it("uses the latest message_row_id as the initial baseline with server credentials", async () => {
+  it("uses the latest alert_id as the initial cursor with server credentials", async () => {
     vi.stubEnv("CHAT_SUPABASE_URL", "https://server-chat.supabase.co");
     vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "server-chat-key");
     const requests: Array<{ url: string; init?: RequestInit }> = [];
@@ -64,8 +64,44 @@ describe("Chat server-only credentials", () => {
     expect(decodeURIComponent(url.pathname)).toContain("inbox_alerts");
     expect(url.searchParams.get("select")).toBe("alert_id");
     expect(url.searchParams.get("order")).toBe("alert_id.desc");
-    expect(result).toEqual({ rows: [], cursorRowId: "900" });
+    expect(result).toEqual({ rows: [], cursorRowId: "900", orderBaselineIncluded: false });
     expect(new Headers(requests[0].init?.headers).get("Authorization")).toBe("Bearer server-chat-key");
+  });
+
+  it("loads only today's new_order rows as a silent baseline while keeping the latest alert cursor", async () => {
+    vi.stubEnv("CHAT_SUPABASE_URL", "https://server-chat.supabase.co");
+    vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "server-chat-key");
+    const requests: Array<{ url: string; init?: RequestInit }> = [];
+    const order = {
+      alert_id: 920,
+      dedupe_key: "order|page-1|thread-1|ORD-TODAY",
+      alert_type: "new_order",
+      page_id: "page-1",
+      thread_id: "thread-1",
+      preview: "COD 250",
+      order_number: "ORD-TODAY",
+      occurred_at: "2026-12-12T03:00:00.000Z",
+    };
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      requests.push({ url, init });
+      const params = new URL(url).searchParams;
+      const payload = params.get("select") === "alert_id" ? [{ alert_id: 900 }] : [order];
+      return new Response(JSON.stringify(payload), { status: 200, headers: { "content-type": "application/json" } });
+    });
+
+    const result = await appRouter.createCaller(context()).chat.pollNotifications({ afterRowId: null, includeOrderBaseline: true });
+
+    expect(requests).toHaveLength(2);
+    const baselineUrl = new URL(requests.map(request => request.url).find(url => new URL(url).searchParams.get("alert_type") === "eq.new_order")!);
+    expect(baselineUrl.searchParams.get("occurred_at")).toMatch(/^gte\.\d{4}-\d{2}-\d{2}T17:00:00\.000Z$/);
+    expect(baselineUrl.searchParams.get("order")).toBe("occurred_at.desc,alert_id.desc");
+    expect(baselineUrl.searchParams.get("limit")).toBe("500");
+    expect(result).toEqual({
+      rows: [{ ...order, _source_table: "inbox_alerts", _baseline_order: true }],
+      cursorRowId: "900",
+      orderBaselineIncluded: true,
+    });
   });
 
   it("reads at most 50 alert rows after the alert cursor", async () => {

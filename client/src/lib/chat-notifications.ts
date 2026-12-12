@@ -23,6 +23,7 @@ export type ChatNotificationState = {
   seenMessageKeys: string[];
   pending: ChatNotification[];
   businessDay?: string;
+  orderBaselineBusinessDay?: string;
 };
 
 // v3 resets cursors created by the old Cust/Pg message-row polling contract.
@@ -110,6 +111,10 @@ function bangkokBusinessDay(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 
+export function getChatNotificationBusinessDay(now = new Date()): string {
+  return bangkokBusinessDay(now);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
@@ -139,6 +144,7 @@ export function readChatNotificationState(projectUrl?: string): ChatNotification
       seenMessageKeys,
       pending,
       businessDay: typeof value.businessDay === "string" ? value.businessDay : undefined,
+      orderBaselineBusinessDay: typeof value.orderBaselineBusinessDay === "string" ? value.orderBaselineBusinessDay : undefined,
     };
   } catch {
     return emptyState();
@@ -203,8 +209,9 @@ export function reconcileChatNotificationRows(
   for (const row of rows) {
     const isAlertRow = String(row._source_table ?? "") === ALERTS_TABLE;
     if (!isAlertRow) continue;
+    const isBaselineOrder = row._baseline_order === true;
     const rowId = usableIdentifier(row.alert_id);
-    if (/^\d+$/.test(rowId) && compareRowIds(rowId, nextCursorRowId) > 0) nextCursorRowId = rowId;
+    if (!isBaselineOrder && /^\d+$/.test(rowId) && compareRowIds(rowId, nextCursorRowId) > 0) nextCursorRowId = rowId;
     const text = String(row.preview ?? "").trim();
     const orderNumber = usableIdentifier(row.order_number) || null;
     const alertType = String(row.alert_type ?? "").trim().toLowerCase();
@@ -227,7 +234,7 @@ export function reconcileChatNotificationRows(
     const seenKey = `${pageId}:${threadId}:${messageId || rowId}`;
     if (seenMessageKeys.has(seenKey)) continue;
     seenMessageKeys.add(seenKey);
-    if (!state.initialized) continue;
+    if (!state.initialized && !(isBaselineOrder && kind === "order")) continue;
 
     const threadKey = `${pageId}:${threadId}`;
     const existingIndex = pending.findIndex(item => {
@@ -252,8 +259,10 @@ export function reconcileChatNotificationRows(
     };
     if (existingIndex >= 0) pending[existingIndex] = notification;
     else pending.push(notification);
-    changed.push(notification);
-    newMessageCount += 1;
+    if (!isBaselineOrder) {
+      changed.push(notification);
+      newMessageCount += 1;
+    }
   }
 
   const responseCursor = usableIdentifier(observedCursorRowId);
@@ -266,6 +275,7 @@ export function reconcileChatNotificationRows(
     seenMessageKeys: Array.from(seenMessageKeys).slice(-5000),
     pending: pending.slice(0, 500),
     businessDay: currentBusinessDay,
+    orderBaselineBusinessDay: state.orderBaselineBusinessDay,
   };
   return { state: nextState, newMessageCount, changed };
 }

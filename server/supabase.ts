@@ -691,14 +691,41 @@ export function room2EventTimeFields(occurredAt: Date) {
     page_message_time_th: fullThai,
   };
 }
-export async function fetchChatNotificationRows(afterRowId: string | null, credentials?: ChatSupabaseCredentials) {
+function bangkokDayStartIso(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const part = (type: string) => Number(parts.find(item => item.type === type)?.value);
+  return new Date(Date.UTC(part("year"), part("month") - 1, part("day")) - 7 * 60 * 60 * 1000).toISOString();
+}
+
+export async function fetchChatNotificationRows(afterRowId: string | null, credentials?: ChatSupabaseCredentials, includeOrderBaseline = false) {
   const notificationLimit = 50;
+  const orderBaselineLimit = 500;
   const select = "alert_id,dedupe_key,alert_type,page_id,page_name,thread_id,facebook_name,preview,order_number,occurred_at,alert_time_display";
+  const loadOrderBaseline = () => {
+    if (!includeOrderBaseline) return Promise.resolve([] as Array<Record<string, unknown>>);
+    const query = new URLSearchParams({
+      select,
+      alert_type: "eq.new_order",
+      occurred_at: `gte.${bangkokDayStartIso()}`,
+      order: "occurred_at.desc,alert_id.desc",
+      limit: String(orderBaselineLimit),
+    });
+    return supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("inbox_alerts")}?${query.toString()}`, "chat", credentials);
+  };
   if (afterRowId === null) {
     const query = new URLSearchParams({ select: "alert_id", order: "alert_id.desc", limit: "1" });
-    const latestRows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("inbox_alerts")}?${query.toString()}`, "chat", credentials);
+    const [latestRows, baselineOrders] = await Promise.all([
+      supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("inbox_alerts")}?${query.toString()}`, "chat", credentials),
+      loadOrderBaseline(),
+    ]);
     const latest = String(latestRows[0]?.alert_id ?? "0");
-    return { rows: [], cursorRowId: /^\d+$/.test(latest) ? latest : "0" };
+    const rows = baselineOrders.map(row => ({ ...row, _source_table: "inbox_alerts", _baseline_order: true }));
+    return { rows, cursorRowId: /^\d+$/.test(latest) ? latest : "0", orderBaselineIncluded: includeOrderBaseline };
   }
   if (!/^\d+$/.test(afterRowId)) throw new Error("Chat notification cursor ไม่ถูกต้อง");
 
@@ -708,15 +735,25 @@ export async function fetchChatNotificationRows(afterRowId: string | null, crede
     order: "alert_id.asc",
     limit: String(notificationLimit),
   });
-  const page = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("inbox_alerts")}?${query.toString()}`, "chat", credentials);
+  const [page, baselineOrders] = await Promise.all([
+    supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("inbox_alerts")}?${query.toString()}`, "chat", credentials),
+    loadOrderBaseline(),
+  ]);
   if (!Array.isArray(page)) throw new Error("Chat notification response ไม่ใช่รายการข้อมูล");
 
-  const rows = page.map(row => ({ ...row, _source_table: "inbox_alerts" }));
+  const mergedRows = new Map<string, Record<string, unknown>>();
+  for (const row of baselineOrders) {
+    mergedRows.set(String(row.alert_id ?? row.dedupe_key ?? mergedRows.size), { ...row, _source_table: "inbox_alerts", _baseline_order: true });
+  }
+  for (const row of page) {
+    mergedRows.set(String(row.alert_id ?? row.dedupe_key ?? mergedRows.size), { ...row, _source_table: "inbox_alerts" });
+  }
+  const rows = Array.from(mergedRows.values());
   const cursorRowId = page
     .map(row => String(row.alert_id ?? ""))
     .filter(value => /^\d+$/.test(value))
     .sort((a, b) => BigInt(b) > BigInt(a) ? 1 : BigInt(b) < BigInt(a) ? -1 : 0)[0] ?? afterRowId;
-  return { rows, cursorRowId };
+  return { rows, cursorRowId, orderBaselineIncluded: includeOrderBaseline };
 }
 const CHAT_ACTIVITY_COMMON_SELECT = [
   "message_row_id", "page_id", "page_name", "portal_key", "thread_id", "customer_id", "customer_name",
