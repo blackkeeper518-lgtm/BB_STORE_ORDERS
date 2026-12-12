@@ -238,7 +238,7 @@ export default function ChatHub() {
         chatHubStageLoadedRef.current = Math.min(CHAT_HUB_MAX_ROOM_COUNT, chatHubStageLoadedRef.current + result.rows.length);
         const nextLimit = nextChatHubStageBatchSize(chatHubStageLoadedRef.current);
         if (result.rows.length > 0 && nextLimit > 0 && chatHubStageCursorRef.current) {
-          chatHubStageTimerRef.current = window.setTimeout(() => { chatHubStageTimerRef.current = null; void fetchChatHubStage(nextLimit, `staged +${nextLimit} every 2 minutes`, chatHubStageCursorRef.current); }, CHAT_HUB_STAGE_INTERVAL_MS);
+          chatHubStageTimerRef.current = window.setTimeout(() => { chatHubStageTimerRef.current = null; void fetchChatHubStage(nextLimit, `staged +${nextLimit} every 3 minutes`, chatHubStageCursorRef.current); }, CHAT_HUB_STAGE_INTERVAL_MS);
         }
       }
       const elapsed = Math.round(performance.now() - started);

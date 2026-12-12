@@ -620,8 +620,8 @@ const CHAT_HUB_SELECT = [
   "message_row_id", "message_id", "dedupe_key", "chat_link_key", "parcel_status_emoji", "speaker", "is_sent",
   "time", "occurred_at", "time_th", "message_time_display", "customer_message_time_th", "page_message_time_th", "has_attachment", "attachment_type", "preview",
 ].join(",");
-const CHAT_HUB_INITIAL_ROOMS = 50;
-const CHAT_HUB_MAX_ROOMS = 300;
+const CHAT_HUB_INITIAL_ROOMS = 100;
+const CHAT_HUB_MAX_ROOMS = 500;
 type ChatHubPageInput = { limit: number; afterOccurredAt?: string | null };
 export async function fetchChatThreadRows(credentials?: ChatSupabaseCredentials, _surface: "web" | "mobile" = "web") {
   const result = await fetchChatThreadRowsPage({ limit: CHAT_HUB_INITIAL_ROOMS }, credentials);

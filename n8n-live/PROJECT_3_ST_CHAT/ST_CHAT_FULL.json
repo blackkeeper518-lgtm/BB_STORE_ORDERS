@@ -120,7 +120,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://phkmzzwrakrtwsoccajh.supabase.co/rest/v1/Pg_Chat⭐BINARY_xXx_STAR?on_conflict=chat_link_key",
+        "url": "https://phkmzzwrakrtwsoccajh.supabase.co/rest/v1/Pg_Chat⭐BINARY_xXx_STAR?on_conflict=message_id",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
@@ -168,7 +168,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://phkmzzwrakrtwsoccajh.supabase.co/rest/v1/Cust_Chat⭐BINARY_xXx_STAR?on_conflict=chat_link_key",
+        "url": "https://phkmzzwrakrtwsoccajh.supabase.co/rest/v1/Cust_Chat⭐BINARY_xXx_STAR?on_conflict=message_id",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,

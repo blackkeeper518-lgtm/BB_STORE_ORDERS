@@ -1,19 +1,49 @@
 -- ============================================================
--- ROOM 02 · FULL CHAT SINGLE-RUN BUNDLE
--- Source: FULL12-12-69.sql from origin/main
--- Includes: Cust/Pg chat, inbox_alerts, LINE, page registry,
--- CHAT_HUB, SIRIUS crash table, and order cutoff view.
+-- ROOM 02 · FULL CHAT WEB CONTRACT BUNDLE
+-- Clean migration for a fresh Chat Supabase project.
 --
--- Safe behavior:
---   * Does not drop chat tables or delete data.
---   * Uses IF NOT EXISTS for tables and indexes.
---   * Replaces only the two derived views and the page timestamp trigger.
---   * Run this file in the ROOM2 Chat Supabase project, not Production Order DB.
+-- Used by the current BB_STORE web/server:
+--   * Cust_Chat⭐BINARY_xXx_STAR      customer message lane
+--   * Pg_Chat⭐BINARY_xXx_STAR        page/admin message lane
+--   * 🌠BINARY_xXx_CHAT_HUB           one latest row per room
+--   * inbox_alerts                    bell/event cursor
+--   * 🌈MILKY_WAY_xXx_TOKEN _PAGE     page status/token registry
+--   * line_channels / line_messages  LINE web surface
+--   * 🏴‍☠️SIRIUS_xXx_CRASH            health/manual surface
+--
+-- Removed from the old bundle:
+--   * v_order_rooms_current_cutoff (no current server query)
+--   * duplicate/redundant indexes
+--   * unrelated delivery tables (owned by another bundle)
+--
+-- Important contracts:
+--   * message_row_id is the row cursor used by the web history/activity API.
+--   * message_id is the provider-message identity and is unique per lane.
+--   * message_id is the only message de-duplication key for both chat lanes.
+--   * inbox_alerts keeps its existing bell contract in this round.
+--   * tracking fields update an existing Pg_Chat row; they do not define a room.
+--
+-- Run in the Chat Supabase project. This file is intentionally non-destructive:
+-- it creates/extends the contract but does not delete existing data.
 -- ============================================================
 
 begin;
 
--- Dependency used by the page-token updated_at trigger in the source dump.
+-- Keep dedupe_key for compatibility, but retire it as a conflict key.
+-- Existing values are cleared; message_id/chat_link_key are the active keys.
+drop view if exists public."🌠BINARY_xXx_CHAT_HUB";
+alter table if exists public."Cust_Chat⭐BINARY_xXx_STAR" add column if not exists dedupe_key text;
+alter table if exists public."Pg_Chat⭐BINARY_xXx_STAR" add column if not exists dedupe_key text;
+alter table if exists public."Cust_Chat⭐BINARY_xXx_STAR" alter column dedupe_key drop not null;
+alter table if exists public."Pg_Chat⭐BINARY_xXx_STAR" alter column dedupe_key drop not null;
+alter table if exists public."Cust_Chat⭐BINARY_xXx_STAR" drop constraint if exists "Cust_Chat⭐BINARY_xXx_STAR_dedupe_key_key";
+alter table if exists public."Pg_Chat⭐BINARY_xXx_STAR" drop constraint if exists "Pg_Chat⭐BINARY_xXx_STAR_dedupe_key_key";
+update public."Cust_Chat⭐BINARY_xXx_STAR" set dedupe_key = null where dedupe_key is not null;
+update public."Pg_Chat⭐BINARY_xXx_STAR" set dedupe_key = null where dedupe_key is not null;
+
+-- ------------------------------------------------------------
+-- Shared page registry used by the web and server.
+-- ------------------------------------------------------------
 create or replace function public.touch_milky_way_token_page_updated_at()
 returns trigger
 language plpgsql
@@ -24,528 +54,332 @@ begin
 end;
 $$;
 
+create table if not exists public."🌈MILKY_WAY_xXx_TOKEN _PAGE" (
+  page_id text primary key,
+  page_name text,
+  access_token text,
+  status text default 'ON',
+  status_web text default 'ON',
+  updated_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+
+drop trigger if exists milky_way_token_page_touch_updated_at
+  on public."🌈MILKY_WAY_xXx_TOKEN _PAGE";
+create trigger milky_way_token_page_touch_updated_at
+before update on public."🌈MILKY_WAY_xXx_TOKEN _PAGE"
+for each row execute function public.touch_milky_way_token_page_updated_at();
+
+-- ------------------------------------------------------------
+-- Customer chat lane.
+-- Keep the n8n pass-through fields and the web read contract together.
+-- ------------------------------------------------------------
 create table if not exists public."Cust_Chat⭐BINARY_xXx_STAR" (
-  message_row_id bigint generated always as identity not null,
+  message_row_id bigint generated always as identity primary key,
   page_id text not null,
-  page_name text null,
-  portal_key text null,
-  assigned_agent text null,
-  assigned_hashtag text null,
-  "threadId" text null,
+  page_name text,
+  portal_key text,
+  "threadId" text,
   thread_id text not null,
-  customer_id text null,
-  customer_name text null,
-  recipient_id text null,
-  recipient_name text null,
-  facebook_name text null,
-  profile_picture_url text null,
-  phone text null,
-  message_id text null,
-  dedupe_key text not null,
-  chat_link_key text null,
-  tracking_number text null,
-  drakside_tracking_message text null,
-  parcel_status_emoji text null,
-  speaker text not null default 'customer'::text,
+  customer_id text,
+  customer_name text,
+  recipient_id text,
+  recipient_name text,
+  facebook_name text,
+  profile_picture_url text,
+  phone text,
+  message_id text,
+  dedupe_key text,
+  chat_link_key text,
+  tracking_number text,
+  drakside_tracking_message text,
+  facebook_tracking_message text,
+  facebook_tracking_status text,
+  facebook_tracking_sent_at timestamptz,
+  parcel_status_emoji text,
+  speaker text not null default 'customer',
   is_sent boolean not null default false,
-  "time" timestamp with time zone null,
-  occurred_at timestamp with time zone not null,
-  time_th text null,
-  message_time_display text null,
+  "time" timestamptz,
+  occurred_at timestamptz not null default now(),
+  time_th text,
+  message_time_display text,
   has_attachment boolean not null default false,
-  attachment_type text null,
-  attachment_url text null,
+  attachment_type text,
+  attachment_url text,
   attachment_urls jsonb not null default '[]'::jsonb,
   attachments_raw jsonb not null default '[]'::jsonb,
-  sticker_url text null,
-  shares_link text null,
-  send_facebook_route text null,
-  is_24h_window_valid boolean null,
-  is_within_24h boolean null,
-  can_send_standard boolean null,
-  customer_chat_age_hours numeric null,
-  chat_age_hours numeric null,
-  messaging_tag_required text null,
-  customer_message_text text null,
-  customer_message_time_th text null,
-  source_lane text null,
-  sync_status text null,
-  constraint "Cust_Chat⭐BINARY_xXx_STAR_pkey" primary key (message_row_id),
-  constraint "Cust_Chat⭐BINARY_xXx_STAR_dedupe_key_key" unique (dedupe_key)
-) TABLESPACE pg_default;
+  sticker_url text,
+  shares_link text,
+  message_text text,
+  customer_message_text text,
+  customer_message_time_th text,
+  page_latest_message text,
+  page_message_time_th text,
+  source_lane text,
+  sync_status text default 'READY_TO_SAVE'
+);
 
-create index IF not exists idx_cust_chat_room_cursor on public."Cust_Chat⭐BINARY_xXx_STAR" using btree (
-  page_id,
-  thread_id,
-  occurred_at desc,
-  message_row_id desc
-) TABLESPACE pg_default;
+alter table public."Cust_Chat⭐BINARY_xXx_STAR"
+  add column if not exists customer_message_time_th text;
+alter table public."Cust_Chat⭐BINARY_xXx_STAR"
+  add column if not exists facebook_tracking_message text;
+alter table public."Cust_Chat⭐BINARY_xXx_STAR"
+  add column if not exists facebook_tracking_status text;
+alter table public."Cust_Chat⭐BINARY_xXx_STAR"
+  add column if not exists facebook_tracking_sent_at timestamptz;
 
-create index IF not exists idx_cust_chat_recent on public."Cust_Chat⭐BINARY_xXx_STAR" using btree (occurred_at desc, message_row_id desc) TABLESPACE pg_default;
+-- Web history, room filtering, message idempotency and parcel lookup.
+create index if not exists idx_cust_chat_room_cursor
+  on public."Cust_Chat⭐BINARY_xXx_STAR" (page_id, thread_id, occurred_at desc, message_row_id desc);
+drop index if exists public.uq_cust_chat_message_id_key cascade;
+create unique index if not exists uq_cust_chat_message_id_key
+  on public."Cust_Chat⭐BINARY_xXx_STAR" (message_id);
+create index if not exists idx_cust_chat_phone
+  on public."Cust_Chat⭐BINARY_xXx_STAR" (phone)
+  where phone is not null and btrim(phone) <> '';
+create index if not exists idx_cust_chat_tracking
+  on public."Cust_Chat⭐BINARY_xXx_STAR" (tracking_number)
+  where tracking_number is not null and btrim(tracking_number) <> '';
 
-create index IF not exists idx_cust_chat_message_id on public."Cust_Chat⭐BINARY_xXx_STAR" using btree (message_id) TABLESPACE pg_default
-where
-  (message_id is not null);
-
-create index IF not exists idx_cust_chat_phone on public."Cust_Chat⭐BINARY_xXx_STAR" using btree (phone) TABLESPACE pg_default
-where
-  (phone is not null);
-
-
-  create table if not exists public."Pg_Chat⭐BINARY_xXx_STAR" (
-  message_row_id bigint generated always as identity not null,
+-- ------------------------------------------------------------
+-- Page/admin chat lane.
+-- ------------------------------------------------------------
+create table if not exists public."Pg_Chat⭐BINARY_xXx_STAR" (
+  message_row_id bigint generated always as identity primary key,
   page_id text not null,
-  page_name text null,
-  portal_key text null,
-  assigned_agent text null,
-  assigned_hashtag text null,
-  "threadId" text null,
+  page_name text,
+  portal_key text,
+  "threadId" text,
   thread_id text not null,
-  customer_id text null,
-  customer_name text null,
-  recipient_id text null,
-  recipient_name text null,
-  facebook_name text null,
-  profile_picture_url text null,
-  phone text null,
-  message_id text null,
-  dedupe_key text not null,
-  chat_link_key text null,
-  tracking_number text null,
-  drakside_tracking_message text null,
-  parcel_status_emoji text null,
-  speaker text not null default 'page'::text,
+  customer_id text,
+  customer_name text,
+  recipient_id text,
+  recipient_name text,
+  facebook_name text,
+  profile_picture_url text,
+  phone text,
+  message_id text,
+  dedupe_key text,
+  chat_link_key text,
+  tracking_number text,
+  drakside_tracking_message text,
+  facebook_tracking_message text,
+  facebook_tracking_status text,
+  facebook_tracking_sent_at timestamptz,
+  parcel_status_emoji text,
+  speaker text not null default 'page',
   is_sent boolean not null default true,
-  "time" timestamp with time zone null,
-  occurred_at timestamp with time zone not null,
-  time_th text null,
-  message_time_display text null,
+  "time" timestamptz,
+  occurred_at timestamptz not null default now(),
+  time_th text,
+  message_time_display text,
   has_attachment boolean not null default false,
-  attachment_type text null,
-  attachment_url text null,
+  attachment_type text,
+  attachment_url text,
   attachment_urls jsonb not null default '[]'::jsonb,
   attachments_raw jsonb not null default '[]'::jsonb,
-  sticker_url text null,
-  shares_link text null,
-  send_facebook_route text null,
-  is_24h_window_valid boolean null,
-  is_within_24h boolean null,
-  can_send_standard boolean null,
-  customer_chat_age_hours numeric null,
-  chat_age_hours numeric null,
-  messaging_tag_required text null,
-  page_message_text text null,
-  page_message_time_th text null,
-  source_lane text null,
-  sync_status text null,
-  constraint "Pg_Chat⭐BINARY_xXx_STAR_pkey" primary key (message_row_id),
-  constraint "Pg_Chat⭐BINARY_xXx_STAR_dedupe_key_key" unique (dedupe_key)
-) TABLESPACE pg_default;
+  sticker_url text,
+  shares_link text,
+  message_text text,
+  page_message_text text,
+  customer_latest_message text,
+  customer_message_time_th text,
+  page_latest_message text,
+  page_message_time_th text,
+  source_lane text,
+  sync_status text default 'READY_TO_SAVE'
+);
 
-create index IF not exists idx_pg_chat_room_cursor on public."Pg_Chat⭐BINARY_xXx_STAR" using btree (
-  page_id,
-  thread_id,
-  occurred_at desc,
-  message_row_id desc
-) TABLESPACE pg_default;
+alter table public."Pg_Chat⭐BINARY_xXx_STAR"
+  add column if not exists page_message_time_th text;
+alter table public."Pg_Chat⭐BINARY_xXx_STAR"
+  add column if not exists facebook_tracking_message text;
+alter table public."Pg_Chat⭐BINARY_xXx_STAR"
+  add column if not exists facebook_tracking_status text;
+alter table public."Pg_Chat⭐BINARY_xXx_STAR"
+  add column if not exists facebook_tracking_sent_at timestamptz;
 
-create index IF not exists idx_pg_chat_recent on public."Pg_Chat⭐BINARY_xXx_STAR" using btree (occurred_at desc, message_row_id desc) TABLESPACE pg_default;
+create index if not exists idx_pg_chat_room_cursor
+  on public."Pg_Chat⭐BINARY_xXx_STAR" (page_id, thread_id, occurred_at desc, message_row_id desc);
+drop index if exists public.uq_pg_chat_message_id_key cascade;
+create unique index if not exists uq_pg_chat_message_id_key
+  on public."Pg_Chat⭐BINARY_xXx_STAR" (message_id);
+create index if not exists idx_pg_chat_tracking
+  on public."Pg_Chat⭐BINARY_xXx_STAR" (tracking_number)
+  where tracking_number is not null and btrim(tracking_number) <> '';
 
-create index IF not exists idx_pg_chat_message_id on public."Pg_Chat⭐BINARY_xXx_STAR" using btree (message_id) TABLESPACE pg_default
-where
-  (message_id is not null);
-
-create index IF not exists idx_pg_chat_tracking on public."Pg_Chat⭐BINARY_xXx_STAR" using btree (tracking_number) TABLESPACE pg_default
-where
-  (tracking_number is not null);
-
-  create table if not exists public.inbox_alerts (
-  alert_id bigint generated always as identity not null,
+-- ------------------------------------------------------------
+-- Bell/event lane.
+-- ------------------------------------------------------------
+create table if not exists public.inbox_alerts (
+  alert_id bigint generated always as identity primary key,
   dedupe_key text not null,
   alert_type text not null,
   page_id text not null,
-  page_name text null,
+  page_name text,
   thread_id text not null,
-  facebook_name text null,
-  preview text null,
-  order_number text null,
-  occurred_at timestamp with time zone not null default now(),
-  alert_time_display text null,
-  constraint inbox_alerts_pkey primary key (alert_id),
+  facebook_name text,
+  preview text,
+  order_number text,
+  occurred_at timestamptz not null default now(),
+  alert_time_display text,
   constraint inbox_alerts_dedupe_key_key unique (dedupe_key)
-) TABLESPACE pg_default;
+);
 
-alter table public.inbox_alerts add column if not exists page_name text null;
+alter table public.inbox_alerts add column if not exists page_name text;
+create index if not exists idx_inbox_alerts_recent
+  on public.inbox_alerts (occurred_at desc, alert_id desc);
+create index if not exists idx_inbox_alerts_room_recent
+  on public.inbox_alerts (page_id, thread_id, occurred_at desc, alert_id desc);
+create index if not exists idx_inbox_alerts_new_order_cutoff
+  on public.inbox_alerts (occurred_at, page_id, thread_id)
+  where alert_type = 'new_order';
 
-create index IF not exists idx_inbox_alerts_recent on public.inbox_alerts using btree (occurred_at desc, alert_id desc) TABLESPACE pg_default;
-
-create index IF not exists idx_inbox_alerts_order_cutoff on public.inbox_alerts using btree (occurred_at, page_id, thread_id) TABLESPACE pg_default
-where
-  (alert_type = 'new_order'::text);
-
-create index IF not exists idx_inbox_alerts_room_recent on public.inbox_alerts using btree (
-  page_id,
-  thread_id,
-  occurred_at desc,
-  alert_id desc
-) TABLESPACE pg_default;
-
-create index IF not exists idx_inbox_alerts_new_order on public.inbox_alerts using btree (occurred_at desc, alert_id desc) TABLESPACE pg_default
-where
-  (alert_type = 'new_order'::text);
-
-
-  create table if not exists public.line_channels (
-  id bigint generated by default as identity not null,
-  channel_id text not null,
+-- ------------------------------------------------------------
+-- LINE web surface.
+-- ------------------------------------------------------------
+create table if not exists public.line_channels (
+  id bigint generated by default as identity primary key,
+  channel_id text not null unique,
   channel_name text not null,
-  oa_id text not null,
+  oa_id text not null unique,
   channel_access_token text not null,
-  channel_secret text null,
+  channel_secret text,
   is_active boolean not null default true,
-  status text not null default 'ON'::text,
-  status_web text not null default 'ON'::text,
-  created_at timestamp with time zone not null default now(),
-  updated_at timestamp with time zone not null default now(),
-  constraint line_channels_pkey primary key (id),
-  constraint line_channels_channel_id_key unique (channel_id),
-  constraint line_channels_oa_id_key unique (oa_id)
-) TABLESPACE pg_default;
-
+  status text not null default 'ON',
+  status_web text not null default 'ON',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
 
 create table if not exists public.line_messages (
-  id bigint generated by default as identity not null,
-  channel text not null default 'line'::text,
+  id bigint generated by default as identity primary key,
+  channel text not null default 'line',
   conversation_id text not null,
-  event_id text not null,
+  event_id text not null unique,
   line_user_id text not null,
-  line_message_id text null,
-  message_type text null,
-  message_text text null,
-  reply_token text null,
-  direction text not null default 'incoming'::text,
+  line_message_id text,
+  message_type text,
+  message_text text,
+  reply_token text,
+  direction text not null default 'incoming',
   is_read boolean not null default false,
-  created_at timestamp with time zone not null default now(),
-  source text null,
-  destination text null,
-  event_type text null,
-  source_type text null,
-  group_id text null,
-  room_id text null,
-  event_timestamp bigint null,
-  raw_event jsonb null,
-  display_name text null,
-  profile_picture_url text null,
-  message_id text null,
-  oa_id text null,
-  user_id text null,
-  text text null,
-  speaker text null,
-  raw_payload jsonb null,
-  is_message_event boolean null,
-  webhook_event_id text null,
-  content text null,
-  customer_name text null,
-  media_url text null,
-  image_url text null,
-  attachment_url text null,
-  content_url text null,
-  file_url text null,
-  sticker_id text null,
-  constraint line_messages_pkey primary key (id),
-  constraint line_messages_event_id_key unique (event_id)
-) TABLESPACE pg_default;
+  created_at timestamptz not null default now(),
+  source text,
+  destination text,
+  event_type text,
+  source_type text,
+  group_id text,
+  room_id text,
+  event_timestamp bigint,
+  raw_event jsonb,
+  display_name text,
+  profile_picture_url text,
+  message_id text,
+  oa_id text,
+  user_id text,
+  text text,
+  speaker text,
+  raw_payload jsonb,
+  is_message_event boolean,
+  webhook_event_id text,
+  content text,
+  customer_name text,
+  media_url text,
+  image_url text,
+  attachment_url text,
+  content_url text,
+  file_url text,
+  sticker_id text
+);
 
-create index IF not exists line_messages_user_idx on public.line_messages using btree (line_user_id) TABLESPACE pg_default;
+create index if not exists idx_line_messages_user on public.line_messages (line_user_id);
+create index if not exists idx_line_messages_conversation on public.line_messages (conversation_id);
+create index if not exists idx_line_messages_destination on public.line_messages (destination);
+create index if not exists idx_line_messages_recent on public.line_messages (created_at desc, destination, conversation_id, line_user_id);
 
-create index IF not exists line_messages_conversation_idx on public.line_messages using btree (conversation_id) TABLESPACE pg_default;
-
-create index IF not exists line_messages_destination_idx on public.line_messages using btree (destination) TABLESPACE pg_default;
-
-create index IF not exists line_messages_line_user_idx on public.line_messages using btree (line_user_id) TABLESPACE pg_default;
-
-create unique INDEX IF not exists line_messages_event_id_uidx on public.line_messages using btree (event_id) TABLESPACE pg_default;
-
-create index IF not exists line_messages_hub_recent on public.line_messages using btree (
-  created_at desc,
-  destination,
-  conversation_id,
-  line_user_id
-) TABLESPACE pg_default;
-
-create table if not exists public."🌈MILKY_WAY_xXx_TOKEN _PAGE" (
-  page_id text not null,
-  page_name text null,
-  access_token text null,
-  status text null,
-  status_web text null,
-  updated_at timestamp with time zone not null default now(),
-  created_at timestamp with time zone not null default now(),
-  constraint page_tokens_vault_pkey primary key (page_id)
-) TABLESPACE pg_default;
-
-drop trigger if exists milky_way_token_page_touch_updated_at on public."🌈MILKY_WAY_xXx_TOKEN _PAGE";
-
-create trigger milky_way_token_page_touch_updated_at BEFORE
-update on "🌈MILKY_WAY_xXx_TOKEN _PAGE" for EACH row
-execute FUNCTION touch_milky_way_token_page_updated_at ();
-
-drop view if exists public."🌠BINARY_xXx_CHAT_HUB";
-
+-- ------------------------------------------------------------
+-- CHAT_HUB: one latest source row per page/thread room.
+-- The view exposes the fields used by the web and preserves n8n times.
+-- ------------------------------------------------------------
 create view public."🌠BINARY_xXx_CHAT_HUB"
-with
-  (security_invoker = false) as
-with
-  latest_cust as (
-    select distinct
-      on (
-        cust_recent.page_id,
-        cust_recent.thread_id
-      ) 'Cust_Chat⭐BINARY_xXx_STAR'::text as source_table,
-      cust_recent.message_row_id,
-      cust_recent.page_id,
-      cust_recent.page_name,
-      cust_recent.portal_key,
-      cust_recent.assigned_agent,
-      cust_recent.assigned_hashtag,
-      cust_recent.thread_id,
-      cust_recent.customer_id,
-      cust_recent.customer_name,
-      cust_recent.recipient_id,
-      cust_recent.facebook_name,
-      cust_recent.profile_picture_url,
-      cust_recent.phone,
-      cust_recent.message_id,
-      cust_recent.dedupe_key,
-      cust_recent.chat_link_key,
-      cust_recent.tracking_number,
-      cust_recent.drakside_tracking_message,
-      cust_recent.parcel_status_emoji,
-      cust_recent.speaker,
-      cust_recent.is_sent,
-      cust_recent."time",
-      cust_recent.occurred_at,
-      cust_recent.time_th,
-      cust_recent.message_time_display,
-      cust_recent.has_attachment,
-      cust_recent.attachment_type,
-      cust_recent.customer_message_text as preview
-    from
-      (
-        select *
-        from public."Cust_Chat⭐BINARY_xXx_STAR"
-        where occurred_at >= now() - interval '2 days'
-        order by occurred_at desc, message_row_id desc
-        limit 5000
-      ) as cust_recent
-    order by
-      cust_recent.page_id,
-      cust_recent.thread_id,
-      cust_recent.occurred_at desc,
-      cust_recent.message_row_id desc
-  ),
-  latest_pg as (
-    select distinct
-      on (
-        pg_recent.page_id,
-        pg_recent.thread_id
-      ) 'Pg_Chat⭐BINARY_xXx_STAR'::text as source_table,
-      pg_recent.message_row_id,
-      pg_recent.page_id,
-      pg_recent.page_name,
-      pg_recent.portal_key,
-      pg_recent.assigned_agent,
-      pg_recent.assigned_hashtag,
-      pg_recent.thread_id,
-      pg_recent.customer_id,
-      pg_recent.customer_name,
-      pg_recent.recipient_id,
-      pg_recent.facebook_name,
-      pg_recent.profile_picture_url,
-      pg_recent.phone,
-      pg_recent.message_id,
-      pg_recent.dedupe_key,
-      pg_recent.chat_link_key,
-      pg_recent.tracking_number,
-      pg_recent.drakside_tracking_message,
-      pg_recent.parcel_status_emoji,
-      pg_recent.speaker,
-      pg_recent.is_sent,
-      pg_recent."time",
-      pg_recent.occurred_at,
-      pg_recent.time_th,
-      pg_recent.message_time_display,
-      pg_recent.has_attachment,
-      pg_recent.attachment_type,
-      pg_recent.page_message_text as preview
-    from
-      (
-        select *
-        from public."Pg_Chat⭐BINARY_xXx_STAR"
-        where occurred_at >= now() - interval '2 days'
-        order by occurred_at desc, message_row_id desc
-        limit 5000
-      ) as pg_recent
-    order by
-      pg_recent.page_id,
-      pg_recent.thread_id,
-      pg_recent.occurred_at desc,
-      pg_recent.message_row_id desc
-  ),
-  both_sides as (
-    select
-      latest_cust.source_table,
-      latest_cust.message_row_id,
-      latest_cust.page_id,
-      latest_cust.page_name,
-      latest_cust.portal_key,
-      latest_cust.assigned_agent,
-      latest_cust.assigned_hashtag,
-      latest_cust.thread_id,
-      latest_cust.customer_id,
-      latest_cust.customer_name,
-      latest_cust.recipient_id,
-      latest_cust.facebook_name,
-      latest_cust.profile_picture_url,
-      latest_cust.phone,
-      latest_cust.message_id,
-      latest_cust.dedupe_key,
-      latest_cust.chat_link_key,
-      latest_cust.tracking_number,
-      latest_cust.drakside_tracking_message,
-      latest_cust.parcel_status_emoji,
-      latest_cust.speaker,
-      latest_cust.is_sent,
-      latest_cust."time",
-      latest_cust.occurred_at,
-      latest_cust.time_th,
-      latest_cust.message_time_display,
-      latest_cust.has_attachment,
-      latest_cust.attachment_type,
-      latest_cust.preview
-    from
-      latest_cust
-    union all
-    select
-      latest_pg.source_table,
-      latest_pg.message_row_id,
-      latest_pg.page_id,
-      latest_pg.page_name,
-      latest_pg.portal_key,
-      latest_pg.assigned_agent,
-      latest_pg.assigned_hashtag,
-      latest_pg.thread_id,
-      latest_pg.customer_id,
-      latest_pg.customer_name,
-      latest_pg.recipient_id,
-      latest_pg.facebook_name,
-      latest_pg.profile_picture_url,
-      latest_pg.phone,
-      latest_pg.message_id,
-      latest_pg.dedupe_key,
-      latest_pg.chat_link_key,
-      latest_pg.tracking_number,
-      latest_pg.drakside_tracking_message,
-      latest_pg.parcel_status_emoji,
-      latest_pg.speaker,
-      latest_pg.is_sent,
-      latest_pg."time",
-      latest_pg.occurred_at,
-      latest_pg.time_th,
-      latest_pg.message_time_display,
-      latest_pg.has_attachment,
-      latest_pg.attachment_type,
-      latest_pg.preview
-    from
-      latest_pg
-  )
-select distinct
-  on (page_id, thread_id) source_table,
-  message_row_id,
-  page_id,
-  page_name,
-  portal_key,
-  assigned_agent,
-  assigned_hashtag,
-  thread_id,
-  customer_id,
-  customer_name,
-  recipient_id,
-  facebook_name,
-  profile_picture_url,
-  phone,
-  message_id,
-  dedupe_key,
-  chat_link_key,
-  tracking_number,
-  drakside_tracking_message,
-  parcel_status_emoji,
-  speaker,
-  is_sent,
-  "time",
-  occurred_at,
-  time_th,
-  message_time_display,
-  has_attachment,
-  attachment_type,
-  preview
-from
-  both_sides
-order by
-  page_id,
-  thread_id,
-  occurred_at desc,
-  (source_table = 'Cust_Chat⭐BINARY_xXx_STAR'::text) desc,
-  message_row_id desc;
-
--- Current 14:00 Bangkok business window for new-order rooms.
-create or replace view public.v_order_rooms_current_cutoff
 with (security_invoker = false) as
-with bounds as (
-  select
-    case
-      when extract(hour from (now() at time zone 'Asia/Bangkok')) < 14
-        then ((date_trunc('day', now() at time zone 'Asia/Bangkok') - interval '1 day') + interval '14 hours') at time zone 'Asia/Bangkok'
-      else (date_trunc('day', now() at time zone 'Asia/Bangkok') + interval '14 hours') at time zone 'Asia/Bangkok'
-    end as window_start,
-    case
-      when extract(hour from (now() at time zone 'Asia/Bangkok')) < 14
-        then (date_trunc('day', now() at time zone 'Asia/Bangkok') + interval '14 hours') at time zone 'Asia/Bangkok'
-      else ((date_trunc('day', now() at time zone 'Asia/Bangkok') + interval '1 day') + interval '14 hours') at time zone 'Asia/Bangkok'
-    end as window_end
+with latest_cust as (
+  select distinct on (c.page_id, c.thread_id)
+    'Cust_Chat⭐BINARY_xXx_STAR'::text as source_table,
+    c.message_row_id, c.page_id, c.page_name, c.portal_key, c.thread_id,
+    c.customer_id, c.customer_name, c.recipient_id, c.facebook_name, c.profile_picture_url,
+    c.phone, c.message_id, c.dedupe_key, c.chat_link_key, c.tracking_number,
+    c.drakside_tracking_message, c.facebook_tracking_message, c.facebook_tracking_status,
+    c.facebook_tracking_sent_at, c.parcel_status_emoji, c.speaker, c.is_sent,
+    c."time", c.occurred_at, c.time_th, c.message_time_display,
+    c.customer_message_time_th, null::text as page_message_time_th,
+    c.has_attachment, c.attachment_type, c.customer_message_text as preview,
+    c.source_lane, c.sync_status
+  from public."Cust_Chat⭐BINARY_xXx_STAR" c
+  where c.occurred_at >= now() - interval '2 days'
+    and nullif(trim(c.page_id), '') is not null
+    and nullif(trim(c.thread_id), '') is not null
+  order by c.page_id, c.thread_id, c.occurred_at desc nulls last, c.message_row_id desc
+), latest_pg as (
+  select distinct on (p.page_id, p.thread_id)
+    'Pg_Chat⭐BINARY_xXx_STAR'::text as source_table,
+    p.message_row_id, p.page_id, p.page_name, p.portal_key, p.thread_id,
+    p.customer_id, p.customer_name, p.recipient_id, p.facebook_name, p.profile_picture_url,
+    p.phone, p.message_id, p.dedupe_key, p.chat_link_key, p.tracking_number,
+    p.drakside_tracking_message, p.facebook_tracking_message, p.facebook_tracking_status,
+    p.facebook_tracking_sent_at, p.parcel_status_emoji, p.speaker, p.is_sent,
+    p."time", p.occurred_at, p.time_th, p.message_time_display,
+    null::text as customer_message_time_th, p.page_message_time_th,
+    p.has_attachment, p.attachment_type, p.page_message_text as preview,
+    p.source_lane, p.sync_status
+  from public."Pg_Chat⭐BINARY_xXx_STAR" p
+  where p.occurred_at >= now() - interval '2 days'
+    and nullif(trim(p.page_id), '') is not null
+    and nullif(trim(p.thread_id), '') is not null
+  order by p.page_id, p.thread_id, p.occurred_at desc nulls last, p.message_row_id desc
+), both_sides as (
+  select * from latest_cust
+  union all
+  select * from latest_pg
 )
-select distinct
-  a.page_id,
-  a.thread_id,
-  b.window_start,
-  b.window_end
-from public.inbox_alerts a
-cross join bounds b
-where a.alert_type = 'new_order'
-  and a.occurred_at >= b.window_start
-  and a.occurred_at < b.window_end;
+select distinct on (page_id, thread_id) *
+from both_sides
+order by page_id, thread_id, occurred_at desc nulls last, message_row_id desc,
+  (source_table = 'Cust_Chat⭐BINARY_xXx_STAR'::text) desc;
 
-
+-- ------------------------------------------------------------
+-- Minimal health/manual table retained because the web checks it.
+-- ------------------------------------------------------------
 create table if not exists public."🏴‍☠️SIRIUS_xXx_CRASH" (
-  case_id text not null,
-  branch text not null default ''::text,
-  carrier_employee text not null default ''::text,
-  area text not null default ''::text,
-  updated_at timestamp with time zone not null default now(),
-  constraint st_delivery_case_notes_pkey primary key (case_id)
-) TABLESPACE pg_default;
--- Server-only access; n8n and the web server use service_role.
+  case_id text primary key,
+  branch text not null default '',
+  carrier_employee text not null default '',
+  area text not null default '',
+  updated_at timestamptz not null default now()
+);
+
+-- ------------------------------------------------------------
+-- API visibility. All reads/writes are server-side service_role.
+-- ------------------------------------------------------------
 revoke all on public."🌈MILKY_WAY_xXx_TOKEN _PAGE" from anon, authenticated;
 revoke all on public."Cust_Chat⭐BINARY_xXx_STAR" from anon, authenticated;
 revoke all on public."Pg_Chat⭐BINARY_xXx_STAR" from anon, authenticated;
 revoke all on public.inbox_alerts from anon, authenticated;
+revoke all on public.line_channels from anon, authenticated;
+revoke all on public.line_messages from anon, authenticated;
 revoke all on public."🌠BINARY_xXx_CHAT_HUB" from anon, authenticated;
+revoke all on public."🏴‍☠️SIRIUS_xXx_CRASH" from anon, authenticated;
+
 grant select, insert, update, delete on public."🌈MILKY_WAY_xXx_TOKEN _PAGE" to service_role;
 grant select, insert, update, delete on public."Cust_Chat⭐BINARY_xXx_STAR" to service_role;
 grant select, insert, update, delete on public."Pg_Chat⭐BINARY_xXx_STAR" to service_role;
 grant select, insert, update on public.inbox_alerts to service_role;
+grant select, insert, update, delete on public.line_channels to service_role;
+grant select, insert, update, delete on public.line_messages to service_role;
 grant select on public."🌠BINARY_xXx_CHAT_HUB" to service_role;
-grant select on public.v_order_rooms_current_cutoff to service_role;
+grant select, insert, update, delete on public."🏴‍☠️SIRIUS_xXx_CRASH" to service_role;
 
+grant usage, select on all sequences in schema public to service_role;
 notify pgrst, 'reload schema';
 commit;

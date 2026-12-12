@@ -1,8 +1,8 @@
-export const CHAT_HUB_INITIAL_ROOM_COUNT = 50;
+export const CHAT_HUB_INITIAL_ROOM_COUNT = 100;
 export const CHAT_HUB_MAX_ROOM_COUNT = 500;
 export const CHAT_HUB_STAGE_BATCH_SIZE = 100;
-export const CHAT_HUB_STAGE_FIRST_DELAY_MS = 60_000;
-export const CHAT_HUB_STAGE_INTERVAL_MS = 120_000;
+export const CHAT_HUB_STAGE_FIRST_DELAY_MS = 180_000;
+export const CHAT_HUB_STAGE_INTERVAL_MS = 180_000;
 export const CHAT_HUB_STAGE_RETRY_DELAY_MS = 15_000;
 
 export function nextChatHubStageBatchSize(loadedRooms: number): number {
