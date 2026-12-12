@@ -119,6 +119,34 @@ describe("ChatHub read contract v5", () => {
     expect(requests.every(url => url.startsWith("https://zxmczmgmtbnammtljdls.supabase.co/rest/v1/"))).toBe(true);
   });
 
+  it("reads Four tracking/order fields from chat_order_inbox even before auto-send succeeds", async () => {
+    vi.stubEnv("CHAT_SUPABASE_URL", "https://zxmczmgmtbnammtljdls.supabase.co");
+    vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "test-chat-service-role-key");
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes(encodeURIComponent("chat_order_inbox_current"))) {
+        return new Response(JSON.stringify([{
+          id: 77, page_id: "page-four", thread_id: "thread-four",
+          chat_link_key: "four-room-key", facebook_name: "เจ๊บี", phone: "0625609884",
+          order_number: "ORD-FOUR-002", tracking_number: "TH45089F92VQ7A",
+          drakside_tracking_message: "📦 เลขพัสดุ TH45089F92VQ7A", parcel_status_emoji: "🟡",
+          occurred_at: "2026-12-12T07:46:22.000Z",
+        }]), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      return new Response(JSON.stringify([{
+        page_id: "page-four", thread_id: "thread-four", chat_link_key: "four-room-key",
+        facebook_name: "เจ๊บี", preview: "สั่งซื้อแล้ว", occurred_at: "2026-12-12T07:40:00.000Z",
+      }]), { status: 200, headers: { "content-type": "application/json" } });
+    });
+
+    const rows = await fetchChatThreadRows(undefined, "mobile");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      chat_link_key: "four-room-key", order_number: "ORD-FOUR-002", tracking_number: "TH45089F92VQ7A",
+      drakside_tracking_message: "📦 เลขพัสดุ TH45089F92VQ7A", parcel_status_emoji: "🟡", phone: "0625609884",
+    });
+  });
+
   it("cannot redirect Chat reads with a legacy credential argument", async () => {
     vi.stubEnv("CHAT_SUPABASE_URL", "https://server-chat.supabase.co");
     vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "server-chat-key");

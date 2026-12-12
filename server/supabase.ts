@@ -619,10 +619,109 @@ const CHAT_HUB_SELECT = [
   "thread_id", "customer_id", "customer_name", "recipient_id", "facebook_name", "profile_picture_url",
   "message_row_id", "message_id", "dedupe_key", "chat_link_key", "parcel_status_emoji", "speaker", "is_sent",
   "time", "occurred_at", "time_th", "message_time_display", "customer_message_time_th", "page_message_time_th", "has_attachment", "attachment_type", "preview",
+  "phone", "tracking_number", "drakside_tracking_message", "facebook_tracking_message", "order_number", "order_number_display", "order_time", "order_time_display", "cod_amount", "manus_for_packer", "shipping_carrier",
 ].join(",");
 const CHAT_HUB_INITIAL_ROOMS = 100;
 const CHAT_HUB_MAX_ROOMS = 500;
 type ChatHubPageInput = { limit: number; afterOccurredAt?: string | null };
+const CHAT_ORDER_INBOX_SELECT = "order_inbox_id,dedupe_key,order_number,page_id,page_name,thread_id,facebook_name,phone,preview,order_number_display,order_time,order_time_display,cod_amount,occurred_at,chat_link_key,tracking_number,drakside_tracking_message,facebook_tracking_message,parcel_status_emoji,facebook_tracking_status,facebook_tracking_sent_at,shipping_carrier,order_status,is_open,is_archived,updated_at";
+
+function chatRoomJoinKey(row: Record<string, unknown>): string {
+  const chatLinkKey = String(row.chat_link_key ?? "").trim();
+  if (chatLinkKey) return `link:${chatLinkKey}`;
+  const pageId = String(row.page_id ?? "").trim();
+  const threadId = String(row.thread_id ?? row.threadId ?? "").trim();
+  return pageId && threadId ? `room:${pageId}:${threadId}` : "";
+}
+
+function trackingNumberFromAlertPreview(value: unknown): string | null {
+  return String(value ?? "").toUpperCase().match(/\bTH[A-Z0-9]{8,32}\b/)?.[0] ?? null;
+}
+
+async function fetchRecentChatOrderRows(credentials?: ChatSupabaseCredentials) {
+  const query = new URLSearchParams({
+    select: CHAT_ORDER_INBOX_SELECT,
+    is_archived: "eq.false",
+    order: "occurred_at.desc,order_inbox_id.desc",
+    limit: "5000",
+  });
+  const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("chat_order_inbox_current")}?${query.toString()}`, "chat", credentials, { timeoutMs: 15_000, attempts: 1 });
+  return Array.isArray(rows) ? rows : [];
+}
+
+function mergeChatRoomAlerts(hubRows: Array<Record<string, unknown>>, alertRows: Array<Record<string, unknown>>) {
+  const rows = hubRows.map(row => ({ ...row }));
+  const rowByJoinKey = new Map<string, Record<string, unknown>>();
+  for (const row of rows) {
+    const keys = [
+      chatRoomJoinKey(row),
+      String(row.page_id ?? "").trim() && String(row.thread_id ?? row.threadId ?? "").trim()
+        ? `room:${String(row.page_id ?? "").trim()}:${String(row.thread_id ?? row.threadId ?? "").trim()}`
+        : "",
+    ];
+    for (const key of keys) if (key) rowByJoinKey.set(key, row);
+  }
+  const alertsByJoinKey = new Map<string, Array<Record<string, unknown>>>();
+  for (const alert of alertRows) {
+    const key = chatRoomJoinKey(alert);
+    const fallbackKey = String(alert.page_id ?? "").trim() && String(alert.thread_id ?? alert.threadId ?? "").trim()
+      ? `room:${String(alert.page_id ?? "").trim()}:${String(alert.thread_id ?? alert.threadId ?? "").trim()}`
+      : "";
+    const joinKey = key || fallbackKey;
+    if (joinKey) alertsByJoinKey.set(joinKey, [...(alertsByJoinKey.get(joinKey) ?? []), alert]);
+  }
+  for (const alerts of alertsByJoinKey.values()) {
+    const alert = alerts[0];
+    const key = chatRoomJoinKey(alert) || `room:${String(alert.page_id ?? "").trim()}:${String(alert.thread_id ?? alert.threadId ?? "").trim()}`;
+    const trackingAlert = alerts.find(item => String(item.tracking_number ?? "").trim() || String(item.drakside_tracking_message ?? "").trim() || String(item.facebook_tracking_message ?? "").trim() || trackingNumberFromAlertPreview(item.preview));
+    const orderAlert = alerts.find(item => String(item.order_number ?? "").trim());
+    const preview = String(trackingAlert?.preview ?? alert.preview ?? "").trim();
+    const trackingNumber = String(trackingAlert?.tracking_number ?? "").trim() || trackingNumberFromAlertPreview(trackingAlert?.preview ?? preview);
+    const orderNumber = String(orderAlert?.order_number ?? orderAlert?.order_number_display ?? alert.order_number ?? alert.order_number_display ?? "").trim();
+    const fields: Record<string, unknown> = {
+      chat_link_key: alert.chat_link_key ?? null,
+      order_number: orderNumber || null,
+      order_number_display: orderNumber || null,
+      upsert_key: orderNumber || null,
+      order_count: alerts.length,
+      currentThreadTotalBills: alerts.length || (orderNumber ? 1 : null),
+      tracking_number: trackingNumber || String(trackingAlert?.tracking_number ?? "").trim() || null,
+      drakside_tracking_message: String(trackingAlert?.drakside_tracking_message ?? "").trim() || null,
+      facebook_tracking_message: String(trackingAlert?.facebook_tracking_message ?? "").trim() || (trackingNumber ? preview || null : null),
+      parcel_status_emoji: trackingAlert?.parcel_status_emoji ?? null,
+      facebook_tracking_status: trackingAlert?.facebook_tracking_status ?? null,
+      facebook_tracking_sent_at: trackingAlert?.facebook_tracking_sent_at ?? null,
+      sent_at: trackingAlert?.sent_at ?? null,
+      message_id: trackingAlert?.message_id ?? null,
+      recipient_id: trackingAlert?.recipient_id ?? null,
+      recipient_name: trackingAlert?.recipient_name ?? null,
+      portal_key: trackingAlert?.portal_key ?? null,
+      send_facebook_route: trackingAlert?.send_facebook_route ?? null,
+      source_lane: trackingAlert?.source_lane ?? null,
+      shipping_carrier: trackingAlert?.shipping_carrier ?? null,
+      phone: alert.phone ?? trackingAlert?.phone ?? orderAlert?.phone ?? null,
+      order_time: orderAlert?.order_time ?? alert.order_time ?? null,
+      order_time_display: orderAlert?.order_time_display ?? orderAlert?.alert_time_display ?? orderAlert?.occurred_at ?? alert.order_time_display ?? alert.alert_time_display ?? alert.occurred_at ?? null,
+      cod_amount: orderAlert?.cod_amount ?? alert.cod_amount ?? null,
+      occurred_at: alert.occurred_at ?? null,
+      page_name: alert.page_name ?? null,
+      facebook_name: alert.facebook_name ?? null,
+    };
+    const fallbackRoomKey = `room:${String(alert.page_id ?? "").trim()}:${String(alert.thread_id ?? alert.threadId ?? "").trim()}`;
+    const existing = rowByJoinKey.get(key) ?? rowByJoinKey.get(fallbackRoomKey);
+    if (existing) {
+      for (const [field, value] of Object.entries(fields)) {
+        if (value != null && String(value).trim()) existing[field] = value;
+      }
+    } else if (key) {
+      const synthetic = { ...alert, ...fields, preview, speaker: "page", is_sent: true, _source_table: CHAT_HUB_VIEW };
+      rows.push(synthetic);
+      rowByJoinKey.set(key, synthetic);
+    }
+  }
+  return rows;
+}
+
 export async function fetchChatThreadRows(credentials?: ChatSupabaseCredentials, _surface: "web" | "mobile" = "web") {
   const result = await fetchChatThreadRowsPage({ limit: CHAT_HUB_INITIAL_ROOMS }, credentials);
   return result.rows;
@@ -636,11 +735,15 @@ export async function fetchChatThreadRowsPage(input: ChatHubPageInput | number, 
   const query = new URLSearchParams({ select: CHAT_HUB_SELECT, order: "occurred_at.desc", limit: String(limit) });
   if (afterOccurredAt) query.set("occurred_at", `lt.${afterOccurredAt}`);
   const startedAt = Date.now();
-  const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_HUB_VIEW)}?${query.toString()}`, "chat", credentials, { timeoutMs: 15_000, attempts: 1 });
+  const [hubRows, alertRows] = await Promise.all([
+    supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_HUB_VIEW)}?${query.toString()}`, "chat", credentials, { timeoutMs: 15_000, attempts: 1 }),
+    fetchRecentChatOrderRows(credentials),
+  ]);
   const elapsedMs = Date.now() - startedAt;
-  if (!Array.isArray(rows)) throw new Error("CHAT_HUB response is not an array");
+  if (!Array.isArray(hubRows)) throw new Error("CHAT_HUB response is not an array");
+  const rows = mergeChatRoomAlerts(hubRows, alertRows);
   return {
-    rows: rows.map(row => ({ ...row, _source_table: CHAT_HUB_VIEW })),
+    rows: rows.map(row => ({ ...row, _source_table: row._source_table ?? CHAT_HUB_VIEW })),
     nextOffset: null,
     telemetry: {
       source: CHAT_HUB_VIEW,
@@ -705,7 +808,7 @@ function bangkokDayStartIso(now = new Date()): string {
 export async function fetchChatNotificationRows(afterRowId: string | null, credentials?: ChatSupabaseCredentials, includeOrderBaseline = false) {
   const notificationLimit = 50;
   const orderBaselineLimit = 500;
-  const select = "alert_id,dedupe_key,alert_type,page_id,page_name,thread_id,facebook_name,preview,order_number,occurred_at,alert_time_display";
+  const select = "alert_id,dedupe_key,alert_type,page_id,page_name,thread_id,facebook_name,message_id,phone,preview,order_number,order_number_display,order_time,order_time_display,cod_amount,occurred_at,alert_time_display,chat_link_key,tracking_number,drakside_tracking_message,facebook_tracking_message,parcel_status_emoji,shipping_carrier";
   const loadOrderBaseline = () => {
     if (!includeOrderBaseline) return Promise.resolve([] as Array<Record<string, unknown>>);
     const query = new URLSearchParams({

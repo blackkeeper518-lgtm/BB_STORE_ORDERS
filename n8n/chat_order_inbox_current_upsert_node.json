@@ -1,0 +1,104 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "chat_order_inbox_current",
+          "mode": "list",
+          "cachedResultName": "chat_order_inbox_current"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_number": "={{ $json.order_number || $json.order_number_display || ('ORDER_' + (($json.page_id || String($json.chat_link_key || '').split('_t_')[0]) + '_' + ($json.thread_id || $json.threadId || ('t_' + String($json.chat_link_key || '').split('_t_')[1])))) }}",
+            "page_id": "={{ $json.page_id || $json.pageId || String($json.chat_link_key || '').split('_t_')[0] }}",
+            "thread_id": "={{ $json.thread_id || $json.threadId || ('t_' + String($json.chat_link_key || '').split('_t_')[1]) }}",
+            "chat_link_key": "={{ ($json.page_id || $json.pageId || String($json.chat_link_key || '').split('_t_')[0]) + '_' + ($json.thread_id || $json.threadId || ('t_' + String($json.chat_link_key || '').split('_t_')[1])) }}",
+            "page_name": "={{ $json.page_name || $json.pageName || null }}",
+            "facebook_name": "={{ $json.facebook_name || $json.customer_name || $json.customerName || null }}",
+            "phone": "={{ $json.phone || $json.phone_number || $json.extracted_phone || null }}",
+            "preview": "={{ $json.preview || null }}",
+            "order_number_display": "={{ $json.order_number_display || $json.order_number || null }}",
+            "order_time": "={{ $json.order_time || null }}",
+            "order_time_display": "={{ $json.order_time_display || null }}",
+            "cod_amount": "={{ $json.cod_amount == null || $json.cod_amount === '' ? null : Number($json.cod_amount) }}",
+            "shipping_carrier": "={{ $json.shipping_carrier || '⚡FLASH EXPRESS' }}",
+            "tracking_number": "={{ $json.tracking_number || $json.admin_tracking_number || null }}",
+            "drakside_tracking_message": "={{ $json.drakside_tracking_message || $json.ds_tracking_message_for_web || null }}",
+            "facebook_tracking_message": "={{ $json.facebook_tracking_message || $json.fb_tracking_message_for_web || null }}",
+            "parcel_status_emoji": "={{ $json.parcel_status_emoji || null }}",
+            "recipient_id": "={{ $json.recipient_id || null }}",
+            "recipient_name": "={{ $json.recipient_name || null }}",
+            "portal_key": "={{ $json.portal_key || null }}",
+            "send_facebook_route": "={{ $json.send_facebook_route || null }}",
+            "source_lane": "={{ $json.source_lane || '🌌BB_TRACKING' }}",
+            "order_status": "={{ $json.order_status || 'new' }}",
+            "is_open": "={{ $json.is_open == null ? true : $json.is_open }}",
+            "is_archived": "={{ $json.is_archived == null ? false : $json.is_archived }}",
+            "occurred_at": "={{ $json.occurred_at || $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "chat_link_key"
+          ],
+          "schema": [
+            { "id": "order_number", "displayName": "order_number", "required": true, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "page_id", "displayName": "page_id", "required": true, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "thread_id", "displayName": "thread_id", "required": true, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "chat_link_key", "displayName": "chat_link_key", "required": true, "defaultMatch": true, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "page_name", "displayName": "page_name", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "facebook_name", "displayName": "facebook_name", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "phone", "displayName": "phone", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "preview", "displayName": "preview", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "order_number_display", "displayName": "order_number_display", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "order_time", "displayName": "order_time", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "order_time_display", "displayName": "order_time_display", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "cod_amount", "displayName": "cod_amount", "required": false, "defaultMatch": false, "display": true, "type": "number", "canBeUsedToMatch": true, "removed": false },
+            { "id": "shipping_carrier", "displayName": "shipping_carrier", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "tracking_number", "displayName": "tracking_number", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "drakside_tracking_message", "displayName": "drakside_tracking_message", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "facebook_tracking_message", "displayName": "facebook_tracking_message", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "parcel_status_emoji", "displayName": "parcel_status_emoji", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "recipient_id", "displayName": "recipient_id", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "recipient_name", "displayName": "recipient_name", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "portal_key", "displayName": "portal_key", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "send_facebook_route", "displayName": "send_facebook_route", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "source_lane", "displayName": "source_lane", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "order_status", "displayName": "order_status", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false },
+            { "id": "is_open", "displayName": "is_open", "required": false, "defaultMatch": false, "display": true, "type": "boolean", "canBeUsedToMatch": true, "removed": false },
+            { "id": "is_archived", "displayName": "is_archived", "required": false, "defaultMatch": false, "display": true, "type": "boolean", "canBeUsedToMatch": true, "removed": false },
+            { "id": "occurred_at", "displayName": "occurred_at", "required": false, "defaultMatch": false, "display": true, "type": "dateTime", "canBeUsedToMatch": true, "removed": false }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "e3405758-5a18-411f-a412-bfffae27cfc7",
+      "name": "🐘 CHAT_ORDER_INBOX_CURRENT UPSERT",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "5A8yaaXZfbXTXCJf",
+          "name": "🍄BB_CHAT_20"
+        }
+      }
+    }
+  ],
+  "connections": {},
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

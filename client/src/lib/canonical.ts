@@ -711,6 +711,8 @@ export function mapChatRowsToThreads(sourceRows: any[], now = new Date()) {
       parcel_status_emoji: row.parcel_status_emoji || null,
       delivery_status: row.delivery_status || null,
       facebook_tracking_status: row.facebook_tracking_status || null,
+      facebook_tracking_sent_at: row.facebook_tracking_sent_at || null,
+      sent_at: row.sent_at || null,
       telegram_status: row.telegram_status || null,
       telegram_sent_at: row.telegram_sent_at || null,
       order_status_source: row.order_status_source || null,
