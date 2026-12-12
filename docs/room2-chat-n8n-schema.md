@@ -107,14 +107,6 @@ tracking payload + phone
 
 ถ้าไม่มี phone, phone ไม่ตรงกับ current order หรือชนได้มากกว่าหนึ่งรายการ ให้หยุดส่งและเข้า queue ตรวจสอบ ห้าม fallback ไปชนด้วย `order_number`, ข้อความ preview, tracking number หรือ `chat_link_key` เพียงอย่างเดียว
 
-การแมฟกับโต๊ะเลขให้เรียก SQL RPC ฝั่ง Parcel:
-
-```sql
-select * from public.match_four_parcel_by_phone('090-920-6829');
-```
-
-RPC นี้คืน `matched`, `ambiguous` หรือ `not_found` และใช้ `phone_number` ที่ normalize แล้วใน `public.parcels` เท่านั้น หลังได้ผล `matched` แล้วจึงส่ง `tracking_number` ที่ SQL คืนมาเข้า `chat_order_inbox_current` โดย `chat_link_key` ยังใช้เฉพาะการเลือกห้อง ไม่ใช่ตัวแมฟเลข
-
 ROOM2 อ่านจาก CHAT Supabase บัญชีของ ROOM2 เท่านั้น:
 
 - `Cust_Chat⭐BINARY_xXx_STAR`

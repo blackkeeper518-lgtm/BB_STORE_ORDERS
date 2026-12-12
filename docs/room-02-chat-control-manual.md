@@ -186,8 +186,6 @@ SENT
 
 สรุปสั้นสำหรับ workflow: **phone ชนลูกค้า/ออเดอร์ → chat_link_key ชี้ห้อง → Pg_Chat เก็บข้อความที่ส่งแล้ว**
 
-การชนกับโต๊ะเลขให้ SQL ฝั่ง Parcel เป็นผู้ตัดสินผ่าน `public.match_four_parcel_by_phone(phone)` เท่านั้น ตัว workflow ห้ามค้น `parcels` เองด้วยเลขออเดอร์หรือ room key หากผลเป็น `ambiguous` หรือ `not_found` ต้องหยุดการส่งเลขและเข้า queue ตรวจสอบก่อน
-
 ## 9. การแยก Web และ Mobile
 
 Web และ Mobile ใช้ data contract เดียวกัน แต่เป็นคนละ UI runtime
