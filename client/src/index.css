@@ -1255,7 +1255,9 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-notification-head { display:flex; align-items:center; justify-content:space-between; color:var(--mobile-text); }
 .mobile-inbox-notification-head button { display:grid; place-items:center; width:30px; height:30px; border:0; border-radius:9px; background:rgba(255,255,255,.07); color:var(--mobile-muted); }
 .mobile-inbox-notification-summary { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0; }
-.mobile-inbox-notification-summary span { padding:9px; border-radius:10px; background:color-mix(in srgb,var(--mobile-primary) 10%,transparent); color:var(--mobile-muted); font-size:11px; }
+.mobile-inbox-notification-summary button { display:block; width:100%; padding:9px; border:1px solid transparent; border-radius:10px; background:color-mix(in srgb,var(--mobile-primary) 10%,transparent); color:var(--mobile-muted); font:inherit; font-size:11px; text-align:left; cursor:pointer; transition:border-color .15s,background .15s,box-shadow .15s; }
+.mobile-inbox-notification-summary button.is-active { border-color:color-mix(in srgb,var(--mobile-primary) 62%,transparent); background:color-mix(in srgb,var(--mobile-primary) 18%,transparent); box-shadow:0 0 14px color-mix(in srgb,var(--mobile-primary) 15%,transparent); }
+.mobile-inbox-notification-summary button:focus-visible { outline:2px solid var(--mobile-primary); outline-offset:2px; }
 .mobile-inbox-notification-summary b { display:block; margin-top:2px; color:var(--mobile-primary); font-size:18px; }
 .mobile-inbox-notification-list { display:grid; gap:7px; }
 .mobile-inbox-notification-list button { display:grid; gap:3px; padding:9px; border:1px solid rgba(255,255,255,.1); border-radius:10px; background:rgba(255,255,255,.035); color:var(--mobile-text); text-align:left; }

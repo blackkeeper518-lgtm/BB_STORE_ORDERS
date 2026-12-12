@@ -335,6 +335,7 @@ export default function MobileInbox() {
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
   const [stockTickerProducts, setStockTickerProducts] = useState<StockProduct[]>([]);
   const [notificationOpen, setNotificationOpen] = useState(false);
+  const [notificationTab, setNotificationTab] = useState<"message" | "order">("message");
   const [notificationSoundEnabled, setNotificationSoundEnabled] = useState(() => isChatNotificationSoundEnabled());
   const [chatNotificationItems, setChatNotificationItems] = useState<ChatNotification[]>([]);
   const [manualRefreshActive, setManualRefreshActive] = useState(false);
@@ -861,6 +862,7 @@ export default function MobileInbox() {
   }, [chatNotificationItems, pageFilter, notificationPageNames]);
   const visibleChatUnreadCount = useMemo(() => visibleChatNotifications.filter(item => (item.kind ?? "message") === "message").reduce((total, item) => total + Math.max(0, Number(item.count) || 0), 0), [visibleChatNotifications]);
   const visibleOrderUnreadCount = useMemo(() => visibleChatNotifications.filter(item => item.kind === "order").reduce((total, item) => total + Math.max(0, Number(item.count) || 0), 0), [visibleChatNotifications]);
+  const notificationItemsForTab = useMemo(() => visibleChatNotifications.filter(item => notificationTab === "order" ? item.kind === "order" : item.kind !== "order"), [visibleChatNotifications, notificationTab]);
   const visibleUnreadRoomCount = useMemo(() => new Set(visibleChatNotifications.filter(item => (item.kind ?? "message") === "message").map(item => item.threadKey)).size, [visibleChatNotifications]);
   const selected = (openRoom ? threads : filteredThreads).find(thread => thread.key === selectedKey)
     ?? (openRoom && selectedKey ? undefined : filteredThreads[0]);
@@ -1426,10 +1428,10 @@ export default function MobileInbox() {
     {notificationOpen ? (
       <section className="mobile-inbox-notification-panel">
         <div className="mobile-inbox-notification-head"><strong>การแจ้งเตือน</strong><div className="mobile-inbox-notification-actions"><button type="button" className="mobile-inbox-notification-read" onClick={markAllNotificationsRead}><Check /><span>อ่านแล้ว</span></button><button type="button" className="mobile-inbox-notification-sound" onClick={toggleNotificationSound}>{notificationSoundEnabled ? <Volume2 /> : <VolumeX />}<span>{notificationSoundEnabled ? "เปิดเสียง" : "ปิดเสียง"}</span></button></div></div>
-        <div className="mobile-inbox-notification-summary"><span>ข้อความใหม่ <b>{visibleChatUnreadCount}</b></span><span>ออเดอร์ใหม่ <b>{visibleOrderUnreadCount}</b></span></div>
-        {visibleChatNotifications.length ? (
+        <div className="mobile-inbox-notification-summary" role="group" aria-label="เลือกประเภทการแจ้งเตือน"><button type="button" aria-pressed={notificationTab === "message"} className={notificationTab === "message" ? "is-active" : ""} onClick={() => setNotificationTab("message")}>ข้อความใหม่ <b>{visibleChatUnreadCount}</b></button><button type="button" aria-pressed={notificationTab === "order"} className={notificationTab === "order" ? "is-active" : ""} onClick={() => setNotificationTab("order")}>ออเดอร์ใหม่ <b>{visibleOrderUnreadCount}</b></button></div>
+        {notificationItemsForTab.length ? (
           <div className="mobile-inbox-notification-list">
-            {visibleChatNotifications.slice(0, 20).map(item => (
+            {notificationItemsForTab.slice(0, 20).map(item => (
               <button type="button" key={item.key} onClick={() => { void openNotificationRoom(item); }}>
                 <strong>{item.kind === "order" ? "📦 " : ""}{item.customerName || "ลูกค้า"}</strong>
                 <small><Facebook /> {item.pageName || item.pageId} · {timeLabel(item.messageAt)}</small>
@@ -1438,7 +1440,7 @@ export default function MobileInbox() {
               </button>
             ))}
           </div>
-        ) : <p className="mobile-inbox-notification-empty">ยังไม่มีข้อความใหม่สำหรับเพจนี้</p>}
+        ) : <p className="mobile-inbox-notification-empty">{notificationTab === "order" ? "ยังไม่มีออเดอร์ใหม่สำหรับเพจนี้" : "ยังไม่มีข้อความใหม่สำหรับเพจนี้"}</p>}
       </section>
     ) : null}
     {drawerOpen && !customPanel ? <><button type="button" aria-label="ปิดเมนู" className="mobile-inbox-drawer-scrim" onClick={() => setDrawerOpen(false)} /><aside className="mobile-inbox-drawer"><div className="mobile-inbox-drawer-head"><strong>เมนูจัดการแชท</strong><button type="button" onClick={() => setDrawerOpen(false)}><X /></button></div><button type="button" onClick={() => openCustomizer("theme")}><Palette /><span>ธีม</span></button><button type="button" onClick={() => openCustomizer("stock")}><Boxes /><span>คลังสินค้า · Product Master</span></button></aside></> : null}
@@ -1450,10 +1452,10 @@ export default function MobileInbox() {
     {notificationOpen ? (
       <section className="mobile-inbox-notification-panel">
         <div className="mobile-inbox-notification-head"><strong>การแจ้งเตือน</strong><div className="mobile-inbox-notification-actions"><button type="button" className="mobile-inbox-notification-read" onClick={markAllNotificationsRead}><Check /><span>อ่านแล้ว</span></button><button type="button" className="mobile-inbox-notification-sound" onClick={toggleNotificationSound}>{notificationSoundEnabled ? <Volume2 /> : <VolumeX />}<span>{notificationSoundEnabled ? "เปิดเสียง" : "ปิดเสียง"}</span></button></div></div>
-        <div className="mobile-inbox-notification-summary"><span>ข้อความใหม่ <b>{visibleChatUnreadCount}</b></span><span>ออเดอร์ใหม่ <b>{visibleOrderUnreadCount}</b></span></div>
-        {visibleChatNotifications.length ? (
+        <div className="mobile-inbox-notification-summary" role="group" aria-label="เลือกประเภทการแจ้งเตือน"><button type="button" aria-pressed={notificationTab === "message"} className={notificationTab === "message" ? "is-active" : ""} onClick={() => setNotificationTab("message")}>ข้อความใหม่ <b>{visibleChatUnreadCount}</b></button><button type="button" aria-pressed={notificationTab === "order"} className={notificationTab === "order" ? "is-active" : ""} onClick={() => setNotificationTab("order")}>ออเดอร์ใหม่ <b>{visibleOrderUnreadCount}</b></button></div>
+        {notificationItemsForTab.length ? (
           <div className="mobile-inbox-notification-list">
-            {visibleChatNotifications.slice(0, 20).map(item => (
+            {notificationItemsForTab.slice(0, 20).map(item => (
               <button type="button" key={item.key} onClick={() => { void openNotificationRoom(item); }}>
                 <strong>{item.kind === "order" ? "📦 " : ""}{item.customerName || "ลูกค้า"}</strong>
                 <small><Facebook /> {item.pageName || item.pageId} · {timeLabel(item.messageAt)}</small>
@@ -1462,7 +1464,7 @@ export default function MobileInbox() {
               </button>
             ))}
           </div>
-        ) : <p className="mobile-inbox-notification-empty">ยังไม่มีข้อความใหม่สำหรับเพจนี้</p>}
+        ) : <p className="mobile-inbox-notification-empty">{notificationTab === "order" ? "ยังไม่มีออเดอร์ใหม่สำหรับเพจนี้" : "ยังไม่มีข้อความใหม่สำหรับเพจนี้"}</p>}
       </section>
     ) : null}
     {installGuideOpen ? <section className="mobile-inbox-install-guide"><div><strong>{isAppleMobileDevice() ? "เพิ่ม BB Inbox บนหน้าจอหลัก" : "ติดตั้ง BB Inbox"}</strong><small>{isAppleMobileDevice() ? "ใน Safari แตะ แชร์ → เพิ่มไปยังหน้าจอโฮม → เปิด “Open as Web App” → เพิ่ม" : "เปิดหน้านี้ด้วย Chrome หรือ Edge แล้วกด “ติดตั้งแอป” เพื่อเปิดหน้าต่างติดตั้งจากเบราว์เซอร์"}</small></div><button type="button" onClick={() => setInstallGuideOpen(false)} aria-label="ปิดคำแนะนำ">ปิด</button></section> : null}
