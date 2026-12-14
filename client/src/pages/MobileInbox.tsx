@@ -1049,8 +1049,7 @@ export default function MobileInbox() {
   const selectedMetaConversationUrl = buildMetaConversationUrl(selected?.chatLinkKey || (selectedPageId && selectedThreadId ? `${selectedPageId}_t_${selectedThreadId}` : ""));
   const selectedCustomerId = selected?.customerId ?? "";
   const selectedTrackingNumber = String(selected?.tracking_number ?? "").trim();
-  const selectedTrackingMessage = String(selected?.facebook_tracking_message ?? "").trim()
-    || String(selected?.drakside_tracking_message ?? "").trim()
+  const selectedTrackingMessage = String(selected?.drakside_tracking_message ?? "").trim()
     || selectedTrackingNumber;
   const messagesQuery = trpc.chat.messages.useQuery({ pageId: selectedPageId, threadId: selectedThreadId, surface: "mobile" }, { enabled: hasConfig && platform === "facebook" && openRoom && Boolean(selectedPageId && selectedThreadId), staleTime: 0, gcTime: 30 * 60_000, refetchOnMount: "always", refetchInterval: false, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false, select: mapChatRowsToMessages, structuralSharing: (oldData, newData) => Array.isArray(oldData) && Array.isArray(newData) ? mergeChatHistoryRows(oldData as ChatHubRow[], newData as ChatHubRow[], 300, `${selectedPageId}:${selectedThreadId}`) : newData });
   useEffect(() => {
