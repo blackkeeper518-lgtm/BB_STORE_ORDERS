@@ -21,6 +21,7 @@ import BlackboxRoom from "./pages/BlackboxRoom";
 import SecretGallery from "./pages/SecretGallery";
 import ParcelMapping from "./pages/ParcelMapping";
 import ParcelImport from "./pages/ParcelImport";
+import ParcelSentHistory from "./pages/ParcelSentHistory";
 import ParcelLookup from "./pages/ParcelLookup";
 import CloseJobHistory from "./pages/CloseJobHistory";
 import TelegramSentHistory from "./pages/TelegramSentHistory";
@@ -60,6 +61,7 @@ function Router() {
     <Route path="/order-editor"><Shell><OrderEditor /></Shell></Route>
     <Route path="/script-atelier"><Shell><ScriptAtelier /></Shell></Route>
     <Route path="/parcel-mapping"><Shell><ParcelMapping /></Shell></Route>
+    <Route path="/parcel-sent-history"><Shell><ParcelSentHistory /></Shell></Route>
     <Route path="/warp-drive"><Shell><WarpDriveRoom /></Shell></Route>
     <Route path="/chats"><Shell><ChatHub /></Shell></Route>
     <Route path="/line-chat"><Redirect to="/mobile-inbox?platform=line" /></Route>

@@ -44,6 +44,7 @@ const menuSections = [
     label: "ROOM 3",
     items: [
       { icon: Truck, label: "แมปเลขพัสดุ", path: "/parcel-mapping" },
+      { icon: Archive, label: "ROOM 03 · ประวัติส่งแล้ว", path: "/parcel-sent-history" },
       { icon: FileUp, label: "นำเข้าเลขขนส่ง", path: "/shipping/import" },
     ],
   },

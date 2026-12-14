@@ -991,13 +991,20 @@ export async function saveCloseJobCaseFields(input: { caseId: string; branch: st
   void input;
   return { ok: false, readOnly: true };
 }
-export async function readParcelMappingQueue(status: "all" | "sent" = "all", limit = 300) {
+export async function readParcelMappingQueue(status: "all" | "sent" = "all", limit = 300, offset = 0) {
   const api = getSupabase("parcel");
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบ TRACKING/PARCEL ที่ /secret-gallery" });
   const safeLimit = Math.max(1, Math.min(limit, 5000));
-  const activeData = status === "sent" ? { data: [], error: null } : (await api.from("🦅ROGUE_xXx_SHIPPINGz").select("*").limit(safeLimit));
+  const safeOffset = Math.max(0, Math.min(Math.trunc(offset), 100_000));
+  const activeData = status === "sent" ? { data: [], error: null } : (await api.from("🦅ROGUE_xXx_SHIPPINGz").select("*").range(safeOffset, safeOffset + safeLimit - 1));
   if ("error" in activeData && activeData.error) fail(activeData.error);
-  const sent = status === "sent" ? await api.from("📓DEAD_xXx_NOTE").select("*").limit(safeLimit) : { data: [], error: null };
+  const sent = status === "sent"
+    ? await api.from("📓DEAD_xXx_NOTE").select("*")
+      .order("facebook_tracking_sent_at", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false, nullsFirst: false })
+      .order("upsert_key", { ascending: true })
+      .range(safeOffset, safeOffset + safeLimit - 1)
+    : { data: [], error: null };
   if (sent.error) fail(sent.error);
   // ROGUE supplies active queue rows; DEAD is queried only for sent history.
   // Do not dedupe: one chat can legitimately have separate daily orders and

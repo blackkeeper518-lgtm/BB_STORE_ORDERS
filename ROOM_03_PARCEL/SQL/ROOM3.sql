@@ -397,7 +397,7 @@ order by
 
 
 
-create view public."📓DEAD_xXx_NOTE" as
+create or replace view public."📓DEAD_xXx_NOTE" as
 select
   upsert_key,
   chat_link_key,
@@ -430,7 +430,8 @@ select
   facebook_tracking_status,
   facebook_tracking_sent_at,
   access_token,
-  created_at
+  created_at,
+  tracking_number
 from
   "xXx_🧿RDERCONTROL_xXx" ord
 where

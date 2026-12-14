@@ -50,7 +50,6 @@ type ParcelMappingRow = {
   drakside_tracking_message?: string | null;
   facebook_tracking_status?: string | null;
   parcel_status_emoji?: string | null;
-  parcel_queue_source?: string | null;
   customer_message_time_th?: string | null;
   customer_latest_message?: string | null;
   page_latest_message?: string | null;
@@ -83,9 +82,8 @@ function ageHours(row: ParcelMappingRow) {
     : Math.max(0, (Date.now() - timestamp) / 36e5);
 }
 function isSent(row: ParcelMappingRow) {
-  // Membership in DEAD is the sent signal; don't infer it from master-table
-  // status fields or message text.
-  return clean(row.parcel_queue_source).toUpperCase() === "DEAD";
+  // ROGUE's dynamic parcel_status_emoji is the status source for this room.
+  return parcelStatusEmoji(row).includes("⚡SENT");
 }
 function asBool(value: unknown) {
   return value === true || value === "true" || value === 1 || value === "1";
@@ -111,7 +109,7 @@ function orbitMeta(lane: OrbitLane) {
     waiting: { icon: "🛰️", label: "WAITING ORBIT", sub: "ยังไม่พบสัญญาณลูกค้า", color: "border-violet-300/25 bg-violet-300/[.06] text-violet-100" },
     send: { icon: "🚀", label: "SEND GATE", sub: "พร้อมส่งตามหน้าต่างแชท", color: "border-emerald-300/25 bg-emerald-300/[.06] text-emerald-100" },
     expired: { icon: "🕳️", label: "EXPIRED VAULT", sub: "เกินหน้าต่างส่ง", color: "border-amber-300/25 bg-amber-300/[.06] text-amber-100" },
-    sent: { icon: "⚡", label: "⚡SENT", sub: "รายการส่งแล้วจาก DEAD", color: "border-fuchsia-300/25 bg-fuchsia-300/[.06] text-fuchsia-100" },
+    sent: { icon: "⚡", label: "⚡SENT", sub: "สถานะจาก parcel_status_emoji", color: "border-fuchsia-300/25 bg-fuchsia-300/[.06] text-fuchsia-100" },
   }[lane];
 }
 function rowStatus(row: ParcelMappingRow): QueueFilter {
@@ -178,49 +176,18 @@ export default function ParcelMapping() {
     retry: false,
     staleTime: 15_000,
   });
-  const serverSentQueueQuery = trpc.parcels.mappingQueue.useQuery(
-    { status: "sent", limit: 300 },
-    { retry: false, staleTime: 15_000 },
-  );
-  const browserSentQueueQuery = useQuery({
-    queryKey: ["parcel-mapping-sent-browser-fallback", activeProject],
-    queryFn: () => readParcelMappingQueue("sent", 300),
-    enabled: serverSentQueueQuery.isError,
-    retry: false,
-    staleTime: 15_000,
-  });
-  const activeQueueData = serverQueueQuery.data ?? browserQueueQuery.data;
-  const sentQueueData = serverSentQueueQuery.data ?? browserSentQueueQuery.data;
-  const queueData = activeQueueData || sentQueueData
-    ? [
-        ...(activeQueueData ?? []).map(row => ({
-          ...row,
-          parcel_queue_source: row.parcel_queue_source
-            ?? (row.source_lane === "ROOM_3_PUBLIC_PARCELS" ? "PUBLIC_PARCELS" : "ROGUE"),
-        })),
-        ...(sentQueueData ?? []).map(row => ({ ...row, parcel_queue_source: row.parcel_queue_source ?? "DEAD" })),
-      ]
-    : undefined;
-  const activeQueueError = browserQueueQuery.error ?? serverQueueQuery.error;
-  const sentQueueError = browserSentQueueQuery.error ?? serverSentQueueQuery.error;
+  const queueData = serverQueueQuery.data ?? browserQueueQuery.data;
   const queueQuery = {
     data: queueData,
-    dataUpdatedAt: Math.max(serverQueueQuery.dataUpdatedAt, browserQueueQuery.dataUpdatedAt, serverSentQueueQuery.dataUpdatedAt, browserSentQueueQuery.dataUpdatedAt),
-    error: activeQueueError ?? sentQueueError,
-    isError: Boolean((!activeQueueData && activeQueueError) || (!sentQueueData && sentQueueError)),
-    isFetching: serverQueueQuery.isFetching || browserQueueQuery.isFetching || serverSentQueueQuery.isFetching || browserSentQueueQuery.isFetching,
-    isLoading: serverQueueQuery.isLoading
-      || serverSentQueueQuery.isLoading
-      || (serverQueueQuery.isError && browserQueueQuery.isLoading)
-      || (serverSentQueueQuery.isError && browserSentQueueQuery.isLoading),
+    dataUpdatedAt: serverQueueQuery.dataUpdatedAt || browserQueueQuery.dataUpdatedAt,
+    error: browserQueueQuery.error ?? serverQueueQuery.error,
+    isError: !queueData && Boolean(browserQueueQuery.error ?? serverQueueQuery.error),
+    isFetching: serverQueueQuery.isFetching || browserQueueQuery.isFetching,
+    isLoading: serverQueueQuery.isLoading || (serverQueueQuery.isError && browserQueueQuery.isLoading),
     refetch: async () => {
-      const [activeResult, sentResult] = await Promise.all([
-        serverQueueQuery.refetch(),
-        serverSentQueueQuery.refetch(),
-      ]);
-      if (activeResult.isError) await browserQueueQuery.refetch();
-      if (sentResult.isError) await browserSentQueueQuery.refetch();
-      return activeResult;
+      const serverResult = await serverQueueQuery.refetch();
+      if (serverResult.isError) await browserQueueQuery.refetch();
+      return serverResult;
     },
   };
   const rows = useMemo(
@@ -519,7 +486,7 @@ export default function ParcelMapping() {
                         {isSent(row) ? "⚡SENT" : `${meta.icon} ${meta.label}`}
                         {age != null && status !== "sent" ? ` · ${age.toFixed(1)} ชม.` : ""}
                       </Badge>
-                      {isSent(row) ? <span className="font-mono text-[8px] tracking-[.12em] text-fuchsia-200/65">SOURCE · DEAD VIEW</span> : null}
+                      {isSent(row) ? <span className="font-mono text-[8px] tracking-[.12em] text-fuchsia-200/65">STATUS · PARCEL_STATUS_EMOJI</span> : null}
                     </div>
                   </div>
                   <div className="mt-2 grid gap-1.5 rounded-xl border border-white/10 bg-slate-950/45 p-2.5 text-xs shadow-[inset_0_0_18px_rgba(148,163,184,.035)] sm:grid-cols-2">

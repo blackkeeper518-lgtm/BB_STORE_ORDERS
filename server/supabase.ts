@@ -1017,18 +1017,25 @@ export async function recordOutgoingChatMessage(input: { portalKey?: string; cha
     throw insertError;
   }
 }
-export async function fetchParcelMappingQueue(input: { status: "all" | "sent"; limit: number }) {
+export async function fetchParcelMappingQueue(input: { status: "all" | "sent"; limit: number; offset?: number }) {
   // These are quoted PostgreSQL relation names; keep the space after the emoji.
   // n8n owns the pipeline mutations. This room only reads the queue and history.
   const activeView = encodeURIComponent("🦅ROGUE_xXx_SHIPPINGz");
   const sentView = encodeURIComponent("📓DEAD_xXx_NOTE");
   const importedParcels = encodeURIComponent("parcels");
-  const activeQuery = `select=*&limit=${input.limit}`;
-  const sentQuery = `select=*&limit=${input.limit}`;
+  const offset = Math.max(0, Math.trunc(input.offset ?? 0));
+  const activeQuery = new URLSearchParams({ select: "*", limit: String(input.limit), offset: String(offset) }).toString();
+  const sentQuery = new URLSearchParams({
+    select: "*",
+    order: "facebook_tracking_sent_at.desc.nullslast,created_at.desc.nullslast,upsert_key.asc",
+    limit: String(input.limit),
+    offset: String(offset),
+  }).toString();
   const importedQuery = new URLSearchParams({
     select: "pickup_date,tracking_number,consignee,phone_number,address,cod_amount",
     order: "pickup_date.desc.nullslast",
     limit: String(input.limit),
+    offset: String(offset),
   }).toString();
   const active = input.status === "sent" ? [] : await supabaseGet<Array<Record<string, unknown>>>(`${activeView}?${activeQuery}`, "parcel");
   const sent = input.status === "sent" ? await supabaseGet<Array<Record<string, unknown>>>(`${sentView}?${sentQuery}`, "parcel") : [];
