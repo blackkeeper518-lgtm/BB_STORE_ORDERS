@@ -1,4 +1,4 @@
-create table if not exists public.page_tokens_vault (
+create table public.page_tokens_vault (
   page_id text not null,
   page_name text null,
   access_token text null,
