@@ -1014,22 +1014,8 @@ export async function readParcelMappingQueue(status: "all" | "sent" = "all", lim
       .range(safeOffset, safeOffset + safeLimit - 1)
     : { data: [], error: null };
   if (sent.error) fail(sent.error);
-  // ROGUE supplies active queue rows; DEAD is queried only for sent history.
-  // Do not dedupe: one chat can legitimately have separate daily orders and
-  // one tracking number belongs to one order/day in this contract.
-  const rows = [
-    ...(sent.data ?? []).map((row: any) => ({ ...row, parcel_queue_source: "DEAD" })),
-    ...( "data" in activeData ? (activeData.data ?? []) : [] ).map((row: any) => ({ ...row, parcel_queue_source: "ROGUE" })),
-  ];
-  return rows.map((row: any) => {
-    const messageId = String(row.message_id ?? "").trim();
-    const recipientId = String(row.recipient_id ?? "").trim();
-    return {
-      ...row,
-      chat_key: messageId && recipientId ? `${messageId}:${recipientId}` : null,
-      chat_key_valid: Boolean(messageId && recipientId),
-    };
-  }).slice(0, safeLimit);
+  // SQL already maps Room 3 rows; return the selected view rows unchanged.
+  return status === "sent" ? sent.data ?? [] : activeData.data ?? [];
 }
 
 export async function readParcelByTrackingNumber(trackingNumber: string) {

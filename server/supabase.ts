@@ -1022,7 +1022,6 @@ export async function fetchParcelMappingQueue(input: { status: "all" | "sent"; l
   // n8n owns the pipeline mutations. This room only reads the queue and history.
   const activeView = encodeURIComponent("🦅ROGUE_xXx_SHIPPINGz");
   const sentView = encodeURIComponent("📓DEAD_xXx_NOTE");
-  const importedParcels = encodeURIComponent("parcels");
   const rogueSelect = [
     "upsert_key", "parcel_row_id", "chat_link_key", "express_send_route", "facebook_name", "thread_id", "time_th",
     "customer_id", "order_date", "order_time", "order_time_display", "page_id", "page_name", "order_number", "phone",
@@ -1039,41 +1038,11 @@ export async function fetchParcelMappingQueue(input: { status: "all" | "sent"; l
     limit: String(input.limit),
     offset: String(offset),
   }).toString();
-  const importedQuery = new URLSearchParams({
-    select: "pickup_date,tracking_number,consignee,phone_number,address,cod_amount",
-    order: "pickup_date.desc.nullslast",
-    limit: String(input.limit),
-    offset: String(offset),
-  }).toString();
-  const active = input.status === "sent" ? [] : await supabaseGet<Array<Record<string, unknown>>>(`${activeView}?${activeQuery}`, "parcel");
-  const sent = input.status === "sent" ? await supabaseGet<Array<Record<string, unknown>>>(`${sentView}?${sentQuery}`, "parcel") : [];
-  const imported = input.status === "sent" ? [] : await supabaseGet<Array<Record<string, unknown>>>(`${importedParcels}?${importedQuery}`, "parcel");
-  // One order owns one tracking number per day. Do not dedupe by chat,
-  // tracking, or order number here: the room must show every row returned by
-  // the canonical views, including separate daily orders from the same chat.
-  const viewRows = [...sent, ...active];
-  const viewTrackingNumbers = new Set(viewRows.map(row => String(row.tracking_number ?? "").trim()).filter(Boolean));
-  // Room 3 writes the uploaded carrier file to public.parcels first. If n8n
-  // has not projected that row into the tracking views yet, expose the raw
-  // imported row as a read-only mapping candidate instead of showing an empty
-  // room. Never replace a projected row with this fallback and never mutate it.
-  const fallbackRows = imported
-    .filter(row => {
-      const tracking = String(row.tracking_number ?? "").trim();
-      return Boolean(tracking) && !viewTrackingNumbers.has(tracking);
-    })
-    .map(row => ({
-      ...row,
-      customer_name: row.consignee ?? null,
-      recipient_name: row.consignee ?? null,
-      matched_phone: row.phone_number ?? null,
-      parcel_address: row.address ?? null,
-      pickup_date: row.pickup_date ?? null,
-      cod_amount: row.cod_amount ?? null,
-      source_lane: "ROOM_3_PUBLIC_PARCELS",
-      parcel_queue_source: "PUBLIC_PARCELS",
-    }));
-  return [...viewRows, ...fallbackRows].slice(0, input.limit);
+  // SQL already maps Room 3 data. Read its view as-is; do not join, enrich,
+  // deduplicate, or backfill rows from parcels in the website layer.
+  return input.status === "sent"
+    ? await supabaseGet<Array<Record<string, unknown>>>(`${sentView}?${sentQuery}`, "parcel")
+    : await supabaseGet<Array<Record<string, unknown>>>(`${activeView}?${activeQuery}`, "parcel");
 }
 export async function purgeOldParcels() {
   const deleted = await supabasePost<number>("rpc/ST_purge_old_parcels_3day", {}, "parcel");
