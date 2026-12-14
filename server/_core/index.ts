@@ -9,13 +9,14 @@ import express from "express";
 import { createServer } from "http";
 import net from "net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { extractMetaMessages, verifyMetaSignature } from "../meta";
 import { createAuditLog, saveChatMessage } from "../db";
+import { saveLineInboundMessage } from "../line";
+import { PRESENTATION_MODE } from "../../shared/presentation";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -42,8 +43,23 @@ async function startServer() {
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb", verify: (req, _res, buffer) => { (req as express.Request & { rawBody?: string }).rawBody = buffer.toString("utf8"); } }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  app.get("/api/app-version", (_req, res) => {
+    const version = process.env.RENDER_GIT_COMMIT?.trim()
+      || process.env.VERCEL_GIT_COMMIT_SHA?.trim()
+      || process.env.SOURCE_VERSION?.trim()
+      || process.env.GIT_COMMIT?.trim()
+      || process.env.npm_package_version?.trim()
+      || "dev";
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.status(200).json({ version });
+  });
   registerStorageProxy(app);
-  registerOAuthRoutes(app);
+  // BB_STORE does not use Manus OAuth. Keep its callback out of this process
+  // so a missing OAUTH_SERVER_URL cannot create production auth noise.
+  if (!PRESENTATION_MODE) {
+    const { registerOAuthRoutes } = await import("./oauth");
+    registerOAuthRoutes(app);
+  }
   app.get("/api/meta/webhook", (req, res) => {
     const mode = String(req.query["hub.mode"] ?? "");
     const token = String(req.query["hub.verify_token"] ?? "");
@@ -65,6 +81,23 @@ async function startServer() {
     } catch (error) {
       console.error("[Meta Webhook] ingestion failed:", error instanceof Error ? error.message : "unknown error");
       return res.sendStatus(500);
+    }
+  });
+  app.post(["/api/line/ingest", "/api/line/messages"], async (req, res) => {
+    const configuredToken = process.env.LINE_INGEST_TOKEN?.trim();
+    if (configuredToken && req.header("x-line-ingest-token") !== configuredToken) return res.sendStatus(403);
+    try {
+      const input = req.body && typeof req.body === "object" && "json" in req.body ? (req.body as { json?: unknown }).json : req.body;
+      const items = Array.isArray(input) ? input : [input];
+      const saved = [];
+      for (const item of items) {
+        if (!item || typeof item !== "object") continue;
+        saved.push(...await saveLineInboundMessage(item as Record<string, unknown>));
+      }
+      return res.status(200).json({ ok: true, saved: saved.length });
+    } catch (error) {
+      console.error("[LINE ingest] save failed:", error instanceof Error ? error.message : "unknown error");
+      return res.status(400).json({ ok: false, error: error instanceof Error ? error.message : "LINE ingest failed" });
     }
   });
   // tRPC API

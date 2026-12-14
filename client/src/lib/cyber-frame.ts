@@ -41,7 +41,47 @@ export const CYBER_FRAME_OPTIONS = [
   { id: "f38", name: 'Hologram Console', description: 'กรอบโฮโลแกรมสองชั้น พร้อมแถบแสงด้านข้าง', number: 38 },
   { id: "f39", name: 'Solar Flare', description: 'กรอบพลาสมาสีชมพู–ส้ม–ทอง สำหรับแจ้งเตือนพิเศษ', number: 39 },
   { id: "f40", name: 'Cyber Sovereign', description: 'รุ่นจัดเต็ม: สเปกตรัมหมุน กรอบสามชั้น และ Glow สองฝั่ง', number: 40 },
+  { id: "f41", name: 'Aurora Mist', description: 'แสงเหนือไหลนุ่มรอบขอบ เหมาะกับข้อความทั่วไป', number: 41 },
+  { id: "f42", name: 'Rose Quartz', description: 'ประกายชมพูแก้วใส พร้อมชีพจรเบา ๆ', number: 42 },
+  { id: "f43", name: 'Ocean Current', description: 'กระแสน้ำฟ้าวิ่งช้า ๆ รอบกรอบ', number: 43 },
+  { id: "f44", name: 'Violet Bloom', description: 'วงแสงม่วงผลิบานโดยไม่รบกวนข้อความ', number: 44 },
+  { id: "f45", name: 'Starlight Dots', description: 'จุดดาวกะพริบตามมุมแชท', number: 45 },
+  { id: "f46", name: 'Neon Ribbon', description: 'ริบบิ้นนีออนเลื่อนผ่านขอบด้านบน', number: 46 },
+  { id: "f47", name: 'Electric Mint', description: 'เขียวมิ้นต์สดใสสำหรับข้อความสำเร็จ', number: 47 },
+  { id: "f48", name: 'Moon Glass', description: 'กระจกจันทร์โปร่งแสงพร้อมเงานุ่ม', number: 48 },
+  { id: "f49", name: 'Pixel Rain', description: 'เส้นพิกเซลไหลลงแนวขอบแบบดิจิทัล', number: 49 },
+  { id: "f50", name: 'Candy Plasma', description: 'ชมพู–ฟ้าแบบลูกกวาดพลังงานสูง', number: 50 },
+  { id: "f51", name: 'Solar Halo', description: 'วงแหวนทองอุ่นหมุนช้า ๆ รอบกรอบ', number: 51 },
+  { id: "f52", name: 'Blue Velvet', description: 'ขอบน้ำเงินกำมะหยี่ ดูหรูและอ่านง่าย', number: 52 },
+  { id: "f53", name: 'Prism Wave', description: 'คลื่นสีรุ้งสะท้อนบนขอบกระจก', number: 53 },
+  { id: "f54", name: 'Cherry Signal', description: 'สัญญาณแดงเชอร์รี่เต้นเป็นจังหวะ', number: 54 },
+  { id: "f55", name: 'Lunar Circuit', description: 'วงจรพระจันทร์พร้อมจุดไฟสี่มุม', number: 55 },
+  { id: "f56", name: 'Fairy Dust', description: 'ประกายระยิบระยับฟุ้งฟิ้งรอบข้อความ', number: 56 },
+  { id: "f57", name: 'Tropical Pulse', description: 'เขียว–ชมพูสดแบบพัลส์เขตร้อน', number: 57 },
+  { id: "f58", name: 'Deep Space', description: 'ขอบอวกาศลึกพร้อมแสงดาวเคลื่อนที่', number: 58 },
+  { id: "f59", name: 'Chrome Flash', description: 'แสงโครมสะท้อนสั้น ๆ บนกรอบ', number: 59 },
+  { id: "f60", name: 'Dream Finale', description: 'กรอบฟุ้งฟิ้งรุ่นปิดท้าย แสงหมุนหลายชั้น', number: 60 },
 ] as const;
+
+/**
+ * Production chat frames. These are intentionally separate from the legacy
+ * f01-f60 showroom frames: each V2 frame animates only its own bubble edge.
+ */
+export const CYBER_FRAME_V2_OPTIONS = [
+  { id: "frame-v2-aurora", name: "Aurora Edge", description: "แสงเหนือไหลรอบขอบแบบนุ่ม อ่านข้อความได้ชัด", number: 101 },
+  { id: "frame-v2-scan", name: "Signal Scan", description: "แถบสแกนวิ่งบนขอบด้านบน เหมาะกับห้องที่ต้องการสถานะสด", number: 102 },
+  { id: "frame-v2-orbit", name: "Orbit Line", description: "จุดแสงเดินรอบขอบโดยไม่หมุนตัวข้อความ", number: 103 },
+  { id: "frame-v2-pulse", name: "Pulse Halo", description: "ขอบหายใจเบา ๆ ไม่กะพริบจนรบกวนการอ่าน", number: 104 },
+  { id: "frame-v2-hud", name: "Clean HUD", description: "มุมตัดแบบ HUD พร้อมเส้นสถานะสองจุด", number: 105 },
+] as const;
+
+export type CyberFrameV2Option = (typeof CYBER_FRAME_V2_OPTIONS)[number];
+export const DEFAULT_CYBER_FRAME = CYBER_FRAME_V2_OPTIONS[0].id;
+
+export function normalizeCyberFrameId(value: unknown): string {
+  const id = String(value ?? "").trim().toLowerCase();
+  return CYBER_FRAME_V2_OPTIONS.some(option => option.id === id) ? id : DEFAULT_CYBER_FRAME;
+}
 
 export type CyberFrameOption = (typeof CYBER_FRAME_OPTIONS)[number];
 export const CYBER_FRAME_SELECTION_KEY = "nightops-cyber-frame-selection-v1";
@@ -50,7 +90,12 @@ export const CYBER_FRAME_ROOM_SELECTION_KEY = "nightops-cyber-frame-room-selecti
 
 export function readCyberFrame(): string {
   if (typeof window === "undefined") return "";
-  return localStorage.getItem(CYBER_FRAME_SELECTION_KEY) || "";
+  const direct = localStorage.getItem(CYBER_FRAME_SELECTION_KEY);
+  if (direct) return direct;
+  try {
+    const rooms = JSON.parse(localStorage.getItem(CYBER_FRAME_ROOM_SELECTION_KEY) || "{}");
+    return typeof rooms?.__default__ === "string" ? rooms.__default__ : "";
+  } catch { return ""; }
 }
 
 export function saveCyberFrame(id: string) {

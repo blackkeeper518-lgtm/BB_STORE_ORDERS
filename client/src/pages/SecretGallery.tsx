@@ -2,15 +2,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
+  Bell,
   Check,
   Clipboard,
   ClipboardCopy,
   Code2,
   FileCode2,
   FilePlus2,
+  Facebook,
   Home,
   ImagePlus,
   LockKeyhole,
+  LoaderCircle,
   LogOut,
   MessageCircle,
   PackageOpen,
@@ -37,21 +40,14 @@ import Prism from "prismjs";
 import "prismjs/components/prism-sql";
 import "prismjs/components/prism-java";
 import "prismjs/components/prism-markdown";
-import ConnectSupabase from "./ConnectSupabase";
-import {
-  clearSupabaseConfig,
-  getActiveCamp,
-  getSupabase,
-  getSupabaseConfig,
-  saveSupabaseConfig,
-} from "@/lib/canonical";
+import { getSupabase } from "@/lib/canonical";
 import { trpc } from "@/lib/trpc";
-import { clearBrowserChatConfig, readBrowserChatConfig, saveBrowserChatConfig } from "@/lib/chat-config";
+import { CHAT_NOTIFICATION_SETTINGS_EVENT, readChatNotificationPageSettings, readChatNotificationPageSounds, setChatNotificationPageEnabled, setChatNotificationPageSound } from "@/lib/chat-notifications";
 import { CyberFrameVault } from "@/components/CyberFrameVault";
 import { CustomizationAdmin } from "@/components/CustomizationAdmin";
-import { CYBER_THEME_PRESETS, readCyberTheme, saveCyberTheme, type CyberTheme } from "@/lib/theme-lab";
 
 type CodeLanguage = "sql" | "java" | "md";
+type GalleryView = "vault" | "images" | "cyber" | "theme" | "sound";
 type VaultDoc = {
   id: string;
   title: string;
@@ -67,6 +63,7 @@ const IMAGES_KEY = "nightops-secret-gallery-v1";
 const SOUND_KEY = "nightops-chat-sound-v1";
 type ChatSoundSettings = { enabled: boolean; tone: "ping" | "bell" | "pop"; volume: number; soundKey?: string };
 type SoundRow = { sound_key: string; name: string; event_type: string; storage_bucket: string | null; storage_path: string | null; mime_type: string | null; volume: number | null; is_enabled: boolean };
+type LineChannelRow = { id: number; channel_id: string; channel_name: string; oa_id: string; is_active: boolean; status?: string | null; status_web?: string | null; hasToken?: boolean };
 const DEFAULT_SOUND_SETTINGS: ChatSoundSettings = { enabled: true, tone: "ping", volume: 0.35 };
 const languageMeta: Record<
   CodeLanguage,
@@ -92,6 +89,14 @@ const readLocal = <T,>(key: string, fallback: T): T => {
   }
 };
 
+function galleryViewFromLocation(location: string): GalleryView {
+  if (location === "/secret-gallery/images") return "images";
+  if (location.includes("tab=cyber-frames")) return "cyber";
+  if (location.includes("tab=sound")) return "sound";
+  if (location.includes("tab=theme")) return "theme";
+  return "theme";
+}
+
 export default function SecretGallery() {
   const [location, setLocation] = useLocation();
   const [unlocked, setUnlocked] = useState(
@@ -99,29 +104,17 @@ export default function SecretGallery() {
   );
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const camp = getActiveCamp();
-  const connection = getSupabaseConfig(camp);
-  const [supabaseUrl, setSupabaseUrl] = useState(connection?.url || "");
-  const [supabaseKey, setSupabaseKey] = useState(connection?.anonKey || "");
-  const [orderTable, setOrderTable] = useState("🗝️HERMES_ARCHIVE");
-  const [connectionMessage, setConnectionMessage] = useState("");
-  const [connectionBusy, setConnectionBusy] = useState(false);
-  const [chatMessage, setChatMessage] = useState("");
-  const [chatBusy, setChatBusy] = useState(false);
-  const savedBrowserChatConfig = readBrowserChatConfig();
-  const [chatUrl, setChatUrl] = useState(savedBrowserChatConfig?.url || "");
-  const [chatServiceRoleKey, setChatServiceRoleKey] = useState(savedBrowserChatConfig?.serviceRoleKey || "");
-  const chatConnectionQuery = trpc.chat.connection.useQuery(undefined, { enabled: false, retry: false });
-  const parcelConnection = getSupabaseConfig(camp, "parcel");
-  const [parcelUrl, setParcelUrl] = useState(parcelConnection?.url || "");
-  const [parcelKey, setParcelKey] = useState(parcelConnection?.anonKey || "");
-  const [parcelMessage, setParcelMessage] = useState(parcelConnection ? "ตั้งค่าไว้ในเครื่องนี้แล้ว" : "");
-  const [parcelBusy, setParcelBusy] = useState(false);
-  const vaultConnection = getSupabaseConfig(camp, "vault");
-  const [vaultUrl, setVaultUrl] = useState(vaultConnection?.url || "");
-  const [vaultKey, setVaultKey] = useState(vaultConnection?.anonKey || "");
-  const [vaultMessage, setVaultMessage] = useState(vaultConnection ? "ตั้งค่าไว้ในเครื่องนี้แล้ว" : "");
-  const [vaultBusy, setVaultBusy] = useState(false);
+  const [notificationPageSettings, setNotificationPageSettings] = useState(() => readChatNotificationPageSettings());
+  const [notificationPageSounds, setNotificationPageSounds] = useState(() => readChatNotificationPageSounds());
+  useEffect(() => {
+    const refreshNotificationPageSettings = () => {
+      setNotificationPageSettings(readChatNotificationPageSettings());
+      setNotificationPageSounds(readChatNotificationPageSounds());
+    };
+    window.addEventListener("storage", refreshNotificationPageSettings);
+    window.addEventListener(CHAT_NOTIFICATION_SETTINGS_EVENT, refreshNotificationPageSettings);
+    return () => { window.removeEventListener("storage", refreshNotificationPageSettings); window.removeEventListener(CHAT_NOTIFICATION_SETTINGS_EVENT, refreshNotificationPageSettings); };
+  }, []);
   const [docs, setDocs] = useState<VaultDoc[]>(() => readLocal(DOCS_KEY, []));
   const [images, setImages] = useState<GalleryItem[]>(() =>
     readLocal(IMAGES_KEY, [])
@@ -136,14 +129,19 @@ export default function SecretGallery() {
   const [soundRows, setSoundRows] = useState<SoundRow[]>([]);
   const [selectedSoundKey, setSelectedSoundKey] = useState("");
   const [soundListBusy, setSoundListBusy] = useState(false);
+  const [lineForm, setLineForm] = useState<{ id?: number; channelId: string; channelName: string; oaId: string; accessToken: string; channelSecret: string; isActive: boolean; isWebActive: boolean }>({ channelId: "", channelName: "", oaId: "", accessToken: "", channelSecret: "", isActive: true, isWebActive: true });
+  const [lineMessage, setLineMessage] = useState("");
+  const lineChannelsQuery = trpc.line.channels.useQuery(undefined, { enabled: unlocked, retry: false });
+  const saveLineChannel = trpc.line.saveChannel.useMutation({ onSuccess: () => { setLineMessage("บันทึก LINE OA แล้ว"); setLineForm({ channelId: "", channelName: "", oaId: "", accessToken: "", channelSecret: "", isActive: true, isWebActive: true }); void lineChannelsQuery.refetch(); }, onError: error => setLineMessage(error.message) });
+  const toggleLineChannel = trpc.line.toggleChannel.useMutation({ onSuccess: () => void lineChannelsQuery.refetch(), onError: error => setLineMessage(error.message) });
+  const deleteLineChannel = trpc.line.deleteChannel.useMutation({ onSuccess: () => { setLineMessage("ลบ LINE OA แล้ว"); void lineChannelsQuery.refetch(); }, onError: error => setLineMessage(error.message) });
   const soundFileRef = useRef<HTMLInputElement>(null);
   const [activeId, setActiveId] = useState<string | null>(
     () => readLocal<VaultDoc[]>(DOCS_KEY, [])[0]?.id ?? null
   );
   const [draggedDocId, setDraggedDocId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [view, setView] = useState<"vault" | "images" | "connect" | "cyber" | "theme" | "sound">("vault");
-  const [cyberTheme, setCyberTheme] = useState<CyberTheme>(() => readCyberTheme());
+  const [view, setView] = useState<GalleryView>(() => galleryViewFromLocation(location));
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
   const [preview, setPreview] = useState<GalleryItem | null>(null);
@@ -151,14 +149,12 @@ export default function SecretGallery() {
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const highlightRef = useRef<HTMLPreElement>(null);
   const [imageMessage, setImageMessage] = useState("");
-  const setGalleryView = (next: "vault" | "images" | "connect" | "cyber" | "theme" | "sound") => {
+  const setGalleryView = (next: GalleryView) => {
     setView(next);
     setLocation(
       next === "images"
         ? "/secret-gallery/images"
-        : next === "connect"
-          ? "/secret-gallery/connect"
-          : next === "cyber"
+        : next === "cyber"
             ? "/secret-gallery?tab=cyber-frames"
             : next === "theme"
               ? "/secret-gallery?tab=theme"
@@ -168,19 +164,7 @@ export default function SecretGallery() {
     );
   };
   useEffect(() => {
-    setView(
-        location === "/secret-gallery/images"
-          ? "images"
-        : location === "/secret-gallery/connect"
-          ? "connect"
-          : location.includes("tab=cyber-frames")
-            ? "cyber"
-            : location.includes("tab=theme")
-              ? "theme"
-              : location.includes("tab=sound")
-                ? "sound"
-                : "vault"
-    );
+    setView(galleryViewFromLocation(location));
   }, [location]);
   const activeDoc = docs.find(doc => doc.id === activeId) ?? null;
   const highlightedCode = useMemo(() => {
@@ -220,7 +204,7 @@ export default function SecretGallery() {
   useEffect(() => {
     localStorage.setItem(SOUND_KEY, JSON.stringify({ ...soundSettings, soundKey: selectedSoundKey || undefined }));
   }, [selectedSoundKey, soundSettings]);
-  const loadSoundRows = useCallback(async () => {
+  const loadSoundRows = useCallback(async (chooseDefault = false) => {
     const api = getSupabase("vault");
     if (!api) return;
     setSoundListBusy(true);
@@ -228,20 +212,17 @@ export default function SecretGallery() {
     if (!result.error) {
       const nextRows = (result.data ?? []) as SoundRow[];
       setSoundRows(nextRows);
-      setSelectedSoundKey(current => current && nextRows.some(row => row.sound_key === current) ? current : nextRows[0]?.sound_key ?? "");
+      if (chooseDefault) setSelectedSoundKey(current => current && nextRows.some(row => row.sound_key === current) ? current : nextRows[0]?.sound_key ?? "");
     }
     setSoundListBusy(false);
   }, []);
-  useEffect(() => { if (view === "sound" && unlocked) void loadSoundRows(); }, [loadSoundRows, view, unlocked]);
+  useEffect(() => { if (view === "sound" && unlocked) void loadSoundRows(true); }, [loadSoundRows, view, unlocked]);
   const uploadSoundFile = async () => {
     const file = soundFile;
     if (!file) { setSoundUploadMessage("เลือกไฟล์เสียงก่อนครับ"); return; }
     if (!file.type.startsWith("audio/")) { setSoundUploadMessage("รองรับเฉพาะไฟล์เสียงเท่านั้น"); return; }
-    if (file.size > 20_000_000) { setSoundUploadMessage("ไฟล์เสียงต้องไม่เกิน 20 MB"); return; }
-    const assets = getSupabaseConfig(camp, "vault");
-    if (!assets) { setSoundUploadMessage("กรุณาตั้งค่า Private Vault URL และ Anon/Publishable Key ใน ROOM 04 ก่อน"); return; }
+    if (file.size > 18_000_000) { setSoundUploadMessage("ไฟล์เสียงต้องไม่เกิน 18 MB"); return; }
     const api = getSupabase("vault");
-    if (!api) { setSoundUploadMessage("สร้าง Assets Supabase client ไม่สำเร็จ"); return; }
     const name = soundName.trim() || file.name.replace(/\.[^.]+$/, "");
     const safeName = name.toLowerCase().replace(/[^a-z0-9ก-๙]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "custom-sound";
     const extension = file.name.split(".").pop()?.toLowerCase() || "audio";
@@ -256,7 +237,7 @@ export default function SecretGallery() {
       setSoundUploadMessage(`บันทึกแล้ว · ${name}`);
       setSoundFile(null); setSoundName("");
       if (soundFileRef.current) soundFileRef.current.value = "";
-      await loadSoundRows();
+      await loadSoundRows(true);
     } catch (error) {
       setSoundUploadMessage(`โยนไฟล์ไม่สำเร็จ: ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -273,109 +254,8 @@ export default function SecretGallery() {
     audio.volume = Math.max(0, Math.min(1, Number(selected.volume ?? soundSettings.volume)));
     await audio.play();
   };
-  const saveConnection = async () => {
-    setConnectionBusy(true);
-    setConnectionMessage("");
-    try {
-      const url = supabaseUrl.trim().replace(/\/$/, "");
-      const anonKey = supabaseKey.trim();
-      const table = orderTable.trim() || "🗝️HERMES_ARCHIVE";
-      if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url))
-        throw new Error("URL Supabase ไม่ถูกต้อง");
-      if (!anonKey) throw new Error("กรุณาใส่ Anon/Publishable Key");
-      if (/service_role|secret/i.test(anonKey))
-        throw new Error("ห้ามใส่ service-role หรือ secret key ในหน้าเว็บ");
-      saveSupabaseConfig({ url, anonKey, orderTable: table }, camp);
-      const api = getSupabase();
-      if (!api) throw new Error("สร้าง Supabase client ไม่สำเร็จ");
-      const { error: queryError } = await api
-        .from(table)
-        .select("*", { count: "exact", head: true });
-      if (queryError) throw queryError;
-      setConnectionMessage("เชื่อมต่อแล้ว · บันทึกไว้ในเครื่องนี้");
-    } catch (e) {
-      setConnectionMessage(e instanceof Error ? e.message : String(e));
-    } finally {
-      setConnectionBusy(false);
-    }
-  };
-  const saveLaneConnection = async (urlValue: string, keyValue: string, setBusy: (value: boolean) => void, setMessage: (value: string) => void) => {
-    setBusy(true);
-    setMessage("");
-    try {
-      const url = urlValue.trim().replace(/\/$/, "");
-      const anonKey = keyValue.trim();
-      const label = "Parcel";
-      const relations = ["parcels", "🦅ROGUE_xXx_SHIPPINGz", "📓DEAD_xXx_NOTE"];
-      if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)) throw new Error(`URL โปรเจกต์ ${label} ไม่ถูกต้อง`);
-      if (!anonKey) throw new Error(`กรุณาใส่ Anon/Publishable Key ของ ${label}`);
-      if (/service_role|secret/i.test(anonKey)) throw new Error("ห้ามใส่ service-role หรือ secret key ในหน้าเว็บ");
-      saveSupabaseConfig({ url, anonKey }, camp, "parcel");
-      const api = getSupabase("parcel");
-      if (!api) throw new Error(`สร้าง ${label} Supabase client ไม่สำเร็จ`);
-      const results = await Promise.all(relations.map(async relation => ({ relation, error: (await api.from(relation).select("*", { count: "exact", head: true })).error })));
-      const failed = results.find(result => result.error);
-      if (failed?.error) throw new Error(`${failed.relation}: ${failed.error.message}`);
-      setMessage(`เชื่อมแล้ว · ตรวจ ${relations.length} จุด`);
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const saveAndCheckChatConnection = async () => {
-    setChatBusy(true);
-    setChatMessage("");
-    try {
-      saveBrowserChatConfig({ url: chatUrl, serviceRoleKey: chatServiceRoleKey });
-      const result = await chatConnectionQuery.refetch();
-      if (result.error) throw result.error;
-      setChatMessage(`เชื่อมต่อแล้ว · ตรวจ ${result.data?.checked.length ?? 0} object จาก browser นี้`);
-    } catch (e) {
-      setChatMessage(e instanceof Error ? e.message : String(e));
-    } finally {
-      setChatBusy(false);
-    }
-  };
-  const clearChatBrowserConnection = () => {
-    clearBrowserChatConfig();
-    setChatUrl("");
-    setChatServiceRoleKey("");
-    setChatMessage("ล้าง Chat config ของ browser นี้แล้ว · ระบบจะไม่เรียกฐานข้อมูลแชท");
-  };
-  const clearLaneConnection = (setUrl: (value: string) => void, setKey: (value: string) => void, setMessage: (value: string) => void) => {
-    clearSupabaseConfig(camp, "parcel");
-    setUrl("");
-    setKey("");
-    setMessage("ล้าง connection Parcel แล้ว · จะ fallback ไป Tracking เดิม");
-  };
-  const saveVaultConnection = async () => {
-    setVaultBusy(true);
-    setVaultMessage("");
-    try {
-      const url = vaultUrl.trim().replace(/\/$/, "");
-      const anonKey = vaultKey.trim();
-      if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)) throw new Error("URL โปรเจกต์ Private Vault ไม่ถูกต้อง");
-      if (!anonKey) throw new Error("กรุณาใส่ Anon/Publishable Key ของ Private Vault");
-      if (/service_role|secret/i.test(anonKey)) throw new Error("ห้ามใส่ service-role หรือ secret key ในหน้าเว็บ");
-      saveSupabaseConfig({ url, anonKey }, camp, "vault");
-      const api = getSupabase("vault");
-      if (!api) throw new Error("สร้าง Private Vault Supabase client ไม่สำเร็จ");
-      const { error: authError } = await api.auth.getSession();
-      if (authError) throw authError;
-      setVaultMessage("เชื่อมต่อแล้ว · ใช้ sales_script_cards + sales-script-images + app_sounds + chat-sounds");
-    } catch (e) {
-      setVaultMessage(e instanceof Error ? e.message : String(e));
-    } finally {
-      setVaultBusy(false);
-    }
-  };
-  const clearVaultConnection = () => {
-    clearSupabaseConfig(camp, "vault");
-    setVaultUrl("");
-    setVaultKey("");
-    setVaultMessage("ล้าง connection Private Vault แล้ว");
-  };
+  const editLineChannel = (row: LineChannelRow) => setLineForm({ id: row.id, channelId: row.channel_id, channelName: row.channel_name, oaId: row.oa_id, accessToken: "", channelSecret: "", isActive: row.is_active, isWebActive: String(row.status_web ?? "ON").toUpperCase() !== "OFF" });
+  const submitLineChannel = () => { setLineMessage(""); saveLineChannel.mutate(lineForm); };
   const login = () => {
     if (password === ROOM_PASSWORD) {
       sessionStorage.setItem("nightops-gallery-unlocked", "1");
@@ -560,7 +440,7 @@ export default function SecretGallery() {
               <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.3em] text-cyan-300">
                 <Sparkles className="h-4 w-4" /> DRAKSIDE MARKETING
               </div>
-              <h1 className="cyber-title mt-2 text-3xl font-bold text-white sm:text-4xl">
+              <h1 title="DRAKSIDE" className="cyber-title mt-2 cursor-default select-none text-3xl font-bold text-white sm:text-4xl">
                 DRAKSIDE MARKETING
               </h1>
               <p className="mt-2 max-w-2xl text-sm text-fuchsia-100/60">
@@ -597,101 +477,7 @@ export default function SecretGallery() {
             </div>
           </div>
         </header>
-        <Card className="neon-card project-room-card rounded-3xl border-cyan-400/20 bg-black/20">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sm text-white">
-              <LockKeyhole className="h-4 w-4 text-cyan-300" />
-              ROOM 01 · ORDER CORE · HERMES / MULTIVERSE / SINGULARITY
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-3 md:grid-cols-3">
-            <Input
-              value={supabaseUrl}
-              onChange={e => setSupabaseUrl(e.target.value)}
-              placeholder="https://ชื่อโปรเจกต์.supabase.co"
-              className="border-fuchsia-400/20 bg-black/25 text-white"
-            />
-            <Input
-              type="password"
-              value={supabaseKey}
-              onChange={e => setSupabaseKey(e.target.value)}
-              placeholder="Anon / Publishable Key"
-              className="border-fuchsia-400/20 bg-black/25 text-white"
-            />
-            <Input
-              value={orderTable}
-              onChange={e => setOrderTable(e.target.value)}
-              placeholder="🗝️HERMES_ARCHIVE"
-              className="border-fuchsia-400/20 bg-black/25 font-mono text-white"
-            />
-            <div className="flex items-center gap-2 md:col-span-3">
-              <Button
-                onClick={() => void saveConnection()}
-                disabled={connectionBusy}
-                className="bg-gradient-to-r from-fuchsia-600 to-violet-700"
-              >
-                {connectionBusy ? "กำลังตรวจ…" : "บันทึกและทดสอบการเชื่อมต่อ"}
-              </Button>
-              <span className="text-xs text-white/50">{connectionMessage}</span>
-            </div>
-          </CardContent>
-        </Card>
-        <div className="grid gap-5 xl:grid-cols-2">
-          <Card className="group project-room-card relative overflow-hidden rounded-3xl border-cyan-300/35 bg-[radial-gradient(ellipse_at_top_right,rgba(34,211,238,.2),transparent_42%),linear-gradient(135deg,rgba(7,22,47,.98),rgba(11,10,37,.96))] shadow-[0_0_34px_rgba(34,211,238,.16)] transition duration-300 hover:-translate-y-1 hover:border-cyan-200/70 hover:shadow-[0_0_50px_rgba(34,211,238,.3)]">
-            <div className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full border border-cyan-200/20 shadow-[0_0_45px_rgba(34,211,238,.35)]" />
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm text-cyan-100"><MessageCircle className="h-5 w-5 text-cyan-300" />ROOM 02 · CHAT CORE · MESSENGER</CardTitle>
-              <p className="text-xs leading-5 text-cyan-100/65">Chat ใช้ตาราง <span className="font-mono text-cyan-200">Cust_Chat⭐BINARY_xXx_STAR</span> และ <span className="font-mono text-cyan-200">Pg_Chat⭐BINARY_xXx_STAR</span> · Meta Page Token อยู่ใน <span className="font-mono text-cyan-200">🌈MILKY_WAY_xXx_TOKEN _PAGE</span> และอ่านเฉพาะฝั่ง server</p>
-            </CardHeader>
-            <CardContent className="grid gap-3">
-              <p className="text-xs leading-5 text-cyan-100/70">ChatHub อ่านผ่าน protected server route จากวิว 🌠BINARY_xXx_MATRIX เพียงจุดเดียว · ค่า Chat ที่กรอกด้านล่างเก็บใน browser นี้ และส่งให้ server เฉพาะคำขอ Chat</p>
-              <div className="grid gap-3 md:grid-cols-2">
-                <label className="grid gap-1 text-[11px] text-cyan-100/70">CHAT SUPABASE URL<Input value={chatUrl} onChange={event => setChatUrl(event.target.value)} placeholder="https://zxmczmgmtbnammtljdls.supabase.co" className="border-cyan-300/25 bg-black/35 text-white placeholder:text-cyan-100/30" /></label>
-                <label className="grid gap-1 text-[11px] text-cyan-100/70">CHAT SERVICE-ROLE KEY<Input type="password" autoComplete="new-password" value={chatServiceRoleKey} onChange={event => setChatServiceRoleKey(event.target.value)} placeholder="วาง service-role key ของโปรเจกต์ Chat" className="border-cyan-300/25 bg-black/35 font-mono text-white placeholder:text-cyan-100/30" /></label>
-              </div>
-              <div className="flex min-h-10 flex-wrap items-center gap-2">
-                <Button type="button" onClick={() => void saveAndCheckChatConnection()} disabled={chatBusy} className="w-56 justify-center bg-gradient-to-r from-cyan-400 via-blue-500 to-violet-600 text-[#06101e] shadow-[0_0_22px_rgba(34,211,238,.3)] hover:brightness-110">{chatBusy ? "กำลังตรวจ…" : "บันทึกและตรวจ Chat"}</Button>
-                <Button type="button" variant="outline" onClick={clearChatBrowserConnection} className="border-cyan-300/25 bg-black/20 text-cyan-100 hover:bg-cyan-300/10">ล้างค่า</Button>
-                <span className="min-h-5 text-xs text-cyan-100/70" aria-live="polite">{chatMessage}</span>
-              </div>
-              <p className="text-[10px] leading-4 text-cyan-100/45">เก็บเฉพาะ browser นี้ · ถ้าไม่กรอก ระบบจะไม่เรียกฐานข้อมูลแชท · ไม่ fallback ไป Main/Tracking หรือ table/token column อื่น</p>
-            </CardContent>
-          </Card>
-          <Card className="group project-room-card relative overflow-hidden rounded-3xl border-fuchsia-300/35 bg-[radial-gradient(ellipse_at_top_right,rgba(244,114,182,.2),transparent_42%),linear-gradient(135deg,rgba(35,12,48,.98),rgba(15,9,35,.96))] shadow-[0_0_34px_rgba(217,70,239,.16)] transition duration-300 hover:-translate-y-1 hover:border-fuchsia-200/70 hover:shadow-[0_0_50px_rgba(217,70,239,.3)]">
-            <div className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full border border-fuchsia-200/20 shadow-[0_0_45px_rgba(217,70,239,.35)]" />
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm text-fuchsia-100"><PackageOpen className="h-5 w-5 text-fuchsia-300" />ROOM 03 · PARCEL RETURN · SHIPPING</CardTitle>
-              <p className="text-xs leading-5 text-fuchsia-100/65">พัสดุ คิวจับคู่ และประวัติส่งเลข · แยกจากฐานแชทและฐานออเดอร์</p>
-            </CardHeader>
-            <CardContent className="grid gap-3 md:grid-cols-2">
-              <label className="grid gap-1 text-[11px] text-fuchsia-100/70">PARCEL SUPABASE URL<Input value={parcelUrl} onChange={event => setParcelUrl(event.target.value)} placeholder="https://parcel-project.supabase.co" className="border-fuchsia-300/25 bg-black/35 text-white placeholder:text-fuchsia-100/30" /></label>
-              <label className="grid gap-1 text-[11px] text-fuchsia-100/70">PARCEL ANON / PUBLISHABLE KEY<Input type="password" value={parcelKey} onChange={event => setParcelKey(event.target.value)} placeholder="sb_publishable_… หรือ anon key" className="border-fuchsia-300/25 bg-black/35 font-mono text-white placeholder:text-fuchsia-100/30" /></label>
-              <div className="flex flex-wrap items-center gap-2 md:col-span-2">
-                <Button type="button" onClick={() => void saveLaneConnection(parcelUrl, parcelKey, setParcelBusy, setParcelMessage)} disabled={parcelBusy} className="bg-gradient-to-r from-fuchsia-500 via-violet-600 to-indigo-600 text-white shadow-[0_0_22px_rgba(217,70,239,.3)] hover:brightness-110">{parcelBusy ? "กำลังตรวจ…" : "บันทึก Parcel"}</Button>
-                <Button type="button" variant="outline" onClick={() => clearLaneConnection(setParcelUrl, setParcelKey, setParcelMessage)} className="border-fuchsia-300/25 bg-black/20 text-fuchsia-100 hover:bg-fuchsia-300/10">ล้าง</Button>
-                <span className="text-xs text-fuchsia-100/70">{parcelMessage}</span>
-              </div>
-              <p className="text-[10px] leading-4 text-fuchsia-100/45 md:col-span-2">ใส่เฉพาะ Anon/Publishable Key · ห้ามใส่ service-role หรือ secret key · ถ้าไม่กรอกจะใช้ Tracking เดิม</p>
-            </CardContent>
-          </Card>
-        </div>
-        <Card className="group project-room-card relative overflow-hidden rounded-3xl border-emerald-300/35 bg-[radial-gradient(ellipse_at_top_right,rgba(52,211,153,.2),transparent_42%),linear-gradient(135deg,rgba(5,35,34,.98),rgba(8,12,31,.96))] shadow-[0_0_34px_rgba(52,211,153,.16)] transition duration-300 hover:-translate-y-1 hover:border-emerald-200/70 hover:shadow-[0_0_50px_rgba(52,211,153,.3)]">
-          <div className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full border border-emerald-200/20 shadow-[0_0_45px_rgba(52,211,153,.35)]" />
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sm text-emerald-100"><ImagePlus className="h-5 w-5 text-emerald-300" />ROOM 04 · PRIVATE VAULT · ASSETS</CardTitle>
-            <p className="text-xs leading-5 text-emerald-100/65">คลังภาพ สคริปต์ บทความ และข้อมูลการตลาด · ล็อกใช้โต๊ะ <span className="font-mono text-emerald-200">sales_script_cards</span> และ bucket <span className="font-mono text-emerald-200">sales-script-images</span> ตายตัว</p>
-          </CardHeader>
-          <CardContent className="grid gap-3 md:grid-cols-2">
-            <label className="grid gap-1 text-[11px] text-emerald-100/70">PRIVATE VAULT SUPABASE URL<Input value={vaultUrl} onChange={event => setVaultUrl(event.target.value)} placeholder="https://vault-project.supabase.co" className="border-emerald-300/25 bg-black/35 text-white placeholder:text-emerald-100/30" /></label>
-            <label className="grid gap-1 text-[11px] text-emerald-100/70">PRIVATE VAULT ANON / PUBLISHABLE KEY<Input type="password" value={vaultKey} onChange={event => setVaultKey(event.target.value)} placeholder="sb_publishable_… หรือ anon key" className="border-emerald-300/25 bg-black/35 font-mono text-white placeholder:text-emerald-100/30" /></label>
-            <div className="flex flex-wrap items-center gap-2 md:col-span-2">
-              <Button type="button" onClick={() => void saveVaultConnection()} disabled={vaultBusy} className="bg-gradient-to-r from-emerald-400 via-cyan-500 to-blue-600 text-[#06101e] shadow-[0_0_22px_rgba(52,211,153,.3)] hover:brightness-110">{vaultBusy ? "กำลังตรวจ…" : "บันทึก Private Vault"}</Button>
-              <Button type="button" variant="outline" onClick={clearVaultConnection} className="border-emerald-300/25 bg-black/20 text-emerald-100 hover:bg-emerald-300/10">ล้าง</Button>
-              <span className="text-xs text-emerald-100/70">{vaultMessage}</span>
-            </div>
-            <p className="text-[10px] leading-4 text-emerald-100/45 md:col-span-2">ใส่เฉพาะ Anon/Publishable Key · ห้ามใส่ service-role · ตารางของภาพ สคริปต์ และบทความจะกำหนดแยกในแต่ละฟีเจอร์</p>
-          </CardContent>
-        </Card>
+
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -746,18 +532,6 @@ export default function SecretGallery() {
               <ImagePlus className="mr-2 h-4 w-4" />
               ภาพอ้างอิง · {images.length}
             </Button>
-            <Button
-              onClick={() => setGalleryView("connect")}
-              variant="outline"
-              className={
-                view === "connect"
-                  ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
-                  : "border-white/10 bg-transparent text-white/60"
-              }
-            >
-              <LockKeyhole className="mr-2 h-4 w-4" />
-              ฐานค่าย · ตั้งค่าการเชื่อมต่อ
-            </Button>
           </div>
           <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-cyan-200/45">
             <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-300" />{" "}
@@ -766,9 +540,8 @@ export default function SecretGallery() {
         </div>
         {view === "theme" ? (
           <>
-          <Card className="neon-card overflow-hidden rounded-3xl border-violet-400/25 bg-[#100c20]">
-            <CardHeader className="border-b border-violet-300/10"><CardTitle className="flex items-center gap-2 text-base text-white"><Palette className="h-5 w-5 text-violet-300" /> APPEARANCE THEME STUDIO · 20 แบบ</CardTitle><p className="text-xs leading-5 text-violet-100/60">เลือกธีมศูนย์กลางจากเว็บ แล้ว Mobile Inbox จะอ่านค่าชุดเดียวกันอัตโนมัติ</p></CardHeader>
-            <CardContent className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{CYBER_THEME_PRESETS.map(preset => <button type="button" key={preset.name} onClick={() => { setCyberTheme(preset); saveCyberTheme(preset); }} className={`rounded-2xl border p-3 text-left transition ${cyberTheme.name === preset.name ? "border-violet-300 bg-violet-400/15 shadow-[0_0_22px_rgba(167,139,250,.22)]" : "border-white/10 bg-black/20 hover:border-cyan-300/40"}`} style={{ background: `linear-gradient(135deg, ${preset.bg}, ${preset.surface})` }}><span className="mb-3 block h-2 rounded-full" style={{ background: `linear-gradient(90deg, ${preset.primary}, ${preset.accent})` }} /><strong className="block truncate text-xs text-white">{preset.name}</strong><small className="mt-1 block text-[10px] text-white/50">{preset.border} · glow {preset.glow}</small>{cyberTheme.name === preset.name ? <Check className="mt-2 h-4 w-4 text-emerald-300" /> : null}</button>)}</CardContent>
+          <Card className="overflow-hidden rounded-[28px] border-red-500/30 bg-[radial-gradient(circle_at_90%_0%,rgba(239,68,68,.2),transparent_38%),linear-gradient(135deg,#09070d,#160b13_55%,#08090f)] shadow-[0_0_55px_rgba(239,68,68,.12)]">
+            <CardHeader className="border-b border-red-300/15 bg-black/20"><div className="flex items-center justify-between gap-3"><div><p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-red-300/75">DARKSIDE // THEME CONTROL ROOM</p><CardTitle className="flex items-center gap-2 text-lg text-white"><Palette className="h-5 w-5 text-red-300" /> APP THEME ARCHITECT</CardTitle><p className="mt-2 max-w-2xl text-xs leading-5 text-red-100/60">แก้ไขธีมได้อิสระจากห้องนี้โดยตรง ข้อมูลถูกบันทึกที่ <code className="rounded bg-red-950/60 px-1 text-red-200">app_themes</code> และ Mobile Inbox จะอ่านค่าชุดเดียวกันแบบ dynamic</p></div><div className="hidden rounded-xl border border-red-300/20 bg-red-950/30 px-3 py-2 text-right sm:block"><span className="block text-[9px] uppercase tracking-[0.2em] text-red-200/50">SOURCE OF TRUTH</span><strong className="font-mono text-xs text-red-200">SUPABASE · VAULT</strong></div></div></CardHeader>
           </Card>
           <CustomizationAdmin defaultType="theme" />
           </>
@@ -782,8 +555,6 @@ export default function SecretGallery() {
           <CyberFrameVault />
           <CustomizationAdmin defaultType="frame" />
           </>
-        ) : view === "connect" ? (
-          <ConnectSupabase />
         ) : view === "images" ? (
           <Card className="neon-card rounded-3xl border-fuchsia-500/20 bg-[#100817]">
             <CardHeader className="flex flex-row items-center justify-between">

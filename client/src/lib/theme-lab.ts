@@ -5,6 +5,7 @@ export const THEME_LAB_ROOMS = [
   { key: "orders", label: "Order Control", path: "/orders" },
   { key: "chats", label: "รวมแชทเพจ", path: "/chats" },
   { key: "parcel-mapping", label: "แมปเลขพัสดุ", path: "/parcel-mapping" },
+  { key: "warp-drive", label: "WARP DRIVE · ROOM 04", path: "/warp-drive" },
   { key: "telegram-delivery", label: "PIONEER · คิวพัก", path: "/telegram-delivery" },
   { key: "alert-room", label: "PARADOX · ประวัติเปลี่ยนของ", path: "/alert-room" },
   { key: "blackbox", label: "BLACKBOX · DEATH NOTE", path: "/blackbox" },
@@ -19,7 +20,7 @@ export const DEFAULT_THEME_LAB: ThemeLabSettings = { rooms: [], css: "" };
 
 export const CYBER_THEME_KEY = "bb-cyber-theme-v1";
 export type CyberTheme = {
-  version: 1;
+  version: number;
   preset: number;
   name: string;
   bg: string;
@@ -46,7 +47,8 @@ const CYBER_THEME_COLORS = [
   ["Meta Monochrome", "#f5f5f5", "#ffffff", "#111111", "#65676b", "ขาวดำแบบ Meta"], ["Black Plain", "#050505", "#111111", "#f5f5f5", "#777777", "ดำเรียบ"],
 ] as const;
 export const CYBER_THEME_PRESETS: CyberTheme[] = CYBER_THEME_COLORS.map(([name, bg, surface, primary, accent], preset) => ({ version: 1, preset, name, bg, surface, primary, accent, border: "gradient", button: "solid", radius: 16, glow: 12, motion: true }));
-export const DEFAULT_CYBER_THEME = CYBER_THEME_PRESETS[0];
+// New sessions begin with the purple neon identity; persisted selections still win.
+export const DEFAULT_CYBER_THEME = CYBER_THEME_PRESETS[1];
 export function readCyberTheme(): CyberTheme {
   if (typeof window === "undefined") return DEFAULT_CYBER_THEME;
   try {

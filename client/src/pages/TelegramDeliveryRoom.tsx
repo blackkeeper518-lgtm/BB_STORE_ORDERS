@@ -2,7 +2,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
-  getActiveCamp,
   markBbOrderSentByKey,
   readTelegramDeliveryOrders,
   searchThailandPostalMaster,
@@ -56,7 +55,7 @@ export default function TelegramDeliveryRoom() {
   const [postalMessage, setPostalMessage] = useState("");
 
   const query = useQuery({
-    queryKey: ["telegram-display-room", getActiveCamp(), room, search],
+    queryKey: ["telegram-display-room", "main", room, search],
     queryFn: () => readTelegramDeliveryOrders(search, room),
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,

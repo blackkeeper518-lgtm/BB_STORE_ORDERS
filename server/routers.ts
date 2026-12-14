@@ -1,23 +1,16 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { COOKIE_NAME } from "../shared/const";
-import { fetchMetaProfile, sendMetaMessage } from "./meta";
-import { assertChatPageEnabled, checkChatConnection, fetchChatMessageRows, fetchChatNotificationRows, fetchChatPages, fetchChatThreadRows, fetchParcelMappingQueue, purgeOldParcels, recordOutgoingChatMessage, setChatPageWebStatus, supabaseGet, supabasePost } from "./supabase";
+import { sendMetaMessage } from "./meta";
+import { canStaffExecuteProjectQuery, canStaffUploadVaultStorage, checkChatConnection, checkServerProject, deleteChatPage, executeProjectQuery, executeVaultStorage, fetchChatMessageRows, fetchChatMessageRowsBefore, fetchChatNotificationRows, fetchChatPages, fetchChatRecentActivity, fetchChatRoomSnapshot, fetchChatOrderInboxCurrent, fetchChatThreadRows, fetchChatThreadRowsPage, fetchParcelMappingQueue, fetchPackingHistory, fetchPackingQueue, getServerProjectStatus, lookupParcelByPhone, markOrderPacked, searchChatTrackingMessages, searchMobileParcels, purgeOldParcels, recordOutgoingChatMessage, room2EventTimeFields, saveChatPage, setChatPageAppStatus, setChatPageWebStatus, supabaseDelete, supabaseGet, supabasePatch, supabasePost, unmarkOrderPacked, fetchChatProductHighlights, saveChatProductHighlights } from "./supabase";
 import { checkLineConnection, fetchLineConversations, fetchLineMessages, sendLineText } from "./line";
 import * as db from "./db";
+import { generateOrderSummary } from "./order-summary";
+import { lookupPublicParcelByPhone } from "./supabase";
 
 const ownerId = (ctx: { user: { id: number } | null }) => ctx.user?.id ?? 0;
 const kind = z.enum(["code", "sql", "workflow", "document", "config", "other"]);
-function requireBrowserChatConfig(ctx: { chatSupabaseCredentials?: { url: string; serviceRoleKey: string } }) {
-  const credentials = ctx.chatSupabaseCredentials ?? {
-    url: process.env.CHAT_SUPABASE_URL?.trim() ?? "",
-    serviceRoleKey: process.env.CHAT_SUPABASE_SERVICE_ROLE_KEY?.trim() ?? "",
-  };
-  if (!credentials?.url || !credentials.serviceRoleKey) {
-    throw new Error("กรอก Chat Supabase URL และ service-role key ใน ROOM 02 ก่อนใช้งานแชท");
-  }
-  return credentials;
-}
 function requireServerChatConfig() {
   const credentials = {
     url: process.env.CHAT_SUPABASE_URL?.trim() ?? "",
@@ -30,10 +23,11 @@ async function persistOutgoingChatBestEffort(
   input: Parameters<typeof recordOutgoingChatMessage>[0],
   credentials?: Parameters<typeof recordOutgoingChatMessage>[1],
 ) {
-  try { await recordOutgoingChatMessage(input, credentials); }
-  catch (error) { console.error("[chat] outgoing write-back failed after Meta accepted message", error); }
+  try { await recordOutgoingChatMessage(input, credentials); return true; }
+  catch (error) { console.error("[chat] outgoing write-back failed after Meta accepted message", error); return false; }
 }
 async function persistLocalChatBestEffort(input: Parameters<typeof db.saveChatMessage>[0]) {
+  if (!process.env.DATABASE_URL?.trim()) return;
   try { await db.saveChatMessage(input); }
   catch (error) { console.error("[chat] local audit write skipped after Meta accepted message", error); }
 }
@@ -41,26 +35,93 @@ async function persistLocalChatBestEffort(input: Parameters<typeof db.saveChatMe
 export const appRouter = router({
   health: publicProcedure.query(() => ({ ok: true, service: "drakside-system", time: new Date().toISOString() })),
 
+  orders: router({
+    generateSummary: protectedProcedure.input(z.object({ rawText: z.string().trim().min(1).max(12000), customerName: z.string().optional(), product: z.string().optional(), cod: z.string().optional(), pageId: z.string().optional(), threadId: z.string().optional() })).mutation(async ({ input, ctx }) => {
+      const startedAt = performance.now();
+      const summary = generateOrderSummary(input);
+      const total = Math.max(0, Math.round(performance.now() - startedAt));
+      const timingMs = { total, parse: total, dataLookup: null, audit: null };
+      try {
+        await db.createAuditLog({ actorUserId: ctx.user?.id, actorName: ctx.user?.name, action: "ORDER_SUMMARY_GENERATED", entityType: "order_summary", entityId: summary.orderNumber, pageId: input.pageId, threadId: input.threadId, metadata: { orderNumber: summary.orderNumber, timingMs, source: "NIGHTOPS" } });
+      } catch (error) { console.error("[nightops] summary audit write failed", error); }
+      return { ...summary, timingMs };
+    }),
+    summaryTimings: protectedProcedure.input(z.object({ limit: z.number().int().min(1).max(200).default(50) })).query(async ({ input }) => {
+      const rows = await db.listAuditLogs(Math.min(input.limit, 200), "ORDER_SUMMARY_GENERATED");
+      return rows.map(row => {
+        let metadata: Record<string, unknown> = {};
+        try { metadata = row.metadataJson ? JSON.parse(row.metadataJson) as Record<string, unknown> : {}; } catch { metadata = {}; }
+        return { id: row.id, createdAt: row.createdAt, orderNumber: String(metadata.orderNumber ?? row.entityId ?? ""), pageId: row.pageId, threadId: row.threadId, metadata };
+      });
+    }),
+  }),
+
+  packing: router({
+    queue: protectedProcedure.input(z.object({ search: z.string().trim().max(200).default("") }).optional()).query(({ input }) => fetchPackingQueue(input?.search ?? "")),
+    history: protectedProcedure.input(z.object({ search: z.string().trim().max(200).default("") }).optional()).query(({ input }) => fetchPackingHistory(input?.search ?? "")),
+    markPacked: protectedProcedure.input(z.object({ upsertKey: z.string().trim().min(1).max(300), orderNumber: z.string().trim().max(160).nullable().optional() })).mutation(({ input, ctx }) => markOrderPacked(input.upsertKey, input.orderNumber ?? null, ctx.user?.name ?? null)),
+    unmarkPacked: adminProcedure.input(z.object({ upsertKey: z.string().trim().min(1).max(300) })).mutation(({ input }) => unmarkOrderPacked(input.upsertKey)),
+  }),
+
   auth: router({
     me: publicProcedure.query(({ ctx }) => ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => { (ctx.res as any).clearCookie(COOKIE_NAME, { maxAge: -1, httpOnly: true, secure: true, sameSite: "none", path: "/" }); return { success: true }; }),
   }),
 
+  projects: router({
+    status: publicProcedure.query(() => getServerProjectStatus()),
+    check: adminProcedure.input(z.object({ project: z.enum(["main", "tracking", "parcel", "vault", "chat", "room5"]) })).query(({ input }) => checkServerProject(input.project)),
+    parcelLookup: protectedProcedure.input(z.object({ phone: z.string().trim().min(10).max(24) })).mutation(({ input }) => lookupParcelByPhone(input.phone)),
+    chatTrackingLookup: protectedProcedure.input(z.object({ phone: z.string().trim().min(10).max(24), surface: z.enum(["web", "mobile"]).optional() })).query(({ input }) => searchChatTrackingMessages(input.phone, input.surface ?? "web")),
+    execute: protectedProcedure.input(z.object({
+      project: z.enum(["main", "tracking", "parcel", "vault", "chat", "room5"]),
+      table: z.string().trim().min(1).max(160),
+      method: z.enum(["GET", "HEAD", "POST", "PATCH", "DELETE"]),
+      params: z.record(z.string(), z.string()).optional(),
+      body: z.unknown().optional(),
+      prefer: z.enum(["return=representation", "return=minimal", "resolution=merge-duplicates,return=representation", "resolution=merge-duplicates,return=minimal", "count=exact", "count=exact,return=representation", "count=exact,return=minimal", "resolution=merge-duplicates,return=representation,count=exact"]).optional(),
+    }).refine(input => Object.keys(input.params ?? {}).length <= 32, "Too many query parameters")).mutation(({ input, ctx }) => {
+      if (ctx.user.role !== "admin" && !canStaffExecuteProjectQuery(input)) throw new TRPCError({ code: "FORBIDDEN", message: "This Supabase read is not enabled for staff" });
+      return executeProjectQuery(input);
+    }),
+    storage: protectedProcedure.input(z.object({
+      operation: z.enum(["upload", "remove", "signed", "public", "download"]),
+      bucket: z.string().trim().min(1).max(100),
+      path: z.string().max(500).optional(),
+      paths: z.array(z.string().max(500)).max(100).optional(),
+      contentBase64: z.string().max(24_000_000).optional(),
+      contentType: z.string().max(160).optional(),
+      upsert: z.boolean().optional(),
+      expiresIn: z.number().int().min(60).max(3600).optional(),
+    })).mutation(({ input, ctx }) => {
+      if (ctx.user.role !== "admin" && !canStaffUploadVaultStorage(input)) throw new TRPCError({ code: "FORBIDDEN", message: "Staff can only upload chat and Order Deck images" });
+      return executeVaultStorage(input);
+    }),
+  }),
+
   chat: router({
-    configured: publicProcedure.query(({ ctx }) => ({ configured: Boolean(ctx.chatSupabaseCredentials?.url && ctx.chatSupabaseCredentials.serviceRoleKey) })),
+    productHighlights: protectedProcedure.query(() => fetchChatProductHighlights("SNIPER_ORDERS")),
+    saveProductHighlights: adminProcedure.input(z.object({ productNames: z.array(z.string().trim().min(1).max(120)).max(30) })).mutation(({ input }) => saveChatProductHighlights("SNIPER_ORDERS", input.productNames)),
+    configured: publicProcedure.query(({ ctx }) => ({ configured: Boolean(process.env.CHAT_SUPABASE_URL?.trim() && process.env.CHAT_SUPABASE_SERVICE_ROLE_KEY?.trim()) })),
     // Connection test only verifies the configured Supabase objects. Reading rooms
     // and sending replies remain protected below, but saving/testing config must not
     // redirect an admin away when an auth session has expired.
-    connection: publicProcedure.query(({ ctx }) => checkChatConnection(requireBrowserChatConfig(ctx))),
-    pages: protectedProcedure.query(({ ctx }) => fetchChatPages(requireBrowserChatConfig(ctx))),
-    setPageWebStatus: protectedProcedure.input(z.object({ pageId: z.string().min(1), enabled: z.boolean() })).mutation(({ input, ctx }) => setChatPageWebStatus(input.pageId, input.enabled, requireBrowserChatConfig(ctx))),
-    threads: protectedProcedure.input(z.object({ surface: z.enum(["web", "mobile"]).default("web") }).optional()).query(({ input, ctx }) => fetchChatThreadRows(requireBrowserChatConfig(ctx), input?.surface ?? "web")),
-    profile: protectedProcedure.input(z.object({ pageId: z.string().min(1), userId: z.string().min(1) })).query(({ input, ctx }) => fetchMetaProfile(input, requireBrowserChatConfig(ctx))),
-    pollNotifications: protectedProcedure.input(z.object({ afterRowId: z.string().regex(/^\d+$/).nullable() })).mutation(({ input, ctx }) => fetchChatNotificationRows(input.afterRowId, requireBrowserChatConfig(ctx))),
-    messages: protectedProcedure.input(z.object({ pageId: z.string().min(1), threadId: z.string().min(1), surface: z.enum(["web", "mobile"]).default("web") })).query(({ input, ctx }) => fetchChatMessageRows(input, requireBrowserChatConfig(ctx), input.surface)),
-    sendReply: protectedProcedure.input(z.object({ pageId: z.string(), pageName: z.string().optional(), portalKey: z.string().optional(), chatLinkKey: z.string().optional(), threadId: z.string(), recipientId: z.string(), text: z.string().optional(), imageUrl: z.string().optional(), imageSendUrl: z.string().optional(), imageUrls: z.array(z.string().url()).max(4).optional(), stickerId: z.string().optional(), surface: z.enum(["web", "mobile"]).default("web") })).mutation(async ({ input, ctx }) => {
-      const credentials = requireBrowserChatConfig(ctx);
-      await assertChatPageEnabled(input.pageId, credentials, input.surface ?? "web");
+    connection: publicProcedure.query(({ ctx }) => checkChatConnection(requireServerChatConfig())),
+    pages: protectedProcedure.query(({ ctx }) => fetchChatPages(requireServerChatConfig())),
+    savePage: adminProcedure.input(z.object({ pageId: z.string().trim().min(1), pageName: z.string().trim().min(1), accessToken: z.string().optional(), enabledMobile: z.boolean().default(true), enabledWeb: z.boolean().default(true) })).mutation(({ input }) => saveChatPage(input, requireServerChatConfig())),
+    deletePage: adminProcedure.input(z.object({ pageId: z.string().trim().min(1) })).mutation(({ input }) => deleteChatPage(input.pageId, requireServerChatConfig())),
+    setPageAppStatus: protectedProcedure.input(z.object({ pageId: z.string().min(1), enabled: z.boolean() })).mutation(({ input, ctx }) => setChatPageAppStatus(input.pageId, input.enabled, requireServerChatConfig())),
+    setPageWebStatus: protectedProcedure.input(z.object({ pageId: z.string().min(1), enabled: z.boolean() })).mutation(({ input, ctx }) => setChatPageWebStatus(input.pageId, input.enabled, requireServerChatConfig())),
+    threads: protectedProcedure.input(z.object({ surface: z.enum(["web", "mobile"]).default("web") }).optional()).query(({ input, ctx }) => fetchChatThreadRows(requireServerChatConfig(), input?.surface ?? "web")),
+    threadsPage: protectedProcedure.input(z.object({ surface: z.enum(["web", "mobile"]).default("mobile"), limit: z.number().int().min(1).max(500).default(100), afterOccurredAt: z.string().datetime({ offset: true }).nullable().optional() })).query(({ input }) => fetchChatThreadRowsPage({ limit: input.limit, afterOccurredAt: input.afterOccurredAt }, requireServerChatConfig())),
+    currentInbox: protectedProcedure.query(() => fetchChatOrderInboxCurrent(requireServerChatConfig())),
+    roomSnapshot: protectedProcedure.input(z.object({ pageId: z.string().min(1), threadId: z.string().min(1) })).query(({ input }) => fetchChatRoomSnapshot(input, requireServerChatConfig())),
+    recentActivity: protectedProcedure.input(z.object({ afterCustomerRowId: z.string().regex(/^\d+$/).nullable(), afterPageRowId: z.string().regex(/^\d+$/).nullable() })).query(({ input }) => fetchChatRecentActivity({ afterCustomerRowId: input.afterCustomerRowId ?? null, afterPageRowId: input.afterPageRowId ?? null }, requireServerChatConfig())),
+    pollNotifications: protectedProcedure.input(z.object({ afterRowId: z.string().regex(/^\d+$/).nullable(), includeOrderBaseline: z.boolean().optional() })).mutation(({ input, ctx }) => fetchChatNotificationRows(input.afterRowId, requireServerChatConfig(), input.includeOrderBaseline ?? false)),
+    messages: protectedProcedure.input(z.object({ pageId: z.string().min(1), threadId: z.string().min(1), surface: z.enum(["web", "mobile"]).default("web") })).query(({ input, ctx }) => fetchChatMessageRows(input, requireServerChatConfig(), input.surface)),
+    messagesOlder: protectedProcedure.input(z.object({ pageId: z.string().min(1), threadId: z.string().min(1), beforeCustomerRowId: z.string().regex(/^\d+$/), beforePageRowId: z.string().regex(/^\d+$/) })).query(({ input }) => fetchChatMessageRowsBefore(input, requireServerChatConfig())),
+    sendReply: protectedProcedure.input(z.object({ pageId: z.string(), pageName: z.string().optional(), facebookName: z.string().optional(), portalKey: z.string().optional(), chatLinkKey: z.string().optional(), threadId: z.string(), recipientId: z.string(), text: z.string().optional(), imageUrl: z.string().optional(), imageSendUrl: z.string().optional(), imageUrls: z.array(z.string().url()).max(4).optional(), stickerId: z.string().optional(), surface: z.enum(["web", "mobile"]).default("web") })).mutation(async ({ input, ctx }) => {
+      const credentials = requireServerChatConfig();
       const text = input.text?.trim() || "";
       const imageUrl = input.imageUrl?.trim() || "";
       const imageSendUrl = input.imageSendUrl?.trim() || imageUrl;
@@ -71,9 +132,11 @@ export const appRouter = router({
       imagesToSend.forEach(url => outgoing.push({ imageUrl: url }));
       if (!outgoing.length) outgoing.push({ stickerId: input.stickerId });
       let finalResult: Awaited<ReturnType<typeof sendMetaMessage>> | undefined;
+      let chatHistoryPersisted = true;
+      let finalEventTime: ReturnType<typeof room2EventTimeFields> | null = null;
       for (const item of outgoing) {
         try {
-          const result = await sendMetaMessage({ pageId: input.pageId, recipientId: input.recipientId, text: item.text, imageUrl: item.imageUrl, stickerId: item.stickerId }, credentials);
+          const result = await sendMetaMessage({ pageId: input.pageId, recipientId: input.recipientId, text: item.text, imageUrl: item.imageUrl, stickerId: item.stickerId, surface: input.surface ?? "web" }, credentials);
           item.result = result;
           finalResult = result;
         } catch (error) {
@@ -84,23 +147,53 @@ export const appRouter = router({
         }
         const result = finalResult;
         if (!result) throw new Error("Meta did not return a message result");
-        void persistOutgoingChatBestEffort({ portalKey: input.portalKey, chatLinkKey: input.chatLinkKey, pageId: input.pageId, pageName: input.pageName, threadId: input.threadId, recipientId: input.recipientId, messageId: result.message_id, text: item.text || (item.imageUrl ? "📷 ส่งรูปภาพ" : undefined) }, credentials);
-        void persistLocalChatBestEffort({ pageId: input.pageId, threadId: input.threadId, senderId: input.pageId, senderType: "page", direction: "outbound", text: item.text, attachments: item.imageUrl ? [{ url: item.imageUrl }] : undefined, adminUserId: ctx.user?.id, providerMessageId: result.message_id });
+        const occurredAt = new Date();
+        finalEventTime = room2EventTimeFields(occurredAt);
+        chatHistoryPersisted = (await persistOutgoingChatBestEffort({ portalKey: input.portalKey, chatLinkKey: input.chatLinkKey, pageId: input.pageId, pageName: input.pageName, facebookName: input.facebookName, threadId: input.threadId, recipientId: input.recipientId, messageId: result.message_id, text: item.text || (item.imageUrl ? "📷 ส่งรูปภาพ" : undefined), imageUrl: item.imageUrl, occurredAt }, credentials)) && chatHistoryPersisted;
+        void persistLocalChatBestEffort({ pageId: input.pageId, threadId: input.threadId, senderId: input.pageId, senderType: "page", direction: "outbound", text: item.text || (item.imageUrl ? "📷 ส่งรูปภาพ" : undefined), attachments: item.imageUrl ? [{ url: item.imageUrl }] : undefined, adminUserId: ctx.user?.id, providerMessageId: result.message_id });
         void db.createAuditLog({ actorUserId: ctx.user.id, actorName: ctx.user.name, action: "CHAT_REPLY_SENT", entityType: "chat_message", entityId: result.message_id, pageId: input.pageId, threadId: input.threadId, metadata: { deviceId: ctx.adminDeviceId || null, userAgent: ctx.userAgent || null, hasText: Boolean(item.text), hasImage: Boolean(item.imageUrl) } });
       }
       if (!finalResult) throw new Error("ไม่มีข้อความหรือรูปภาพสำหรับส่ง");
-      return finalResult;
+      return { ...finalResult, chatHistoryPersisted, sentBy: ctx.user?.name ?? null, ...(finalEventTime ?? {}) };
     }),
   }),
 
   line: router({
-    status: protectedProcedure.input(z.object({ oaId: z.string().optional() }).optional()).query(({ input, ctx }) => checkLineConnection(input?.oaId, requireBrowserChatConfig(ctx))),
-    conversations: protectedProcedure.query(({ ctx }) => fetchLineConversations(requireBrowserChatConfig(ctx))),
-    messages: protectedProcedure.input(z.object({ conversationId: z.string().min(1), lineUserId: z.string().min(1), oaId: z.string().optional() })).query(({ input, ctx }) => fetchLineMessages(input.conversationId, input.lineUserId, input.oaId ?? "", requireBrowserChatConfig(ctx))),
-    send: protectedProcedure.input(z.object({ lineUserId: z.string().min(1), oaId: z.string().optional(), text: z.string().trim().min(1).max(5000) })).mutation(({ input, ctx }) => sendLineText(input.lineUserId, input.text, input.oaId, requireBrowserChatConfig(ctx))),
+    channels: adminProcedure.query(async () => {
+      const rows = await supabaseGet<Array<Record<string, unknown>>>("line_channels?select=id,channel_id,channel_name,oa_id,is_active,status,status_web,created_at,updated_at&order=created_at.desc", "chat", requireServerChatConfig());
+      return rows.map(row => ({ ...row, hasToken: Boolean(row.channel_access_token) }));
+    }),
+    saveChannel: adminProcedure.input(z.object({ id: z.number().int().positive().optional(), channelId: z.string().trim().min(1).max(100), channelName: z.string().trim().min(1).max(160), oaId: z.string().trim().min(1).max(160), accessToken: z.string().trim().max(1000).optional(), channelSecret: z.string().trim().max(500).optional(), isActive: z.boolean().default(true), isWebActive: z.boolean().default(true) })).mutation(async ({ input }) => {
+      const body: Record<string, unknown> = { channel_id: input.channelId, channel_name: input.channelName, oa_id: input.oaId, is_active: input.isActive, status: input.isActive ? "ON" : "OFF", status_web: input.isWebActive ? "ON" : "OFF", updated_at: new Date().toISOString() };
+      if (input.accessToken) body.channel_access_token = input.accessToken;
+      if (input.channelSecret) body.channel_secret = input.channelSecret;
+      const credentials = requireServerChatConfig();
+      if (input.id) return (await supabasePatch<Array<Record<string, unknown>>>(`line_channels?id=eq.${input.id}`, body, "chat", credentials))[0] ?? null;
+      if (!input.accessToken) throw new Error("เพิ่ม LINE ใหม่ต้องใส่ Channel Access Token");
+      if (!input.channelSecret) throw new Error("เพิ่ม LINE ใหม่ต้องใส่ Channel Secret");
+      return (await supabasePost<Array<Record<string, unknown>>>("line_channels", { ...body, channel_access_token: input.accessToken, channel_secret: input.channelSecret }, "chat", "return=representation", credentials))[0] ?? null;
+    }),
+    testChannel: adminProcedure.input(z.object({ oaId: z.string().trim().min(1) })).query(({ input }) => checkLineConnection(input.oaId, requireServerChatConfig())),
+    toggleChannel: adminProcedure.input(z.object({ id: z.number().int().positive(), isActive: z.boolean(), scope: z.enum(["app", "web"]).default("app") })).mutation(({ input }) => supabasePatch(`line_channels?id=eq.${input.id}`, input.scope === "web" ? { status_web: input.isActive ? "ON" : "OFF", updated_at: new Date().toISOString() } : { is_active: input.isActive, status: input.isActive ? "ON" : "OFF", updated_at: new Date().toISOString() }, "chat", requireServerChatConfig())),
+    deleteChannel: adminProcedure.input(z.object({ id: z.number().int().positive() })).mutation(({ input }) => supabaseDelete(`line_channels?id=eq.${input.id}`, "chat", requireServerChatConfig())),
+    status: protectedProcedure.input(z.object({ oaId: z.string().optional(), surface: z.enum(["web", "mobile"]).default("web") }).optional()).query(({ input, ctx }) => checkLineConnection(input?.oaId, requireServerChatConfig())),
+    conversations: protectedProcedure.input(z.object({ surface: z.enum(["web", "mobile"]).default("web") }).optional()).query(({ input, ctx }) => fetchLineConversations(requireServerChatConfig(), input?.surface ?? "web")),
+    messages: protectedProcedure.input(z.object({ conversationId: z.string().min(1), lineUserId: z.string().min(1), oaId: z.string().optional(), surface: z.enum(["web", "mobile"]).default("web") })).query(({ input, ctx }) => fetchLineMessages(input.conversationId, input.lineUserId, input.oaId ?? "", requireServerChatConfig())),
+    send: protectedProcedure.input(z.object({ lineUserId: z.string().min(1), oaId: z.string().optional(), text: z.string().trim().min(1).max(5000), surface: z.enum(["web", "mobile"]).default("web") })).mutation(({ input, ctx }) => sendLineText(input.lineUserId, input.text, input.oaId, requireServerChatConfig())),
   }),
 
   parcels: router({
+    mobileSearch: protectedProcedure.input(z.object({ term: z.string().trim().min(1).max(160) })).query(({ input }) => searchMobileParcels(input.term)),
+    publicLookup: publicProcedure.input(z.object({ phone: z.string().trim().min(1).max(24) })).mutation(async ({ input }) => {
+      const normalized = input.phone.replace(/\D/g, "");
+      if (!/^0\d{9}$/.test(normalized)) return { success: false, reason: "กรุณากรอกเบอร์โทรศัพท์ 10 หลัก" };
+      try {
+        return await lookupPublicParcelByPhone(normalized);
+      } catch (error) {
+        console.error("[parcel lookup] public RPC failed:", error instanceof Error ? error.message : "unknown error");
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "ระบบค้นหาพัสดุขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้ง" });
+      }
+    }),
     mappingQueue: adminProcedure.input(z.object({ status: z.enum(["all", "ready", "over24", "over48", "sent"]).default("all"), limit: z.number().int().min(1).max(500).default(300) })).query(({ input }) => fetchParcelMappingQueue({ status: input.status === "sent" ? "sent" : "all", limit: input.limit })),
     purgeExpired: adminProcedure.input(z.object({ confirmation: z.literal("DELETE_PARCELS_OLDER_THAN_3_DAYS") })).mutation(() => purgeOldParcels()),
     sendTracking: adminProcedure.input(z.object({
@@ -109,7 +202,7 @@ export const appRouter = router({
       recipientId: z.string().min(1),
       text: z.string().trim().min(1).max(2000),
     })).mutation(async ({ input, ctx }) => {
-      const result = await sendMetaMessage(input, requireBrowserChatConfig(ctx));
+      const result = await sendMetaMessage(input, requireServerChatConfig());
       await db.saveChatMessage({
         pageId: input.pageId,
         threadId: input.threadId,

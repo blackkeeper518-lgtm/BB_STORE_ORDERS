@@ -1,4 +1,6 @@
-import { getSupabase } from "@/lib/canonical";
+import { getSupabase } from "./canonical";
+
+export type ChatNotificationKind = "message" | "order" | "tracking";
 
 export type ChatNotification = {
   key: string;
@@ -10,8 +12,10 @@ export type ChatNotification = {
   message: string;
   messageId: string | null;
   messageAt: string | null;
+  orderNumber?: string | null;
   count: number;
   updatedAt: number;
+  kind?: ChatNotificationKind;
 };
 
 export type ChatNotificationState = {
@@ -20,17 +24,104 @@ export type ChatNotificationState = {
   cursorRowId: string | null;
   seenMessageKeys: string[];
   pending: ChatNotification[];
+  businessDay?: string;
+  orderBaselineBusinessDay?: string;
 };
 
-export const CHAT_NOTIFICATION_STATE_KEY = "bb-chat-notification-state-v2";
+// v3 resets cursors created by the old Cust/Pg message-row polling contract.
+// inbox_alerts has its own alert_id sequence; reusing the old cursor can skip
+// every new alert whose alert_id is below the stale message_row_id.
+export const CHAT_NOTIFICATION_STATE_KEY = "bb-chat-notification-state-v3";
 export const CHAT_NOTIFICATION_EVENT = "bb-chat-notifications-updated";
+export const CHAT_NOTIFICATION_SETTINGS_EVENT = "bb-chat-notification-settings-updated";
+export const CHAT_NOTIFICATION_PAGE_SETTINGS_KEY = "bb-chat-notification-page-settings-v1";
+export const CHAT_NOTIFICATION_PAGE_SOUNDS_KEY = "bb-chat-notification-page-sounds-v1";
+export const INBOX_ORDER_PAGE_SOUNDS_KEY = "bb-mobile-inbox-order-page-sounds-v1";
 export const CHAT_SOUND_KEY = "nightops-chat-sound-v1";
-const CUSTOMER_TABLE = "Cust_Chat⭐BINARY_xXx_STAR";
-const PAGE_TABLE = "Pg_Chat⭐BINARY_xXx_STAR";
+const ALERTS_TABLE = "inbox_alerts";
 
 function stateStorageKey(projectUrl?: string): string {
   const project = projectUrl?.trim().replace(/\/+$/, "").toLowerCase() || "default";
   return `${CHAT_NOTIFICATION_STATE_KEY}:${encodeURIComponent(project)}`;
+}
+
+function pageSettingsStorageKey(projectUrl?: string): string {
+  const project = projectUrl?.trim().replace(/\/+$/, "").toLowerCase() || "default";
+  return `${CHAT_NOTIFICATION_PAGE_SETTINGS_KEY}:${encodeURIComponent(project)}`;
+}
+
+function pageSoundsStorageKey(projectUrl?: string): string {
+  const project = projectUrl?.trim().replace(/\/+$/, "").toLowerCase() || "default";
+  return `${CHAT_NOTIFICATION_PAGE_SOUNDS_KEY}:${encodeURIComponent(project)}`;
+}
+
+export function readChatNotificationPageSettings(projectUrl?: string): Record<string, boolean> {
+  if (typeof window === "undefined") return {};
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(pageSettingsStorageKey(projectUrl)) || "{}");
+    if (!isRecord(value)) return {};
+    return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, boolean] => typeof entry[0] === "string" && typeof entry[1] === "boolean"));
+  } catch {
+    return {};
+  }
+}
+
+export function readChatNotificationPageSounds(projectUrl?: string): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(pageSoundsStorageKey(projectUrl)) || "{}");
+    if (!isRecord(value)) return {};
+    return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => typeof entry[0] === "string" && typeof entry[1] === "string" && entry[1].trim().length > 0));
+  } catch { return {}; }
+}
+
+export function resolveChatNotificationSoundKey(pageId: string, pageSounds: Record<string, string>, fallbackSoundKey?: string): string | undefined {
+  return pageSounds[pageId] || fallbackSoundKey;
+}
+
+export function setChatNotificationPageSound(pageId: string, soundKey: string | null, projectUrl?: string): void {
+  const id = pageId.trim();
+  if (typeof window === "undefined" || !id) return;
+  try {
+    const settings = readChatNotificationPageSounds(projectUrl);
+    if (soundKey) settings[id] = soundKey;
+    else delete settings[id];
+    window.localStorage.setItem(pageSoundsStorageKey(projectUrl), JSON.stringify(settings));
+    window.dispatchEvent(new Event(CHAT_NOTIFICATION_SETTINGS_EVENT));
+  } catch { /* Keep settings usable when browser storage is unavailable. */ }
+}
+
+export function readInboxOrderPageSounds(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(INBOX_ORDER_PAGE_SOUNDS_KEY) || "{}");
+    if (!isRecord(value)) return {};
+    return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => typeof entry[0] === "string" && typeof entry[1] === "string" && entry[1].trim().length > 0));
+  } catch { return {}; }
+}
+
+export function resolveInboxOrderSoundKey(pageId: string, pageSounds: Record<string, string>, fallbackSoundKey?: string): string | undefined {
+  return pageSounds[pageId] || fallbackSoundKey;
+}
+
+export function setInboxOrderPageSound(pageId: string, soundKey: string | null): void {
+  const id = pageId.trim();
+  if (typeof window === "undefined" || !id) return;
+  try {
+    const settings = readInboxOrderPageSounds();
+    if (soundKey) settings[id] = soundKey;
+    else delete settings[id];
+    window.localStorage.setItem(INBOX_ORDER_PAGE_SOUNDS_KEY, JSON.stringify(settings));
+    window.dispatchEvent(new Event(CHAT_NOTIFICATION_SETTINGS_EVENT));
+  } catch { /* Keep settings usable when browser storage is unavailable. */ }
+}
+
+export function isChatNotificationPageEnabled(pageId: string, settings: Record<string, boolean>): boolean {
+  return settings[pageId] !== false;
+}
+
+export function filterChatNotificationsForEnabledPages<T extends Pick<ChatNotification, "pageId">>(items: T[], settings: Record<string, boolean>): T[] {
+  return items.filter(item => isChatNotificationPageEnabled(item.pageId, settings));
 }
 
 function emptyState(): ChatNotificationState {
@@ -40,7 +131,16 @@ function emptyState(): ChatNotificationState {
     cursorRowId: null,
     seenMessageKeys: [],
     pending: [],
+    businessDay: bangkokBusinessDay(),
   };
+}
+
+function bangkokBusinessDay(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+export function getChatNotificationBusinessDay(now = new Date()): string {
+  return bangkokBusinessDay(now);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -71,6 +171,8 @@ export function readChatNotificationState(projectUrl?: string): ChatNotification
       cursorRowId,
       seenMessageKeys,
       pending,
+      businessDay: typeof value.businessDay === "string" ? value.businessDay : undefined,
+      orderBaselineBusinessDay: typeof value.orderBaselineBusinessDay === "string" ? value.orderBaselineBusinessDay : undefined,
     };
   } catch {
     return emptyState();
@@ -87,12 +189,21 @@ export function writeChatNotificationState(state: ChatNotificationState, project
   }
 }
 
-function isCustomerMessage(row: Record<string, unknown>): boolean {
-  const source = String(row._source_table ?? "");
-  if (source === PAGE_TABLE) return false;
-  if (source === CUSTOMER_TABLE) return true;
-  const speaker = String(row.speaker ?? row.speaker_type ?? row.source_side ?? "").toLowerCase();
-  return /customer|client|inbound|ลูกค้า/.test(speaker);
+export function setChatNotificationPageEnabled(pageId: string, enabled: boolean, projectUrl?: string): void {
+  const id = pageId.trim();
+  if (typeof window === "undefined" || !id) return;
+  try {
+    const settings = readChatNotificationPageSettings(projectUrl);
+    settings[id] = enabled;
+    window.localStorage.setItem(pageSettingsStorageKey(projectUrl), JSON.stringify(settings));
+    if (!enabled) {
+      const state = readChatNotificationState(projectUrl);
+      writeChatNotificationState({ ...state, pending: state.pending.filter(item => item.pageId !== id) }, projectUrl);
+    }
+    window.dispatchEvent(new Event(CHAT_NOTIFICATION_SETTINGS_EVENT));
+  } catch {
+    // Keep the UI responsive even when browser storage is unavailable.
+  }
 }
 
 function usableIdentifier(value: unknown): string {
@@ -109,14 +220,27 @@ function compareRowIds(left: string, right: string): number {
   return left.localeCompare(right, undefined, { numeric: true });
 }
 
-function messageKey(row: Record<string, unknown>): string {
-  const pageId = String(row.page_id ?? "").trim();
-  const threadId = String(row.thread_id ?? row.threadId ?? "").trim();
-  const messageId = usableIdentifier(row.message_id);
-  const dedupeKey = usableIdentifier(row.dedupe_key);
-  const rowId = usableIdentifier(row.message_row_id ?? row.id);
-  const identity = messageId || dedupeKey || rowId || `${row.occurred_at ?? row.time ?? ""}|${row.customer_message_text ?? row.message_text ?? row.customer_latest_message ?? ""}`;
-  return `${pageId}:${threadId}:${identity}`;
+function eventTimeMs(value: unknown): number | null {
+  const parsed = Date.parse(String(value ?? "").trim());
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function formatNotificationEventTime(occurredAt: unknown, fallback: unknown): string | null {
+  const timestamp = eventTimeMs(occurredAt);
+  if (timestamp === null) {
+    const legacy = String(fallback ?? "").trim();
+    return legacy || null;
+  }
+  return new Intl.DateTimeFormat("th-TH", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(timestamp));
 }
 
 export function reconcileChatNotificationRows(
@@ -125,50 +249,76 @@ export function reconcileChatNotificationRows(
   now = Date.now(),
   observedCursorRowId?: string | null,
 ): { state: ChatNotificationState; newMessageCount: number; changed: ChatNotification[] } {
-  const seen = new Set(state.seenMessageKeys);
-  const pending = [...state.pending];
+  const currentBusinessDay = bangkokBusinessDay(new Date(now));
+  const sameBusinessDay = !state.businessDay || state.businessDay === currentBusinessDay;
+  const pending = sameBusinessDay ? [...state.pending] : [];
   const changed: ChatNotification[] = [];
   let newMessageCount = 0;
   let nextCursorRowId = state.cursorRowId ?? "0";
+  const seenMessageKeys = new Set(state.seenMessageKeys);
 
   for (const row of rows) {
-    const rowId = usableIdentifier(row.message_row_id ?? row.id);
-    if (/^\d+$/.test(rowId) && compareRowIds(rowId, nextCursorRowId) > 0) nextCursorRowId = rowId;
-    if (!isCustomerMessage(row)) continue;
+    const isAlertRow = String(row._source_table ?? "") === ALERTS_TABLE;
+    if (!isAlertRow) continue;
+    const isBaselineOrder = row._baseline_order === true;
+    const rowId = usableIdentifier(row.alert_id);
+    if (!isBaselineOrder && /^\d+$/.test(rowId) && compareRowIds(rowId, nextCursorRowId) > 0) nextCursorRowId = rowId;
+    const text = String(row.preview ?? "").trim();
+    const orderNumber = usableIdentifier(row.order_number) || null;
+    const alertType = String(row.alert_type ?? "").trim().toLowerCase();
+    const kind: ChatNotificationKind | null = alertType === "new_order"
+        ? "order"
+        : alertType === "new_message"
+        ? "message"
+        : alertType === "tracking" || alertType === "new_tracking"
+          ? "tracking"
+        : null;
+    if (!kind) continue;
     const pageId = String(row.page_id ?? "").trim();
     const threadId = String(row.thread_id ?? row.threadId ?? "").trim();
     if (!pageId || !threadId) continue;
 
-    const text = String(row.customer_message_text ?? row.message_text ?? row.customer_latest_message ?? row.text ?? "").trim();
     const hasAttachment = Boolean(row.has_attachment || row.attachment_url || row.attachment_urls || row.attachments_raw);
-    if (!text && !hasAttachment) continue;
+    if (!text && !hasAttachment && !orderNumber && kind !== "order") continue;
 
-    const eventKey = messageKey(row);
-    if (!eventKey || seen.has(eventKey)) continue;
-    seen.add(eventKey);
-    if (!state.initialized) continue;
+    const messageId = usableIdentifier(row.dedupe_key) || rowId || null;
+    const seenKey = `${pageId}:${threadId}:${messageId || rowId}`;
+    if (seenMessageKeys.has(seenKey)) continue;
+    seenMessageKeys.add(seenKey);
+    if (!state.initialized && !(isBaselineOrder && kind === "order")) continue;
 
     const threadKey = `${pageId}:${threadId}`;
-    const existingIndex = pending.findIndex(item => item.threadKey === threadKey);
+    const existingIndex = pending.findIndex(item => {
+      if (item.threadKey !== threadKey || (item.kind ?? "message") !== kind) return false;
+      return kind !== "order" || item.messageId === messageId;
+    });
     const existing = existingIndex >= 0 ? pending[existingIndex] : null;
-    const messageId = usableIdentifier(row.message_id) || usableIdentifier(row.dedupe_key) || usableIdentifier(row.id) || null;
+    const occurredAt = String(row.occurred_at ?? "").trim();
+    const eventTimestamp = eventTimeMs(occurredAt);
     const notification: ChatNotification = {
-      key: existing?.key ?? `${threadKey}:${now}`,
+      key: existing?.key ?? (kind === "order" ? `${threadKey}:order:${messageId || rowId}` : `${threadKey}:${now}`),
       threadKey,
       pageId,
       threadId,
       pageName: String(row.page_name ?? "ไม่ระบุเพจ"),
       customerName: String(row.facebook_name ?? "").trim(),
-      message: text || "ส่งไฟล์แนบ",
+      message: text || (orderNumber ? `ออเดอร์ ${orderNumber}` : kind === "order" ? "มีออเดอร์ใหม่" : "ส่งไฟล์แนบ"),
       messageId,
-      messageAt: String(row.occurred_at ?? row.time ?? row.customer_message_time_th ?? "").trim() || null,
+      // occurred_at is the canonical event time. alert_time_display is only a
+      // fallback because it can be stale after an alert is retried.
+      messageAt: formatNotificationEventTime(occurredAt, row.alert_time_display),
+      orderNumber,
       count: (existing?.count ?? 0) + 1,
-      updatedAt: now,
+      // Sort and hydrate by the event time, not by the polling time.
+      updatedAt: eventTimestamp ?? now,
+      kind,
     };
     if (existingIndex >= 0) pending[existingIndex] = notification;
     else pending.push(notification);
-    changed.push(notification);
-    newMessageCount += 1;
+    if (!isBaselineOrder) {
+      changed.push(notification);
+      newMessageCount += 1;
+    }
   }
 
   const responseCursor = usableIdentifier(observedCursorRowId);
@@ -178,21 +328,46 @@ export function reconcileChatNotificationRows(
     version: 2,
     initialized: true,
     cursorRowId: nextCursorRowId,
-    seenMessageKeys: Array.from(seen).slice(-5000),
+    seenMessageKeys: Array.from(seenMessageKeys).slice(-5000),
     pending: pending.slice(0, 500),
+    businessDay: currentBusinessDay,
+    orderBaselineBusinessDay: state.orderBaselineBusinessDay,
   };
   return { state: nextState, newMessageCount, changed };
+}
+
+export function getPendingChatNotificationRooms(
+  notifications: ChatNotification[],
+  existingRoomKeys: ReadonlySet<string>,
+  attemptedRoomUpdatedAt: ReadonlyMap<string, number>,
+  limit = 20,
+): ChatNotification[] {
+  const latestByRoom = new Map<string, ChatNotification>();
+  for (const item of notifications) {
+    if (existingRoomKeys.has(item.threadKey)) continue;
+    const attemptedAt = attemptedRoomUpdatedAt.get(item.threadKey);
+    if (attemptedAt !== undefined && attemptedAt >= item.updatedAt) continue;
+    const previous = latestByRoom.get(item.threadKey);
+    if (!previous || item.updatedAt >= previous.updatedAt) latestByRoom.set(item.threadKey, item);
+  }
+  return Array.from(latestByRoom.values())
+    .sort((left, right) => right.updatedAt - left.updatedAt)
+    .slice(0, Math.max(0, Math.floor(limit)));
 }
 
 export function markChatNotificationsRead(state: ChatNotificationState, threadKey?: string): ChatNotificationState {
   return {
     ...state,
-    pending: threadKey ? state.pending.filter(item => item.threadKey !== threadKey) : [],
+    pending: state.pending.filter(item => item.kind === "order" || (threadKey ? item.threadKey !== threadKey : false)),
   };
 }
 
 export function countUnreadChatMessages(state: ChatNotificationState): number {
-  return state.pending.reduce((total, item) => total + Math.max(0, Number(item.count) || 0), 0);
+  return state.pending.filter(item => (item.kind ?? "message") === "message").reduce((total, item) => total + Math.max(0, Number(item.count) || 0), 0);
+}
+
+export function countUnreadChatEvents(state: ChatNotificationState, kind: Exclude<ChatNotificationKind, "message">): number {
+  return state.pending.filter(item => item.kind === kind).reduce((total, item) => total + Math.max(0, Number(item.count) || 0), 0);
 }
 
 function readSoundSettings(): { enabled: boolean; volume: number; tone?: string; soundKey?: string } {
@@ -263,6 +438,22 @@ async function playConfiguredSound(settings: ReturnType<typeof readSoundSettings
 }
 
 let audioContext: AudioContext | null = null;
+let activeThemeSoundProfile = "default";
+
+function themeSoundProfile(themeKey = ""): string {
+  const key = themeKey.toUpperCase();
+  if (/BLACK|OBSIDIAN|VOID|PHANTOM|OPERATOR|DARKSIDE/.test(key)) return "dark";
+  if (/CRIMSON|RED|EMBER|INFERNO|MARS|FIREWALL/.test(key)) return "hot";
+  if (/GOLD|AMBER|COPPER|SANDSTORM/.test(key)) return "metal";
+  if (/MINT|EMERALD|TOXIC|LIME|RADIOACTIVE|SIGNAL-GREEN/.test(key)) return "green";
+  if (/ARCTIC|LUNAR|CYAN|DEEP-SEA|OCEAN|STEEL|BLUE/.test(key)) return "cold";
+  if (/VIOLET|PLASMA|LASER|MAGENTA|ROYAL|ULTRAVIOLET|PINK/.test(key)) return "violet";
+  return "default";
+}
+
+export function setThemeSoundProfile(themeKey: string): void {
+  activeThemeSoundProfile = themeSoundProfile(themeKey);
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -271,6 +462,33 @@ function getAudioContext(): AudioContext | null {
   if (!AudioContextCtor) return null;
   audioContext ??= new AudioContextCtor();
   return audioContext;
+}
+
+export function playThemeUiSound(kind: "click" | "switch" = "click", themeKey?: string): void {
+  const settings = readSoundSettings();
+  if (!settings.enabled) return;
+  if (themeKey) setThemeSoundProfile(themeKey);
+  const context = getAudioContext();
+  if (!context) return;
+  const play = () => {
+    if (context.state !== "running") return;
+    const base = activeThemeSoundProfile === "dark" ? 104 : activeThemeSoundProfile === "hot" ? 196 : activeThemeSoundProfile === "metal" ? 278 : activeThemeSoundProfile === "green" ? 392 : activeThemeSoundProfile === "cold" ? 520 : activeThemeSoundProfile === "violet" ? 660 : 330;
+    const start = context.currentTime;
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = activeThemeSoundProfile === "dark" ? "triangle" : kind === "switch" ? "sine" : "square";
+    oscillator.frequency.setValueAtTime(base, start);
+    oscillator.frequency.exponentialRampToValueAtTime(kind === "switch" ? base * 1.8 : base * 1.12, start + (kind === "switch" ? 0.16 : 0.045));
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(Math.min(0.08, settings.volume * (kind === "switch" ? 0.22 : 0.12)), start + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + (kind === "switch" ? 0.19 : 0.065));
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start(start);
+    oscillator.stop(start + (kind === "switch" ? 0.2 : 0.075));
+  };
+  if (context.state === "suspended") void context.resume().then(play).catch(() => undefined);
+  else play();
 }
 
 export async function unlockChatNotificationAudio(): Promise<void> {
@@ -283,10 +501,21 @@ export async function unlockChatNotificationAudio(): Promise<void> {
   }
 }
 
-export function playChatNotificationSound(): void {
+export function playChatNotificationSound(pageId?: string, projectUrl?: string): void {
   const settings = readSoundSettings();
   if (!settings.enabled) return;
-  void playConfiguredSound(settings).then(played => { if (!played) playSynthNotificationSound(settings); });
+  const pageSoundKey = pageId ? resolveChatNotificationSoundKey(pageId, readChatNotificationPageSounds(projectUrl), settings.soundKey) : settings.soundKey;
+  const selectedSettings = { ...settings, soundKey: pageSoundKey };
+  void playConfiguredSound(selectedSettings).then(played => { if (!played) playSynthNotificationSound(selectedSettings); });
+}
+
+export function playInboxOrderNotificationSound(pageId: string): void {
+  const settings = readSoundSettings();
+  if (!settings.enabled) return;
+  const pageSounds = readInboxOrderPageSounds();
+  const soundKey = resolveInboxOrderSoundKey(pageId, pageSounds, pageSounds.__default__);
+  const selectedSettings = { ...settings, soundKey };
+  void playConfiguredSound(selectedSettings).then(played => { if (!played) playSynthNotificationSound(selectedSettings); });
 }
 
 function playSynthNotificationSound(settings: ReturnType<typeof readSoundSettings>): void {
@@ -298,8 +527,9 @@ function playSynthNotificationSound(settings: ReturnType<typeof readSoundSetting
     const oscillator = context.createOscillator();
     const gain = context.createGain();
     const start = context.currentTime;
-    const frequency = settings.tone === "bell" ? 880 : settings.tone === "pop" ? 520 : 740;
-    oscillator.type = settings.tone === "pop" ? "square" : "sine";
+    const profileBase = activeThemeSoundProfile === "dark" ? 120 : activeThemeSoundProfile === "hot" ? 260 : activeThemeSoundProfile === "metal" ? 360 : activeThemeSoundProfile === "cold" ? 720 : 520;
+    const frequency = settings.tone === "bell" ? profileBase * 1.5 : settings.tone === "pop" ? profileBase : profileBase * 1.25;
+    oscillator.type = settings.tone === "pop" || activeThemeSoundProfile === "hot" ? "square" : "sine";
     oscillator.frequency.setValueAtTime(frequency, start);
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.exponentialRampToValueAtTime(settings.volume, start + 0.025);

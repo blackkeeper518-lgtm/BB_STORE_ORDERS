@@ -11,21 +11,28 @@ import OrderPerformance from "./pages/OrderPerformance";
 import StockRoom from "./pages/StockRoom";
 import MappingDashboard from "./pages/MappingDashboard";
 import OrderBuckets from "./pages/OrderBuckets";
-import DailyChatSummary from "./pages/DailyChatSummary";
+import DailyOrderSummary from "./pages/DailyOrderSummary";
 import OrderHistory from "./pages/OrderHistory";
+import PackingRoom from "./pages/PackingRoom";
 import SystemManual from "./pages/SystemManual";
 import TelegramDeliveryRoom from "@/lib/TelegramDeliveryRoom";
 import AlertRoom from "./pages/AlertRoom";
 import BlackboxRoom from "./pages/BlackboxRoom";
 import SecretGallery from "./pages/SecretGallery";
 import ParcelMapping from "./pages/ParcelMapping";
+import ParcelImport from "./pages/ParcelImport";
+import ParcelLookup from "./pages/ParcelLookup";
 import CloseJobHistory from "./pages/CloseJobHistory";
 import TelegramSentHistory from "./pages/TelegramSentHistory";
 import OrderEditor from "./pages/OrderEditor";
 import ScriptAtelier from "./pages/ScriptAtelier";
 import MobileInbox from "./pages/MobileInbox";
-import LineChat from "./pages/LineChat";
-import BBTracking from "./pages/BBTracking";
+import SkinPackPreview from "./pages/SkinPackPreview";
+import WarpDriveRoom from "./pages/WarpDriveRoom";
+import VisualScopeTest from "./pages/VisualScopeTest";
+import AppearanceControlRoom from "./pages/AppearanceControlRoom";
+import Room5Control from "./pages/Room5Control";
+import { GlobalThemeRuntime } from "./contexts/GlobalThemeRuntime";
 import { useEffect } from "react";
 
 function Shell({ children }: { children: React.ReactNode }) { return <DashboardLayout>{children}</DashboardLayout>; }
@@ -33,25 +40,30 @@ function HomeRoute() {
   const [, setLocation] = useLocation();
   useEffect(() => {
     const userAgent = typeof navigator === "undefined" ? "" : navigator.userAgent;
-    const isPhone = /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent) || (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches);
-    setLocation(isPhone ? "/mobile-inbox" : "/orders");
+    const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent);
+    setLocation(isMobileDevice ? "/mobile-inbox" : "/chats");
   }, [setLocation]);
   return null;
 }
 function Router() {
   return <Switch>
-    <Route path="/connect"><Redirect to="/secret-gallery/connect" /></Route>
-    <Route path="/secret-gallery/connect"><SecretGallery /></Route>
     <Route path="/secret-gallery/images"><SecretGallery /></Route>
     <Route path="/secret-gallery"><SecretGallery /></Route>
+    <Route path="/visual-scope-test"><VisualScopeTest /></Route>
+    <Route path="/appearance-control"><Shell><AppearanceControlRoom /></Shell></Route>
+    <Route path="/project-control"><Shell><Room5Control /></Shell></Route>
+    <Route path="/control-room"><Redirect to="/appearance-control" /></Route>
     <Route path="/mobile-inbox"><MobileInbox /></Route>
+    <Route path="/skin-pack-preview"><SkinPackPreview /></Route>
+    <Route path="/shipping/import"><Shell><ParcelImport /></Shell></Route>
     <Route path="/orders"><Shell><OrderControl /></Shell></Route>
     <Route path="/order-editor"><Shell><OrderEditor /></Shell></Route>
     <Route path="/script-atelier"><Shell><ScriptAtelier /></Shell></Route>
     <Route path="/parcel-mapping"><Shell><ParcelMapping /></Shell></Route>
+    <Route path="/warp-drive"><Shell><WarpDriveRoom /></Shell></Route>
     <Route path="/chats"><Shell><ChatHub /></Shell></Route>
-    <Route path="/line-chat"><Shell><LineChat /></Shell></Route>
-    <Route path="/bb-tracking"><Shell><BBTracking /></Shell></Route>
+    <Route path="/line-chat"><Redirect to="/mobile-inbox?platform=line" /></Route>
+    <Route path="/vagabond"><Shell><CloseJobHistory /></Shell></Route>
     <Route path="/close-job-history"><Shell><CloseJobHistory /></Shell></Route>
     <Route path="/telegram-delivery"><Shell><TelegramDeliveryRoom /></Shell></Route>
     <Route path="/andromeda"><Shell><TelegramDeliveryRoom /></Shell></Route>
@@ -63,11 +75,20 @@ function Router() {
     <Route path="/system-manual"><Shell><SystemManual /></Shell></Route>
     <Route path="/mapping-dashboard"><Shell><MappingDashboard /></Shell></Route>
     <Route path="/order-buckets"><Shell><OrderBuckets /></Shell></Route>
-    <Route path="/daily-chat-summary"><Shell><DailyChatSummary /></Shell></Route>
+    <Route path="/daily-order-summary"><Shell><DailyOrderSummary /></Shell></Route>
     <Route path="/order-history"><Shell><OrderHistory /></Shell></Route>
+    <Route path="/packing"><PackingRoom /></Route>
+    <Route path="/packing-history"><PackingRoom historyOnly /></Route>
     <Route path="/"><HomeRoute /></Route>
     <Route path="/404" component={NotFound} />
     <Route component={NotFound} />
   </Switch>;
 }
-export default function App() { return <ErrorBoundary><ThemeProvider defaultTheme="dark"><TooltipProvider><Toaster /><Router /></TooltipProvider></ThemeProvider></ErrorBoundary>; }
+function ApplicationRouter() {
+  const [location] = useLocation();
+  if (location === "/track") return <ParcelLookup />;
+  return <GlobalThemeRuntime pathname={location}><Router /></GlobalThemeRuntime>;
+}
+export default function App() {
+  return <ErrorBoundary><ThemeProvider defaultTheme="dark"><TooltipProvider><Toaster /><ApplicationRouter /></TooltipProvider></ThemeProvider></ErrorBoundary>;
+}

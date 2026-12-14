@@ -1,7 +1,9 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getActiveCamp, readParcelMappingQueue } from "@/lib/canonical";
+import { readParcelMappingQueue } from "@/lib/canonical";
+import { parseMetaChatLinkKey } from "@/lib/meta-inbox";
+import { trpc } from "@/lib/trpc";
 import { useQuery } from "@tanstack/react-query";
 import {
   Check,
@@ -17,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Link } from "wouter";
 
 type QueueFilter = "all" | "ready" | "over24" | "over48" | "sent";
 type OrbitLane = "waiting" | "send" | "expired" | "sent";
@@ -24,6 +27,7 @@ type ParcelMappingRow = {
   message_id?: string | null;
   recipient_id?: string | null;
   chat_key?: string | null;
+  chat_link_key?: string | null;
   tracking_number?: string | null;
   matched_phone?: string | null;
   customer_name?: string | null;
@@ -46,19 +50,16 @@ type ParcelMappingRow = {
   drakside_tracking_message?: string | null;
   facebook_tracking_status?: string | null;
   parcel_status_emoji?: string | null;
-  send_facebook_route?: string | null;
   customer_message_time_th?: string | null;
   customer_latest_message?: string | null;
   page_latest_message?: string | null;
-  can_send_standard?: boolean | string | number | null;
-  is_within_24h?: boolean | string | number | null;
   page_id?: string | null;
   thread_id?: string | null;
   threadId?: string | null;
 };
 
 const flashTrackingUrl = "https://www.flashexpress.co.th/fle/tracking";
-const warpDriveUrl = "https://warpdrivetracking.vercel.app/";
+const warpDriveUrl = "/warp-drive";
 const customerLookupUrl = "https://bbstorefullv-1.vercel.app/";
 const money = new Intl.NumberFormat("th-TH");
 const filters: QueueFilter[] = ["all", "ready", "over24", "over48", "sent"];
@@ -74,6 +75,12 @@ function parseDate(value: unknown) {
   const timestamp = Date.parse(clean(value));
   return Number.isFinite(timestamp) ? timestamp : null;
 }
+function hasFacebookSentEvidence(row: ParcelMappingRow) {
+  const status = clean(row.facebook_tracking_status).toUpperCase();
+  const message = messageToCopy(row);
+  return status.includes("⚡SENT")
+    || /^\s*📌📣/.test(message);
+}
 function ageHours(row: ParcelMappingRow) {
   const timestamp = parseDate(row.pickup_date);
   return timestamp == null
@@ -81,35 +88,31 @@ function ageHours(row: ParcelMappingRow) {
     : Math.max(0, (Date.now() - timestamp) / 36e5);
 }
 function isSent(row: ParcelMappingRow) {
-  return [row.parcel_status_emoji, row.parcel_delivery_status, row.facebook_tracking_status]
-    .map(value => clean(value).toUpperCase())
-    .some(value =>
-      [
-        "🔥SENT",
-        "⚡SENT",
-        "SENT",
-        "SUCCESS",
-        "COMPLETED",
-        "DELIVERED",
-        "SENT_TO_TELEGRAM",
-      ].includes(value)
-    ) || Boolean(clean(row.sent_at) || clean(row.parcel_sent_at)) || /📌\s*📣\s*แจ้งเลขพัสดุจัดส่ง/u.test(clean(row.page_latest_message));
+  // The status/header is the contract. Do not infer sent merely from a
+  // tracking number and a copied message; that leaves yesterday's repaired
+  // rows stuck in the queue.
+  return hasFacebookSentEvidence(row);
 }
 function asBool(value: unknown) {
   return value === true || value === "true" || value === 1 || value === "1";
 }
+function isMobileDevice() {
+  return typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+}
 function parcelStatusEmoji(row: ParcelMappingRow) {
-  return clean(row.parcel_status_emoji);
+  // The live signal is carried by facebook_tracking_status (🟢/🟡/🔴/⚡SENT).
+  // parcel_status_emoji remains a compatibility fallback for older rows.
+  return clean(row.facebook_tracking_status) || clean(row.parcel_status_emoji);
 }
 function orbitLane(row: ParcelMappingRow): OrbitLane {
   const status = parcelStatusEmoji(row);
-  if (status.includes("🔥")) return "sent";
+  // Queue colour belongs to parcel_status_emoji. facebook_tracking_status is
+  // only the Facebook delivery proof and must not repaint an active queue.
   if (status.includes("🔴")) return "expired";
   if (status.includes("🟡")) return "send";
   if (status.includes("🟢")) return "waiting";
   if (isSent(row)) return "sent";
   if (!clean(row.customer_message_time_th || row.customer_latest_message)) return "waiting";
-  if (clean(row.send_facebook_route).toUpperCase() === "BLOCK_FB_EXPIRED" || (row.can_send_standard != null && !asBool(row.can_send_standard))) return "expired";
   return "send";
 }
 function orbitMeta(lane: OrbitLane) {
@@ -122,11 +125,10 @@ function orbitMeta(lane: OrbitLane) {
 }
 function rowStatus(row: ParcelMappingRow): QueueFilter {
   const status = parcelStatusEmoji(row);
-  if (status.includes("🔥")) return "sent";
+  if (isSent(row)) return "sent";
   if (status.includes("🔴")) return "over48";
   if (status.includes("🟡")) return "over24";
   if (status.includes("🟢")) return "ready";
-  if (isSent(row)) return "sent";
   const age = ageHours(row);
   if (age != null && age >= 48) return "over48";
   if (age != null && age >= 24) return "over24";
@@ -134,6 +136,12 @@ function rowStatus(row: ParcelMappingRow): QueueFilter {
 }
 function messageToCopy(row: ParcelMappingRow) {
   return clean(row.facebook_tracking_message) || clean(row.drakside_tracking_message);
+}
+function parcelRoomKey(row: ParcelMappingRow) {
+  const pageId = clean(row.page_id);
+  const threadId = clean(row.thread_id || row.threadId);
+  if (pageId && threadId) return `room:${pageId}:${threadId}`;
+  return `person:${clean(row.recipient_id) || clean(row.matched_phone) || clean(row.customer_name || row.recipient_name) || clean(row.tracking_number)}`;
 }
 function statusMeta(status: QueueFilter) {
   return {
@@ -170,16 +178,46 @@ export default function ParcelMapping() {
   const [selected, setSelected] = useState<ParcelMappingRow | null>(null);
   const [copied, setCopied] = useState("");
   const [sendGateOpen, setSendGateOpen] = useState(false);
-  const activeCamp = getActiveCamp();
-  const queueQuery = useQuery({
-    queryKey: ["parcel-mapping-queue", activeCamp],
+  const activeProject = "main";
+  // Server is the primary reader: it keeps the service-role key off the browser.
+  // The browser Supabase connection remains a compatibility fallback for deployments
+  // where the server secrets/auth session are not ready yet.
+  const serverQueueQuery = trpc.parcels.mappingQueue.useQuery(
+    { status: "all", limit: 300 },
+    { retry: false, staleTime: 15_000 },
+  );
+  const browserQueueQuery = useQuery({
+    queryKey: ["parcel-mapping-queue-browser-fallback", activeProject],
     queryFn: () => readParcelMappingQueue("all", 300),
+    enabled: serverQueueQuery.isError,
+    retry: false,
     staleTime: 15_000,
   });
+  const queueData = serverQueueQuery.data ?? browserQueueQuery.data;
+  const queueQuery = {
+    data: queueData,
+    dataUpdatedAt: serverQueueQuery.dataUpdatedAt || browserQueueQuery.dataUpdatedAt,
+    error: browserQueueQuery.error ?? serverQueueQuery.error,
+    isError: !queueData && Boolean(browserQueueQuery.error ?? serverQueueQuery.error),
+    isFetching: serverQueueQuery.isFetching || browserQueueQuery.isFetching,
+    isLoading: serverQueueQuery.isLoading || (serverQueueQuery.isError && browserQueueQuery.isLoading),
+    refetch: async () => {
+      const serverResult = await serverQueueQuery.refetch();
+      if (serverResult.isError) await browserQueueQuery.refetch();
+      return serverResult;
+    },
+  };
   const rows = useMemo(
     () => (queueQuery.data ?? []) as ParcelMappingRow[],
     [queueQuery.data]
   );
+  const sentPeopleCount = useMemo(() => {
+    const sentRooms = new Set<string>();
+    for (const row of rows) {
+      if (isSent(row)) sentRooms.add(parcelRoomKey(row));
+    }
+    return sentRooms.size;
+  }, [rows]);
   const visibleRows = useMemo(() => {
     const term = search.trim().toLowerCase();
     return rows.filter(row => {
@@ -207,14 +245,19 @@ export default function ParcelMapping() {
           item,
           item === "all"
             ? rows.length
-            : rows.filter(row => rowStatus(row) === item).length,
+            : item === "sent"
+              ? sentPeopleCount
+              : rows.filter(row => rowStatus(row) === item).length,
         ])
       ) as Record<QueueFilter, number>,
-    [rows]
+    [rows, sentPeopleCount]
   );
   const orbitLanes: OrbitLane[] = ["waiting", "send", "expired", "sent"];
   function chatRoomIds(row: ParcelMappingRow) {
-    return { pageId: clean(row.page_id), threadId: clean(row.thread_id || row.threadId) };
+    const parsedChatKey = parseMetaChatLinkKey(row.chat_link_key);
+    const pageId = clean(row.page_id || parsedChatKey?.pageId);
+    const threadId = clean(row.thread_id || row.threadId) || (parsedChatKey ? `t_${parsedChatKey.conversationId}` : "");
+    return { pageId, threadId };
   }
   const sendGateRows = useMemo(() => {
     const seen = new Set<string>();
@@ -222,7 +265,7 @@ export default function ParcelMapping() {
       const lane = orbitLane(row);
       const status = rowStatus(row);
       const { pageId, threadId } = chatRoomIds(row);
-      const over24Hours = lane === "expired" || status === "over24" || status === "over48" || (row.is_within_24h != null && !asBool(row.is_within_24h));
+      const over24Hours = lane === "expired" || status === "over24" || status === "over48";
       const readyToOpen = lane === "send" && clean(row.tracking_number) && Boolean(messageToCopy(row));
       return !isSent(row) && (readyToOpen || over24Hours) && Boolean(pageId && threadId);
     }).filter(row => {
@@ -236,13 +279,17 @@ export default function ParcelMapping() {
 
   function chatHref(row: ParcelMappingRow) {
     const { pageId, threadId } = chatRoomIds(row);
-    return pageId && threadId ? `/chats?page_id=${encodeURIComponent(pageId)}&thread_id=${encodeURIComponent(threadId)}` : "";
+    if (!pageId || !threadId) return "";
+    if (isMobileDevice()) {
+      return `/mobile-inbox?page=${encodeURIComponent(pageId)}&thread=${encodeURIComponent(threadId)}`;
+    }
+    return `/chats?page_id=${encodeURIComponent(pageId)}&thread_id=${encodeURIComponent(threadId)}`;
   }
   function stageChatHandoff(row: ParcelMappingRow) {
     const { pageId, threadId } = chatRoomIds(row);
     if (!pageId || !threadId || typeof window === "undefined") return;
     window.sessionStorage.setItem(`darkside-send-gate:${pageId}:${threadId}`, JSON.stringify({
-      chat_key: row.chat_key,
+      chat_key: row.chat_link_key || row.chat_key,
       message_id: row.message_id,
       recipient_id: row.recipient_id,
       tracking_number: row.tracking_number,
@@ -273,13 +320,17 @@ export default function ParcelMapping() {
   }
 
   return (
-    <div className="cosmic-stage blackbox-room min-h-full space-y-5 bg-[radial-gradient(ellipse_at_12%_0%,rgba(88,28,135,.22),transparent_34%),radial-gradient(ellipse_at_92%_28%,rgba(8,145,178,.14),transparent_32%)] p-2 text-white sm:space-y-6 sm:p-4 lg:p-6">
+    <div className="cosmic-stage blackbox-room st-runtime-room parcel-mapping-runtime-room min-h-full space-y-5 bg-[radial-gradient(ellipse_at_12%_0%,rgba(88,28,135,.22),transparent_34%),radial-gradient(ellipse_at_92%_28%,rgba(8,145,178,.14),transparent_32%)] p-2 text-white sm:space-y-6 sm:p-4 lg:p-6">
       <header className="blackbox-hero relative overflow-hidden rounded-3xl border border-fuchsia-300/45 bg-[radial-gradient(ellipse_at_top_left,rgba(168,85,247,.20),transparent_45%),radial-gradient(ellipse_at_80%_30%,rgba(34,211,238,.15),transparent_38%),linear-gradient(135deg,#090b20,#11112b_55%,#071a2c)] p-4 shadow-[0_0_18px_rgba(217,70,239,.18),0_18px_60px_rgba(2,6,23,.62)] sm:p-6">
         <div className="hero-scanline" />
         <div className="cosmic-corner tl" />
         <div className="cosmic-corner br" />
-        <div className="hero-orbit" aria-hidden="true" />
-        <div className="hero-planet" aria-hidden="true" />
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-cyan-200/15 pb-3">
+          <div className="font-mono text-sm font-bold tracking-[.22em] text-cyan-100">ROOM 3</div>
+          <Link href="/system-manual#room-03-parcel" className="inline-flex items-center gap-2 rounded-xl border border-cyan-200/35 bg-cyan-400/[.08] px-3 py-2 text-xs font-semibold text-cyan-100 transition hover:border-cyan-100/70 hover:bg-cyan-400/[.16]">
+            <FileUp className="h-3.5 w-3.5" /> ไปคู่มือ ROOM 3 <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
         <div className="relative flex flex-wrap items-start justify-between gap-5">
           <div>
             <p className="live-chip">
@@ -296,11 +347,11 @@ export default function ParcelMapping() {
           </div>
           <div className="bb-clock-panel rounded-2xl border border-cyan-200/35 bg-slate-950/55 px-4 py-3 text-xs text-cyan-50 shadow-[0_0_22px_rgba(34,211,238,.13)] backdrop-blur-md">
             <span className="bb-running-light mr-2 inline-block h-2 w-2 rounded-full" />
-            {activeCamp} · PIPELINE LINK ONLINE
+            {activeProject} · PIPELINE LINK ONLINE
           </div>
         </div>
         <div className="signal-ticker relative mt-6">
-          <span>SHADOW RECALL // ROGUE MATCH // VOID GATEWAY // TELEGRAM LINK STANDBY // FLASH EXPRESS // TRACKING CAPSULES IN ORBIT //</span>
+          <span>ชื่อ // เบอร์ // ที่อยู่ // ยอด COD // เวลาบันทึกเลข // จับคู่กับออเดอร์ // ส่งเลขกลับลูกค้าอัตโนมัติ //</span>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
           {filters.map(item => {
@@ -395,7 +446,7 @@ export default function ParcelMapping() {
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-4"><div className="grid gap-2 sm:grid-cols-2">
             {sendGateRows.map((row, index) => { const href = chatHref(row); return <article key={`${clean(row.page_name)}-${clean(row.tracking_number)}-${index}`} className="group rounded-2xl border border-emerald-300/15 bg-emerald-300/[.035] p-3 transition hover:-translate-y-0.5 hover:border-emerald-200/50 hover:bg-emerald-300/[.08]">
-              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="truncate text-sm font-semibold text-white">{clean(row.page_name) || "ไม่ระบุเพจ"}</p><p className="mt-1 truncate font-mono text-[9px] text-emerald-200/50">{`${clean(row.page_id) || "NO PAGE ID"} · ${clean(row.thread_id || row.threadId) || "NO THREAD ID"}`}</p></div><span className="shrink-0 rounded-md border border-emerald-300/20 bg-emerald-300/[.08] px-1.5 py-0.5 text-[9px] text-emerald-200">🟢 OPEN</span></div>
+              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="truncate text-sm font-semibold text-white">{clean(row.customer_name || row.recipient_name) || "ไม่ระบุชื่อลูกค้า"}</p><p className="mt-1 truncate text-[9px] text-emerald-200/55">เพจ · {clean(row.page_name) || "ไม่ระบุเพจ"}</p><p className="mt-1 truncate font-mono text-[9px] text-emerald-200/50">{`${clean(row.page_id) || "NO PAGE ID"} · ${clean(row.thread_id || row.threadId) || "NO THREAD ID"}`}</p></div><span className="shrink-0 rounded-md border border-emerald-300/20 bg-emerald-300/[.08] px-1.5 py-0.5 text-[9px] text-emerald-200">🟢 OPEN</span></div>
               <div className="mt-2 grid grid-cols-2 gap-1 text-[10px] text-cyan-100/60"><span>ลูกค้า · {clean(row.recipient_name) || "—"}</span><span>เลข · {clean(row.tracking_number) || "—"}</span><span>SOURCE LANE · {clean(row.source_lane) || "—"}</span></div>
               {href ? <a href={href} onClick={() => { stageChatHandoff(row); setSendGateOpen(false); }} className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-cyan-300/25 bg-cyan-400/[.07] px-2.5 py-2 text-[10px] font-semibold text-cyan-100 transition hover:border-cyan-200/60 hover:bg-cyan-400/[.15]"><MessageCircle className="h-3.5 w-3.5" />เข้าแชทห้องนี้<ArrowUpRight className="h-3.5 w-3.5" /></a> : <p className="mt-3 rounded-lg border border-amber-300/15 bg-amber-300/[.04] px-2 py-1.5 text-[9px] text-amber-100/60">ยังไม่มี page_id + thread_id สำหรับเปิดห้อง</p>}
             </article>; })}
@@ -474,7 +525,10 @@ export default function ParcelMapping() {
                       · {clean(row.page_name) || "ไม่ระบุเพจ"}
                     </p>
                     <p className="text-white/55 sm:col-span-2">
-                      📅 {clean(row.pickup_date) || "ไม่ระบุวันที่"} · COD{" "}
+                      🏠 {clean(row.parcel_address || row.address_display_packer) || "ไม่ระบุที่อยู่"}
+                    </p>
+                    <p className="text-white/55 sm:col-span-2">
+                      🕒 {clean(row.parcel_sent_at || row.sent_at || row.pickup_date) || "ไม่ระบุเวลาบันทึกเลข"} · COD{" "}
                       {formatCod(row.cod_amount)} บาท
                     </p>
                   </div>
