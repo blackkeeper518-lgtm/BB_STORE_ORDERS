@@ -1,0 +1,697 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.page_id }}",
+                    "rightValue": "103411062505149",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "73b42243-207c-4d6d-ab23-42bd0da77453"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "🎀BBεїзเบอร์หนึ่งสโตร์"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "1c149872-b014-4ed1-aeb0-a02932f7cb21",
+                    "leftValue": "={{ $json.page_id }}",
+                    "rightValue": "113923148350742",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "🎶BB ↠ STORE"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "49bbdfe1-e5c5-4c89-85cd-93bb2d467940",
+                    "leftValue": "={{ $json.page_id }}",
+                    "rightValue": "111414924711459",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "🍇BBสโตร์."
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "99e96c82-a5ad-446c-bd6b-0a37ac94d01b",
+                    "leftValue": "={{ $json.page_id }}",
+                    "rightValue": "1047257891810878",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "💗Bb store๐"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "36991d3a-533a-484f-a5a4-e1ebb6b4f306",
+                    "leftValue": "={{ $json.page_id }}",
+                    "rightValue": "1064404466767377",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "เจ๊บี 🅱🅱"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "3b3bda6b-339b-46e3-9706-5981038965ba",
+                    "leftValue": "={{ $json.page_id }}",
+                    "rightValue": "1235719106287717",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "☂ร้าน:เจ๊บี"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "bffceb01-bb0f-40b4-af00-9bab8b8d1c05",
+                    "leftValue": "={{ $json.page_id }}",
+                    "rightValue": "=1032290633303246",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "💬ร้าน:เจ๊ B"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -4624,
+        4416
+      ],
+      "id": "56d8b9f1-1033-4ee5-9bca-bf7b878a3479",
+      "name": "🚄SWITCH: PAGE ROUTER"
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v20.0/{{ $json.page_id }}/conversations?fields=id,updated_time,participants,messages.limit(10){id,message,created_time,from{id,name},is_echo}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "50 "
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $json.access_token }}"
+            },
+            {
+              "name": "since",
+              "value": "={{ Math.floor($now.setZone('Asia/Bangkok').minus({ days: 3 }).set({ hour: 14, minute: 0, second: 0, millisecond: 0 }).toSeconds()) }}"
+            },
+            {
+              "name": "until",
+              "value": "={{ Math.floor($now.toSeconds()) }}"
+            }
+          ]
+        },
+        "options": {
+          "allowUnauthorizedCerts": false
+        }
+      },
+      "id": "6b45f43d-3f17-45ee-a672-e54afbdc6d65",
+      "name": "🌌HERMES_DATA_JOURNEY1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -4400,
+        4496
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -5072,
+        4496
+      ],
+      "id": "9af70315-cf5d-4264-b354-433abe5f0246",
+      "name": "⏰SC_SEED_SINGTO"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1ZbWhXnSEBEC7cRwqByzn3_h9Yjdlwg3WcrAeQliVE4Q",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 974811364,
+          "mode": "list",
+          "cachedResultName": "เจ๊บี 🅱🅱z",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZbWhXnSEBEC7cRwqByzn3_h9Yjdlwg3WcrAeQliVE4Q/edit#gid=974811364"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "ON"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -4848,
+        4496
+      ],
+      "id": "0cda8a17-18f2-48aa-882d-49db994ca2d3",
+      "name": "🔮BB_EMPIRE_DATABASE1",
+      "credentials": {
+        "googleApi": {
+          "id": "pEkNrKnmFz1U3mOo",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://efieodrwkmpcxftnlaqx.supabase.co/rest/v1/xXx_🧿RDERCONTROL_xXx?on_conflict=upsert_key",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "on_conflict",
+              "value": "chat_link_key"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWVvZHJ3a21wY3hmdG5sYXF4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5Mzg2NDExMiwiZXhwIjoyMTA5NDQwMTEyfQ.2QPueeHKAAfb-tYDiA_c7xDvlkwTNVehZ9qPQqR8Mo4"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWVvZHJ3a21wY3hmdG5sYXF4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5Mzg2NDExMiwiZXhwIjoyMTA5NDQwMTEyfQ.2QPueeHKAAfb-tYDiA_c7xDvlkwTNVehZ9qPQqR8Mo4"
+            },
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=representation"
+            },
+            {
+              "name": "on_conflict",
+              "value": "upsert_key"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "c86b9a1d-59b1-4cc2-bfe4-730af042ca2e",
+      "name": "🧿BB_xXx_ORDERCONTROL2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -3056,
+        4496
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false,
+      "executeOnce": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 🌌BB_SIGNALS — New Node 2: 48h/72h ghost gate\n// n8n Code node mode: Run Once for All Items\n// Place after the lightweight extractor. Do not replace the existing bill-cluster node.\n// Uses order_time, customer_latest_message/time and page_latest_message; no chat_timeline required.\n// Pass through the complete Node 1 order row; only express_send_route is changed.\n\nconst inputItems = $input.all();\nconst output = [];\nconst HOUR_MS = 60 * 60 * 1000;\nconst ACTIVE_WINDOW_HOURS = 48;\nconst MAX_LOOKBACK_HOURS = 72;\nconst GHOST_ROUTE = '👻Ghost_Black';\n\nfunction clean(value) {\n  return String(value ?? '').replace(/[\\u200B-\\u200D\\uFEFF]/gu, '').trim();\n}\n\nfunction parseTimestamp(value) {\n  if (value instanceof Date) {\n    const ms = value.getTime();\n    return Number.isFinite(ms) ? ms : null;\n  }\n  if (typeof value === 'number' && Number.isFinite(value)) return value;\n\n  const text = clean(value);\n  if (!text) return null;\n  // Parse Thai day/month/Buddhist-year display dates before Date.parse,\n  // which may misread them as month/day or an AD year.\n  const match = text.match(/(\\d{1,2})\\/(\\d{1,2})\\/(\\d{2,4})[ ,T]+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?/u);\n  if (match) {\n    const [, dayText, monthText, yearText, hourText, minuteText, secondText = '0'] = match;\n    let year = Number(yearText);\n    if (year < 100) year += 2500;\n    if (year > 2400) year -= 543;\n    // Thai display values are Asia/Bangkok (UTC+07:00).\n    return Date.UTC(year, Number(monthText) - 1, Number(dayText), Number(hourText), Number(minuteText), Number(secondText)) - 7 * HOUR_MS;\n  }\n\n  const parsed = Date.parse(text);\n  return Number.isFinite(parsed) ? parsed : null;\n}\n\nfunction truthyFlag(value) {\n  return value === true || String(value ?? '').trim().toLowerCase() === 'true';\n}\n\nfunction hasTrackingRequest(row, orderTimeMs) {\n  const fastRequestFlag = [row.node2_tracking_request_48h, row.tracking_request_48h,\n    row.tracking_request_same_thai_date].some(truthyFlag);\n  if (fastRequestFlag) return { detected: true, auto: false, lagHours: 0 };\n\n  const autoRoute = clean(row.node2_route_signal) === 'TRACKING_REQUEST_AUTO';\n  if (autoRoute) return { detected: true, auto: true, lagHours: null };\n\n  const knownRequest = [row.node2_tracking_request_detected, row.tracking_request_detected]\n    .some(truthyFlag)\n    || clean(row.node2_route_signal) === 'TRACKING_REQUEST';\n  if (knownRequest) return { detected: true, auto: false, lagHours: null };\n\n  const customerText = clean(row.customer_latest_message || row.customer_message_text);\n  const customerTimeMs = parseTimestamp(\n    row.customer_message_time_iso\n    ?? row.customer_message_time_th\n    ?? row.customer_message_time\n  );\n  const askPattern = /ขอเลข|เลขพัสดุ|เลขพัส|เช็คเลข|เช็กเลข|เช็คของ|เช็กของ|ของส่งยัง|ส่งยัง|ได้เลขยัง|ดูไม่ได้/u;\n  const isAskAfterOrder = orderTimeMs !== null\n    && customerTimeMs !== null\n    && customerTimeMs >= orderTimeMs\n    && askPattern.test(customerText);\n\n  return {\n    detected: isAskAfterOrder,\n    auto: false,\n    lagHours: isAskAfterOrder ? (customerTimeMs - orderTimeMs) / HOUR_MS : null,\n  };\n}\n\nfor (const item of inputItems) {\n  const row = item.json ?? {};\n  const orderTimeMs = parseTimestamp(row.order_time ?? row.order_time_display ?? row.time_th);\n  const nowMs = Date.now();\n  const ageHours = orderTimeMs === null ? null : (nowMs - orderTimeMs) / HOUR_MS;\n\n  // The source query may straddle the 72-hour boundary when it runs off 14:00.\n  // Enforce a true 72-hour maximum here; invalid/missing order dates are not age-dropped.\n  if (ageHours !== null && ageHours > MAX_LOOKBACK_HOURS) continue;\n\n  const hasAlreadySentMarker = /📌\\s*📣/u.test(clean(row.page_latest_message))\n    || /📌\\s*📣/u.test(clean(row.original));\n  if (hasAlreadySentMarker) {\n    output.push({\n      ...item,\n      json: {\n        ...row,\n        express_send_route: '⚫',\n      },\n    });\n    continue;\n  }\n\n  let route = clean(row.express_send_route) || '⚫';\n  // Only inspect tracking signals for orders older than 48h. Recent orders\n  // pass through with their existing route unchanged.\n  const tracking = ageHours !== null && ageHours > ACTIVE_WINDOW_HOURS\n    ? hasTrackingRequest(row, orderTimeMs)\n    : { detected: false, auto: false, lagHours: null };\n\n  if (tracking.detected) {\n    if (tracking.auto || tracking.lagHours === null || tracking.lagHours >= ACTIVE_WINDOW_HOURS) {\n      route = '🔴';\n    } else {\n      route = '🟥';\n    }\n  } else if (ageHours !== null && ageHours > ACTIVE_WINDOW_HOURS) {\n    route = GHOST_ROUTE;\n  }\n\n  output.push({\n    ...item,\n    json: {\n      ...row,\n      express_send_route: route,\n    },\n  });\n}\n\nreturn output;\n"
+      },
+      "id": "8926e323-a3e2-4885-ab4e-6f3b50c1ccb4",
+      "name": "💌TRACKING_REQUEST3",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3952,
+        4496
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "a2a96f0d-d484-4e1c-a650-25b7c992c10d",
+                    "leftValue": "={{ $json.express_send_route }}",
+                    "rightValue": "⚪",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "⚪"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "bd85e816-79b1-402c-a62f-5535536704ba",
+                    "leftValue": "={{ $json.express_send_route }}",
+                    "rightValue": "🟥",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": " 🟥 "
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "23251a0a-fd1b-49d4-84e5-66575b694ff4",
+                    "leftValue": "={{ $json.express_send_route }}",
+                    "rightValue": "🔴",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "🔴"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "24c3c846-cf43-42eb-9800-26e5ce968e7e",
+                    "leftValue": "={{ $json.express_send_route }}",
+                    "rightValue": "⚫",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "⚫"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "17f35c97-0b72-4054-8933-77dcd05175c2",
+                    "leftValue": "={{ $json.express_send_route }}",
+                    "rightValue": "👻",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "👻"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "none",
+          "allMatchingOutputs": false
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -3728,
+        4448
+      ],
+      "id": "31a49f49-6d57-4b51-aad0-e01e023e067c",
+      "name": "แยกวันเก่าออกจากวันนี้นะโว้ย",
+      "notes": "Fallback ต้องเข้า Athena/HOLD ไม่ใช่ none เพื่อไม่ให้ข้อมูลหาย"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 🌌BB_SIGNALS — adapted from the 🌌BB_CHAT extractor\n// n8n Code node: Run Once for All Items\n// Emits the 23 central keys plus parcel_status_emoji, upsert_key and cod_amount; no bill assembly.\n\nconst items = $input.all();\nconst output = [];\nconst seen = new Set();\nconst LOOKBACK_DAYS = 3;\nconst DAILY_CUTOFF_HOUR = 14;\nconst MAX_CUSTOMER_IDLE_HOURS = 48; // Route by the customer's latest message, not order age.\nconst TIME_ZONE = 'Asia/Bangkok';\nconst extractionCutoffMs = bkkCutoffMs();\nconst routeCutoffMs = Date.now() - MAX_CUSTOMER_IDLE_HOURS * 60 * 60 * 1000;\n\n// Page identity and display name come from Google Sheet config, not hardcoded IDs.\nconst pageConfigById = new Map(\n  $('🔮BB_EMPIRE_DATABASE1').all()\n    .map(({ json }) => [String(json.page_id ?? '').trim(), json])\n    .filter(([pageId]) => pageId)\n);\n\nfunction clean(value) {\n  return String(value ?? '').replace(/[\\u200B-\\u200D\\uFEFF]/gu, '').trim();\n}\n\nfunction parseTime(value) {\n  const ms = Date.parse(value ?? '');\n  return Number.isFinite(ms) ? ms : null;\n}\n\nfunction normalizeThaiDigits(value) {\n  return String(value ?? '').replace(/[๐-๙]/g, digit =>\n    String('๐๑๒๓๔๕๖๗๘๙'.indexOf(digit))\n  );\n}\n\nfunction extractValidatedPhone(sourceText) {\n  const lines = normalizeThaiDigits(sourceText).replace(/\\\\n/g, '\\n').split(/\\r?\\n/u);\n  const phoneLabel = /(?:เบอร์|โทรศัพท์|โทร|มือถือ|phone|tel(?:ephone)?)/iu;\n  const orderOrTimeLine = /(?:เวลาสั่งซื้อ|order[_\\s-]*(?:time|id|number)|เลขที่ออเดอร์|เลขออเดอร์)/iu;\n  const candidatePattern = /(?<!\\d)(?:\\+?66(?:[ \\t().-]*\\d){8,9}|0(?:[ \\t().-]*\\d){8,9})(?!\\d)/gu;\n  const accepted = [];\n\n  for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {\n    const line = lines[lineIndex];\n    if (!line.trim() || orderOrTimeLine.test(line)) continue;\n\n    for (const match of line.matchAll(new RegExp(candidatePattern.source, candidatePattern.flags))) {\n      let digits = match[0].replace(/\\D/g, '');\n      if (digits.startsWith('66')) {\n        digits = digits.slice(2);\n        if (digits.startsWith('0')) digits = digits.slice(1);\n        digits = `0${digits}`;\n      }\n      if (/^0[689]\\d{8}$/u.test(digits) || /^0[2-7]\\d{7}$/u.test(digits)) {\n        accepted.push({ phone: digits, labeled: phoneLabel.test(line), lineIndex });\n      }\n    }\n  }\n\n  const unique = [...new Map(accepted.map(item => [item.phone, item])).values()]\n    .sort((a, b) => Number(b.labeled) - Number(a.labeled) || a.lineIndex - b.lineIndex);\n  return unique[0]?.phone ?? '';\n}\n\nfunction extractShippingZipcode(sourceText) {\n  const lines = normalizeThaiDigits(sourceText).split(/\\r?\\n/u);\n  const zipPattern = /(?<!\\d)[1-9]\\d{4}(?!\\d)/gu;\n  const zipLabel = /(?:รหัสไปรษณีย์|ไปรษณีย์|postcode|postal|zip\\s*code)/iu;\n  const labeled = lines.filter(line => zipLabel.test(line));\n  const scan = rows => rows.flatMap(line =>\n    [...line.matchAll(new RegExp(zipPattern.source, zipPattern.flags))].map(match => match[0])\n  );\n  return scan(labeled)[0] ?? scan(lines)[0] ?? '';\n}\n\nfunction extractCodAmount(sourceText) {\n  const text = normalizeThaiDigits(sourceText).replace(/,/g, '');\n  const match = text.match(/(?:\\bCOD\\b|ยอด(?:\\s*เก็บเงินปลายทาง)?(?:\\s*\\(?COD\\)?)?)\\s*[:：]?\\s*([0-9]+(?:\\.[0-9]+)?)/iu);\n  if (!match) return null;\n  const amount = Number(match[1]);\n  return Number.isFinite(amount) ? amount : null;\n}\n\nfunction bkkCutoffMs(now = new Date()) {\n  const parts = new Intl.DateTimeFormat('en-CA', {\n    timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',\n  }).formatToParts(now);\n  const dateParts = Object.fromEntries(parts.map(part => [part.type, part.value]));\n  const cutoffTodayBkk = Date.parse(\n    `${dateParts.year}-${dateParts.month}-${dateParts.day}T${String(DAILY_CUTOFF_HOUR).padStart(2, '0')}:00:00+07:00`\n  );\n  return cutoffTodayBkk - LOOKBACK_DAYS * 24 * 60 * 60 * 1000;\n}\n\nfunction timeParts(ms) {\n  if (ms === null) return null;\n  const date = new Date(ms);\n  const opts = { timeZone: TIME_ZONE };\n  const day = date.toLocaleDateString('en-US', { ...opts, day: '2-digit' });\n  const month = date.toLocaleDateString('en-US', { ...opts, month: '2-digit' });\n  const gregorianYear2 = date.toLocaleDateString('en-US', { ...opts, year: '2-digit' });\n  const yearFull = date.toLocaleDateString('en-US', { ...opts, year: 'numeric' });\n  const buddhistYear2 = String(Number(yearFull) + 543).slice(-2);\n  const clock = date.toLocaleTimeString('en-GB', { ...opts, hour12: false });\n  const clockCompact = clock.replace(/:/g, '');\n  const thaiFull = date.toLocaleString('th-TH', {\n    timeZone: TIME_ZONE,\n    year: 'numeric', month: '2-digit', day: '2-digit',\n    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,\n  });\n  return {\n    date,\n    day,\n    month,\n    gregorianYear2,\n    orderTimeDisplay: `${day}/${month}/${buddhistYear2} ${clock}`,\n    thaiFull,\n    orderDate: `📅 ${day}/${month}/${gregorianYear2}`,\n    orderNumber: `ORD-${day}${month}${gregorianYear2}-${clockCompact}`,\n    iso: date.toISOString(),\n  };\n}\n\nfunction isPageMessage(message, pageId) {\n  return message?.is_echo === true || String(message?.from?.id ?? '').trim() === pageId;\n}\n\nfunction isOrderSignal(text, validatedPhone, shippingZipcode) {\n  const hasPhone = Boolean(validatedPhone);\n  const hasCOD = /cod|บาท|ยอด|ราคา/i.test(text);\n  const hasShippingZipcode = Boolean(shippingZipcode);\n  const score = (hasPhone ? 3 : 0)\n    + (hasCOD ? 3 : 0)\n    + (text.includes('COD') ? 2 : 0);\n  return hasPhone && hasCOD && hasShippingZipcode && score >= 4;\n}\n\nfunction isTrackingNotice(text) {\n  return /📌\\s*📣\\s*แจ้งเลขพัสดุจัดส่ง/u.test(text);\n}\n\nfor (const item of items) {\n  const conversations = Array.isArray(item.json?.data) ? item.json.data : [];\n\n  for (const conversation of conversations) {\n    const participants = conversation.participants?.data ?? [];\n    const pageParticipant = participants.find(participant =>\n      pageConfigById.has(String(participant.id ?? '').trim())\n    );\n    if (!pageParticipant) continue;\n\n    const pageId = String(pageParticipant.id).trim();\n    const pageConfig = pageConfigById.get(pageId);\n    const pageName = String(pageConfig.page_name ?? '').trim();\n    const customerParticipant = participants.find(participant =>\n      String(participant.id ?? '').trim() !== pageId\n    ) ?? {};\n    const customerId = String(customerParticipant.id ?? '').trim();\n    const facebookName = clean(customerParticipant.name);\n    const threadId = String(conversation.id ?? '').trim();\n    const chatLinkKey = pageId && threadId ? `${pageId}_${threadId}` : '';\n\n    const messages = [...(conversation.messages?.data ?? [])]\n      .sort((a, b) => (parseTime(a.created_time) ?? 0) - (parseTime(b.created_time) ?? 0));\n\n    const latestCustomer = [...messages].reverse().find(message =>\n      !isPageMessage(message, pageId) && parseTime(message.created_time) !== null\n    );\n    const latestPage = [...messages].reverse().find(message =>\n      isPageMessage(message, pageId) && parseTime(message.created_time) !== null\n    );\n    const latestCustomerTimeMs = parseTime(latestCustomer?.created_time);\n    const customerLatestTime = timeParts(latestCustomerTimeMs)?.thaiFull ?? '';\n    const pageLatestTime = timeParts(parseTime(latestPage?.created_time))?.thaiFull ?? '';\n\n    for (let index = 0; index < messages.length; index += 1) {\n      const message = messages[index];\n      const text = clean(message.message || message.text);\n      const timeMs = parseTime(message.created_time);\n      if (!text || timeMs === null || timeMs < extractionCutoffMs || isTrackingNotice(text)) continue;\n      const validatedPhone = extractValidatedPhone(text);\n      const hasshipping_zipcode = extractShippingZipcode(text);\n      const codAmount = extractCodAmount(text);\n      if (!isOrderSignal(text, validatedPhone, hasshipping_zipcode)) continue;\n\n      const messageId = String(message.id ?? '').trim();\n      const dedupeKey = `${pageId}|${threadId}|${messageId}`;\n      if (seen.has(dedupeKey)) continue;\n      seen.add(dedupeKey);\n\n      const time = timeParts(timeMs);\n      const dynamicOrderNumber = time?.orderNumber ?? '';\n      const pageIndex = clean(pageConfig.page_index) || 'BB_00';\n      const upsertKey = `${pageIndex}_${dynamicOrderNumber}_${validatedPhone}_${hasshipping_zipcode}`;\n      const nowMs = Date.now();\n      const route = latestCustomerTimeMs !== null\n        && latestCustomerTimeMs <= nowMs\n        && latestCustomerTimeMs >= routeCutoffMs\n        ? '⚪'\n        : '⚫';\n      const customerIdleMs = latestCustomerTimeMs !== null\n        ? nowMs - latestCustomerTimeMs\n        : null;\n      const parcelStatusEmoji = customerIdleMs === null\n        ? '🟡'\n        : customerIdleMs < 24 * 60 * 60 * 1000\n          ? '🟢'\n          : customerIdleMs > 48 * 60 * 60 * 1000\n            ? '🔴'\n            : '🟡';\n\n      const customerLatestText = clean(latestCustomer?.message || latestCustomer?.text);\n      const pageLatestText = clean(latestPage?.message || latestPage?.text);\n\n      output.push({\n        json: {\n          chat_link_key: chatLinkKey,\n          upsert_key: upsertKey,\n          express_send_route: route,\n          parcel_status_emoji: parcelStatusEmoji,\n          facebook_name: facebookName,\n          threadId,\n          time_th: time?.thaiFull ?? 'DATA_MISSING',\n          customer_id: customerId,\n          order_date: time?.orderDate ?? 'DATA_MISSING',\n          order_time: time?.iso ?? null,\n          order_time_display: time?.orderTimeDisplay ?? 'DATA_MISSING',\n          order_time_source: time ? 'FACEBOOK_MESSAGE_CREATED_TIME' : 'MISSING_FACEBOOK_CREATED_TIME',\n          page_id: pageId,\n          page_name: pageName,\n          order_number: dynamicOrderNumber || 'DATA_MISSING',\n          cod_amount: codAmount,\n          phone: validatedPhone || null,\n          extracted_phone: validatedPhone || null,\n          original: text,\n          message_id: messageId || null,\n          customer_latest_message: customerLatestText || 'DATA_MISSING',\n          customer_message_time_th: customerLatestTime,\n          customer_message_text: customerLatestText || null,\n          page_latest_message: pageLatestText || 'DATA_MISSING',\n          page_message_time_th: pageLatestTime,\n          page_message_text: pageLatestText || null\n        }\n      });\n    }\n  }\n}\n\nreturn output;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4176,
+        4496
+      ],
+      "id": "32f26fe2-1013-4559-bf96-aeaa915021d4",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 💌 TRACKING_REQUEST1 — latest bill per paired/group cluster\n// n8n Code node: Run Once for All Items\n// หน้าที่: ถ้ามีบิลคู่/บิลซ้ำในกลุ่มเดียวกัน ให้เหลือใบล่าสุดเพียง 1 ใบ\n// รองรับทั้งฟิลด์เก่าและฟิลด์ใหม่จากโหนดก่อนหน้า\n\nconst items = $input.all();\n\nfunction first(...values) {\n  return values.find(value => value !== undefined && value !== null && String(value).trim() !== \"\");\n}\n\nfunction text(value) {\n  return String(value ?? \"\").trim();\n}\n\nfunction normalizePhone(value) {\n  return text(value).replace(/\\D/g, \"\");\n}\n\nfunction parseTime(value) {\n  if (value === undefined || value === null || value === \"\") return 0;\n\n  if (typeof value === \"number\" && Number.isFinite(value)) {\n    return value < 100000000000 ? value * 1000 : value;\n  }\n\n  const raw = text(value);\n  if (!raw) return 0;\n\n  // Numeric timestamps stored as strings.\n  if (/^\\d{10,13}$/.test(raw)) {\n    const numeric = Number(raw);\n    return numeric < 100000000000 ? numeric * 1000 : numeric;\n  }\n\n  // Thai display format: DD/MM/YY HH:mm[:ss], where YY is Buddhist short year.\n  const thai = raw.match(/^(\\d{1,2})[/-](\\d{1,2})[/-](\\d{2,4})(?:\\s+|T)(\\d{1,2}):(\\d{2})(?::(\\d{2}))?/);\n  if (thai) {\n    let year = Number(thai[3]);\n    if (year < 100) year += 2500;\n    if (year >= 2400) year -= 543;\n    const month = Number(thai[2]);\n    const day = Number(thai[1]);\n    const hour = Number(thai[4]);\n    const minute = Number(thai[5]);\n    const second = Number(thai[6] || 0);\n    // These display fields are Bangkok local time.\n    const utc = Date.UTC(year, month - 1, day, hour - 7, minute, second);\n    return Number.isFinite(utc) ? utc : 0;\n  }\n\n  const parsed = Date.parse(raw);\n  return Number.isFinite(parsed) ? parsed : 0;\n}\n\nfunction rowTime(row) {\n  return parseTime(first(\n    row.order_time_ms_reference,\n    row.order_time_bkk_iso,\n    row.order_time,\n    row.order_time_display,\n    row.order_time_thai_label,\n    row.created_at,\n    row.updated_at,\n    row.pager_message_time_th,\n    row.customer_message_time_th,\n  ));\n}\n\nfunction groupKey(row) {\n  const explicit = first(\n    row.pair_group_key,\n    row.cluster_key,\n    row.tracking_group_key,\n    row.chat_link_key,\n  );\n  if (explicit) return `explicit:${text(explicit)}`;\n\n  const page = text(first(row.page_id, row.pageId, row.Page_ID));\n  const thread = text(first(row.thread_id, row.threadId, row.conversation_key, row.conversation_id));\n  if (page && thread) return `thread:${page}:${thread}`;\n  if (thread) return `thread:${thread}`;\n\n  const customer = text(first(row.customer_id, row.sender_id));\n  if (page && customer) return `customer:${page}:${customer}`;\n\n  const phone = normalizePhone(first(row.phone, row.extracted_phone, row.matched_phone));\n  if (phone) return `phone:${phone}`;\n\n  return `row:${text(first(row.upsert_key, row.order_number, row.message_id))}`;\n}\n\nfunction canonicalLatestHint(row) {\n  return row.is_latest_canonical === true\n    || row.is_latest_canonical === \"true\"\n    || row.is_latest_canonical === 1\n    || row.is_latest_canonical === \"1\"\n    || row.node2_group_is_latest === true\n    || row.node2_group_is_latest === \"true\"\n    || row.node2_group_is_latest === 1\n    || row.node2_group_is_latest === \"1\";\n}\n\nconst groups = new Map();\nfor (let index = 0; index < items.length; index += 1) {\n  const source = { ...(items[index].json ?? {}) };\n  const key = groupKey(source);\n  const entry = { source, index, time: rowTime(source), latestHint: canonicalLatestHint(source) };\n  if (!groups.has(key)) groups.set(key, []);\n  groups.get(key).push(entry);\n}\n\nconst output = [];\nfor (const [key, entries] of groups) {\n  // Prefer the canonical latest marker when it is present and unambiguous.\n  // Always use timestamp/index as deterministic fallback.\n  const hinted = entries.filter(entry => entry.latestHint);\n  const candidates = hinted.length ? hinted : entries;\n  candidates.sort((a, b) => (b.time - a.time) || (b.index - a.index));\n  const winner = candidates[0];\n  const ordered = [...entries].sort((a, b) => (a.time - b.time) || (a.index - b.index));\n  const position = ordered.findIndex(entry => entry === winner) + 1;\n\n  const row = winner.source;\n  const groupCount = entries.length;\n  row.tracking_group_key = key;\n  row.tracking_group_count = groupCount;\n  row.tracking_group_position = position;\n  row.tracking_is_latest = true;\n  row.tracking_duplicate_blocked = groupCount > 1;\n  row.tracking_dedup_reason = groupCount > 1\n    ? \"LATEST_ONLY_FROM_PAIRED_OR_GROUP\"\n    : \"SINGLE_IN_GROUP\";\n\n  // Keep both spellings available for downstream nodes that have not migrated yet.\n  row.currentThreadTotalBills = Number(first(row.currentThreadTotalBills, row.currentthreadtotalbills, groupCount)) || groupCount;\n  row.currentthreadtotalbills = row.currentThreadTotalBills;\n  row.cluster_bill_count = Number(first(row.cluster_bill_count, groupCount)) || groupCount;\n  row.cluster_position = position;\n  row.is_latest_canonical = true;\n  row.canonical_status = groupCount > 1 ? \"LATEST_CANONICAL\" : first(row.canonical_status, \"SINGLE_CANONICAL\");\n\n  output.push({ json: row });\n}\n const fieldsToOmit = [\n  'tracking_group_key',\n  'tracking_group_count',\n  'tracking_group_position',\n  'tracking_is_latest',\n  'tracking_duplicate_blocked',\n  'tracking_dedup_reason',\n  'currentThreadTotalBills',\n  'currentthreadtotalbills',\n  'cluster_bill_count',\n  'cluster_position',\n  'is_latest_canonical',\n  'canonical_status',\n];\n\nfor (const item of output) {\n  const row = item.json ?? {};\n  for (const field of fieldsToOmit) {\n    delete row[field];\n  }\n}\n\nreturn output;"
+      },
+      "id": "3f7a57c5-88e8-4414-b33f-22f9d8809a32",
+      "name": "💌TRACKING_REQUEST",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3504,
+        4496
+      ]
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "facebook_name",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        -3280,
+        4496
+      ],
+      "id": "44c83a6a-d849-4094-b4ea-2432f2b2d6f6",
+      "name": "Remove Duplicates1"
+    }
+  ],
+  "connections": {
+    "🚄SWITCH: PAGE ROUTER": {
+      "main": [
+        [
+          {
+            "node": "🌌HERMES_DATA_JOURNEY1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🌌HERMES_DATA_JOURNEY1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🌌HERMES_DATA_JOURNEY1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🌌HERMES_DATA_JOURNEY1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🌌HERMES_DATA_JOURNEY1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🌌HERMES_DATA_JOURNEY1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🌌HERMES_DATA_JOURNEY1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🌌HERMES_DATA_JOURNEY1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "⏰SC_SEED_SINGTO": {
+      "main": [
+        [
+          {
+            "node": "🔮BB_EMPIRE_DATABASE1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔮BB_EMPIRE_DATABASE1": {
+      "main": [
+        [
+          {
+            "node": "🚄SWITCH: PAGE ROUTER",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "💌TRACKING_REQUEST3": {
+      "main": [
+        [
+          {
+            "node": "แยกวันเก่าออกจากวันนี้นะโว้ย",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "แยกวันเก่าออกจากวันนี้นะโว้ย": {
+      "main": [
+        [
+          {
+            "node": "💌TRACKING_REQUEST",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "💌TRACKING_REQUEST3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "💌TRACKING_REQUEST": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates1": {
+      "main": [
+        [
+          {
+            "node": "🧿BB_xXx_ORDERCONTROL2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "f4fcccb61c84d5d75854e90735e6c1d4dc7f96a459bba4b39bf25fd07d0f4e26"
+  }
+}

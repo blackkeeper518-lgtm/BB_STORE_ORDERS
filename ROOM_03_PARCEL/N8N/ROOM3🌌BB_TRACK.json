@@ -1,0 +1,2805 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "batchSize": 10,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -9712,
+        20720
+      ],
+      "id": "ad4e035d-c36c-420e-807f-219833d8ae70",
+      "name": "🩸 PSYCHOLOGY1"
+    },
+    {
+      "parameters": {
+        "useCustomSchema": true,
+        "operation": "getAll",
+        "tableId": "⛩️VOID_xXx_GATEWAYz",
+        "returnAll": true,
+        "filters": {
+          "conditions": []
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -10608,
+        20352
+      ],
+      "id": "1289b470-c9e4-4547-bc1d-89f5ad929823",
+      "name": "⛩️VOID_xXx_GATEWAYz",
+      "credentials": {
+        "supabaseApi": {
+          "id": "6vPRcYTNRb62BhXw",
+          "name": "Supabase account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9d4b3b82-6972-45e2-8b32-b63cdc722c28",
+                    "leftValue": "={{ $json.page_latest_message }}",
+                    "rightValue": "📌📣",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "📌📣"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "54a78a2c-b889-4768-97b2-2c84d2f5b6f4",
+                    "leftValue": "={{ $json.parcel_status_emoji }}",
+                    "rightValue": "⚡SENT",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "⚡SENT"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "80369207-4141-4d7d-83dd-d8c0c350a5d4",
+                    "leftValue": "={{ $json.parcel_status_emoji }}",
+                    "rightValue": "🔴",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "🔴"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b571e39b-5b2e-4db2-99b7-47cadc0c08c6",
+                    "leftValue": "={{ $json.parcel_status_emoji }}",
+                    "rightValue": "🟡",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "🟡"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.parcel_status_emoji }}",
+                    "rightValue": "🟢",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "3fc0a29e-1342-4dc3-bbf8-42480605735d"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "🟢"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "none"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -9936,
+        20304
+      ],
+      "id": "697bb7a9-1c21-4577-a65f-cf49ff1c3acf",
+      "name": "⛓️THE DEAD INTERSECTION1"
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "facebook_name",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        -10160,
+        20352
+      ],
+      "id": "f4d3b13b-21ba-4cd0-95fd-377c2241f6c4",
+      "name": "Remove Duplicates1"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -10832,
+        20352
+      ],
+      "id": "9d4da1f8-3d93-438c-af7a-74414661cc2a",
+      "name": "Schedule Trigger1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// =========================================================================\n// PART 1: HELPERS — ตรวจสอบมาร์คของแท้และตัวตนรายการ (Zero-Inference)\n// =========================================================================\nfunction text(value) {\n  return String(value ?? '').trim();\n}\n\nfunction hasValue(value) {\n  return text(value) !== '';\n}\n\nfunction normalizeTracking(value) {\n  return text(value).toUpperCase().replace(/\\s+/g, '');\n}\n\nfunction normalizeMessage(value) {\n  return text(value).replace(/\\r\\n/g, '\\n');\n}\n\nfunction getColor(row) {\n  // 1. ตรวจหาสัญลักษณ์สีสถานะจากฟิลด์ที่เกี่ยวข้องตามลำดับ\n  const candidates = [\n    row.parcel_status_emoji,\n    row.delivery_status,\n    row.parcel_delivery_status,\n    row.color,\n  ];\n  // 2. คืนค่าสีแรกที่ตรงกับ 🟢 🟡 🔴\n  for (const value of candidates) {\n    const v = text(value);\n    if (['🟢', '🟡', '🔴'].includes(v)) return v;\n  }\n  // 3. หากไม่มีสีระบุ ให้คืนค่า ⚪\n  return '⚪';\n}\n\n// =========================================================================\n// PART 2: MARK DETECTOR — แยก \"มีมาร์ค 📌📣 จริง\" ออกจาก \"แค่มีคำว่า SENT\"\n// =========================================================================\nfunction hasRealMarker(row, fbMsg, dsMsg) {\n  // 1. รวมค่าสถานะและมาร์คจากแถวข้อมูล\n  const statusValues = [\n    row.parcel_status_emoji,\n    row.tracking_message_marker,\n    row.pre_send_lock_status,\n  ].map(text);\n\n  // 2. เช็กว่ามีมาร์ค 📌📣 หรือหัวแจ้งเลขพัสดุสำเร็จในข้อความหรือสถานะจริงหรือไม่\n  const markedInText =\n    fbMsg.includes('📌📣') ||\n    dsMsg.includes('📌📣') ||\n    fbMsg.includes('📌📣 แจ้งเลขพัสดุจัดส่ง') ||\n    dsMsg.includes('📌📣 แจ้งเลขพัสดุจัดส่ง');\n\n  // 3. เช็กสถานะมาร์คที่ชัดเจน\n  const markedInStatus =\n    statusValues.includes('📌📣') ||\n    statusValues.includes('FACEBOOK_SENT');\n\n  // 4. คืนค่า true เฉพาะเมื่อมีมาร์คจริง (ไม่นับแค่ฟิลด์เวลาว่าง/ค้างปั๊มก่อนส่ง)\n  return markedInText || markedInStatus;\n}\n\nfunction addMarker(message) {\n  // 1. ปรับรูปแบบขึ้นบรรทัดใหม่ให้เป็นมาตรฐาน\n  const value = normalizeMessage(message);\n  // 2. คืนค่าว่างหากไม่มีข้อความ\n  if (!value) return '';\n  // 3. กันการเติมมาร์คซ้ำหากมีอยู่แล้ว\n  if (value.includes('📌📣') || value.includes('📌📣 แจ้งเลขพัสดุจัดส่ง')) {\n    return value;\n  }\n  // 4. แทนที่หัว \"📌 แจ้งเลขพัสดุจัดส่ง\" เป็น \"📌📣 แจ้งเลขพัสดุจัดส่ง\"\n  if (value.includes('📌 แจ้งเลขพัสดุจัดส่ง')) {\n    return value.replace('📌 แจ้งเลขพัสดุจัดส่ง', '📌📣 แจ้งเลขพัสดุจัดส่ง');\n  }\n  // 5. รองรับกรณีมีช่องว่างคั่นระหว่าง 📌 กับ แจ้งเลขพัสดุจัดส่ง\n  const flexibleHeader = /📌\\s*แจ้งเลขพัสดุจัดส่ง/;\n  if (flexibleHeader.test(value)) {\n    return value.replace(flexibleHeader, '📌📣 แจ้งเลขพัสดุจัดส่ง');\n  }\n  // 6. คืนข้อความเดิมหากไม่ตรงรูปแบบหัวแจ้งเลข\n  return value;\n}\n\n// =========================================================================\n// PART 3: MAIN LOCK LOOP — คัดกรอง กันซ้ำ และเตรียมส่ง Facebook API\n// =========================================================================\nconst seen = new Set();\nconst output = [];\nconst rejected = [];\n\nfor (const item of $input.all()) {\n  // 1. อ่านข้อมูลแถวปัจจุบันแบบปลอดภัย\n  const row = item.json ?? {};\n  const fbMsg = normalizeMessage(row.facebook_tracking_message);\n  const dsMsg = normalizeMessage(row.drakside_tracking_message);\n\n  // 2. สกัดคีย์หลักสำหรับยืนยันตัวตนรายการและห้องแชท\n  const tracking = normalizeTracking(row.tracking_number);\n  const pageId = text(row.page_id);\n  const recipientId = text(row.recipient_id || row.recipient_psid || row.customer_id);\n  const messageId = text(row.message_id);\n  const parcelId = text(row.parcel_row_id || row.id);\n  const upsertKey = text(row.upsert_key);\n\n  const sourceKey = parcelId\n    ? `parcel:${parcelId}`\n    : tracking\n      ? `tracking:${tracking}`\n      : upsertKey\n        ? `order:${upsertKey}`\n        : `room:${pageId}:${recipientId}`;\n\n  // 3. ตรวจฟิลด์บังคับขั้นต่ำก่อนส่ง\n  const missing = [];\n  if (!tracking) missing.push('tracking_number');\n  if (!hasValue(upsertKey)) missing.push('upsert_key');\n  if (!pageId) missing.push('page_id');\n  if (!recipientId) missing.push('recipient_id');\n  if (!messageId) missing.push('message_id');\n  if (!fbMsg && !dsMsg) missing.push('tracking_message');\n\n  if (missing.length) {\n    rejected.push({\n      reason: 'MISSING_REQUIRED_FIELDS',\n      missing,\n      source_key: sourceKey,\n      tracking_number: tracking,\n      page_id: pageId,\n      recipient_id: recipientId,\n      message_id: messageId,\n    });\n    continue;\n  }\n\n  // 4. กันรายการที่มีมาร์ค 📌📣 แล้วไม่ให้ส่งซ้ำ\n  if (hasRealMarker(row, fbMsg, dsMsg)) {\n    rejected.push({\n      reason: 'ALREADY_HAS_REAL_MARKER',\n      source_key: sourceKey,\n      tracking_number: tracking,\n      page_id: pageId,\n      recipient_id: recipientId,\n      message_id: messageId,\n    });\n    continue;\n  }\n\n  // 5. กันรายการซ้ำภายในรอบเดียวกัน\n  if (seen.has(sourceKey)) {\n    rejected.push({\n      reason: 'DUPLICATE_IN_SAME_BATCH',\n      source_key: sourceKey,\n      tracking_number: tracking,\n      page_id: pageId,\n      recipient_id: recipientId,\n      message_id: messageId,\n    });\n    continue;\n  }\n  seen.add(sourceKey);\n\n  // 6. เตรียมข้อความพร้อมมาร์ค 📌📣 และกำหนดสายสี\n  const preparedFbMsg = addMarker(fbMsg);\n  const preparedDsMsg = addMarker(dsMsg);\n  const sendText = preparedFbMsg || preparedDsMsg;\n\n  if (!sendText) {\n    rejected.push({\n      reason: 'EMPTY_PREPARED_MESSAGE',\n      source_key: sourceKey,\n      tracking_number: tracking,\n      page_id: pageId,\n      recipient_id: recipientId,\n      message_id: messageId,\n    });\n    continue;\n  }\n\n  const color = getColor(row);\n  const now = new Date().toISOString();\n\n  // 7. ส่งต่อเฉพาะรายการที่ผ่านทุกด่านเข้าสู่ขั้นตอนถัดไป\n  output.push({\n    json: {\n      ...row,\n      recipient_id: recipientId,\n      parcel_source_key: sourceKey,\n      pre_send_lock_key: `PRE_SEND:${sourceKey}:${pageId}:${recipientId}`,\n      page_recipient_key: `${pageId}:${recipientId}`,\n      message_recipient_key: `${messageId}:${recipientId}`,\n      parcel_color: color,\n      parcel_lane:\n        color === '🟢' ? 'GREEN' : color === '🟡' ? 'YELLOW' : color === '🔴' ? 'RED' : 'UNKNOWN',\n      facebook_tracking_message: preparedFbMsg,\n      drakside_tracking_message: preparedDsMsg,\n      tracking_message_marker: '📌📣',\n      tracking_message_marker_text: '📌📣 แจ้งเลขพัสดุจัดส่ง',\n      pre_send_lock: '📣',\n      pre_send_lock_status: '⚡SENT',\n      pre_send_lock_at: now,\n      pre_send_state: 'SENT_STAMPED_BEFORE_FACEBOOK',\n      facebook_tracking_status: '⚡SENT',\n      facebook_tracking_sent_at: now,\n      parcel_status_emoji: '⚡SENT',\n      success_update_status: '⚡SENT',\n      success_marker: '📌📣',\n      success_sent_at_field: 'facebook_tracking_sent_at',\n      send_page_id: pageId,\n      send_recipient_id: recipientId,\n      send_thread_id: text(row.thread_id || row.threadId),\n      send_message_id: messageId,\n      send_text: sendText,\n      pre_send_batch_key: `${now}:${sourceKey}`,\n    },\n  });\n}\n\n// =========================================================================\n// PART 4: SUMMARY & RETURN — สรุปจำนวนแยกสายสีและส่งออกรายการพร้อมส่ง\n// =========================================================================\nconst laneCounts = output.reduce((result, item) => {\n  const lane = item.json.parcel_lane || 'UNKNOWN';\n  result[lane] = (result[lane] || 0) + 1;\n  return result;\n}, {});\n\nreturn output.map((item) => ({\n  ...item,\n  json: {\n    ...item.json,\n    pre_send_lane_counts: laneCounts,\n    pre_send_ready_count: output.length,\n    pre_send_rejected_count: rejected.length,\n  },\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -9488,
+        20640
+      ],
+      "id": "e8642130-5a45-4760-a46d-b049e0337410",
+      "name": "📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1",
+      "retryOnFail": false,
+      "alwaysOutputData": false,
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v22.0/{{ $json.page_id }}/messages",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": []
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  recipient: {\n    id: String(\n      $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.recipient_id ||\n      $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.recipient_psid ||\n      $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.customer_id ||\n      ''\n    )\n  },\n  messaging_type: 'RESPONSE',\n  message: {\n    text: String($json.facebook_tracking_message || '')\n  }\n}) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "1b49af3a-56bd-4d27-acc4-7103b678d429",
+      "name": "👣facebook_tracking_message1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -9040,
+        20640
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false,
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b2ea910d-5d56-4a98-bdd4-b66088e20bf1",
+              "name": "facebook_tracking_status",
+              "value": "={{ $json.facebook_tracking_status }}",
+              "type": "string"
+            },
+            {
+              "id": "a928bb55-d1bd-4ae1-b5fb-c73a33c71135",
+              "name": "facebook_tracking_sent_at",
+              "value": "={{ $json.facebook_tracking_sent_at }}",
+              "type": "string"
+            },
+            {
+              "id": "c97d6d1a-3f34-469d-8a61-791f31b4991e",
+              "name": "sent_at",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "da6c1e9a-2ad2-4a9f-89bf-4b5ac00139c8",
+              "name": "",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -9712,
+        20256
+      ],
+      "id": "d8c6c67e-c7fb-49e0-b764-e3cc0bd07d4f",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://efieodrwkmpcxftnlaqx.supabase.co/rest/v1/xXx_🧿RDERCONTROL_xXx?on_conflict=upsert_key",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "on_conflict",
+              "value": "upsert_key"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWVvZHJ3a21wY3hmdG5sYXF4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5Mzg2NDExMiwiZXhwIjoyMTA5NDQwMTEyfQ.2QPueeHKAAfb-tYDiA_c7xDvlkwTNVehZ9qPQqR8Mo4"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWVvZHJ3a21wY3hmdG5sYXF4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5Mzg2NDExMiwiZXhwIjoyMTA5NDQwMTEyfQ.2QPueeHKAAfb-tYDiA_c7xDvlkwTNVehZ9qPQqR8Mo4"
+            },
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=representation"
+            },
+            {
+              "name": "on_conflict",
+              "value": "upsert_key"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  upsert_key: $json.upsert_key,\n  parcel_status_emoji: parcel_status_emoji,\n  facebook_tracking_status: $json.parcel_status_emoji,\n  facebook_tracking_sent_at: $json.facebook_tracking_sent_at ,\n  facebook_tracking_message: $json.facebook_tracking_message ?? undefined,\n  drakside_tracking_message: $json.drakside_tracking_message ?? undefined,\n  cod_amount: $json.cod_amount ?? undefined,\n  tracking_number: $json.tracking_number ?? undefined,\n  order_number: order_number ?? undefined,\nphone:$json.phone ?? undefined,\n  order_time_display:$json.order_time_display\n}) }}\n  \n  \n",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "2c89aee2-66e9-419d-a4a0-ad38d81ca0ea",
+      "name": "🧿BB_xXx_ORDERCONTROL3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -9712,
+        20448
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false,
+      "executeOnce": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://efieodrwkmpcxftnlaqx.supabase.co/rest/v1/🧿BB_xXx_ORDERCONTROL?on_conflict=upsert_key",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "on_conflict",
+              "value": "upsert_key"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWVvZHJ3a21wY3hmdG5sYXF4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5Mzg2NDExMiwiZXhwIjoyMTA5NDQwMTEyfQ.2QPueeHKAAfb-tYDiA_c7xDvlkwTNVehZ9qPQqR8Mo4"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWVvZHJ3a21wY3hmdG5sYXF4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5Mzg2NDExMiwiZXhwIjoyMTA5NDQwMTEyfQ.2QPueeHKAAfb-tYDiA_c7xDvlkwTNVehZ9qPQqR8Mo4"
+            },
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=representation"
+            },
+            {
+              "name": "on_conflict",
+              "value": "upsert_key"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  upsert_key: $json.upsert_key,\n  parcel_status_emoji: parcel_status_emoji,\n  facebook_tracking_status: $json.parcel_status_emoji,\n  facebook_tracking_sent_at: $json.facebook_tracking_sent_at ,\n  facebook_tracking_message: $json.facebook_tracking_message ?? undefined,\n  drakside_tracking_message: $json.drakside_tracking_message ?? undefined,\n  cod_amount: $json.cod_amount ?? undefined,\n  tracking_number: $json.tracking_number ?? undefined,\n  order_number: order_number ?? undefined,\nphone:$json.phone ?? undefined,\n  order_time_display:$json.order_time_display\n}) }}\n  \n  \n",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "536bc4ab-59ec-4c5d-9460-b63a05815486",
+      "name": "🧿BB_xXx_ORDERCONTROL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -9264,
+        20256
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false,
+      "executeOnce": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://efieodrwkmpcxftnlaqx.supabase.co/rest/v1/parcels?tracking_number=eq.{{ $('⛓️THE DEAD INTERSECTION1').item.json.tracking_number}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWVvZHJ3a21wY3hmdG5sYXF4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5Mzg2NDExMiwiZXhwIjoyMTA5NDQwMTEyfQ.2QPueeHKAAfb-tYDiA_c7xDvlkwTNVehZ9qPQqR8Mo4"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWVvZHJ3a21wY3hmdG5sYXF4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5Mzg2NDExMiwiZXhwIjoyMTA5NDQwMTEyfQ.2QPueeHKAAfb-tYDiA_c7xDvlkwTNVehZ9qPQqR8Mo4"
+            },
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=representation"
+            },
+            {
+              "name": "on_conflict",
+              "value": "tracking_number"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  tracking_number:\n    $('⛓️THE DEAD INTERSECTION1').item.json.tracking_number\n    ?? $json.tracking_number\n    ?? undefined,\n  facebook_tracking_status: '⚡SENT',\n  facebook_tracking_sent_at: $now.toISO(),\n  parcel_status_emoji: '⚡SENT',\n  facebook_tracking_message:\n    $('⛓️THE DEAD INTERSECTION1').item.json.facebook_tracking_message\n    ?? undefined,\n  drakside_tracking_message:\n    $('⛓️THE DEAD INTERSECTION1').item.json.drakside_tracking_message\n    ?? undefined,\n  fb_tracking_message_for_web:\n    $('⛓️THE DEAD INTERSECTION1').item.json.fb_tracking_message_for_web\n    ?? $('⛓️THE DEAD INTERSECTION1').item.json.facebook_tracking_message\n    ?? undefined,\n  ds_tracking_message_for_web:\n    $('⛓️THE DEAD INTERSECTION1').item.json.ds_tracking_message_for_web\n    ?? $('⛓️THE DEAD INTERSECTION1').item.json.drakside_tracking_message\n    ?? undefined,\n  chat_link_key:\n    $('⛓️THE DEAD INTERSECTION1').item.json.chat_link_key\n    ?? undefined,\n  upsert_key:\n    $('⛓️THE DEAD INTERSECTION1').item.json.upsert_key\n    ?? undefined,\n  recipient_id:\n    $('⛓️THE DEAD INTERSECTION1').item.json.recipient_id\n    ?? undefined,\n  page_id:\n    $('⛓️THE DEAD INTERSECTION1').item.json.page_id\n    ?? undefined,\n  page_name:\n    $('⛓️THE DEAD INTERSECTION1').item.json.page_name\n    ?? undefined,\n  message_id:\n    $('⛓️THE DEAD INTERSECTION1').item.json.message_id\n    ?? undefined,\n  portal_key:\n    $('⛓️THE DEAD INTERSECTION1').item.json.portal_key\n    ?? undefined,\n  order_number:\n    $('⛓️THE DEAD INTERSECTION1').item.json.order_number\n    ?? undefined,\n  consignee:\n    $('⛓️THE DEAD INTERSECTION1').item.json.consignee\n    ?? undefined,\n  phone_number:\n    $('⛓️THE DEAD INTERSECTION1').item.json.phone_number\n    ?? undefined,\n  address:\n    $('⛓️THE DEAD INTERSECTION1').item.json.address\n    ?? undefined,\n  cod_amount:\n    $('⛓️THE DEAD INTERSECTION1').item.json.cod_amount\n    ?? undefined,\n  source_lane: '🌌BB_TRACKING'\n}) }}\n",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "036388da-c587-4e7c-95bf-1f6bd828b5e9",
+      "name": "parcels2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -9488,
+        20256
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false,
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://efieodrwkmpcxftnlaqx.supabase.co/rest/v1/xXx_🧿RDERCONTROL_xXx?on_conflict=upsert_key",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "on_conflict",
+              "value": "upsert_key"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWVvZHJ3a21wY3hmdG5sYXF4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5Mzg2NDExMiwiZXhwIjoyMTA5NDQwMTEyfQ.2QPueeHKAAfb-tYDiA_c7xDvlkwTNVehZ9qPQqR8Mo4"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWVvZHJ3a21wY3hmdG5sYXF4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5Mzg2NDExMiwiZXhwIjoyMTA5NDQwMTEyfQ.2QPueeHKAAfb-tYDiA_c7xDvlkwTNVehZ9qPQqR8Mo4"
+            },
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=representation"
+            },
+            {
+              "name": "on_conflict",
+              "value": "upsert_key"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  upsert_key: $json.upsert_key,\n\n  parcel_status_emoji: \"🔴\",\n  facebook_tracking_status: \"🔴\",\n\n  pre_send_lock: \"📣\",\n  pre_send_lock_status: \"🔴\",\n  pre_send_lock_at: $now.toISO(),\n  pre_send_state: \"RED_OVER_48H\",\n  red_line_reason: \"เกิน 48 ชั่วโมง\",\n  red_line_marked_at: $now.toISO(),\n\n  facebook_tracking_sent_at: null,\n\n\n  facebook_tracking_message: $json.facebook_tracking_message ?? undefined,\n  drakside_tracking_message: $json.drakside_tracking_message ?? undefined,\n  cod_amount: $json.cod_amount ?? undefined,\n  tracking_number: $json.tracking_number ?? undefined,\n  order_number: $json.order_number ?? undefined,\n  phone: $json.phone ?? undefined,\n  order_time_display: $json.order_time_display ?? undefined\n}) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "7d2fbe93-89ec-4789-9e18-dabdcec9888d",
+      "name": "🧿BB_xXx_ORDERCONTROL4",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -9488,
+        20064
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false,
+      "executeOnce": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -8144,
+        20720
+      ],
+      "id": "46481c57-7a78-454f-b233-d867bbd61be7",
+      "name": "Wait",
+      "webhookId": "674775a1-89cf-476a-90be-9f8622f485f2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://efieodrwkmpcxftnlaqx.supabase.co/rest/v1/parcels?tracking_number=eq.{{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.tracking_number }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWVvZHJ3a21wY3hmdG5sYXF4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5Mzg2NDExMiwiZXhwIjoyMTA5NDQwMTEyfQ.2QPueeHKAAfb-tYDiA_c7xDvlkwTNVehZ9qPQqR8Mo4"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWVvZHJ3a21wY3hmdG5sYXF4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5Mzg2NDExMiwiZXhwIjoyMTA5NDQwMTEyfQ.2QPueeHKAAfb-tYDiA_c7xDvlkwTNVehZ9qPQqR8Mo4"
+            },
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=representation"
+            },
+            {
+              "name": "on_conflict",
+              "value": "tracking_number"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  tracking_number:\n    $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.tracking_number\n    ?? $json.tracking_number\n    ?? undefined,\n  facebook_tracking_status: '⚡SENT',\n  facebook_tracking_sent_at: $now.toISO(),\n  parcel_status_emoji: '⚡SENT',\n  facebook_tracking_message:\n    $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.facebook_tracking_message\n    ?? undefined,\n  drakside_tracking_message:\n    $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.drakside_tracking_message\n    ?? undefined,\n  fb_tracking_message_for_web:\n    $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.fb_tracking_message_for_web\n    ?? $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.facebook_tracking_message\n    ?? undefined,\n  ds_tracking_message_for_web:\n    $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.ds_tracking_message_for_web\n    ?? $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.drakside_tracking_message\n    ?? undefined,\n  chat_link_key:\n    $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.chat_link_key\n    ?? undefined,\n  upsert_key:\n    $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.upsert_key\n    ?? undefined,\n  recipient_id:\n    $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.recipient_id\n    ?? undefined,\n  page_id:\n    $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.page_id\n    ?? undefined,\n  page_name:\n    $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.page_name\n    ?? undefined,\n  message_id:\n    $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.message_id\n    ?? undefined,\n  portal_key:\n    $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.portal_key\n    ?? undefined,\n  order_number:\n    $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.order_number\n    ?? undefined,\n  consignee:\n    $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.consignee\n    ?? undefined,\n  phone_number:\n    $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.phone_number\n    ?? undefined,\n  address:\n    $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.address\n    ?? undefined,\n  cod_amount:\n    $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.cod_amount\n    ?? undefined,\n  source_lane: '🌌BB_TRACKING'\n}) }}\n",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "5e64dbde-3401-46c7-9ce7-614e1c4f27a3",
+      "name": "parcels7",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -8592,
+        20640
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false,
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// N8N Code node\n// Mode: Run Once for All Items\n//\n// หน้าที่:\n// 1. อ่านข้อมูลจาก FOUR SIGNAL / ข้อมูลต้นทาง\n// 2. ดึง COD จากฟิลด์และข้อความต้นทาง\n// 3. ให้ COD จากข้อความต้นทางเป็นหลักเมื่อค่าขัดแย้งกัน\n// 4. ตรวจสถานะ parcel_status_emoji และ facebook_tracking_status พร้อมกัน\n// 5. ปั้มสถานะสีเดียวกันลงทั้ง 2 ฟิลด์\n// 6. สร้าง Facebook tracking message และ Drakside tracking message\n//\n// ไม่ส่งข้อความจริง\n// ไม่คำนวณ route การส่ง\n// ไม่แก้ product-display\n// ไม่สร้างสถานะ ⚫ หรือ ⚪\n// ไม่แก้ข้อมูลต้นทางในฐานข้อมูลโดยตรง\n\nfunction clean(value) {\n  return String(value ?? \"\")\n    .replace(/\\u0000/g, \"\")\n    .trim();\n}\n\nfunction firstNonEmpty(...values) {\n  for (const value of values) {\n    if (\n      value !== null &&\n      value !== undefined &&\n      clean(value) !== \"\"\n    ) {\n      return value;\n    }\n  }\n\n  return \"\";\n}\n\nfunction parseNumber(value) {\n  if (value === null || value === undefined) {\n    return null;\n  }\n\n  const text = clean(value)\n    .replace(/บาท/gi, \"\")\n    .replace(/฿/g, \"\")\n    .replace(/,/g, \"\")\n    .trim();\n\n  if (!text) {\n    return null;\n  }\n\n  const number = Number(text);\n\n  return Number.isFinite(number) ? number : null;\n}\n\nfunction formatAmount(value) {\n  const amount = parseNumber(value);\n\n  if (amount === null) {\n    return \"\";\n  }\n\n  return amount.toLocaleString(\"en-US\", {\n    maximumFractionDigits: 2,\n  });\n}\n\n/**\n * ดึง COD จากข้อความต้นทาง\n *\n * รองรับ:\n * - ยอดรวมเก็บปลายทาง: 200 บาท\n * - ยอดเก็บเงินปลายทาง: 250 บาท\n * - เก็บเงินปลายทาง 350\n * - COD: 450\n * - COD 1,250 บาท\n */\nfunction extractCodFromText(value) {\n  const text = clean(value);\n\n  if (!text) {\n    return null;\n  }\n\n  const patterns = [\n    /ยอดรวม\\s*เก็บเงินปลายทาง\\s*[:：=]?\\s*฿?\\s*([\\d,]+(?:\\.\\d+)?)/i,\n    /ยอดรวม\\s*เก็บปลายทาง\\s*[:：=]?\\s*฿?\\s*([\\d,]+(?:\\.\\d+)?)/i,\n    /ยอด\\s*เก็บเงินปลายทาง\\s*[:：=]?\\s*฿?\\s*([\\d,]+(?:\\.\\d+)?)/i,\n    /ยอด\\s*เก็บปลายทาง\\s*[:：=]?\\s*฿?\\s*([\\d,]+(?:\\.\\d+)?)/i,\n    /เก็บเงินปลายทาง\\s*[:：=]?\\s*฿?\\s*([\\d,]+(?:\\.\\d+)?)/i,\n    /\\bCOD\\b\\s*[:：=]?\\s*฿?\\s*([\\d,]+(?:\\.\\d+)?)/i,\n  ];\n\n  for (const pattern of patterns) {\n    const match = text.match(pattern);\n\n    if (!match?.[1]) {\n      continue;\n    }\n\n    const amount = parseNumber(match[1]);\n\n    if (amount !== null) {\n      return amount;\n    }\n  }\n\n  return null;\n}\n\n/**\n * รวมเฉพาะข้อความต้นทาง\n *\n * ไม่รวม facebook_tracking_message และ\n * drakside_tracking_message เพราะเป็นข้อความที่โหนดนี้กำลังสร้าง\n */\nfunction sourceTextOf(row) {\n  return [\n    row.customer_message_text,\n    row.message_text,\n    row.source_text,\n    row.original,\n    row.raw_text,\n    row.full_chunk_text,\n    row.order_text,\n    row.order_message,\n    row.telegram_message,\n    row.telegram_body,\n    row.customer_latest_message,\n    row.page_latest_message,\n  ]\n    .filter(value => value !== null && value !== undefined)\n    .map(value => clean(value))\n    .filter(Boolean)\n    .join(\"\\n\");\n}\n\n/**\n * แปลงตัวเลขปีไทย/ปีสองหลักเป็นเวลาสำหรับตรวจอายุข้อความ\n *\n * รองรับ:\n * 07/12/69 13:32:38\n * 07/12/2569 13:32:38\n */\nfunction parseCustomerTime(value) {\n  const raw = clean(value);\n\n  if (!raw) {\n    return null;\n  }\n\n  const thaiMatch = raw.match(\n    /^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{2,4})(?:\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?/\n  );\n\n  if (thaiMatch) {\n    let [\n      ,\n      day,\n      month,\n      year,\n      hour = \"0\",\n      minute = \"0\",\n      second = \"0\",\n    ] = thaiMatch;\n\n    let fullYear = Number(year);\n\n    if (fullYear < 100) {\n      fullYear += 2500;\n    }\n\n    if (fullYear >= 2400) {\n      fullYear -= 543;\n    }\n\n    const timestamp = Date.UTC(\n      fullYear,\n      Number(month) - 1,\n      Number(day),\n      Number(hour) - 7,\n      Number(minute),\n      Number(second)\n    );\n\n    return Number.isFinite(timestamp) ? timestamp : null;\n  }\n\n  const timestamp = Date.parse(raw);\n\n  return Number.isFinite(timestamp) ? timestamp : null;\n}\n\nfunction calculateParcelStatus(value) {\n  const messageTime = parseCustomerTime(value);\n\n  if (messageTime === null) {\n    return \"\";\n  }\n\n  const idleMs = Date.now() - messageTime;\n\n  if (idleMs < 24 * 60 * 60 * 1000) {\n    return \"🟢\";\n  }\n\n  if (idleMs <= 48 * 60 * 60 * 1000) {\n    return \"🟡\";\n  }\n\n  return \"🔴\";\n}\n\n/**\n * สถานะสีที่อนุญาตให้ใช้ร่วมกันทั้ง 2 ฟิลด์\n */\nconst ALLOWED_COLOR_STATUS = new Set([\n  \"🟢\",\n  \"🟡\",\n  \"🔴\",\n]);\n\n/**\n * ระดับความเข้มของสถานะ\n *\n * 🟢 = ยังใหม่\n * 🟡 = เกิน 24 ชั่วโมง\n * 🔴 = เกิน 48 ชั่วโมง\n */\nconst STATUS_RANK = {\n  \"🟢\": 1,\n  \"🟡\": 2,\n  \"🔴\": 3,\n};\n\nfunction normalizeColorStatus(value) {\n  const status = clean(value);\n\n  return ALLOWED_COLOR_STATUS.has(status)\n    ? status\n    : \"\";\n}\n\n/**\n * รวมสถานะจาก:\n * - สถานะที่คำนวณจากเวลาข้อความ\n * - parcel_status_emoji เดิม\n * - facebook_tracking_status เดิม\n *\n * ถ้าขัดแย้งกัน ให้ใช้สถานะที่เข้มกว่า\n */\nfunction resolveUnifiedColorStatus({\n  calculatedStatus,\n  parcelStatus,\n  facebookStatus,\n}) {\n  const candidates = [\n    normalizeColorStatus(calculatedStatus),\n    normalizeColorStatus(parcelStatus),\n    normalizeColorStatus(facebookStatus),\n  ].filter(Boolean);\n\n  if (!candidates.length) {\n    return \"\";\n  }\n\n  return candidates.reduce((strongest, current) => {\n    return STATUS_RANK[current] > STATUS_RANK[strongest]\n      ? current\n      : strongest;\n  });\n}\n\n/**\n * สถานะ ⚡SENT ไม่ใช่สถานะอายุข้อความ\n * ให้รักษาไว้ใน facebook_tracking_status\n */\nfunction isSentStatus(value) {\n  return clean(value).toUpperCase().includes(\"SENT\")\n    || clean(value).includes(\"⚡\");\n}\n\nfunction buildFacebookTrackingMessage({\n  trackingNumber,\n  phoneNumber,\n  orderTimeDisplay,\n  codAmount,\n  pageName,\n}) {\n  const codText =\n    codAmount === null || codAmount === undefined\n      ? \"ไม่ระบุ\"\n      : `${formatAmount(codAmount)} บาท`;\n\n  return [\n    `📌 แจ้งเลขพัสดุจัดส่ง 🚚: ${\n      trackingNumber || \"รอเลขพัสดุ\"\n    }`,\n\n    phoneNumber\n      ? `📱 เบอร์โทร: ${phoneNumber}`\n      : \"\",\n\n    \"🙏 หนูขอแจ้งเลขให้นะคะพี่ ⚡FLASH EXPRESS\",\n\n    \"\",\n\n    `🗓️ วันที่สั่งซื้อ: ${\n      orderTimeDisplay || \"-\"\n    }`,\n\n    `💰 ยอดเก็บเงินปลายทาง (COD): ${codText}`,\n\n    \"\",\n\n    \"⏰ (เลขพัสดุจะเริ่มเช็คสถานะการเดินทางได้ช่วงเย็นๆ นะคะพี่ 💕)\",\n\n    \"\",\n\n    \"เพื่อความสบายใจ พี่สามารถแกะก่อนรับได้นะคะ\",\n\n    \"แต่ต้องถ่ายคลิปไว้นะคะ มีปัญหาร้านเรา รับผิดชอบให้ค่ะ\",\n\n    `ขอบพระคุณที่อุดหนุน ${\n      pageName || \"\"\n    } ❤️ ค่ะพี่`,\n  ]\n    .filter(Boolean)\n    .join(\"\\n\");\n}\n\nfunction buildDraksideTrackingMessage({\n  trackingNumber,\n  phoneNumber,\n  orderTimeDisplay,\n  codAmount,\n  pageName,\n}) {\n  const codLine =\n    codAmount === null || codAmount === undefined\n      ? \"\"\n      : `💰 ยอดเก็บเงินปลายทาง : ${formatAmount(\n          codAmount\n        )} บาท`;\n\n  return [\n    pageName\n      ? `╳╳ [        ${pageName}        ] ╳╳`\n      : \"\",\n\n    phoneNumber\n      ? `📱 เบอร์โทร : ${phoneNumber}`\n      : \"\",\n\n    trackingNumber\n      ? `🔢 เลขพัสดุ: ${trackingNumber}`\n      : \"\",\n\n    orderTimeDisplay\n      ? `🗓️ ${orderTimeDisplay}`\n      : \"\",\n\n    codLine,\n\n    \"╳╳ [  ⚡FLASH EXPRESS  ] ╳╳\",\n  ]\n    .filter(Boolean)\n    .join(\"\\n\");\n}\n\nconst output = [];\n\nfor (const item of $input.all()) {\n  const row = item.json ?? {};\n\n  const sourceText = sourceTextOf(row);\n\n  /**\n   * 1. อ่าน COD จากข้อความต้นทาง\n   */\n  const codFromText = extractCodFromText(sourceText);\n\n  /**\n   * 2. อ่าน COD จากฟิลด์ตัวเลขที่มีอยู่\n   */\n  const codFromField = parseNumber(\n    firstNonEmpty(\n      row.cod_amount,\n      row.expected_cod,\n      row.cod,\n      row.cod_value,\n      row.final_order_price,\n      row.order_total,\n      row.total_amount,\n      row.total_cod\n    )\n  );\n\n  /**\n   * 3. ถ้าข้อความมี COD ให้ข้อความต้นทางเป็นหลัก\n   *\n   * ตัวอย่าง:\n   * cod_amount = 220\n   * ข้อความ = ยอดเก็บปลายทาง 250 บาท\n   *\n   * ผลลัพธ์:\n   * cod_amount = 250\n   */\n  const codAmount = codFromText ?? codFromField;\n\n  const codConflict =\n    codFromText !== null &&\n    codFromField !== null &&\n    codFromText !== codFromField;\n\n  const trackingNumber = clean(row.tracking_number);\n\n  const phoneNumber = clean(\n    firstNonEmpty(\n      row.phone,\n      row.phone_number,\n      row.extracted_phone\n    )\n  );\n\n  const orderTimeDisplay = clean(\n    firstNonEmpty(\n      row.order_time_display,\n      row.order_time_display_th,\n      row.time_th\n    )\n  );\n\n  const pageName = clean(row.page_name);\n\n  const recipientName = clean(\n    firstNonEmpty(\n      row.recipient_name,\n      row.customer_name,\n      row.facebook_name\n    )\n  );\n\n  const orderNumber = clean(\n    firstNonEmpty(\n      row.order_number,\n      row.order_number_display\n    )\n  );\n\n  const shippingCarrier = clean(\n    firstNonEmpty(\n      row.shipping_carrier,\n      row.carrier,\n      \"⚡FLASH EXPRESS\"\n    )\n  );\n\n  const recipientId = clean(\n    firstNonEmpty(\n      row.recipient_id,\n      row.recipient_psid,\n      row.customer_id\n    )\n  );\n\n  const threadId = clean(\n    firstNonEmpty(\n      row.thread_id,\n      row.threadId\n    )\n  );\n\n  /**\n   * คำนวณสถานะจากเวลาข้อความ\n   */\n  const calculatedStatus = calculateParcelStatus(\n    firstNonEmpty(\n      row.customer_message_time_th,\n      row.customer_message_time,\n      row.customer_latest_time\n    )\n  );\n\n  /**\n   * รวมสถานะสีจากทั้ง 2 ฟิลด์\n   */\n  const unifiedColorStatus = resolveUnifiedColorStatus({\n    calculatedStatus,\n    parcelStatus: row.parcel_status_emoji,\n    facebookStatus: row.facebook_tracking_status,\n  });\n\n  const existingFacebookStatus = clean(\n    row.facebook_tracking_status\n  );\n\n  /**\n   * ถ้าเป็น ⚡SENT ให้รักษาไว้\n   * ถ้าเป็นสถานะสี ให้ปั้มสีเดียวกับ parcel_status_emoji\n   */\n  const unifiedFacebookStatus =\n    isSentStatus(existingFacebookStatus)\n      ? existingFacebookStatus\n      : unifiedColorStatus || undefined;\n\n  const out = {\n    ...row,\n\n    upsert_key:\n      clean(row.upsert_key) || undefined,\n\n    parcel_row_id:\n      row.parcel_row_id ??\n      row.id ??\n      undefined,\n\n    tracking_number:\n      trackingNumber || undefined,\n\n    page_id:\n      clean(row.page_id) || undefined,\n\n    recipient_id:\n      recipientId || undefined,\n\n    customer_id:\n      clean(row.customer_id) ||\n      recipientId ||\n      undefined,\n\n    recipient_psid:\n      recipientId || undefined,\n\n    thread_id:\n      threadId || undefined,\n\n    threadId:\n      threadId || undefined,\n\n    phone:\n      phoneNumber || undefined,\n\n    phone_number:\n      phoneNumber || undefined,\n\n    recipient_name:\n      recipientName || undefined,\n\n    order_number:\n      orderNumber || undefined,\n\n    order_time_display:\n      orderTimeDisplay || undefined,\n\n    /**\n     * ค่า COD ที่ normalize แล้ว\n     */\n    cod_amount:\n      codAmount,\n\n    /**\n     * ฟิลด์ตรวจสอบภายใน\n     */\n    cod_amount_from_text:\n      codFromText,\n\n    cod_amount_from_field:\n      codFromField,\n\n    cod_amount_conflict:\n      codConflict,\n\n    shipping_carrier:\n      shippingCarrier,\n\n    /**\n     * ข้อความ tracking ที่ขึ้นบรรทัดใหม่\n     */\n    facebook_tracking_message:\n      buildFacebookTrackingMessage({\n        trackingNumber,\n        phoneNumber,\n        orderTimeDisplay,\n        codAmount,\n        pageName,\n      }),\n\n    drakside_tracking_message:\n      buildDraksideTrackingMessage({\n        trackingNumber,\n        phoneNumber,\n        orderTimeDisplay,\n        codAmount,\n        pageName,\n      }),\n\n    /**\n     * ปั้มสถานะสีเดียวกันลงทั้ง 2 ฟิลด์\n     */\n    parcel_status_emoji:\n      unifiedColorStatus ||\n      clean(row.parcel_status_emoji) ||\n      undefined,\n\n    facebook_tracking_status:\n      unifiedFacebookStatus,\n\n    facebook_tracking_sent_at:\n      clean(row.facebook_tracking_sent_at) ||\n      undefined,\n  };\n\n  output.push({\n    json: out,\n  });\n}\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -10384,
+        20352
+      ],
+      "id": "0e0b56f9-8d77-4bc9-9ec2-d186c05f6588",
+      "name": "⏰CUTOFF_14_00_YESTERDAY"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://efieodrwkmpcxftnlaqx.supabase.co/rest/v1/parcels?tracking_number=eq.{{ $('⛓️THE DEAD INTERSECTION1').item.json.tracking_number }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWVvZHJ3a21wY3hmdG5sYXF4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5Mzg2NDExMiwiZXhwIjoyMTA5NDQwMTEyfQ.2QPueeHKAAfb-tYDiA_c7xDvlkwTNVehZ9qPQqR8Mo4"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWVvZHJ3a21wY3hmdG5sYXF4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5Mzg2NDExMiwiZXhwIjoyMTA5NDQwMTEyfQ.2QPueeHKAAfb-tYDiA_c7xDvlkwTNVehZ9qPQqR8Mo4"
+            },
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=representation"
+            },
+            {
+              "name": "on_conflict",
+              "value": "tracking_number"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  tracking_number:\n    $('⛓️THE DEAD INTERSECTION1').item.json.tracking_number\n    ?? $json.tracking_number\n    ?? undefined,\n  parcel_status_emoji: \n$('⛓️THE DEAD INTERSECTION1').item.json.parcel_status_emoji\n    ?? undefined,\n  facebook_tracking_message:\n    $('⛓️THE DEAD INTERSECTION1').item.json.facebook_tracking_message\n    ?? undefined,\n  drakside_tracking_message:\n    $('⛓️THE DEAD INTERSECTION1').item.json.drakside_tracking_message\n    ?? undefined,\n  fb_tracking_message_for_web:\n    $('⛓️THE DEAD INTERSECTION1').item.json.fb_tracking_message_for_web\n    ?? $('⛓️THE DEAD INTERSECTION1').item.json.facebook_tracking_message\n    ?? undefined,\n  ds_tracking_message_for_web:\n    $('⛓️THE DEAD INTERSECTION1').item.json.ds_tracking_message_for_web\n    ?? $('⛓️THE DEAD INTERSECTION1').item.json.drakside_tracking_message\n    ?? undefined,\n  chat_link_key:\n    $('⛓️THE DEAD INTERSECTION1').item.json.chat_link_key\n    ?? undefined,\n  upsert_key:\n    $('⛓️THE DEAD INTERSECTION1').item.json.upsert_key\n    ?? undefined,\n  recipient_id:\n    $('⛓️THE DEAD INTERSECTION1').item.json.recipient_id\n    ?? undefined,\n  page_id:\n    $('⛓️THE DEAD INTERSECTION1').item.json.page_id\n    ?? undefined,\n  page_name:\n    $('⛓️THE DEAD INTERSECTION1').item.json.page_name\n    ?? undefined,\n  message_id:\n    $('⛓️THE DEAD INTERSECTION1').item.json.message_id\n    ?? undefined,\n  portal_key:\n    $('⛓️THE DEAD INTERSECTION1').item.json.portal_key\n    ?? undefined,\n  order_number:\n    $('⛓️THE DEAD INTERSECTION1').item.json.order_number\n    ?? undefined,\n  consignee:\n    $('⛓️THE DEAD INTERSECTION1').item.json.consignee\n    ?? undefined,\n  phone_number:\n    $('⛓️THE DEAD INTERSECTION1').item.json.phone_number\n    ?? undefined,\n  address:\n    $('⛓️THE DEAD INTERSECTION1').item.json.address\n    ?? undefined,\n  cod_amount:\n    $('⛓️THE DEAD INTERSECTION1').item.json.cod_amount\n    ?? undefined,\n  source_lane: '🌌BB_TRACKING'\n}) }}\n",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "4bdee198-46aa-471b-98af-e0f971340b6a",
+      "name": "parcels9",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -9488,
+        20448
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false,
+      "executeOnce": false
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -9264,
+        20640
+      ],
+      "id": "fa2fba9f-0fbd-434d-a83f-e75c526b1622",
+      "name": "Wait1",
+      "webhookId": "674775a1-89cf-476a-90be-9f8622f485f2"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  const data = item.json;\n  const raw = String(data.facebook_tracking_message ?? \"\").trim();\n\n  // ลบ marker ต้นข้อความที่อาจซ้อนกันหลายชั้น\n  const body = raw\n    .replace(/^(?:\\s*(?:📌📣|📣📌|📌|📣)\\s*)+/u, \"\")\n    .trim();\n\n  return {\n    json: {\n      ...data,\n\n      // สถานะยังไม่ส่ง\n      facebook_tracking_message: `📣📌 ${body}`,\n      parcel_status_emoji: \"🔴\",\n      facebook_tracking_status: \"🔴\",\n      facebook_tracking_sent_at: null,\n    },\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -9712,
+        20064
+      ],
+      "id": "cbacb1e4-fd9d-4f7a-a355-4beecdb42dbd",
+      "name": "📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK2",
+      "retryOnFail": false,
+      "alwaysOutputData": false,
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://efieodrwkmpcxftnlaqx.supabase.co/rest/v1/parcels?tracking_number=eq.{{ $('⛓️THE DEAD INTERSECTION1').item.json.tracking_number }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWVvZHJ3a21wY3hmdG5sYXF4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5Mzg2NDExMiwiZXhwIjoyMTA5NDQwMTEyfQ.2QPueeHKAAfb-tYDiA_c7xDvlkwTNVehZ9qPQqR8Mo4"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmaWVvZHJ3a21wY3hmdG5sYXF4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5Mzg2NDExMiwiZXhwIjoyMTA5NDQwMTEyfQ.2QPueeHKAAfb-tYDiA_c7xDvlkwTNVehZ9qPQqR8Mo4"
+            },
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=representation"
+            },
+            {
+              "name": "on_conflict",
+              "value": "tracking_number"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  tracking_number:\n    $('⛓️THE DEAD INTERSECTION1').item.json.tracking_number\n    ?? $json.tracking_number\n    ?? undefined,\n  parcel_status_emoji: \n$('⛓️THE DEAD INTERSECTION1').item.json.parcel_status_emoji\n    ?? undefined,\n  facebook_tracking_message:\n    $('⛓️THE DEAD INTERSECTION1').item.json.facebook_tracking_message\n    ?? undefined,\n  drakside_tracking_message:\n    $('⛓️THE DEAD INTERSECTION1').item.json.drakside_tracking_message\n    ?? undefined,\n  fb_tracking_message_for_web:\n    $('⛓️THE DEAD INTERSECTION1').item.json.fb_tracking_message_for_web\n    ?? $('⛓️THE DEAD INTERSECTION1').item.json.facebook_tracking_message\n    ?? undefined,\n  ds_tracking_message_for_web:\n    $('⛓️THE DEAD INTERSECTION1').item.json.ds_tracking_message_for_web\n    ?? $('⛓️THE DEAD INTERSECTION1').item.json.drakside_tracking_message\n    ?? undefined,\n  chat_link_key:\n    $('⛓️THE DEAD INTERSECTION1').item.json.chat_link_key\n    ?? undefined,\n  upsert_key:\n    $('⛓️THE DEAD INTERSECTION1').item.json.upsert_key\n    ?? undefined,\n  recipient_id:\n    $('⛓️THE DEAD INTERSECTION1').item.json.recipient_id\n    ?? undefined,\n  page_id:\n    $('⛓️THE DEAD INTERSECTION1').item.json.page_id\n    ?? undefined,\n  page_name:\n    $('⛓️THE DEAD INTERSECTION1').item.json.page_name\n    ?? undefined,\n  message_id:\n    $('⛓️THE DEAD INTERSECTION1').item.json.message_id\n    ?? undefined,\n  portal_key:\n    $('⛓️THE DEAD INTERSECTION1').item.json.portal_key\n    ?? undefined,\n  order_number:\n    $('⛓️THE DEAD INTERSECTION1').item.json.order_number\n    ?? undefined,\n  consignee:\n    $('⛓️THE DEAD INTERSECTION1').item.json.consignee\n    ?? undefined,\n  phone_number:\n    $('⛓️THE DEAD INTERSECTION1').item.json.phone_number\n    ?? undefined,\n  address:\n    $('⛓️THE DEAD INTERSECTION1').item.json.address\n    ?? undefined,\n  cod_amount:\n    $('⛓️THE DEAD INTERSECTION1').item.json.cod_amount\n    ?? undefined,\n  source_lane: '🌌BB_TRACKING'\n}) }}\n",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "e69d92fe-d28e-4ecb-93f6-dcc2a63da70e",
+      "name": "parcels",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -9264,
+        20064
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false,
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "xXx_🧿RDERCONTROL_xXx",
+          "mode": "list",
+          "cachedResultName": "xXx_🧿RDERCONTROL_xXx"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "upsert_key": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.upsert_key }}",
+            "chat_link_key": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.chat_link_key ?? 'DATA_MISSING' }}",
+            "express_send_route": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.express_send_route ?? 'DATA_MISSING' }}",
+            "parcel_status_emoji": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.parcel_status_emoji ?? 'DATA_MISSING' }}",
+            "facebook_name": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.facebook_name ?? 'DATA_MISSING' }}",
+            "threadId": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.thread_id ?? 'DATA_MISSING' }}",
+            "time_th": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.time_th ?? 'DATA_MISSING' }}",
+            "customer_id": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.customer_id ?? 'DATA_MISSING' }}",
+            "order_date": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.order_date ?? 'DATA_MISSING' }}",
+            "order_time": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.order_time ?? '2026-12-12T19:39:03' }}",
+            "order_time_display": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.order_time_display ?? 'DATA_MISSING' }}",
+            "order_time_source": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.order_time_source ?? 'DATA_MISSING' }}",
+            "page_id": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.page_id ?? 'DATA_MISSING' }}",
+            "page_name": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.page_name ?? 'DATA_MISSING' }}",
+            "order_number": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.order_number ?? 'DATA_MISSING' }}",
+            "phone": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.phone ?? 'DATA_MISSING' }}",
+            "extracted_phone": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.extracted_phone ?? 'DATA_MISSING' }}",
+            "original": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.original ?? 'DATA_MISSING' }}",
+            "message_id": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.message_id ?? 'DATA_MISSING' }}",
+            "facebook_tracking_message": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.facebook_tracking_message ?? 'DATA_MISSING' }}",
+            "drakside_tracking_message": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.drakside_tracking_message ?? 'DATA_MISSING' }}",
+            "facebook_tracking_status": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.facebook_tracking_status ?? 'DATA_MISSING' }}",
+            "facebook_tracking_sent_at": "2026-12-12T19:39:33",
+            "created_at": "19:39:33",
+            "tracking_number": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.tracking_number ?? 'DATA_MISSING' }}",
+            "pre_send_lock": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.pre_send_lock ?? 'DATA_MISSING' }}",
+            "pre_send_lock_status": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.pre_send_lock_status ?? 'DATA_MISSING' }}",
+            "pre_send_lock_at": "2026-12-12T19:39:45",
+            "pre_send_state": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.pre_send_state ?? 'DATA_MISSING' }}",
+            "red_line_reason": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.red_line_reason ?? 'DATA_MISSING' }}",
+            "red_line_marked_at": "2026-12-12T19:39:54",
+            "cod_amount": 0
+          },
+          "matchingColumns": [
+            "upsert_key"
+          ],
+          "schema": [
+            {
+              "id": "upsert_key",
+              "displayName": "upsert_key",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "chat_link_key",
+              "displayName": "chat_link_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "express_send_route",
+              "displayName": "express_send_route",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "parcel_status_emoji",
+              "displayName": "parcel_status_emoji",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "facebook_name",
+              "displayName": "facebook_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "threadId",
+              "displayName": "threadId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "time_th",
+              "displayName": "time_th",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_id",
+              "displayName": "customer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order_date",
+              "displayName": "order_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order_time",
+              "displayName": "order_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order_time_display",
+              "displayName": "order_time_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order_time_source",
+              "displayName": "order_time_source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "page_id",
+              "displayName": "page_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "page_name",
+              "displayName": "page_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order_number",
+              "displayName": "order_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "extracted_phone",
+              "displayName": "extracted_phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "original",
+              "displayName": "original",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_latest_message",
+              "displayName": "customer_latest_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "customer_message_time_th",
+              "displayName": "customer_message_time_th",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "customer_message_text",
+              "displayName": "customer_message_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "page_latest_message",
+              "displayName": "page_latest_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "page_message_time_th",
+              "displayName": "page_message_time_th",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "page_message_text",
+              "displayName": "page_message_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "facebook_tracking_message",
+              "displayName": "facebook_tracking_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "drakside_tracking_message",
+              "displayName": "drakside_tracking_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cod_amount",
+              "displayName": "cod_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "facebook_tracking_status",
+              "displayName": "facebook_tracking_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "facebook_tracking_sent_at",
+              "displayName": "facebook_tracking_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "access_token",
+              "displayName": "access_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "time",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tracking_number",
+              "displayName": "tracking_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "pre_send_lock",
+              "displayName": "pre_send_lock",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "pre_send_lock_status",
+              "displayName": "pre_send_lock_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "pre_send_lock_at",
+              "displayName": "pre_send_lock_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "pre_send_state",
+              "displayName": "pre_send_state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "red_line_reason",
+              "displayName": "red_line_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "red_line_marked_at",
+              "displayName": "red_line_marked_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "6491ee0f-6550-40a4-b9b5-940a773455fb",
+      "name": "xXx_🧿RDERCONTROL_xXx",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -8816,
+        20640
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "1bUKUpuJgr3dWuIP",
+          "name": "xXx_🧿RDERCONTROL_xXx"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "chat_order_inbox_current",
+          "mode": "list",
+          "cachedResultName": "chat_order_inbox_current"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dedupe_key": "={{ 'order|' + $json.page_id + '|' + $json.thread_id + '|' + ($json.order_number || $json.tracking_number || 'NO_ORDER') }}",
+            "order_number": "={{ $json.order_number }}",
+            "page_id": "={{ $json.page_id }}",
+            "thread_id": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.thread_id }}",
+            "chat_link_key": "={{ $json.chat_link_key || ($json.page_id + '_' + $json.thread_id) }}",
+            "page_name": "={{ $json.page_name }}",
+            "facebook_name": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.facebook_name }}",
+            "phone": "={{ String($json.phone || $json.phone_number || $json.extracted_phone || '').replace(/\\D/g,'').replace(/^66(\\d{9})$/,'0$1').replace(/^(\\d{9})$/,'0$1') }}",
+            "preview": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.original }}",
+            "order_number_display": "={{ $json.order_number_display || $json.order_number }}",
+            "order_time": "={{ $('📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1').item.json.order_time }}",
+            "order_time_display": "={{ $json.order_time_display }}",
+            "cod_amount": "={{ $json.cod_amount === null || $json.cod_amount === undefined ? null : Number(String($json.cod_amount).replace(/[^0-9.]/g,'')) }}",
+            "shipping_carrier": "={{ $json.shipping_carrier || (String($json.original || '').match(/ขนส่ง\\s*[:：]?\\s*[^\\n]*?(FLASH EXPRESS|KERRY|KEX|J&T|JNT|NINJA VAN|SPX|BEST EXPRESS|ไปรษณีย์ไทย|THAILAND POST)/i) || [])[1] || null }}",
+            "tracking_number": "={{ $json.tracking_number }}",
+            "drakside_tracking_message": "={{ $json.drakside_tracking_message }}",
+            "facebook_tracking_message": "={{ $json.facebook_tracking_message }}",
+            "parcel_status_emoji": "={{ $json.parcel_status_emoji }}",
+            "order_status": "={{ $json.order_status || ($json.tracking_number ? 'shipped' : 'new') }}",
+            "is_open": "={{ $json.is_open ?? true }}",
+            "is_archived": "={{ $json.is_archived ?? false }}",
+            "occurred_at": "={{ $json.occurred_at || $json.order_time || $json.time || $now.toISO() }}",
+            "first_seen_at": "={{ $now.toISO() }}",
+            "last_seen_at": "={{ $now.toISO() }}",
+            "updated_at": "={{ $now.toISO() }}",
+            "facebook_tracking_status": "={{ $json.facebook_tracking_status }}",
+            "facebook_tracking_sent_at": "={{ $json.facebook_tracking_sent_at || $json.sent_at }}"
+          },
+          "matchingColumns": [
+            "chat_link_key"
+          ],
+          "schema": [
+            {
+              "id": "order_inbox_id",
+              "displayName": "order_inbox_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "dedupe_key",
+              "displayName": "dedupe_key",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_number",
+              "displayName": "order_number",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "page_id",
+              "displayName": "page_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "chat_link_key",
+              "displayName": "chat_link_key",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "page_name",
+              "displayName": "page_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_name",
+              "displayName": "facebook_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "preview",
+              "displayName": "preview",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_number_display",
+              "displayName": "order_number_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_time",
+              "displayName": "order_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_time_display",
+              "displayName": "order_time_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "cod_amount",
+              "displayName": "cod_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "shipping_carrier",
+              "displayName": "shipping_carrier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "tracking_number",
+              "displayName": "tracking_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "drakside_tracking_message",
+              "displayName": "drakside_tracking_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_message",
+              "displayName": "facebook_tracking_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "parcel_status_emoji",
+              "displayName": "parcel_status_emoji",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_status",
+              "displayName": "order_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "is_open",
+              "displayName": "is_open",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "is_archived",
+              "displayName": "is_archived",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "occurred_at",
+              "displayName": "occurred_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "first_seen_at",
+              "displayName": "first_seen_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "last_seen_at",
+              "displayName": "last_seen_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_status",
+              "displayName": "facebook_tracking_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_sent_at",
+              "displayName": "facebook_tracking_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "98656ee4-e3ae-4098-8d42-912f6bd342a4",
+      "name": "🐘 CHAT_ORDER_INBOX_CURRENT UPSERT · CORE + DEDUPE6",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -8368,
+        20640
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "5A8yaaXZfbXTXCJf",
+          "name": "🍄BB_CHAT_20"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "chat_order_inbox_current",
+          "mode": "list",
+          "cachedResultName": "chat_order_inbox_current"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dedupe_key": "={{ 'order|' + $json.page_id + '|' + $json.thread_id + '|' + ($json.order_number || $json.tracking_number || 'NO_ORDER') }}",
+            "order_number": "={{ $json.order_number }}",
+            "page_id": "={{ $json.page_id }}",
+            "thread_id": "={{ $('⛓️THE DEAD INTERSECTION1').item.json.thread_id }}",
+            "chat_link_key": "={{ $json.chat_link_key || ($json.page_id + '_' + $json.thread_id) }}",
+            "page_name": "={{ $json.page_name }}",
+            "facebook_name": "={{ $('⛓️THE DEAD INTERSECTION1').item.json.facebook_name }}",
+            "phone": "={{ String($json.phone || $json.phone_number || $json.extracted_phone || '').replace(/\\D/g,'').replace(/^66(\\d{9})$/,'0$1').replace(/^(\\d{9})$/,'0$1') }}",
+            "preview": "={{ $('⛓️THE DEAD INTERSECTION1').item.json.original  }}",
+            "order_number_display": "={{ $json.order_number_display || $json.order_number }}",
+            "order_time": "={{ $('⛓️THE DEAD INTERSECTION1').item.json.order_time }}",
+            "order_time_display": "={{ $json.order_time_display }}",
+            "cod_amount": "={{ $json.cod_amount === null || $json.cod_amount === undefined ? null : Number(String($json.cod_amount).replace(/[^0-9.]/g,'')) }}",
+            "shipping_carrier": "={{ $json.shipping_carrier || (String($json.original || '').match(/ขนส่ง\\s*[:：]?\\s*[^\\n]*?(FLASH EXPRESS|KERRY|KEX|J&T|JNT|NINJA VAN|SPX|BEST EXPRESS|ไปรษณีย์ไทย|THAILAND POST)/i) || [])[1] || null }}",
+            "tracking_number": "={{ $json.tracking_number }}",
+            "drakside_tracking_message": "={{ $json.drakside_tracking_message }}",
+            "facebook_tracking_message": "={{ $json.facebook_tracking_message }}",
+            "parcel_status_emoji": "={{ $json.parcel_status_emoji }}",
+            "order_status": "={{ $json.order_status || ($json.tracking_number ? 'shipped' : 'new') }}",
+            "is_open": "={{ $json.is_open ?? true }}",
+            "is_archived": "={{ $json.is_archived ?? false }}",
+            "occurred_at": "={{ $json.occurred_at || $json.order_time || $json.time || $now.toISO() }}",
+            "first_seen_at": "={{ $now.toISO() }}",
+            "last_seen_at": "={{ $now.toISO() }}",
+            "updated_at": "={{ $now.toISO() }}",
+            "facebook_tracking_status": "={{ $json.facebook_tracking_status }}",
+            "facebook_tracking_sent_at": "={{ $json.facebook_tracking_sent_at || $json.sent_at }}"
+          },
+          "matchingColumns": [
+            "chat_link_key"
+          ],
+          "schema": [
+            {
+              "id": "order_inbox_id",
+              "displayName": "order_inbox_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "dedupe_key",
+              "displayName": "dedupe_key",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_number",
+              "displayName": "order_number",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "page_id",
+              "displayName": "page_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "chat_link_key",
+              "displayName": "chat_link_key",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "page_name",
+              "displayName": "page_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_name",
+              "displayName": "facebook_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "preview",
+              "displayName": "preview",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_number_display",
+              "displayName": "order_number_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_time",
+              "displayName": "order_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_time_display",
+              "displayName": "order_time_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "cod_amount",
+              "displayName": "cod_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "shipping_carrier",
+              "displayName": "shipping_carrier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "tracking_number",
+              "displayName": "tracking_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "drakside_tracking_message",
+              "displayName": "drakside_tracking_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_message",
+              "displayName": "facebook_tracking_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "parcel_status_emoji",
+              "displayName": "parcel_status_emoji",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_status",
+              "displayName": "order_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "is_open",
+              "displayName": "is_open",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "is_archived",
+              "displayName": "is_archived",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "occurred_at",
+              "displayName": "occurred_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "first_seen_at",
+              "displayName": "first_seen_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "last_seen_at",
+              "displayName": "last_seen_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_status",
+              "displayName": "facebook_tracking_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_sent_at",
+              "displayName": "facebook_tracking_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "da9692f6-217f-48df-97c6-6e3c2b97937e",
+      "name": "🍄BB_CHAT_",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -9264,
+        20448
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "5A8yaaXZfbXTXCJf",
+          "name": "🍄BB_CHAT_20"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "chat_order_inbox_current",
+          "mode": "list",
+          "cachedResultName": "chat_order_inbox_current"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dedupe_key": "={{ 'order|' + $json.page_id + '|' + $json.thread_id + '|' + ($json.order_number || $json.tracking_number || 'NO_ORDER') }}",
+            "order_number": "={{ $json.order_number }}",
+            "page_id": "={{ $json.page_id }}",
+            "thread_id": "={{ $('⛓️THE DEAD INTERSECTION1').item.json.thread_id }}",
+            "chat_link_key": "={{ $json.chat_link_key || ($json.page_id + '_' + $json.thread_id) }}",
+            "page_name": "={{ $json.page_name }}",
+            "facebook_name": "={{ $('⛓️THE DEAD INTERSECTION1').item.json.facebook_name }}",
+            "phone": "={{ String($json.phone || $json.phone_number || $json.extracted_phone || '').replace(/\\D/g,'').replace(/^66(\\d{9})$/,'0$1').replace(/^(\\d{9})$/,'0$1') }}",
+            "preview": "={{ $('⛓️THE DEAD INTERSECTION1').item.json.original  }}",
+            "order_number_display": "={{ $json.order_number_display || $json.order_number }}",
+            "order_time": "={{ $('⛓️THE DEAD INTERSECTION1').item.json.order_time }}",
+            "order_time_display": "={{ $json.order_time_display }}",
+            "cod_amount": "={{ $json.cod_amount === null || $json.cod_amount === undefined ? null : Number(String($json.cod_amount).replace(/[^0-9.]/g,'')) }}",
+            "shipping_carrier": "={{ $json.shipping_carrier || (String($json.original || '').match(/ขนส่ง\\s*[:：]?\\s*[^\\n]*?(FLASH EXPRESS|KERRY|KEX|J&T|JNT|NINJA VAN|SPX|BEST EXPRESS|ไปรษณีย์ไทย|THAILAND POST)/i) || [])[1] || null }}",
+            "tracking_number": "={{ $json.tracking_number }}",
+            "drakside_tracking_message": "={{ $json.drakside_tracking_message }}",
+            "facebook_tracking_message": "={{ $json.facebook_tracking_message }}",
+            "parcel_status_emoji": "={{ $json.parcel_status_emoji }}",
+            "order_status": "={{ $json.order_status || ($json.tracking_number ? 'shipped' : 'new') }}",
+            "is_open": "={{ $json.is_open ?? true }}",
+            "is_archived": "={{ $json.is_archived ?? false }}",
+            "occurred_at": "={{ $json.occurred_at || $json.order_time || $json.time || $now.toISO() }}",
+            "first_seen_at": "={{ $now.toISO() }}",
+            "last_seen_at": "={{ $now.toISO() }}",
+            "updated_at": "={{ $now.toISO() }}",
+            "facebook_tracking_status": "={{ $json.facebook_tracking_status }}",
+            "facebook_tracking_sent_at": "={{ $json.facebook_tracking_sent_at || $json.sent_at }}"
+          },
+          "matchingColumns": [
+            "chat_link_key"
+          ],
+          "schema": [
+            {
+              "id": "order_inbox_id",
+              "displayName": "order_inbox_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "dedupe_key",
+              "displayName": "dedupe_key",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_number",
+              "displayName": "order_number",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "page_id",
+              "displayName": "page_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "chat_link_key",
+              "displayName": "chat_link_key",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "page_name",
+              "displayName": "page_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_name",
+              "displayName": "facebook_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "preview",
+              "displayName": "preview",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_number_display",
+              "displayName": "order_number_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_time",
+              "displayName": "order_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_time_display",
+              "displayName": "order_time_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "cod_amount",
+              "displayName": "cod_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "shipping_carrier",
+              "displayName": "shipping_carrier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "tracking_number",
+              "displayName": "tracking_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "drakside_tracking_message",
+              "displayName": "drakside_tracking_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_message",
+              "displayName": "facebook_tracking_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "parcel_status_emoji",
+              "displayName": "parcel_status_emoji",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_status",
+              "displayName": "order_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "is_open",
+              "displayName": "is_open",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "is_archived",
+              "displayName": "is_archived",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "occurred_at",
+              "displayName": "occurred_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "first_seen_at",
+              "displayName": "first_seen_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "last_seen_at",
+              "displayName": "last_seen_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_status",
+              "displayName": "facebook_tracking_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_sent_at",
+              "displayName": "facebook_tracking_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "1365dfee-2b48-4f5b-be5f-542a26f593a0",
+      "name": "🍄BB_CHAT_1",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -9104,
+        20272
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "5A8yaaXZfbXTXCJf",
+          "name": "🍄BB_CHAT_20"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "chat_order_inbox_current",
+          "mode": "list",
+          "cachedResultName": "chat_order_inbox_current"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dedupe_key": "={{ 'order|' + $json.page_id + '|' + $json.thread_id + '|' + ($json.order_number || $json.tracking_number || 'NO_ORDER') }}",
+            "order_number": "={{ $json.order_number }}",
+            "page_id": "={{ $json.page_id }}",
+            "thread_id": "={{ $('⛓️THE DEAD INTERSECTION1').item.json.thread_id }}",
+            "chat_link_key": "={{ $json.chat_link_key || ($json.page_id + '_' + $json.thread_id) }}",
+            "page_name": "={{ $json.page_name }}",
+            "facebook_name": "={{ $('⛓️THE DEAD INTERSECTION1').item.json.facebook_name }}",
+            "phone": "={{ String($json.phone || $json.phone_number || $json.extracted_phone || '').replace(/\\D/g,'').replace(/^66(\\d{9})$/,'0$1').replace(/^(\\d{9})$/,'0$1') }}",
+            "preview": "={{ $('⛓️THE DEAD INTERSECTION1').item.json.original  }}",
+            "order_number_display": "={{ $json.order_number_display || $json.order_number }}",
+            "order_time": "={{ $('⛓️THE DEAD INTERSECTION1').item.json.order_time }}",
+            "order_time_display": "={{ $json.order_time_display }}",
+            "cod_amount": "={{ $json.cod_amount === null || $json.cod_amount === undefined ? null : Number(String($json.cod_amount).replace(/[^0-9.]/g,'')) }}",
+            "shipping_carrier": "={{ $json.shipping_carrier || (String($json.original || '').match(/ขนส่ง\\s*[:：]?\\s*[^\\n]*?(FLASH EXPRESS|KERRY|KEX|J&T|JNT|NINJA VAN|SPX|BEST EXPRESS|ไปรษณีย์ไทย|THAILAND POST)/i) || [])[1] || null }}",
+            "tracking_number": "={{ $json.tracking_number }}",
+            "drakside_tracking_message": "={{ $json.drakside_tracking_message }}",
+            "facebook_tracking_message": "={{ $json.facebook_tracking_message }}",
+            "parcel_status_emoji": "={{ $json.parcel_status_emoji }}",
+            "order_status": "={{ $json.order_status || ($json.tracking_number ? 'shipped' : 'new') }}",
+            "is_open": "={{ $json.is_open ?? true }}",
+            "is_archived": "={{ $json.is_archived ?? false }}",
+            "occurred_at": "={{ $json.occurred_at || $json.order_time || $json.time || $now.toISO() }}",
+            "first_seen_at": "={{ $now.toISO() }}",
+            "last_seen_at": "={{ $now.toISO() }}",
+            "updated_at": "={{ $now.toISO() }}",
+            "facebook_tracking_status": "={{ $json.facebook_tracking_status }}",
+            "facebook_tracking_sent_at": "={{ $json.facebook_tracking_sent_at || $json.sent_at }}"
+          },
+          "matchingColumns": [
+            "chat_link_key"
+          ],
+          "schema": [
+            {
+              "id": "order_inbox_id",
+              "displayName": "order_inbox_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "dedupe_key",
+              "displayName": "dedupe_key",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_number",
+              "displayName": "order_number",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "page_id",
+              "displayName": "page_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "chat_link_key",
+              "displayName": "chat_link_key",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "page_name",
+              "displayName": "page_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_name",
+              "displayName": "facebook_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "preview",
+              "displayName": "preview",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_number_display",
+              "displayName": "order_number_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_time",
+              "displayName": "order_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_time_display",
+              "displayName": "order_time_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "cod_amount",
+              "displayName": "cod_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "shipping_carrier",
+              "displayName": "shipping_carrier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "tracking_number",
+              "displayName": "tracking_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "drakside_tracking_message",
+              "displayName": "drakside_tracking_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_message",
+              "displayName": "facebook_tracking_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "parcel_status_emoji",
+              "displayName": "parcel_status_emoji",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "order_status",
+              "displayName": "order_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "is_open",
+              "displayName": "is_open",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "is_archived",
+              "displayName": "is_archived",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "occurred_at",
+              "displayName": "occurred_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "first_seen_at",
+              "displayName": "first_seen_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "last_seen_at",
+              "displayName": "last_seen_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_status",
+              "displayName": "facebook_tracking_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_sent_at",
+              "displayName": "facebook_tracking_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "9131a098-e185-493c-9825-0ea56b2d2219",
+      "name": "🍄BB_CHAT_2",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -9040,
+        20080
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "5A8yaaXZfbXTXCJf",
+          "name": "🍄BB_CHAT_20"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "🩸 PSYCHOLOGY1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "⛩️VOID_xXx_GATEWAYz": {
+      "main": [
+        [
+          {
+            "node": "⏰CUTOFF_14_00_YESTERDAY",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "⛓️THE DEAD INTERSECTION1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🧿BB_xXx_ORDERCONTROL3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🩸 PSYCHOLOGY1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates1": {
+      "main": [
+        [
+          {
+            "node": "⛓️THE DEAD INTERSECTION1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger1": {
+      "main": [
+        [
+          {
+            "node": "⛩️VOID_xXx_GATEWAYz",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK1": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "👣facebook_tracking_message1": {
+      "main": [
+        [
+          {
+            "node": "xXx_🧿RDERCONTROL_xXx",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "parcels2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧿BB_xXx_ORDERCONTROL3": {
+      "main": [
+        [
+          {
+            "node": "parcels9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧿BB_xXx_ORDERCONTROL": {
+      "main": [
+        [
+          {
+            "node": "🍄BB_CHAT_1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parcels2": {
+      "main": [
+        [
+          {
+            "node": "🧿BB_xXx_ORDERCONTROL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧿BB_xXx_ORDERCONTROL4": {
+      "main": [
+        [
+          {
+            "node": "parcels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "🩸 PSYCHOLOGY1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parcels7": {
+      "main": [
+        [
+          {
+            "node": "🐘 CHAT_ORDER_INBOX_CURRENT UPSERT · CORE + DEDUPE6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "⏰CUTOFF_14_00_YESTERDAY": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parcels9": {
+      "main": [
+        [
+          {
+            "node": "🍄BB_CHAT_",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "👣facebook_tracking_message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📌📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK2": {
+      "main": [
+        [
+          {
+            "node": "🧿BB_xXx_ORDERCONTROL4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parcels": {
+      "main": [
+        [
+          {
+            "node": "🍄BB_CHAT_2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "xXx_🧿RDERCONTROL_xXx": {
+      "main": [
+        [
+          {
+            "node": "parcels7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🐘 CHAT_ORDER_INBOX_CURRENT UPSERT · CORE + DEDUPE6": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f4fcccb61c84d5d75854e90735e6c1d4dc7f96a459bba4b39bf25fd07d0f4e26"
+  }
+}
