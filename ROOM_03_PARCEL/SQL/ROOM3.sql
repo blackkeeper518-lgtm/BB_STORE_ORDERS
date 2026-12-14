@@ -447,6 +447,7 @@ where
     ('📌📣'::text) in (COALESCE(page_latest_message, ''::text))
   ) > 0
   or upper(COALESCE(facebook_tracking_status, ''::text)) = 'SENT'::text
+  or upper(COALESCE(facebook_tracking_status, ''::text)) = '⚡SENT'::text
   or (
     exists (
       select
