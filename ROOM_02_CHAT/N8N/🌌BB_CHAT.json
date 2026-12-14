@@ -1,0 +1,1928 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -960,
+        -3120
+      ],
+      "id": "24c948ed-3321-46dd-8711-417545c6e526",
+      "name": "⏰SC_SEED_SINGTO"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "97c1f04e-4a24-4054-8824-e03c32bcfd73",
+                    "leftValue": "={{ $json.speaker }}",
+                    "rightValue": "customer",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "👧"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "4712eb00-8053-412c-acfd-199c52ba9ad4",
+                    "leftValue": "={{ $json.speaker }}",
+                    "rightValue": "page",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "😎"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        160,
+        -3120
+      ],
+      "id": "381d9367-98ec-47cc-afca-aca4877dc6ba",
+      "name": "⭐⭐🍁⭐⭐"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "🌈MILKY_WAY_xXx_TOKEN _PAGE",
+          "mode": "list",
+          "cachedResultName": "🌈MILKY_WAY_xXx_TOKEN _PAGE"
+        },
+        "limit": 10,
+        "where": {
+          "values": [
+            {
+              "column": "page_id",
+              "value": "103411062505149"
+            },
+            {
+              "column": "page_id",
+              "value": "1047257891810878"
+            },
+            {
+              "column": "page_id",
+              "value": "111414924711459"
+            },
+            {
+              "column": "page_id",
+              "value": "113923148350742"
+            },
+            {
+              "column": "page_id",
+              "value": "759648453900693"
+            }
+          ]
+        },
+        "combineConditions": "OR",
+        "sort": {
+          "values": []
+        },
+        "options": {}
+      },
+      "id": "69f3e42e-fb0b-49a7-adf1-642828827e39",
+      "name": "🌈MILKY_WAY_xXx_TOKEN _PAGE",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -736,
+        -3120
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "5A8yaaXZfbXTXCJf",
+          "name": "🍄BB_CHAT_20"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.page_id }}",
+                    "rightValue": "103411062505149",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "73b42243-207c-4d6d-ab23-42bd0da77453"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "🎀BBεїзเบอร์หนึ่งสโตร์"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "1c149872-b014-4ed1-aeb0-a02932f7cb21",
+                    "leftValue": "={{ $json.page_id }}",
+                    "rightValue": "113923148350742",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "🎶BB ↠ STORE"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "49bbdfe1-e5c5-4c89-85cd-93bb2d467940",
+                    "leftValue": "={{ $json.page_id }}",
+                    "rightValue": "111414924711459",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "🍇BBสโตร์."
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "99e96c82-a5ad-446c-bd6b-0a37ac94d01b",
+                    "leftValue": "={{ $json.page_id }}",
+                    "rightValue": "1047257891810878",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "💗Bb store๐"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "36991d3a-533a-484f-a5a4-e1ebb6b4f306",
+                    "leftValue": "={{ $json.page_id }}",
+                    "rightValue": "1064404466767377",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "เจ๊บี 🅱🅱"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "3b3bda6b-339b-46e3-9706-5981038965ba",
+                    "leftValue": "={{ $json.page_id }}",
+                    "rightValue": "1235719106287717",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "🛒ร้าน:เจ๊บี"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "bffceb01-bb0f-40b4-af00-9bab8b8d1c05",
+                    "leftValue": "={{ $json.page_id }}",
+                    "rightValue": "1032290633303246",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "💬ร้าน:เจ๊ B"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "4d3278c1-0baa-44c3-87c3-e503a1de3afe",
+                    "leftValue": "={{ $json.page_id }}",
+                    "rightValue": "759648453900693",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "♻️BB Thailand V.5"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "c6011c24-a5cb-4ed6-8e80-d33b1c354c8b",
+                    "leftValue": "={{ $json.page_id }}",
+                    "rightValue": "1601308569722066",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "🍄BBεїзเบอร์หนึ่งสโตร์"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -512,
+        -3232
+      ],
+      "id": "7fcf1500-866b-4dd7-98cb-76a4994b165c",
+      "name": "🚄SWITCH: 🌌BB_CHAT#DRAKSIDE"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ROOM2 · n8n Code node\n// NEW MESSAGE ALERT · compatible with CHAT MINIMAL V5\n\nfunction text(value) {\n  return String(value ?? \"\").trim();\n}\n\nreturn items\n  .filter(item => {\n    const row = item.json ?? {};\n    return text(row.speaker).toLowerCase() === \"customer\" && Boolean(text(row.message_id) || text(row.dedupe_key));\n  })\n  .map(item => {\n    const row = item.json ?? {};\n    const messageText = text(row.customer_message_text);\n    const messageKey = text(row.message_id) || text(row.dedupe_key);\n    const alertDedupeKey = `message|${text(row.page_id)}|${text(row.thread_id)}|${messageKey}`;\n\n    return {\n      json: {\n        dedupe_key: alertDedupeKey,\n        alert_type: \"new_message\",\n        page_name: row.page_name ?? null,\n        page_id: row.page_id ?? null,\n        thread_id: row.thread_id ?? null,\n        chat_link_key: row.chat_link_key ?? null,\n        facebook_name: row.facebook_name ?? row.customer_name ?? null,\n        preview: messageText.slice(0, 120),\n        order_number: null,\n        occurred_at: row.occurred_at ?? null,\n        alert_time_display: row.message_time_display ?? null,\n      },\n    };\n  });\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        -3216
+      ],
+      "id": "e5183651-2e0c-4956-be77-cd8f63521925",
+      "name": "💬 CUSTOMER_NEW_MESSAGE_COUNTER"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ROOM2 · n8n Code node\n// NEW ORDER ALERT · compatible with CHAT MINIMAL V5\n//\n// V5 ไม่มี time_th แล้ว:\n// - ใช้ occurred_at เป็นเวลาหลักสำหรับ sort/filter/order_number\n// - ใช้ message_time_display เป็นข้อความเวลาแสดงผล\n// - รองรับ time_th เก่าชั่วคราวเพื่อไม่ให้ข้อมูลจากแถว legacy หาย\n\nfunction text(value) {\n  return String(value ?? \"\").trim();\n}\n\nfunction parseLegacyThaiTime(value) {\n  const match = text(value).match(\n    /^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})\\s+(\\d{1,2}):(\\d{2}):(\\d{2})/\n  );\n  if (!match) return null;\n\n  const [, day, month, buddhistYear, hour, minute, second] = match;\n  const year = Number(buddhistYear) - 543;\n  // Bangkok is UTC+07:00. Convert legacy Thai wall-clock to an ISO instant.\n  const utcMs = Date.UTC(year, Number(month) - 1, Number(day), Number(hour) - 7, Number(minute), Number(second));\n  return Number.isFinite(utcMs) ? new Date(utcMs) : null;\n}\n\nfunction eventDate(row) {\n  const occurred = new Date(text(row.occurred_at));\n  if (Number.isFinite(occurred.getTime())) return occurred;\n  return parseLegacyThaiTime(row.time_th);\n}\n\nfunction bangkokParts(date) {\n  if (!(date instanceof Date) || !Number.isFinite(date.getTime())) return null;\n  const parts = new Intl.DateTimeFormat(\"en-GB\", {\n    timeZone: \"Asia/Bangkok\",\n    calendar: \"gregory\",\n    numberingSystem: \"latn\",\n    year: \"numeric\",\n    month: \"2-digit\",\n    day: \"2-digit\",\n    hour: \"2-digit\",\n    minute: \"2-digit\",\n    second: \"2-digit\",\n    hourCycle: \"h23\",\n  }).formatToParts(date);\n  const values = Object.fromEntries(parts.filter(part => part.type !== \"literal\").map(part => [part.type, part.value]));\n  return values;\n}\n\nfunction displayTime(row, date) {\n  const supplied = text(row.message_time_display);\n  if (supplied) return supplied;\n  const parts = bangkokParts(date);\n  return parts ? `${parts.day}/${parts.month}/${parts.year} ${parts.hour}:${parts.minute}:${parts.second}` : null;\n}\n\nfunction orderNumber(date) {\n  const parts = bangkokParts(date);\n  if (!parts) return null;\n  return `ORD_${parts.year}${parts.month}${parts.day}-${parts.hour}${parts.minute}${parts.second}`;\n}\n\nreturn $input.all()\n  .filter(item => {\n    const row = item.json ?? {};\n    if (text(row.speaker).toLowerCase() !== \"page\") return false;\n    const message = text(row.page_message_text);\n    return message.startsWith(\"🚨\") || message.startsWith(\"🍁\") || /^COD\\b/i.test(message);\n  })\n  .flatMap(item => {\n    const row = item.json ?? {};\n    const message = text(row.page_message_text);\n    const date = eventDate(row);\n    const number = orderNumber(date);\n    if (!date || !number) return [];\n// =========================================================================\n// PART 1: HELPER FUNCTION — สกัดเบอร์โทรจาก page_message_text (Zero-Inference)\n// =========================================================================\nfunction extractPhone(rawText) {\n  // 1. แปลงข้อความให้เป็น String ที่ปลอดภัย ป้องกันค่า null หรือ undefined\n  const str = String(rawText ?? '');\n  // 2. ถ้าข้อความว่างเปล่า ให้คืนค่า null ทันทีโดยไม่คาดเดา\n  if (!str) return null;\n\n  // 3. ลำดับความสำคัญที่ 1: ดึงตัวเลขหลังคำระบุเบอร์โทรหน้าบ้านโดยตรง (เช่น เบอร์: <number-example>)\n  const labeledMatch = str.match(/(?:เบอร์(?:โทร(?:ศัพท์)?)?|โทร|Tel|Phone)\\s*[:：\\-]?\\s*(0\\d[\\d\\s\\-]{7,11}\\d)/i);\n  // 4. หากเจอแพทเทิร์นที่มีป้ายกำกับ ให้ล้างขีดและช่องว่างออกให้เหลือตัวเลขล้วน\n  if (labeledMatch && labeledMatch[1]) {\n    // 5. ลบอักขระที่ไม่ใช่ตัวเลขออกจากกลุ่มตัวเลขที่จับได้\n    const cleanLabeled = labeledMatch[1].replace(/\\D/g, '');\n    // 6. ตรวจสอบความยาวเบอร์มือถือ/บ้านไทย (9 ถึง 10 หลัก และขึ้นต้นด้วย 0)\n    if (/^0\\d{8,9}$/.test(cleanLabeled)) return cleanLabeled;\n  }\n\n  // 7. ลำดับความสำคัญที่ 2: ดึงเบอร์มือถือไทยที่ขึ้นต้นด้วย 06, 08, 09 กรณีไม่มีคำว่า \"เบอร์:\" นำหน้า\n  const mobileMatch = str.match(/(?:^|[^\\d])(0[689]\\d[\\s\\-]?\\d{3}[\\s\\-]?\\d{4})(?:[^\\d]|$)/);\n  // 8. หากเจอเบอร์มือถือ 10 หลัก ให้ล้างขีดและช่องว่างออก\n  if (mobileMatch && mobileMatch[1]) {\n    // 9. คืนค่าเบอร์มือถือ 10 หลักล้วน\n    return mobileMatch[1].replace(/\\D/g, '');\n  }\n\n  // 10. ลำดับความสำคัญที่ 3: รองรับรูปแบบรหัสประเทศ +66 (เช่น +66882623488 -> <number-example>)\n  const intlMatch = str.match(/(?:\\+66|66)[\\s\\-]?([689]\\d[\\s\\-]?\\d{3}[\\s\\-]?\\d{4})(?:[^\\d]|$)/);\n  // 11. หากเจอรหัส +66 ให้แปลง 66 ด้านหน้าเป็น 0\n  if (intlMatch && intlMatch[1]) {\n    // 12. เติม 0 นำหน้าและล้างขีด/ช่องว่างออกทั้งหมด\n    return '0' + intlMatch[1].replace(/\\D/g, '');\n  }\n\n  // 13. หากไม่พบแพทเทิร์นเบอร์โทรที่ตรงเงื่อนไข ให้คืนค่า null\n  return null;\n}\n\n// =========================================================================\n// PART 2: FIELD MAPPING — จุดเสียบใช้งานใน .flatMap() (บรรทัดที่ 71–97)\n// =========================================================================\n// 1. ดึงข้อความต้นทางจากฟิลด์ page_message_text ตามโค้ดเดิม\n\n// 2. เรียกใช้ฟังก์ชัน extractPhone สกัดเบอร์จาก message ก่อน หากไม่มีค่อยใช้ row.phone\nconst phone = extractPhone(message) ?? text(row.phone) ?? null;\n\n// 3. นำตัวแปร phone ไปใส่ใน Object json (แทนที่บรรทัดที่ 91 เดิม)\n// phone: phone,\n  return [{\n  json: {\n    dedupe_key: `order|${text(row.page_id)}|${text(row.thread_id)}|${number}`,\n    order_number: number,\n    order_number_display: number,\n\n    page_id: text(row.page_id),\n    thread_id: text(row.thread_id),\n\n    // ฐานข้อมูลจะสร้าง chat_link_key เอง\n    chat_link_key: `${text(row.page_id)}_${text(row.thread_id)}`,\n\n    page_name: row.page_name ?? null,\n    facebook_name: row.facebook_name ?? row.customer_name ?? null,\n     phone: phone,\n \n    preview: message.slice(0, 3000),\n    message_time_display: displayTime(row, date),\n    order_time_display: displayTime(row, date),\n    occurred_at: date.toISOString(),\n\n  }\n}];\n  });\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        -3024
+      ],
+      "id": "cd945e1c-c7b5-4347-82f4-9dece8aee154",
+      "name": "📦 PAGE_ORDER_COUNTER"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "Cust_Chat⭐BINARY_xXx_STAR",
+          "mode": "list",
+          "cachedResultName": "Cust_Chat⭐BINARY_xXx_STAR"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "is_sent": false,
+            "has_attachment": false
+          },
+          "matchingColumns": [
+            "message_id"
+          ],
+          "schema": [
+            {
+              "id": "message_row_id",
+              "displayName": "message_row_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "page_id",
+              "displayName": "page_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "page_name",
+              "displayName": "page_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "portal_key",
+              "displayName": "portal_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "customer_id",
+              "displayName": "customer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "recipient_id",
+              "displayName": "recipient_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_name",
+              "displayName": "facebook_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "profile_picture_url",
+              "displayName": "profile_picture_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "dedupe_key",
+              "displayName": "dedupe_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "chat_link_key",
+              "displayName": "chat_link_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "tracking_number",
+              "displayName": "tracking_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "drakside_tracking_message",
+              "displayName": "drakside_tracking_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "parcel_status_emoji",
+              "displayName": "parcel_status_emoji",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "speaker",
+              "displayName": "speaker",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "is_sent",
+              "displayName": "is_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "occurred_at",
+              "displayName": "occurred_at",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "message_time_display",
+              "displayName": "message_time_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "has_attachment",
+              "displayName": "has_attachment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "attachment_type",
+              "displayName": "attachment_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "attachment_url",
+              "displayName": "attachment_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "attachment_urls",
+              "displayName": "attachment_urls",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "attachments_raw",
+              "displayName": "attachments_raw",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "customer_message_text",
+              "displayName": "customer_message_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "source_lane",
+              "displayName": "source_lane",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "sync_status",
+              "displayName": "sync_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "time_th",
+              "displayName": "time_th",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "customer_message_time_th",
+              "displayName": "customer_message_time_th",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "sticker_url",
+              "displayName": "sticker_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "shares_link",
+              "displayName": "shares_link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_message",
+              "displayName": "facebook_tracking_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_status",
+              "displayName": "facebook_tracking_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_sent_at",
+              "displayName": "facebook_tracking_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "3a620749-9c6c-4232-8fef-39529cd01695",
+      "name": "Cust_Chat⭐BINARY_xXx_STAR1",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        384,
+        -3216
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "5A8yaaXZfbXTXCJf",
+          "name": "🍄BB_CHAT_20"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "Pg_Chat⭐BINARY_xXx_STAR",
+          "mode": "list",
+          "cachedResultName": "Pg_Chat⭐BINARY_xXx_STAR"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "is_sent": false,
+            "has_attachment": false
+          },
+          "matchingColumns": [
+            "message_id"
+          ],
+          "schema": [
+            {
+              "id": "message_row_id",
+              "displayName": "message_row_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "page_id",
+              "displayName": "page_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "page_name",
+              "displayName": "page_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "portal_key",
+              "displayName": "portal_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "customer_id",
+              "displayName": "customer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "recipient_id",
+              "displayName": "recipient_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_name",
+              "displayName": "facebook_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "profile_picture_url",
+              "displayName": "profile_picture_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "dedupe_key",
+              "displayName": "dedupe_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "chat_link_key",
+              "displayName": "chat_link_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "tracking_number",
+              "displayName": "tracking_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "drakside_tracking_message",
+              "displayName": "drakside_tracking_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "parcel_status_emoji",
+              "displayName": "parcel_status_emoji",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "speaker",
+              "displayName": "speaker",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "is_sent",
+              "displayName": "is_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "occurred_at",
+              "displayName": "occurred_at",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "message_time_display",
+              "displayName": "message_time_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "has_attachment",
+              "displayName": "has_attachment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "attachment_type",
+              "displayName": "attachment_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "attachment_url",
+              "displayName": "attachment_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "attachment_urls",
+              "displayName": "attachment_urls",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "attachments_raw",
+              "displayName": "attachments_raw",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "page_message_text",
+              "displayName": "page_message_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "source_lane",
+              "displayName": "source_lane",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "sync_status",
+              "displayName": "sync_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "time_th",
+              "displayName": "time_th",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "page_message_time_th",
+              "displayName": "page_message_time_th",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "sticker_url",
+              "displayName": "sticker_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "shares_link",
+              "displayName": "shares_link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_message",
+              "displayName": "facebook_tracking_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_status",
+              "displayName": "facebook_tracking_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_sent_at",
+              "displayName": "facebook_tracking_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "bdb3c14d-2a73-4cc2-b330-a35c3430a716",
+      "name": "Pg_Chat⭐BINARY_xXx_STAR1",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        384,
+        -3024
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "5A8yaaXZfbXTXCJf",
+          "name": "🍄BB_CHAT_20"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "inbox_alerts",
+          "mode": "list",
+          "cachedResultName": "inbox_alerts"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "alert_id": 0
+          },
+          "matchingColumns": [
+            "chat_link_key"
+          ],
+          "schema": [
+            {
+              "id": "alert_id",
+              "displayName": "alert_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dedupe_key",
+              "displayName": "dedupe_key",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "alert_type",
+              "displayName": "alert_type",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "page_id",
+              "displayName": "page_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "facebook_name",
+              "displayName": "facebook_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "preview",
+              "displayName": "preview",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "order_number",
+              "displayName": "order_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "occurred_at",
+              "displayName": "occurred_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "alert_time_display",
+              "displayName": "alert_time_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "page_name",
+              "displayName": "page_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "chat_link_key",
+              "displayName": "chat_link_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "d11b8edd-7b25-47af-b50c-480ee762bbfa",
+      "name": "inbox_alerts3",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        832,
+        -3216
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "5A8yaaXZfbXTXCJf",
+          "name": "🍄BB_CHAT_20"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "chat_order_inbox_current",
+          "mode": "list",
+          "cachedResultName": "chat_order_inbox_current"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "is_open": false,
+            "is_archived": false
+          },
+          "matchingColumns": [
+            "chat_link_key"
+          ],
+          "schema": [
+            {
+              "id": "order_inbox_id",
+              "displayName": "order_inbox_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dedupe_key",
+              "displayName": "dedupe_key",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "order_number",
+              "displayName": "order_number",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "page_id",
+              "displayName": "page_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "chat_link_key",
+              "displayName": "chat_link_key",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "page_name",
+              "displayName": "page_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "facebook_name",
+              "displayName": "facebook_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "preview",
+              "displayName": "preview",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "order_number_display",
+              "displayName": "order_number_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "order_time",
+              "displayName": "order_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "order_time_display",
+              "displayName": "order_time_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "cod_amount",
+              "displayName": "cod_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "shipping_carrier",
+              "displayName": "shipping_carrier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "tracking_number",
+              "displayName": "tracking_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "drakside_tracking_message",
+              "displayName": "drakside_tracking_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "facebook_tracking_message",
+              "displayName": "facebook_tracking_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "parcel_status_emoji",
+              "displayName": "parcel_status_emoji",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "order_status",
+              "displayName": "order_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "is_open",
+              "displayName": "is_open",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "is_archived",
+              "displayName": "is_archived",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "occurred_at",
+              "displayName": "occurred_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "first_seen_at",
+              "displayName": "first_seen_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "last_seen_at",
+              "displayName": "last_seen_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "facebook_tracking_status",
+              "displayName": "facebook_tracking_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "facebook_tracking_sent_at",
+              "displayName": "facebook_tracking_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "message_time_display",
+              "displayName": "message_time_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "bfb61a8d-b185-4016-9e83-f0e98777c13f",
+      "name": "chat_order_inbox_current",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        832,
+        -3024
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "5A8yaaXZfbXTXCJf",
+          "name": "🍄BB_CHAT_20"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v26.0/{{ $json.page_id }}/conversations?fields=id,updated_time,message_count,unread_count,participants{id,name,picture},can_reply,messages.limit(15){id,message,created_time,from{id,name},is_echo,attachments{id,mime_type,name,file_url,image_data{url,preview_url,image_type,render_as_sticker},video_data{url,preview_url}},shares{name,link},sticker}\n",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "50"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $json.access_token }}"
+            }
+          ]
+        },
+        "options": {
+          "allowUnauthorizedCerts": false
+        }
+      },
+      "id": "8f7819be-9083-446c-85fe-fc6465adcfcb",
+      "name": "🌌HERMES_DATA_JOURNEY2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -288,
+        -3120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// =========================================================================\n// PART 1: CONFIG & LOOKBACK WINDOW — ตั้งค่าช่วงวันดึงประวัติย้อนหลัง\n// =========================================================================\n// 1. จำนวนวันย้อนหลัง (เปลี่ยนเป็น 30 หรือ 60 เพื่อดึงย้อนหลังลึก / ตั้งเป็น 0 เพื่อดึงทั้งหมดโดยไม่ตัดวัน)\nconst DAYS_LOOKBACK = 1;\n// 2. รายชื่อเพจและรหัส Portal ของระบบ (คุมทั้ง 9 เพจหลัก)\nconst PAGE_CONFIG = [\n  { page_id: \"103411062505149\", page_name: \"🎀BBεїзเบอร์หนึ่งสโตร์\", portal_key: \"BB_01\" },\n  { page_id: \"113923148350742\", page_name: \"🎶BB ↠ STORE\", portal_key: \"BB_02\" },\n  { page_id: \"111414924711459\", page_name: \"🍇BBสโตร์.\", portal_key: \"BB_03\" },\n  { page_id: \"1047257891810878\", page_name: \"💗Bb store๐\", portal_key: \"BB_04\" },\n  { page_id: \"1064404466767377\", page_name: \"เจ๊บี 🅱🅱\", portal_key: \"BB_05\" },\n  { page_id: \"1235719106287717\", page_name: \"🛒ร้าน:เจ๊บี\", portal_key: \"BB_06\" },\n  { page_id: \"1032290633303246\", page_name: \"💬ร้าน:เจ๊ B\", portal_key: \"BB_07\" },\n  { page_id: \"759648453900693\", page_name: \"♻️BB Thailand V.5\", portal_key: \"BB_08\" },\n  { page_id: \"1601308569722066\", page_name: \"🍄BBεїзเบอร์หนึ่งสโตร์\", portal_key: \"BB_09\" },\n];\n// 3. สร้าง Map ค้นหาข้อมูลเพจจาก page_id แบบ O(1)\nconst PAGE_MAP = new Map(PAGE_CONFIG.map(page => [page.page_id, page]));\n\n// =========================================================================\n// PART 2: TEXT & TIME HELPERS — จัดการข้อความ เวลา และสื่อแนบ\n// =========================================================================\n// 4. ทำความสะอาดข้อความ ลบอักขระซ่อน (zero-width) และตัดช่องว่างหัวท้าย\nfunction text(value) {\n  return String(value ?? \"\").replace(/[\\u200B-\\u200D\\uFEFF]/gu, \"\").trim();\n}\n\n// 5. คืนค่าข้อความแรกที่ไม่ว่างจากรายการที่ส่งเข้ามา\nfunction firstText(...values) {\n  for (const value of values) {\n    const result = text(value);\n    if (result) return result;\n  }\n  return \"\";\n}\n\n// 6. แปลงเวลาข้อความเป็น timestamp (มิลลิวินาที) หากแปลงไม่ได้คืนค่า null\nfunction messageTime(message) {\n  const raw = message?.created_time ?? message?.time ?? message?.timestamp;\n  const ms = raw instanceof Date ? raw.getTime() : Date.parse(String(raw ?? \"\"));\n  return Number.isFinite(ms) ? ms : null;\n}\n\n// 7. จัดรูปแบบเวลาแสดงผลสั้น (วันนี้โชว์ HH:mm / วันอื่นโชว์ DD/MM HH:mm) โซนเวลาไทย\nfunction thaiDisplay(ms) {\n  if (!Number.isFinite(ms)) return \"\";\n  const date = new Date(ms);\n  const now = new Date();\n  const options = { timeZone: \"Asia/Bangkok\", hour12: false };\n  const clock = date.toLocaleTimeString(\"en-GB\", options).slice(0, 5);\n  const sameDay = date.toLocaleDateString(\"en-US\", options) === now.toLocaleDateString(\"en-US\", options);\n  if (sameDay) return clock;\n  const day = date.toLocaleDateString(\"en-US\", { ...options, day: \"2-digit\" });\n  const month = date.toLocaleDateString(\"en-US\", { ...options, month: \"2-digit\" });\n  return `${day}/${month} ${clock}`;\n}\n\n// 8. จัดรูปแบบเวลาเต็มแบบ พ.ศ. โซนเวลา Asia/Bangkok (DD/MM/YYYY HH:mm:ss)\nfunction thaiFullDisplay(ms) {\n  if (!Number.isFinite(ms)) return \"\";\n  const date = new Date(ms);\n  const parts = new Intl.DateTimeFormat(\"en-GB\", {\n    timeZone: \"Asia/Bangkok\",\n    day: \"2-digit\",\n    month: \"2-digit\",\n    year: \"numeric\",\n    hour: \"2-digit\",\n    minute: \"2-digit\",\n    second: \"2-digit\",\n    hourCycle: \"h23\",\n  }).formatToParts(date);\n  const value = Object.fromEntries(parts.map(part => [part.type, part.value]));\n  return `${value.day}/${value.month}/${Number(value.year) + 543} ${value.hour}:${value.minute}:${value.second}`;\n}\n\n// 9. ดึงลิงก์รูปโปรไฟล์จากออบเจกต์ผู้ส่งหรือห้องสนทนา\nfunction profileUrl(value) {\n  if (!value || typeof value !== \"object\") return \"\";\n  const row = value;\n  const direct = [row.profile_picture_url, row.profile_pic, row.avatar_url, row.picture_url]\n    .map(text)\n    .find(url => /^https?:\\/\\//i.test(url));\n  if (direct) return direct;\n  const nested = row.picture?.data?.url ?? row.picture?.url;\n  return /^https?:\\/\\//i.test(text(nested)) ? text(nested) : \"\";\n}\n\n// 10. รวบรวมไฟล์แนบ รูปภาพ แชร์ และสติกเกอร์จากข้อความ\nfunction attachments(message) {\n  const rawAttachments = message?.attachments?.data ?? message?.attachments ?? [];\n  const rawShares = message?.shares?.data ?? message?.shares ?? [];\n  const rawSticker = message?.sticker ?? null;\n  const urls = [];\n  const raw = [];\n  let type = null;\n\n  for (const attachment of Array.isArray(rawAttachments) ? rawAttachments : []) {\n    const url = firstText(\n      attachment?.image_data?.url,\n      attachment?.image_data?.preview_url,\n      attachment?.file_url,\n      attachment?.payload?.url,\n      attachment?.url,\n      attachment?.media?.image?.url,\n    );\n    const attachmentType = firstText(attachment?.mime_type, attachment?.type) || \"image\";\n    type = attachmentType;\n    if (url) urls.push(url);\n    raw.push({ type: attachmentType, url: url || null, name: text(attachment?.name) || null, id: text(attachment?.id) || null });\n  }\n\n  for (const share of Array.isArray(rawShares) ? rawShares : []) {\n    const url = firstText(share?.link, share?.url, share?.media?.image?.url);\n    if (url) urls.push(url);\n    raw.push({ type: \"share\", url: url || null, name: text(share?.title) || null, id: text(share?.id) || null });\n    type = type || \"share\";\n  }\n\n  if (rawSticker) {\n    const url = firstText(rawSticker?.image_data?.url, rawSticker?.url, rawSticker?.sticker_url);\n    if (url) urls.push(url);\n    raw.push({ type: \"sticker\", url: url || null, name: null, id: text(rawSticker?.id) || null });\n    type = \"sticker\";\n  }\n\n  return {\n    has: raw.length > 0 || urls.length > 0,\n    type: type || null,\n    urls: [...new Set(urls)],\n    raw,\n  };\n}\n\n// =========================================================================\n// PART 3: CONVERSATION & CUSTOMER PARSER — แยกห้องแชทและข้อมูลลูกค้า\n// =========================================================================\n// 11. แปลง payload ให้เป็นลิสต์ห้องสนทนาที่พร้อมวนลูป\nfunction conversationList(payload) {\n  if (Array.isArray(payload?.data)) return payload.data;\n  if (payload?.id && payload?.messages) return [payload];\n  return Array.isArray(payload) ? payload : [];\n}\n\n// 12. สกัดข้อมูลลูกค้า (ID, ชื่อ, รูปโปรไฟล์) โดยไม่เลือก ID ของเพจ\nfunction participantInfo(conversation, page) {\n  const participants = conversation?.participants?.data ?? conversation?.participants ?? [];\n  const customer = participants.find(person => text(person?.id) && text(person?.id) !== page.page_id) ?? {};\n  return {\n    customer,\n    customerId: text(customer?.id) || text(conversation?.customer_id) || text(conversation?.recipient_id),\n    customerName: firstText(customer?.name, conversation?.customer_name, conversation?.facebook_name) || \"ไม่ระบุชื่อ\",\n    profilePictureUrl: profileUrl(customer) || profileUrl(conversation),\n  };\n}\n\n// =========================================================================\n// PART 4: MAIN STREAM ENGINE — กรองช่วงวัน เรียงลำดับ และสร้างแถวส่งออก\n// =========================================================================\n// 13. คำนวณจุดตัดเวลา (หาก DAYS_LOOKBACK <= 0 จะตั้งเป็น -Infinity เพื่อไม่ตัดวันเก่า)\nconst cutoffMs = DAYS_LOOKBACK > 0\n  ? Date.now() - DAYS_LOOKBACK * 24 * 60 * 60 * 1000\n  : -Infinity;\nconst output = [];\nconst seen = new Set();\n\n// 14. วนลูปข้อมูลขาเข้าทั้งหมดจากโหนดก่อนหน้า\nfor (const item of $input.all()) {\n  const payload = item.json ?? {};\n  // 15. วนลูปแต่ละห้องสนทนาใน payload\n  for (const conversation of conversationList(payload)) {\n    const conversationId = text(conversation?.id ?? conversation?.thread_id);\n    if (!conversationId) continue;\n\n    // 16. ตรวจสอบว่าห้องนี้เป็นของเพจใน PAGE_CONFIG หรือไม่\n    const participants = conversation?.participants?.data ?? conversation?.participants ?? [];\n    const page = participants\n      .map(participant => PAGE_MAP.get(text(participant?.id)))\n      .find(Boolean);\n    if (!page) continue;\n\n    // 17. ดึงข้อความทั้งหมดในห้องและกรองตาม cutoffMs ก่อน sort เพื่อลดภาระ CPU\n    const recentMessages = (Array.isArray(conversation?.messages?.data)\n      ? conversation.messages.data\n      : Array.isArray(conversation?.messages) ? conversation.messages : [])\n      .map((message, index) => ({ message, index, ms: messageTime(message) }))\n      .filter(entry => entry.ms !== null && entry.ms >= cutoffMs)\n      .sort((a, b) => (b.ms - a.ms) || (b.index - a.index));\n\n    // 18. ข้ามห้องที่ไม่มีข้อความในช่วงเวลาที่กำหนด\n    if (!recentMessages.length) continue;\n\n    // 19. เตรียมข้อมูลลูกค้าและฟิลด์ติดตามสถานะระดับห้อง/payload\n    const person = participantInfo(conversation, page);\n    const customerName = person.customerName;\n    const phone = firstText(conversation?.phone, payload?.phone, person.customer?.phone);\n    const trackingNumber = firstText(conversation?.tracking_number, payload?.tracking_number);\n    const trackingMessage = firstText(conversation?.drakside_tracking_message, payload?.drakside_tracking_message);\n    const parcelStatusEmoji = firstText(conversation?.parcel_status_emoji, payload?.parcel_status_emoji) || null;\n\n    // 20. วนลูปสร้างแถวข้อมูลสำหรับแต่ละข้อความที่ผ่านเกณฑ์\n    for (const entry of recentMessages) {\n      const message = entry.message;\n      const senderId = text(message?.from?.id);\n      const isPage = senderId === page.page_id || message?.is_echo === true;\n      const messageId = firstText(message?.message_id, message?.id) || `generated:${page.page_id}:${conversationId}:${entry.ms}:${entry.index}`;\n      const dedupeKey = `${page.page_id}|${conversationId}|${messageId}`;\n      const seenKey = `${page.page_id}|${conversationId}|${dedupeKey}`;\n      if (seen.has(seenKey)) continue;\n      seen.add(seenKey);\n\n      const media = attachments(message);\n      const messageText = firstText(message?.message, message?.text);\n      const displayText = messageText || (media.type === \"sticker\" ? \"[สติกเกอร์]\" : media.has ? \"[รูปภาพ]\" : \"\");\n      const chatLinkKey = `${page.page_id}_${conversationId}`;\n      const occurredAt = new Date(entry.ms).toISOString();\n      const timeTh = thaiFullDisplay(entry.ms);\n\n      // 21. ประกอบออบเจกต์แถวข้อมูลส่งต่อไปยังโหนดบันทึก/upsert\n      const row = {\n        page_id: page.page_id,\n        page_name: page.page_name,\n        portal_key: page.portal_key,\n        thread_id: conversationId,\n        customer_id: person.customerId || null,\n        customer_name: customerName,\n        recipient_id: person.customerId || null,\n        facebook_name: customerName,\n        profile_picture_url: person.profilePictureUrl || null,\n        phone: phone || null,\n        message_id: messageId,\n        dedupe_key: dedupeKey,\n        chat_link_key: chatLinkKey,\n        tracking_number: trackingNumber || null,\n        drakside_tracking_message: trackingMessage || null,\n        parcel_status_emoji: parcelStatusEmoji,\n        speaker: isPage ? \"page\" : \"customer\",\n        is_sent: isPage,\n        time: occurredAt,\n        occurred_at: occurredAt,\n        time_th: timeTh,\n        message_time_display: thaiDisplay(entry.ms),\n        has_attachment: media.has,\n        attachment_type: media.type,\n        attachment_url: media.urls[0] || null,\n        attachment_urls: JSON.stringify(media.urls),\n        attachments_raw: JSON.stringify(media.raw),\n        ...(isPage\n          ? { page_message_text: displayText, page_message_time_th: timeTh }\n          : { customer_message_text: displayText, customer_message_time_th: timeTh }),\n        source_lane: \"🌌BB_CHAT\",\n        sync_status: \"READY_TO_SAVE\",\n      };\n      output.push({ json: row });\n    }\n  }\n}\n\n// 22. คืนรายการข้อความทั้งหมดที่ผ่านการคัดกรอง\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        -3120
+      ],
+      "id": "d9995bf3-e275-48aa-873e-51ba04ce2bf8",
+      "name": "🎯 MASTER PURE PASS-THROUGH CHAT ENGINE V4.3 (DATE CUTOFF FILTER)1"
+    }
+  ],
+  "connections": {
+    "⏰SC_SEED_SINGTO": {
+      "main": [
+        [
+          {
+            "node": "🌈MILKY_WAY_xXx_TOKEN _PAGE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "⭐⭐🍁⭐⭐": {
+      "main": [
+        [
+          {
+            "node": "Cust_Chat⭐BINARY_xXx_STAR1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pg_Chat⭐BINARY_xXx_STAR1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🌈MILKY_WAY_xXx_TOKEN _PAGE": {
+      "main": [
+        [
+          {
+            "node": "🚄SWITCH: 🌌BB_CHAT#DRAKSIDE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🚄SWITCH: 🌌BB_CHAT#DRAKSIDE": {
+      "main": [
+        [
+          {
+            "node": "🌌HERMES_DATA_JOURNEY2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🌌HERMES_DATA_JOURNEY2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🌌HERMES_DATA_JOURNEY2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🌌HERMES_DATA_JOURNEY2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🌌HERMES_DATA_JOURNEY2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🌌HERMES_DATA_JOURNEY2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🌌HERMES_DATA_JOURNEY2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🌌HERMES_DATA_JOURNEY2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🌌HERMES_DATA_JOURNEY2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "💬 CUSTOMER_NEW_MESSAGE_COUNTER": {
+      "main": [
+        [
+          {
+            "node": "inbox_alerts3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📦 PAGE_ORDER_COUNTER": {
+      "main": [
+        [
+          {
+            "node": "chat_order_inbox_current",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cust_Chat⭐BINARY_xXx_STAR1": {
+      "main": [
+        [
+          {
+            "node": "💬 CUSTOMER_NEW_MESSAGE_COUNTER",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pg_Chat⭐BINARY_xXx_STAR1": {
+      "main": [
+        [
+          {
+            "node": "📦 PAGE_ORDER_COUNTER",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🌌HERMES_DATA_JOURNEY2": {
+      "main": [
+        [
+          {
+            "node": "🎯 MASTER PURE PASS-THROUGH CHAT ENGINE V4.3 (DATE CUTOFF FILTER)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🎯 MASTER PURE PASS-THROUGH CHAT ENGINE V4.3 (DATE CUTOFF FILTER)1": {
+      "main": [
+        [
+          {
+            "node": "⭐⭐🍁⭐⭐",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f4fcccb61c84d5d75854e90735e6c1d4dc7f96a459bba4b39bf25fd07d0f4e26"
+  }
+}

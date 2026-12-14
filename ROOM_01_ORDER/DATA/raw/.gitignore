@@ -1,4 +1,0 @@
-# Keep raw order/customer data local; this repository is public.
-*
-!.gitignore
-!.gitkeep
