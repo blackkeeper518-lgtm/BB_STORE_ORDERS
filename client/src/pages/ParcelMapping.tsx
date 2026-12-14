@@ -50,6 +50,7 @@ type ParcelMappingRow = {
   drakside_tracking_message?: string | null;
   facebook_tracking_status?: string | null;
   parcel_status_emoji?: string | null;
+  parcel_queue_source?: string | null;
   customer_message_time_th?: string | null;
   customer_latest_message?: string | null;
   page_latest_message?: string | null;
@@ -75,12 +76,6 @@ function parseDate(value: unknown) {
   const timestamp = Date.parse(clean(value));
   return Number.isFinite(timestamp) ? timestamp : null;
 }
-function hasFacebookSentEvidence(row: ParcelMappingRow) {
-  const status = clean(row.facebook_tracking_status).toUpperCase();
-  const message = messageToCopy(row);
-  return status.includes("⚡SENT")
-    || /^\s*📌📣/.test(message);
-}
 function ageHours(row: ParcelMappingRow) {
   const timestamp = parseDate(row.pickup_date);
   return timestamp == null
@@ -88,10 +83,9 @@ function ageHours(row: ParcelMappingRow) {
     : Math.max(0, (Date.now() - timestamp) / 36e5);
 }
 function isSent(row: ParcelMappingRow) {
-  // The status/header is the contract. Do not infer sent merely from a
-  // tracking number and a copied message; that leaves yesterday's repaired
-  // rows stuck in the queue.
-  return hasFacebookSentEvidence(row);
+  // Membership in DEAD is the sent signal; don't infer it from master-table
+  // status fields or message text.
+  return clean(row.parcel_queue_source).toUpperCase() === "DEAD";
 }
 function asBool(value: unknown) {
   return value === true || value === "true" || value === 1 || value === "1";
@@ -100,18 +94,15 @@ function isMobileDevice() {
   return typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 }
 function parcelStatusEmoji(row: ParcelMappingRow) {
-  // The live signal is carried by facebook_tracking_status (🟢/🟡/🔴/⚡SENT).
-  // parcel_status_emoji remains a compatibility fallback for older rows.
-  return clean(row.facebook_tracking_status) || clean(row.parcel_status_emoji);
+  // ROGUE projects parcel_status_emoji from parcels; use that field directly.
+  return clean(row.parcel_status_emoji);
 }
 function orbitLane(row: ParcelMappingRow): OrbitLane {
+  if (isSent(row)) return "sent";
   const status = parcelStatusEmoji(row);
-  // Queue colour belongs to parcel_status_emoji. facebook_tracking_status is
-  // only the Facebook delivery proof and must not repaint an active queue.
   if (status.includes("🔴")) return "expired";
   if (status.includes("🟡")) return "send";
   if (status.includes("🟢")) return "waiting";
-  if (isSent(row)) return "sent";
   if (!clean(row.customer_message_time_th || row.customer_latest_message)) return "waiting";
   return "send";
 }
@@ -120,7 +111,7 @@ function orbitMeta(lane: OrbitLane) {
     waiting: { icon: "🛰️", label: "WAITING ORBIT", sub: "ยังไม่พบสัญญาณลูกค้า", color: "border-violet-300/25 bg-violet-300/[.06] text-violet-100" },
     send: { icon: "🚀", label: "SEND GATE", sub: "พร้อมส่งตามหน้าต่างแชท", color: "border-emerald-300/25 bg-emerald-300/[.06] text-emerald-100" },
     expired: { icon: "🕳️", label: "EXPIRED VAULT", sub: "เกินหน้าต่างส่ง", color: "border-amber-300/25 bg-amber-300/[.06] text-amber-100" },
-    sent: { icon: "⚡", label: "⚡SENT", sub: "FACEBOOK TRACKING CONFIRMED", color: "border-fuchsia-300/25 bg-fuchsia-300/[.06] text-fuchsia-100" },
+    sent: { icon: "⚡", label: "⚡SENT", sub: "รายการส่งแล้วจาก DEAD", color: "border-fuchsia-300/25 bg-fuchsia-300/[.06] text-fuchsia-100" },
   }[lane];
 }
 function rowStatus(row: ParcelMappingRow): QueueFilter {
@@ -136,12 +127,6 @@ function rowStatus(row: ParcelMappingRow): QueueFilter {
 }
 function messageToCopy(row: ParcelMappingRow) {
   return clean(row.facebook_tracking_message) || clean(row.drakside_tracking_message);
-}
-function parcelRoomKey(row: ParcelMappingRow) {
-  const pageId = clean(row.page_id);
-  const threadId = clean(row.thread_id || row.threadId);
-  if (pageId && threadId) return `room:${pageId}:${threadId}`;
-  return `person:${clean(row.recipient_id) || clean(row.matched_phone) || clean(row.customer_name || row.recipient_name) || clean(row.tracking_number)}`;
 }
 function statusMeta(status: QueueFilter) {
   return {
@@ -193,18 +178,49 @@ export default function ParcelMapping() {
     retry: false,
     staleTime: 15_000,
   });
-  const queueData = serverQueueQuery.data ?? browserQueueQuery.data;
+  const serverSentQueueQuery = trpc.parcels.mappingQueue.useQuery(
+    { status: "sent", limit: 300 },
+    { retry: false, staleTime: 15_000 },
+  );
+  const browserSentQueueQuery = useQuery({
+    queryKey: ["parcel-mapping-sent-browser-fallback", activeProject],
+    queryFn: () => readParcelMappingQueue("sent", 300),
+    enabled: serverSentQueueQuery.isError,
+    retry: false,
+    staleTime: 15_000,
+  });
+  const activeQueueData = serverQueueQuery.data ?? browserQueueQuery.data;
+  const sentQueueData = serverSentQueueQuery.data ?? browserSentQueueQuery.data;
+  const queueData = activeQueueData || sentQueueData
+    ? [
+        ...(activeQueueData ?? []).map(row => ({
+          ...row,
+          parcel_queue_source: row.parcel_queue_source
+            ?? (row.source_lane === "ROOM_3_PUBLIC_PARCELS" ? "PUBLIC_PARCELS" : "ROGUE"),
+        })),
+        ...(sentQueueData ?? []).map(row => ({ ...row, parcel_queue_source: row.parcel_queue_source ?? "DEAD" })),
+      ]
+    : undefined;
+  const activeQueueError = browserQueueQuery.error ?? serverQueueQuery.error;
+  const sentQueueError = browserSentQueueQuery.error ?? serverSentQueueQuery.error;
   const queueQuery = {
     data: queueData,
-    dataUpdatedAt: serverQueueQuery.dataUpdatedAt || browserQueueQuery.dataUpdatedAt,
-    error: browserQueueQuery.error ?? serverQueueQuery.error,
-    isError: !queueData && Boolean(browserQueueQuery.error ?? serverQueueQuery.error),
-    isFetching: serverQueueQuery.isFetching || browserQueueQuery.isFetching,
-    isLoading: serverQueueQuery.isLoading || (serverQueueQuery.isError && browserQueueQuery.isLoading),
+    dataUpdatedAt: Math.max(serverQueueQuery.dataUpdatedAt, browserQueueQuery.dataUpdatedAt, serverSentQueueQuery.dataUpdatedAt, browserSentQueueQuery.dataUpdatedAt),
+    error: activeQueueError ?? sentQueueError,
+    isError: Boolean((!activeQueueData && activeQueueError) || (!sentQueueData && sentQueueError)),
+    isFetching: serverQueueQuery.isFetching || browserQueueQuery.isFetching || serverSentQueueQuery.isFetching || browserSentQueueQuery.isFetching,
+    isLoading: serverQueueQuery.isLoading
+      || serverSentQueueQuery.isLoading
+      || (serverQueueQuery.isError && browserQueueQuery.isLoading)
+      || (serverSentQueueQuery.isError && browserSentQueueQuery.isLoading),
     refetch: async () => {
-      const serverResult = await serverQueueQuery.refetch();
-      if (serverResult.isError) await browserQueueQuery.refetch();
-      return serverResult;
+      const [activeResult, sentResult] = await Promise.all([
+        serverQueueQuery.refetch(),
+        serverSentQueueQuery.refetch(),
+      ]);
+      if (activeResult.isError) await browserQueueQuery.refetch();
+      if (sentResult.isError) await browserSentQueueQuery.refetch();
+      return activeResult;
     },
   };
   const rows = useMemo(
@@ -212,11 +228,7 @@ export default function ParcelMapping() {
     [queueQuery.data]
   );
   const sentPeopleCount = useMemo(() => {
-    const sentRooms = new Set<string>();
-    for (const row of rows) {
-      if (isSent(row)) sentRooms.add(parcelRoomKey(row));
-    }
-    return sentRooms.size;
+    return rows.filter(isSent).length;
   }, [rows]);
   const visibleRows = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -507,7 +519,7 @@ export default function ParcelMapping() {
                         {isSent(row) ? "⚡SENT" : `${meta.icon} ${meta.label}`}
                         {age != null && status !== "sent" ? ` · ${age.toFixed(1)} ชม.` : ""}
                       </Badge>
-                      {isSent(row) ? <span className="font-mono text-[8px] tracking-[.12em] text-fuchsia-200/65">TRACKING SIGNAL CONFIRMED</span> : null}
+                      {isSent(row) ? <span className="font-mono text-[8px] tracking-[.12em] text-fuchsia-200/65">SOURCE · DEAD VIEW</span> : null}
                     </div>
                   </div>
                   <div className="mt-2 grid gap-1.5 rounded-xl border border-white/10 bg-slate-950/45 p-2.5 text-xs shadow-[inset_0_0_18px_rgba(148,163,184,.035)] sm:grid-cols-2">

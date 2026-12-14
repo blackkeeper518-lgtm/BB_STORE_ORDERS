@@ -126,7 +126,7 @@ create table public."xXx_🧿RDERCONTROL_xXx" (
 
 create index IF not exists x_xx_ordercontrol_thread_idx on public."xXx_🧿RDERCONTROL_xXx" using btree (page_id, "threadId") TABLESPACE pg_default;
 
-create view public."🦅ROGUE_xXx_SHIPPINGz"
+create or replace view public."🦅ROGUE_xXx_SHIPPINGz"
 with
   (security_invoker = on) as
 select distinct
@@ -157,7 +157,7 @@ select distinct
   bb.page_message_text,
   bb.cod_amount,
   p.address as parcel_address,
-  bb.parcel_status_emoji,
+  p.parcel_status_emoji as parcel_status_emoji,
   COALESCE(
     NULLIF(btrim(bb.facebook_tracking_status), ''::text),
     NULLIF(btrim(p.facebook_tracking_status), ''::text)

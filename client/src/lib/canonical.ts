@@ -997,11 +997,11 @@ export async function readParcelMappingQueue(status: "all" | "sent" = "all", lim
   const safeLimit = Math.max(1, Math.min(limit, 5000));
   const activeData = status === "sent" ? { data: [], error: null } : (await api.from("🦅ROGUE_xXx_SHIPPINGz").select("*").limit(safeLimit));
   if ("error" in activeData && activeData.error) fail(activeData.error);
-  const sent = status === "all" || status === "sent" ? await api.from("📓DEAD_xXx_NOTE").select("*").limit(safeLimit) : { data: [], error: null };
+  const sent = status === "sent" ? await api.from("📓DEAD_xXx_NOTE").select("*").limit(safeLimit) : { data: [], error: null };
   if (sent.error) fail(sent.error);
-  // DEAD is read first so sent history remains visually distinct, but do not
-  // dedupe: one chat can legitimately have separate daily orders and one
-  // tracking number belongs to one order/day in this contract.
+  // ROGUE supplies active queue rows; DEAD is queried only for sent history.
+  // Do not dedupe: one chat can legitimately have separate daily orders and
+  // one tracking number belongs to one order/day in this contract.
   const rows = [
     ...(sent.data ?? []).map((row: any) => ({ ...row, parcel_queue_source: "DEAD" })),
     ...( "data" in activeData ? (activeData.data ?? []) : [] ).map((row: any) => ({ ...row, parcel_queue_source: "ROGUE" })),
