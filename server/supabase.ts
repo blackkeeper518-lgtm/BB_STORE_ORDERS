@@ -1018,13 +1018,21 @@ export async function recordOutgoingChatMessage(input: { portalKey?: string; cha
   }
 }
 export async function fetchParcelMappingQueue(input: { status: "all" | "sent"; limit: number; offset?: number }) {
-  // These are quoted PostgreSQL relation names; keep the space after the emoji.
+  // These are the exact PostgreSQL relation names; the emoji is part of each identifier.
   // n8n owns the pipeline mutations. This room only reads the queue and history.
   const activeView = encodeURIComponent("🦅ROGUE_xXx_SHIPPINGz");
   const sentView = encodeURIComponent("📓DEAD_xXx_NOTE");
   const importedParcels = encodeURIComponent("parcels");
+  const rogueSelect = [
+    "upsert_key", "parcel_row_id", "chat_link_key", "express_send_route", "facebook_name", "thread_id", "time_th",
+    "customer_id", "order_date", "order_time", "order_time_display", "page_id", "page_name", "order_number", "phone",
+    "phone_number", "extracted_phone", "original", "message_id", "customer_latest_message", "customer_message_time_th",
+    "customer_message_text", "page_latest_message", "page_message_time_th", "page_message_text", "cod_amount", "parcel_address",
+    "parcel_status_emoji", "facebook_tracking_status", "facebook_tracking_sent_at", "facebook_tracking_message",
+    "drakside_tracking_message", "tracking_number", "pickup_date",
+  ].join(",");
   const offset = Math.max(0, Math.trunc(input.offset ?? 0));
-  const activeQuery = new URLSearchParams({ select: "*", limit: String(input.limit), offset: String(offset) }).toString();
+  const activeQuery = new URLSearchParams({ select: rogueSelect, limit: String(input.limit), offset: String(offset) }).toString();
   const sentQuery = new URLSearchParams({
     select: "*",
     order: "facebook_tracking_sent_at.desc.nullslast,created_at.desc.nullslast,upsert_key.asc",

@@ -26,8 +26,13 @@ type OrbitLane = "waiting" | "send" | "expired" | "sent";
 type ParcelMappingRow = {
   message_id?: string | null;
   recipient_id?: string | null;
+  parcel_row_id?: number | null;
   chat_key?: string | null;
   chat_link_key?: string | null;
+  facebook_name?: string | null;
+  phone?: string | null;
+  phone_number?: string | null;
+  extracted_phone?: string | null;
   tracking_number?: string | null;
   matched_phone?: string | null;
   customer_name?: string | null;
@@ -67,19 +72,15 @@ const filters: QueueFilter[] = ["all", "ready", "over24", "over48", "sent"];
 function clean(value: unknown) {
   return String(value ?? "").trim();
 }
+function displayName(row: ParcelMappingRow) {
+  return clean(row.facebook_name || row.customer_name || row.recipient_name);
+}
+function displayPhone(row: ParcelMappingRow) {
+  return clean(row.phone_number || row.phone || row.extracted_phone || row.matched_phone);
+}
 function formatCod(value: ParcelMappingRow["cod_amount"]) {
   const amount = Number(String(value ?? "").replace(/[^0-9.-]/g, ""));
   return Number.isFinite(amount) ? money.format(amount) : "ไม่ระบุ";
-}
-function parseDate(value: unknown) {
-  const timestamp = Date.parse(clean(value));
-  return Number.isFinite(timestamp) ? timestamp : null;
-}
-function ageHours(row: ParcelMappingRow) {
-  const timestamp = parseDate(row.pickup_date);
-  return timestamp == null
-    ? null
-    : Math.max(0, (Date.now() - timestamp) / 36e5);
 }
 function isSent(row: ParcelMappingRow) {
   // ROGUE's dynamic parcel_status_emoji is the status source for this room.
@@ -92,7 +93,7 @@ function isMobileDevice() {
   return typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 }
 function parcelStatusEmoji(row: ParcelMappingRow) {
-  // ROGUE projects parcel_status_emoji from parcels; use that field directly.
+  // The Room 3 status source is the parcel_status_emoji column on the ROGUE row.
   return clean(row.parcel_status_emoji);
 }
 function orbitLane(row: ParcelMappingRow): OrbitLane {
@@ -118,9 +119,6 @@ function rowStatus(row: ParcelMappingRow): QueueFilter {
   if (status.includes("🔴")) return "over48";
   if (status.includes("🟡")) return "over24";
   if (status.includes("🟢")) return "ready";
-  const age = ageHours(row);
-  if (age != null && age >= 48) return "over48";
-  if (age != null && age >= 24) return "over24";
   return "ready";
 }
 function messageToCopy(row: ParcelMappingRow) {
@@ -206,6 +204,10 @@ export default function ParcelMapping() {
         row.recipient_id,
         row.chat_key,
         row.tracking_number,
+        row.facebook_name,
+        row.phone,
+        row.phone_number,
+        row.extracted_phone,
         row.recipient_name,
         row.matched_phone,
         row.order_number,
@@ -330,7 +332,7 @@ export default function ParcelMapping() {
           </div>
         </div>
         <div className="signal-ticker relative mt-6">
-          <span>ชื่อ // เบอร์ // ที่อยู่ // ยอด COD // เวลาบันทึกเลข // จับคู่กับออเดอร์ // ส่งเลขกลับลูกค้าอัตโนมัติ //</span>
+          <span>ชื่อ // เบอร์ // ที่อยู่ // ยอด COD // order_time_display // จับคู่กับออเดอร์ // ส่งเลขกลับลูกค้าอัตโนมัติ //</span>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
           {filters.map(item => {
@@ -425,8 +427,8 @@ export default function ParcelMapping() {
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-4"><div className="grid gap-2 sm:grid-cols-2">
             {sendGateRows.map((row, index) => { const href = chatHref(row); return <article key={`${clean(row.page_name)}-${clean(row.tracking_number)}-${index}`} className="group rounded-2xl border border-emerald-300/15 bg-emerald-300/[.035] p-3 transition hover:-translate-y-0.5 hover:border-emerald-200/50 hover:bg-emerald-300/[.08]">
-              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="truncate text-sm font-semibold text-white">{clean(row.customer_name || row.recipient_name) || "ไม่ระบุชื่อลูกค้า"}</p><p className="mt-1 truncate text-[9px] text-emerald-200/55">เพจ · {clean(row.page_name) || "ไม่ระบุเพจ"}</p><p className="mt-1 truncate font-mono text-[9px] text-emerald-200/50">{`${clean(row.page_id) || "NO PAGE ID"} · ${clean(row.thread_id || row.threadId) || "NO THREAD ID"}`}</p></div><span className="shrink-0 rounded-md border border-emerald-300/20 bg-emerald-300/[.08] px-1.5 py-0.5 text-[9px] text-emerald-200">🟢 OPEN</span></div>
-              <div className="mt-2 grid grid-cols-2 gap-1 text-[10px] text-cyan-100/60"><span>ลูกค้า · {clean(row.recipient_name) || "—"}</span><span>เลข · {clean(row.tracking_number) || "—"}</span><span>SOURCE LANE · {clean(row.source_lane) || "—"}</span></div>
+              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="truncate text-sm font-semibold text-white">{displayName(row) || "ไม่ระบุชื่อลูกค้า"}</p><p className="mt-1 truncate text-[9px] text-emerald-200/55">เพจ · {clean(row.page_name) || "ไม่ระบุเพจ"}</p><p className="mt-1 truncate font-mono text-[9px] text-emerald-200/50">{`${clean(row.page_id) || "NO PAGE ID"} · ${clean(row.thread_id || row.threadId) || "NO THREAD ID"}`}</p></div><span className="shrink-0 rounded-md border border-emerald-300/20 bg-emerald-300/[.08] px-1.5 py-0.5 text-[9px] text-emerald-200">🟢 OPEN</span></div>
+              <div className="mt-2 grid grid-cols-2 gap-1 text-[10px] text-cyan-100/60"><span>ลูกค้า · {displayName(row) || "—"}</span><span>เลข · {clean(row.tracking_number) || "—"}</span><span>SOURCE LANE · {clean(row.source_lane) || "ROGUE"}</span></div>
               {href ? <a href={href} onClick={() => { stageChatHandoff(row); setSendGateOpen(false); }} className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-cyan-300/25 bg-cyan-400/[.07] px-2.5 py-2 text-[10px] font-semibold text-cyan-100 transition hover:border-cyan-200/60 hover:bg-cyan-400/[.15]"><MessageCircle className="h-3.5 w-3.5" />เข้าแชทห้องนี้<ArrowUpRight className="h-3.5 w-3.5" /></a> : <p className="mt-3 rounded-lg border border-amber-300/15 bg-amber-300/[.04] px-2 py-1.5 text-[9px] text-amber-100/60">ยังไม่มี page_id + thread_id สำหรับเปิดห้อง</p>}
             </article>; })}
             {!sendGateRows.length ? <div className="col-span-full rounded-2xl border border-emerald-300/15 bg-black/20 p-8 text-center text-sm text-emerald-100/50"><MessageCircle className="mx-auto mb-2 h-7 w-7 text-emerald-300/40" />ยังไม่มีห้องที่แมฟใน SEND GATE</div> : null}
@@ -463,7 +465,6 @@ export default function ParcelMapping() {
               const key = `${clean(row.tracking_number)}-${index}`;
               const status = rowStatus(row);
               const meta = statusMeta(status);
-              const age = ageHours(row);
               return (
                 <article
                   key={key}
@@ -484,17 +485,16 @@ export default function ParcelMapping() {
                     <div className="flex flex-col items-end gap-0.5">
                       <Badge variant="outline" className={meta.className}>
                         {isSent(row) ? "⚡SENT" : `${meta.icon} ${meta.label}`}
-                        {age != null && status !== "sent" ? ` · ${age.toFixed(1)} ชม.` : ""}
                       </Badge>
                       {isSent(row) ? <span className="font-mono text-[8px] tracking-[.12em] text-fuchsia-200/65">STATUS · PARCEL_STATUS_EMOJI</span> : null}
                     </div>
                   </div>
                   <div className="mt-2 grid gap-1.5 rounded-xl border border-white/10 bg-slate-950/45 p-2.5 text-xs shadow-[inset_0_0_18px_rgba(148,163,184,.035)] sm:grid-cols-2">
                     <p className="text-white/85">
-                      👤 {clean(row.customer_name || row.recipient_name) || "ไม่ระบุชื่อผู้รับ"}
+                      👤 {displayName(row) || "ไม่ระบุชื่อผู้รับ"}
                     </p>
-                    <button type="button" onClick={() => void copyValue(row.matched_phone, `phone:${clean(row.tracking_number)}`)} disabled={!clean(row.matched_phone)} className="flex items-center gap-1.5 text-left text-white/70 hover:text-cyan-100 disabled:opacity-50">
-                      <span>📞 {clean(row.matched_phone) || "ไม่ระบุเบอร์"}</span>
+                    <button type="button" onClick={() => void copyValue(displayPhone(row), `phone:${clean(row.tracking_number)}`)} disabled={!displayPhone(row)} className="flex items-center gap-1.5 text-left text-white/70 hover:text-cyan-100 disabled:opacity-50">
+                      <span>📞 {displayPhone(row) || "ไม่ระบุเบอร์"}</span>
                       {copied === `phone:${clean(row.tracking_number)}` ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Clipboard className="h-3.5 w-3.5 text-cyan-300/70" />}
                     </button>
                     <p className="text-white/60 sm:col-span-2">
@@ -507,7 +507,7 @@ export default function ParcelMapping() {
                       🏠 {clean(row.parcel_address || row.address_display_packer) || "ไม่ระบุที่อยู่"}
                     </p>
                     <p className="text-white/55 sm:col-span-2">
-                      🕒 {clean(row.parcel_sent_at || row.sent_at || row.pickup_date) || "ไม่ระบุเวลาบันทึกเลข"} · COD{" "}
+                      🕒 {clean(row.order_time_display) || "ไม่ระบุเวลาออเดอร์"} · COD{" "}
                       {formatCod(row.cod_amount)} บาท
                     </p>
                   </div>
@@ -603,9 +603,9 @@ export default function ParcelMapping() {
                     {clean(selected.tracking_number)}
                   </p>
                   <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-white/65">
-                    <p>ชื่อผู้รับ · {clean(selected.recipient_name) || "—"}</p>
+                    <p>ชื่อผู้รับ · {displayName(selected) || "—"}</p>
                     <p>เพจ · {clean(selected.page_name) || "—"}</p>
-                    <p>เบอร์โทร · {clean(selected.matched_phone) || "—"}</p>
+                    <p>เบอร์โทร · {displayPhone(selected) || "—"}</p>
                     <p>ขนส่ง · {clean(selected.shipping_carrier) || "FLASH EXPRESS"}</p>
                     <p>SOURCE LANE · {clean(selected.source_lane) || "—"}</p>
                     <p>เลขออเดอร์ · {clean(selected.order_number_display || selected.order_number) || "—"}</p>
