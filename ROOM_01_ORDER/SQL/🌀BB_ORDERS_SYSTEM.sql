@@ -1,0 +1,1394 @@
+-- ============================================================================
+-- ROOM_01_ORDER.sql
+-- ============================================================================
+-- บัญชีที่ 1 · สาย ORDER (Order Supabase Project)
+-- รันไฟล์นี้ไฟล์เดียวใน SQL Editor ของโปรเจกต์สายออเดอร์
+-- ได้: 3 โต๊ะหลัก + gateway token + product master + packing status
+--      + วิว MULTIVERSE / PIONEER / GENESIS / PARADOX + สิทธิ์
+-- ไม่รวม: chat, parcel, vault, seed rows ก้อนใหญ่, ANDROMEDA (ไม่ใช่ active reader)
+-- รันซ้ำได้: table/index เป็น if not exists, PK ถูก guard, วิวถูกล้างก่อนสร้าง
+-- ที่มา: ใช้ไฟล์จริง 3โต๊ะหลัก (commit 66744a5) เป็นหลัก
+-- ชื่อโต๊ะสินค้า: ไฟล์จริงอ้าง "🛒product_master_01" — ไฟล์นี้ใช้ "🛒product_master"
+--            ให้ตรงกับที่โค้ดเว็บอ่าน (ยืนยันชื่อจริงกับคุณอีกครั้ง)
+-- ============================================================================
+
+-- ----------------------------------------------------------------
+-- 00 · ล้างวิวเดิมก่อนสร้างใหม่ (กัน error ตอนรันซ้ำ) ไม่แตะตาราง/ข้อมูล
+-- ----------------------------------------------------------------
+drop view if exists public."🔸PARADOX_xXx_EXCHANGE";
+drop view if exists public."🌟GENESIS_xXx_HISTORY";
+drop view if exists public."🛰️PIONEER_xXx_CAPSULE";
+drop view if exists public."🌌MULTIVERSE_xXx_NEXUS";
+
+-- ============================================================================
+-- 01 · FUNCTIONS · สร้างทุก function ก่อนใช้ (plpgsql)
+-- รวมจากทุกไฟล์ต้นฉบับใน Room นี้
+-- ============================================================================
+CREATE OR REPLACE FUNCTION public.fn_auto_link_product_stock()
+RETURNS TRIGGER AS $$
+DECLARE
+    final_joke TEXT;
+    clean_th_name TEXT;
+    variants_json JSONB;
+    variant_count INTEGER;
+    random_index INTEGER;
+    selected_header TEXT;
+BEGIN
+    -- สกัดชื่อภาษาไทยสแตนด์บายรอ
+    clean_th_name := COALESCE(TRIM(NEW.th_name), 'สินค้า');
+
+    -- 🟢 สเตปที่ 1: สายมีของ (stock_qty > 0) 👉 เปิดลอจิกลักไก่สุ่มข้อความ 1 จาก 5 แบบในตาราง
+    IF COALESCE(NEW.stock_qty, 0) > 0 THEN
+        NEW.stock_status := '✅ INSTOCK';
+        NEW.status := 'ACTIVE';
+        
+        -- ดึงค่า JSON จากคอลัมน์ normal_header_variants ออกมาเช็ก
+        variants_json := NEW.normal_header_variants::JSONB;
+        
+        -- 🎯 ตรรกะนักสุ่มขวัญใจคนวางระบบ:
+        -- เช็กก่อนว่ามีข้อมูลอาร์เรย์ฝังอยู่ไหม ถ้ามีและไม่ว่าง สั่งลุยสุ่มตัวเลขดัชนีทันที!
+        IF variants_json IS NOT NULL AND JSONB_ARRAY_LENGTH(variants_json) > 0 THEN
+            variant_count := JSONB_ARRAY_LENGTH(variants_json);
+            -- ใช้พลังสุ่มเลขคณิตศาสตร์ของเบส (0 ถึง จำนวนข้อความลบหนึ่ง)
+            random_index := FLOOR(RANDOM() * variant_count)::INTEGER;
+            -- สอยเอาเฉพาะข้อความเสียวใส้ชิ้นที่เลือกออกมาแบนๆ เพียวๆ ตัวเดียว!
+            selected_header := variants_json->>random_index;
+            NEW.stock_notice := TRIM(selected_header);
+        ELSE
+            -- 🛡️ ตัวดักระบบว่างเปล่า: ถ้าในตารางปล่อยว่างไว้ ให้ดีดกลับรางสายสินค้าหลักตามใจพี่
+            NEW.stock_notice := CASE 
+                WHEN UPPER(TRIM(NEW.category)) IN ('COLD', 'COOL') THEN '🧊 สายเย็นรถแช่ · คุมอุณหภูมิระดับพรีเมียม แข็งเป๊กยันปลายทาง'
+                WHEN UPPER(TRIM(NEW.category)) = 'SWEET' THEN '🍬 [สายหวานพรีเมียม · หวานกำลังดี แพ็กให้ดีถึงมือ]'
+                WHEN UPPER(TRIM(NEW.category)) = 'FRUIT' THEN '🥭 สายผลไม้ · ส่งไวระเบิด คัดสดๆ ไม่สดคัดทิ้ง'
+                WHEN UPPER(TRIM(NEW.category)) = 'HOT' THEN '🚀 สายร้อนพร้อมบวก · เคลียร์ทางให้หน่อย รถแรงกำลังจะไป'
+                ELSE '🚀 [บิลสมบูรณ์]'
+            END;
+        END IF;
+        
+        -- 🔥 [จุดเชื่อมต่อความเทพ] บังคับให้หัวบิลหลักดึงข้อความสายเพรียวลมหนาวที่สุ่มได้ไปใช้งานทันที
+        NEW.chosen_header := NEW.stock_notice;
+        
+    ELSE
+        -- ❌ สเตปที่ 2: สายสินค้าหมด (stock_qty = 0) 👉 บังคับดีดป้ายแดงเตือนภัย+ดึงมุกไดนามิกชื่อไทยชนคีย์เหมือนเดิม
+        NEW.stock_qty := 0;
+        NEW.stock_status := '❌ OUT_OF_STOCK';
+        NEW.status := 'OUT_OF_STOCK';
+        
+        final_joke := TRIM(NEW.out_of_stock_joke);
+        
+        IF NULLIF(final_joke, '') IS NOT NULL THEN
+            NEW.stock_notice := '❌ สินค้าหมดแล้วแม่' || E'\n' || final_joke;
+        ELSE
+            NEW.stock_notice := '❌ สินค้าหมดแล้วแม่' || E'\n' || '💬 ' || clean_th_name || ' หมดเกลี้ยง! แอบหนีไปเดินสยามกับคนคุยใหม่ละ';
+        END IF;
+        
+        -- 🔥 [จุดเชื่อมต่อความเทพ] บังคับให้หัวบิลหลักสลับมาใช้มุกของหมดแม่ไปแสดงผลบนเว็บและส่งออก
+        NEW.chosen_header := NEW.stock_notice;
+    END IF;
+
+    -- อัปเดตเวลาการแก้ไขล่าสุด
+    NEW.updated_at := timezone('utc'::text, now());
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+
+-- ============================================================================
+-- 02 · Product master · table
+-- SOURCE: SQL/PROJECT_4_ROOM4/PRODUCT_MASTER/🛒product_master.sql.sql
+-- ============================================================================
+create table if not exists public."🛒product_master" (
+  id bigint generated by default as identity not null,
+  emoji text null,
+  master_sku text not null,
+  th_name text null,
+  name_standard text null,
+  brand text null,
+  category text null,
+  variant text null,
+  unit_price numeric(10, 2) null default 0,
+  stock_qty integer null default 0,
+  stock_status text null default 'INSTOCK'::text,
+  alias text null,
+  status text null default 'ACTIVE'::text,
+  display_for_packer text null,
+  admin_assigned text null,
+  assigned_hashtag text null,
+  updated_at timestamp with time zone not null default timezone ('utc'::text, now()),
+  master_display_for_packer text null,
+  out_of_stock_joke text null,
+  stock_notice text null,
+  shipping_carrier text null,
+  shipping_lane text null,
+  normal_header_variants jsonb not null default '[]'::jsonb,
+  master_stock_notice text null,
+  for_packer_st_display text null,
+  "telegramHeader" text null,
+  "newBillHeader" text null,
+  product_camp text null,
+  chosen_header text null,
+  header_cool jsonb null default '[]'::jsonb,
+  header_hot jsonb null default '[]'::jsonb,
+  header_fruit jsonb null default '[]'::jsonb,
+  header_sweet jsonb null default '[]'::jsonb,
+  constraint product_master_pkey primary key (id),
+  constraint product_master_sku_key unique (master_sku)
+) TABLESPACE pg_default;
+
+drop trigger if exists trg_auto_link_product_stock on "🛒product_master";
+
+create trigger trg_auto_link_product_stock BEFORE INSERT
+or
+update OF stock_qty,
+category,
+out_of_stock_joke,
+th_name,
+normal_header_variants on "🛒product_master" for EACH row
+execute FUNCTION fn_auto_link_product_stock ();
+
+
+-- ============================================================================
+-- 03 · Product master · admin availability
+-- SOURCE: SQL/PROJECT_4_ROOM4/PRODUCT_MASTER/add_admin_availability.sql
+-- ============================================================================
+-- Run this in the ROOM 04 (Private Vault) Supabase SQL Editor before deploying the app change.
+-- This separates the admin-facing availability toggle from physical stock quantity.
+-- Existing rows remain NULL and continue to derive their display state from stock_status/stock_qty.
+
+ALTER TABLE public."🛒product_master"
+  ADD COLUMN IF NOT EXISTS admin_availability text;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'product_master_admin_availability_check'
+      AND conrelid = 'public."🛒product_master"'::regclass
+  ) THEN
+    ALTER TABLE public."🛒product_master"
+      ADD CONSTRAINT product_master_admin_availability_check
+      CHECK (admin_availability IS NULL OR admin_availability IN ('IN_STOCK', 'OUT_OF_STOCK'));
+  END IF;
+END
+$$;
+
+COMMENT ON COLUMN public."🛒product_master".admin_availability IS
+  'Admin UI availability override; does not replace physical stock_qty or stock-triggered dynamic bill headers.';
+
+
+-- ============================================================================
+-- 04 · 3 โต๊ะหลัก · HERMES / SINGULARITY / THANATOS (+ trigger + วิว MULTIVERSE)
+-- SOURCE: SQL/PROJECT_1_ST_ORDER/MAIN_ORDER_PIPELINE/🌀💀🗝️3โต๊ะหลัก.SQL
+-- ============================================================================
+BEGIN;
+
+-- สร้างโต๊ะแม่แบบ HERMES จาก DDL เดิมก่อน
+-- ใน DDL เดิมให้เปลี่ยนบรรทัดนี้:
+-- ST_express_send_route text null
+-- เป็น:
+-- express_send_route text null
+
+CREATE TABLE IF NOT EXISTS public."🗝️HERMES_ARCHIVE" (
+  upsert_key text not null,
+  express_send_route text null,
+  currentthreadtotalbills text null,
+  duplicate_count_th text null,
+  balloonnotice text null,
+  sniperauthorclass text null,
+  facebook_name text null,
+  "threadId" text null,
+  time_th text null,
+  customer_id text null,
+  tracking_request_same_thai_date text null,
+  tracking_request_route_hint text null,
+  order_date text null,
+  order_time text null,
+  order_time_display text null,
+  day_of_week text null,
+  order_time_source text null,
+  page_id text null,
+  page_name text null,
+  order_number text null,
+  cod_amount text null,
+  customer_name text null,
+  phone text null,
+  extracted_phone text null,
+  phone_type text null,
+  phone_status text null,
+  phone_candidates text null,
+  rejected_phone_candidates text null,
+  address_display_packer text null,
+  addressclean text null,
+  "finalAddress" text null,
+  short_address text null,
+  district text null,
+  amphoe text null,
+  province text null,
+  zipcode text null,
+  order_source_type text null,
+  audit_flags text null,
+  chat_timeline text null,
+  cod_check_status text null,
+  shipping_carrier text null,
+  assigned_agent text null,
+  assigned_hashtag text null,
+  original text null,
+  "orderItems" text null,
+  for_packer_st_display text null,
+  sku text null,
+  google_for_packer text null,
+  manus_for_packer text null,
+  final_order_qty text null,
+  extracted_text_qty text null,
+  qty_display_th text null,
+  "darksideBillDataComplete" text null,
+  bill_data_complete text null,
+  darkside_completeness_status text null,
+  darkside_missing_reasons text null,
+  bill_data_reason text null,
+  bill_signal_source text null,
+  bill_quantity_is_blocker text null,
+  route_reason_emoji text null,
+  route_reason_color text null,
+  route_reason_label text null,
+  packer_obj text null,
+  extracted_text_price text null,
+  is_salty_gold text null,
+  fibo_score text null,
+  fibo_tier text null,
+  fibo_badge text null,
+  mathematically_price text null,
+  final_order_price text null,
+  is_vip text null,
+  vip_tag text null,
+  order_time_ms_reference text null,
+  order_time_bkk_iso text null,
+  order_time_thai_date text null,
+  order_time_thai_clock text null,
+  order_time_thai_label text null,
+  order_time_contract_locked text null,
+  tracking_request_48h text null,
+  tracking_request_48h_event text null,
+  node2_tracking_request_detected text null,
+  node2_tracking_request_48h text null,
+  node2_tracking_request_event text null,
+  node2_tracking_request_route_hint text null,
+  order_hour text null,
+  routing_tag text null,
+  status_color text null,
+  status_color_backup text null,
+  routing_tag_backup text null,
+  target_room text null,
+  is_safety_white text null,
+  order_emoji text null,
+  life_status text null,
+  ghost_column text null,
+  order_number_display text null,
+  time_slot text null,
+  dispatch_target_date text null,
+  time_slot_label text null,
+  slot_two_layer_key text null,
+  packer_tag_display text null,
+  cluster_bill_count text null,
+  cluster_position text null,
+  is_latest_canonical text null,
+  canonical_status text null,
+  change_status text null,
+  changed_fields text null,
+  change_note_th text null,
+  cluster_has_change text null,
+  pair_route text null,
+  pair_position text null,
+  pair_group_size text null,
+  pair_is_paired text null,
+  node2_group_is_latest text null,
+  node2_group_has_change text null,
+  node2_bill_color_decision text null,
+  ghost_reflected_to_bb text null,
+  ghost_reflection_source text null,
+  node2_ghost_old_order text null,
+  node2_route_signal text null,
+  node2_route_signal_only_for_ghost_red text null,
+  full_address text null,
+  final_address_for_bill text null,
+  address_raw_source_line text null,
+  address_selected_system text null,
+  address_selected_field text null,
+  address_customer_sender text null,
+  address_fallback_used text null,
+  address_fallback_level text null,
+  address_selection_reason text null,
+  address_validation_status text null,
+  address_validation_complete text null,
+  address_usable text null,
+  address_capture_status text null,
+  address_validation_issues text null,
+  address_type text null,
+  address_system_1_result text null,
+  address_system_2_result text null,
+  address_system_3_result text null,
+  address_system_4_result text null,
+  address_candidates_all text null,
+  address_raw_retention text null,
+  address_fibo_score text null,
+  address_fibo_tier text null,
+  address_fibo_badge text null,
+  address_fibo_reason text null,
+  address_fibo_usable text null,
+  address_fibo_complete text null,
+  address_fibo_landmark text null,
+  address_fibo_issues text null,
+  address_fibo_type text null,
+  address_fibo_selected_clean text null,
+  address_fibo_selected_source text null,
+  address_fibo_cleaner text null,
+  is_silent_whale text null,
+  order_fibo_effective_price text null,
+  order_fibo_product text null,
+  order_fibo_engine_version text null,
+  address_fibo_engine_version text null,
+  address_cascade_engine_version text null,
+  master_fibo_engine_version text null,
+  order_fibo_untouched_by_address text null,
+  address_fibo_untouched_by_order text null,
+  order_captured text null,
+  order_capture_status text null,
+  product_quantity_calculation_disabled text null,
+  product_items_v5 text null,
+  product_items_matched text null,
+  product_items_unmatched text null,
+  product_map_items text null,
+  product_map_result text null,
+  product_map_display text null,
+  product_map_mapped_display text null,
+  product_map_raw text null,
+  product_map_primary text null,
+  product_map_sku text null,
+  product_map_source_line text null,
+  product_map_count text null,
+  product_map_mapped_count text null,
+  product_map_unmapped_count text null,
+  product_map_sku_list text null,
+  product_map_master_sku_list text null,
+  product_map_status text null,
+  product_mapping_is_blocker text null,
+  mapping_status text null,
+  mapping_engine_version text null,
+  master_sku text null,
+  display_for_packer text null,
+  final_display_for_packer text null,
+  final_product text null,
+  trusted_product text null,
+  product_display_candidates text null,
+  product_unmatched_raw text null,
+  address_candidates text null,
+  expected_cod text null,
+  telegram_product_display text null,
+  telegram_message text null,
+  telegram_copy_text text null,
+  bill_header_insert_status text null,
+  pre_save_change_status text null,
+  pre_save_change_reason text null,
+  pre_save_change_group_key text null,
+  pre_save_change_group_size text null,
+  pre_save_change_pair_candidate_count text null,
+  pre_save_change_is_pair text null,
+  pre_save_change_selected text null,
+  pre_save_change_winner_key text null,
+  pre_save_change_score text null,
+  pre_save_change_fields text null,
+  pre_save_change_route_hint text null,
+  pre_save_change_selection_source text null,
+  pre_save_change_review_required text null,
+  customer_change_audit_version text null,
+  customer_change_audit_group_key text null,
+  customer_change_audit_group_source text null,
+  customer_change_audit_group_size text null,
+  customer_change_audit_candidate_count text null,
+  customer_change_audit_is_current text null,
+  customer_change_audit_is_previous text null,
+  customer_change_detected text null,
+  customer_change_count text null,
+  customer_change_fields text null,
+  customer_change_type text null,
+  customer_change_previous_upsert_key text null,
+  customer_change_current_upsert_key text null,
+  customer_change_previous_time text null,
+  customer_change_current_time text null,
+  customer_change_diff_json text null,
+  customer_change_admin_footer text null,
+  customer_change_admin_footer_text text null,
+  customer_change_source_trace text null,
+  history_bucket text null,
+  history_route_required text null,
+  is_current_candidate text null,
+  superseded_by_upsert_key text null,
+  customer_change_route_hint text null,
+  customer_change_footer_route_decision text null,
+  customer_change_footer_order_time_source text null,
+  sniper_bill_type text null,
+  sniper_badge text null,
+  sniper_change_color text null,
+  sniper_change_reason text null,
+  sniper_is_new_bill text null,
+  sniper_is_old_bill text null,
+  sniper_change_detected text null,
+  sniper_change_field_count text null,
+  sniper_change_fields text null,
+  routing_tag_before_change text null,
+  status_color_before_change text null,
+  routing_tag_backup_before_change text null,
+  status_color_backup_before_change text null,
+  history_route_status text null,
+  history_route_key text null,
+  switch3_route text null,
+  four2_route_reason text null,
+  four2_route_reason_label text null,
+  four2_order_time_source text null,
+  four2_selected_by text null,
+  four2_change_fields text null,
+  four2_change_count text null,
+  four2_selected_for_send text null,
+  four2_winner_key text null,
+  send_eligible text null,
+  telegram_bill_send_eligible text null,
+  telegram_send_blocked text null,
+  telegram_block_reason text null,
+  is_ready_to_pack text null,
+  should_send_to_packing text null,
+  telegram_main_bill text null,
+  telegram_message_for_send_final text null,
+  telegram_message_with_change_audit text null,
+  telegram_change_alert text null,
+  telegram_body text null,
+  pre_save_change_previous text null,
+  pre_save_change_previous_key text null,
+  pre_save_change_selected_order_time_display text null,
+  pre_save_change_previous_order_time_display text null,
+  customer_change_from_order_time_display text null,
+  customer_change_to_order_time_display text null,
+  audit_selected_order_time_display text null,
+  audit_previous_order_time_display text null,
+  audit_order_time_source text null,
+  customer_change_summary text null,
+  customer_product_change_detected text null,
+  customer_product_change_label text null,
+  customer_product_previous text null,
+  customer_product_current text null,
+  customer_color_change_detected text null,
+  customer_color_previous text null,
+  customer_color_current text null,
+  customer_quantity_change_detected text null,
+  customer_quantity_previous text null,
+  customer_quantity_current text null,
+  customer_carrier_change_detected text null,
+  customer_carrier_previous text null,
+  customer_carrier_current text null,
+  customer_address_change_detected text null,
+  customer_address_change_label text null,
+  customer_address_previous text null,
+  customer_address_current text null,
+  customer_phone_change_detected text null,
+  customer_phone_change_label text null,
+  customer_phone_previous text null,
+  customer_phone_current text null,
+  customer_name_change_detected text null,
+  customer_name_change_label text null,
+  customer_name_previous text null,
+  customer_name_current text null,
+  customer_cod_change_detected text null,
+  customer_cod_previous text null,
+  customer_cod_current text null,
+  customer_cod_change_amount text null,
+  routing_tag_new_bill text null,
+  status_color_new_bill text null,
+  routing_tag_backup_new_bill text null,
+  status_color_backup_new_bill text null,
+  telegram_message_for_send_original text null,
+  telegram_copy_text_with_change_audit text null,
+  routing_tag_old_bill text null,
+  status_color_old_bill text null,
+  routing_tag_backup_old_bill text null,
+  status_color_backup_old_bill text null,
+  switch3_route_status text null,
+  telegram_sent text null,
+  telegram_status text null,
+  delivery_state text null,
+  delivery_status text null,
+  sent_at text null,
+  telegram_sent_at text null,
+  product_mapping_status text null,
+  product_mapping_pass text null,
+  product_mapping_reason text null,
+  telegram_bill_header text null,
+  telegram_bill_body text null,
+  message_id text null,
+  facebook_tracking_message_id text null,
+  tracking_number text null,
+  facebook_tracking_message text null,
+  chronos_state text null,
+  facebook_tracking_sent_at text null,
+  facebook_tracking_status text null,
+  recipient_psid text null,
+  recipient_name text null,
+  "currentThreadTotalBills" text null,
+  raw_text text null,
+  should_should_to_packing text null,
+  chat_age_hours numeric(5, 1) null,
+  is_within_24h boolean null,
+  can_send_standard boolean null,
+  messaging_tag_required character varying(50) null,
+  tracking_check text null,
+  pickup_date text null,
+  consignee text null,
+  phone_number text null,
+  address text null,
+  order_phone text null,
+  recipient_id text null,
+  portal_key text null,
+  page_message_time_th text null,
+  customer_message_time_th text null,
+  customer_latest_message text null,
+  page_latest_message text null,
+  latest_message text null,
+  customer_time_val bigint null default 0,
+  page_time_val bigint null default 0,
+  send_facebook_route text null,
+  "balloonNotice" text null,
+  "sniperAuthorClass" text null,
+  source_table text null,
+  stock_notice text null,
+  branch_route text null,
+  is_backlog text null,
+  telegram_message_web text null,
+  telegram_change_alert_web text null,
+  created_at timestamp with time zone not null default now(),
+  updated_at timestamp with time zone not null default now(),
+  chat_link_key text null,
+  source_lane text null,
+  "dispatchDestination" text null,
+  tracking_numbers_found_before text null,
+  tracking_evidence_fields text null,
+  tracking_marker_found text null,
+  tracking_request_detected text null,
+  node3_route_signal text null,
+  node3_tracking_request_detected text null,
+  node3_tracking_request_48h text null,
+  tracking_duplicate_blocked text null,
+  hermes_archive_flag text null,
+  thanatos_death_note text null,
+  singularity_x_zero text null,
+  customer_message_text text null,
+  page_message_text text null,
+  node3_tracking_request_event text null,
+  node3_tracking_request_route_hint text null,
+  risk_header_override_active boolean null default false,
+  risk_header_override text null,
+  "ST_express_send_route" text null,
+  
+  CONSTRAINT "🗝️HERMES_ARCHIVE_pkey"
+    PRIMARY KEY (upsert_key)
+);
+
+-- สร้างอีก 2 โต๊ะให้เหมือน HERMES
+CREATE TABLE IF NOT EXISTS public."🌀SINGULARITY_xXx_EXCHANGE"
+(
+  LIKE public."🗝️HERMES_ARCHIVE"
+  INCLUDING DEFAULTS
+  INCLUDING GENERATED
+  INCLUDING IDENTITY
+);
+
+CREATE TABLE IF NOT EXISTS public."💀THANATOS_xXx_DEATH_NOTE"
+(
+  LIKE public."🗝️HERMES_ARCHIVE"
+  INCLUDING DEFAULTS
+  INCLUDING GENERATED
+  INCLUDING IDENTITY
+);
+
+-- ตั้ง Primary Key แยกของแต่ละโต๊ะ
+do $do$ begin
+  if not exists (select 1 from pg_constraint where conname = '🌀SINGULARITY_xXx_EXCHANGE_pkey' and conrelid = 'public."🌀SINGULARITY_xXx_EXCHANGE"'::regclass) then
+    alter table public."🌀SINGULARITY_xXx_EXCHANGE" add constraint "🌀SINGULARITY_xXx_EXCHANGE_pkey" primary key (upsert_key);
+  end if;
+end $do$;
+
+do $do$ begin
+  if not exists (select 1 from pg_constraint where conname = '💀THANATOS_xXx_DEATH_NOTE_pkey' and conrelid = 'public."💀THANATOS_xXx_DEATH_NOTE"'::regclass) then
+    alter table public."💀THANATOS_xXx_DEATH_NOTE" add constraint "💀THANATOS_xXx_DEATH_NOTE_pkey" primary key (upsert_key);
+  end if;
+end $do$;
+
+-- Index เวลา สำหรับเรียงออเดอร์ล่าสุด
+CREATE INDEX IF NOT EXISTS hermes_order_time_display_idx
+  ON public."🗝️HERMES_ARCHIVE" (order_time_display);
+
+CREATE INDEX IF NOT EXISTS singularity_order_time_display_idx
+  ON public."🌀SINGULARITY_xXx_EXCHANGE" (order_time_display);
+
+CREATE INDEX IF NOT EXISTS thanatos_order_time_display_idx
+  ON public."💀THANATOS_xXx_DEATH_NOTE" (order_time_display);
+
+COMMIT;
+
+create table if not exists public."🌍GALACTIC_GATEWAY_TOKEN" (
+  page_id text not null,
+  page_name text null,
+  access_token text null,
+  brand_name text null,
+  app_identity text null,
+  admin_name text null,
+  status text null,
+  page_label text null,
+  "assigned_Hashtag" text null,
+  portal_key text null,
+  constraint page_tokens_vault_pkey primary key (page_id)
+) TABLESPACE pg_default;
+
+create table if not exists public."🛒product_master" (
+  id bigint generated by default as identity not null,
+  emoji text null,
+  master_sku text not null,
+  th_name text null,
+  name_standard text null,
+  brand text null,
+  category text null,
+  variant text null,
+  unit_price numeric(10, 2) null default 0,
+  stock_qty integer null default 0,
+  stock_status text null default 'INSTOCK'::text,
+  alias text null,
+  status text null default 'ACTIVE'::text,
+  display_for_packer text null,
+  admin_assigned text null,
+  assigned_hashtag text null,
+  updated_at timestamp with time zone not null default timezone ('utc'::text, now()),
+  master_display_for_packer text null,
+  out_of_stock_joke text null,
+  stock_notice text null,
+  shipping_carrier text null,
+  shipping_lane text null,
+  normal_header_variants jsonb not null default '[]'::jsonb,
+  master_stock_notice text null,
+  for_packer_st_display text null,
+  "telegramHeader" text null,
+  "newBillHeader" text null,
+  product_camp text null,
+  chosen_header text null,
+  header_cool jsonb null default '[]'::jsonb,
+  header_hot jsonb null default '[]'::jsonb,
+  header_fruit jsonb null default '[]'::jsonb,
+  header_sweet jsonb null default '[]'::jsonb,
+  constraint product_master_pkey primary key (id),
+  constraint product_master_sku_key unique (master_sku)
+) TABLESPACE pg_default;
+
+drop trigger if exists trg_auto_link_product_stock on "🛒product_master";
+
+create trigger trg_auto_link_product_stock BEFORE INSERT
+or
+update OF stock_qty,
+category,
+out_of_stock_joke,
+th_name,
+normal_header_variants on "🛒product_master" for EACH row
+execute FUNCTION fn_auto_link_product_stock ();
+
+drop view if exists public."🌌MULTIVERSE_xXx_NEXUS";
+
+create view public."🌌MULTIVERSE_xXx_NEXUS" as
+select
+  o.upsert_key,
+  '🗝️HERMES_ARCHIVE'::text as source_table,
+  o.express_send_route,
+  o.chat_link_key,
+  o."threadId",
+  o.order_date,
+  o.order_time,
+  o.order_time_display,
+  o.page_id,
+  o.page_name,
+  o.order_number,
+  o.order_number_display,
+  o.cod_amount,
+  o.expected_cod,
+  o.customer_name,
+  o.facebook_name,
+  o.phone,
+  o.extracted_phone,
+  o.order_fibo_product,
+  o.display_for_packer,
+  o.manus_for_packer,
+  o.final_order_qty,
+  o.extracted_text_qty,
+  o.qty_display_th,
+  o.mapping_status,
+  o.address_fibo_selected_clean,
+  o.final_address_for_bill,
+  o.address_display_packer,
+  o.district,
+  o.amphoe,
+  o.province,
+  o.zipcode,
+  o.shipping_carrier,
+  o.original,
+  o.telegram_message,
+  o.telegram_copy_text,
+  o.customer_change_summary,
+  o.customer_quantity_previous,
+  o.customer_quantity_current,
+  o.telegram_message_web,
+  o.telegram_change_alert_web,
+  o.telegram_change_alert,
+  o.pre_save_change_group_key,
+  o.customer_change_audit_group_key,
+  o.delivery_status,
+  o.sent_at,
+  o.telegram_status,
+  o.telegram_sent_at,
+  o.audit_flags,
+  pm_header.category,
+  pm_header.stock_notice,
+  o.risk_header_override_active,
+  o.risk_header_override
+from
+  "🗝️HERMES_ARCHIVE" o
+  left join lateral (
+    select
+      string_agg(
+        distinct NULLIF(btrim(pm.category), ''::text),
+        '
+'::text
+        order by
+          (NULLIF(btrim(pm.category), ''::text))
+      ) as category,
+      string_agg(
+        distinct NULLIF(btrim(pm.stock_notice), ''::text),
+        '
+'::text
+        order by
+          (NULLIF(btrim(pm.stock_notice), ''::text))
+      ) as stock_notice
+    from
+      "🛒product_master" pm
+      cross join lateral regexp_split_to_table(
+        upper(
+          concat_ws(
+            ' '::text,
+            NULLIF(btrim(o.order_fibo_product), ''::text),
+            NULLIF(btrim(o.display_for_packer), ''::text),
+            NULLIF(btrim(o.manus_for_packer), ''::text)
+          )
+        ),
+        '[^A-Z0-9_]+'::text
+      ) sku_token (value)
+    where
+      NULLIF(btrim(pm.master_sku), ''::text) is not null
+      and sku_token.value = upper(btrim(pm.master_sku))
+  ) pm_header on true;
+
+drop view if exists public."🛰️PIONEER_xXx_CAPSULE";
+
+create view public."🛰️PIONEER_xXx_CAPSULE" as
+select
+  upsert_key,
+  source_table,
+  express_send_route,
+  chat_link_key,
+  "threadId",
+  order_date,
+  order_time,
+  order_time_display,
+  page_id,
+  page_name,
+  order_number,
+  order_number_display,
+  cod_amount,
+  expected_cod,
+  customer_name,
+  facebook_name,
+  phone,
+  extracted_phone,
+  order_fibo_product,
+  display_for_packer,
+  manus_for_packer,
+  final_order_qty,
+  extracted_text_qty,
+  qty_display_th,
+  mapping_status,
+  address_fibo_selected_clean,
+  final_address_for_bill,
+  address_display_packer,
+  district,
+  amphoe,
+  province,
+  zipcode,
+  shipping_carrier,
+  original,
+  telegram_message,
+  telegram_copy_text,
+  customer_change_summary,
+  customer_quantity_previous,
+  customer_quantity_current,
+  telegram_message_web,
+  telegram_change_alert_web,
+  telegram_change_alert,
+  pre_save_change_group_key,
+  customer_change_audit_group_key,
+  delivery_status,
+  sent_at,
+  telegram_status,
+  telegram_sent_at,
+  audit_flags,
+  category,
+  stock_notice,
+  risk_header_override_active,
+  risk_header_override
+from
+  "🌌MULTIVERSE_xXx_NEXUS" c
+where
+  telegram_sent_at is null
+  and (
+    upper(btrim(COALESCE(telegram_status, ''::text))) <> all (
+      array[
+        '🔥SENT'::text,
+        'DELIVERED'::text,
+        'SENT_TO_TELEGRAM'::text
+      ]
+    )
+  );
+
+drop view if exists public."🔸PARADOX_xXx_EXCHANGE";
+
+create view public."🔸PARADOX_xXx_EXCHANGE"
+with
+  (security_invoker = true) as
+select
+  upsert_key,
+  '🌀SINGULARITY_xXx_EXCHANGE'::text as source_table,
+  express_send_route,
+  chat_link_key,
+  "threadId",
+  order_date,
+  order_time,
+  order_time_display,
+  page_id,
+  page_name,
+  order_number,
+  order_number_display,
+  cod_amount,
+  expected_cod,
+  customer_name,
+  facebook_name,
+  phone,
+  extracted_phone,
+  order_fibo_product,
+  display_for_packer,
+  manus_for_packer,
+  final_order_qty,
+  extracted_text_qty,
+  qty_display_th,
+  mapping_status,
+  address_fibo_selected_clean,
+  final_address_for_bill,
+  address_display_packer,
+  district,
+  amphoe,
+  province,
+  zipcode,
+  shipping_carrier,
+  original,
+  telegram_message,
+  telegram_copy_text,
+  customer_change_summary,
+  customer_quantity_previous,
+  customer_quantity_current,
+  telegram_message_web,
+  telegram_change_alert_web,
+  telegram_change_alert,
+  pre_save_change_group_key,
+  customer_change_audit_group_key,
+  delivery_status,
+  sent_at,
+  telegram_status,
+  telegram_sent_at,
+  audit_flags,
+  null::text as category,
+  stock_notice,
+  risk_header_override_active,
+  risk_header_override
+from
+  "🌀SINGULARITY_xXx_EXCHANGE" s
+where
+  btrim(COALESCE(express_send_route, ''::text)) = '🟠'::text;
+
+drop view if exists public."🌟GENESIS_xXx_HISTORY";
+
+create view public."🌟GENESIS_xXx_HISTORY"
+with
+  (security_invoker = true) as
+select
+  upsert_key,
+  source_table,
+  express_send_route,
+  chat_link_key,
+  "threadId",
+  order_date,
+  order_time,
+  order_time_display,
+  page_id,
+  page_name,
+  order_number,
+  order_number_display,
+  cod_amount,
+  expected_cod,
+  customer_name,
+  facebook_name,
+  phone,
+  extracted_phone,
+  order_fibo_product,
+  display_for_packer,
+  manus_for_packer,
+  final_order_qty,
+  extracted_text_qty,
+  qty_display_th,
+  mapping_status,
+  address_fibo_selected_clean,
+  final_address_for_bill,
+  address_display_packer,
+  district,
+  amphoe,
+  province,
+  zipcode,
+  shipping_carrier,
+  original,
+  telegram_message,
+  telegram_copy_text,
+  customer_change_summary,
+  customer_quantity_previous,
+  customer_quantity_current,
+  telegram_message_web,
+  telegram_change_alert_web,
+  telegram_change_alert,
+  pre_save_change_group_key,
+  customer_change_audit_group_key,
+  delivery_status,
+  sent_at,
+  telegram_status,
+  telegram_sent_at,
+  audit_flags,
+  category,
+  stock_notice,
+  risk_header_override_active,
+  risk_header_override
+from
+  "🌌MULTIVERSE_xXx_NEXUS" c
+where
+  telegram_sent_at is not null
+  or (
+    upper(btrim(COALESCE(telegram_status, ''::text))) = any (
+      array[
+        '🔥SENT'::text,
+        'DELIVERED'::text,
+        'SENT_TO_TELEGRAM'::text
+      ]
+    )
+  )
+  or (
+    upper(btrim(COALESCE(delivery_status, ''::text))) = any (
+      array[
+        '🔥SENT'::text,
+        'DELIVERED'::text,
+        'SENT_TO_TELEGRAM'::text
+      ]
+    )
+  );
+
+
+-- ============================================================================
+-- 05 · GALACTIC_GATEWAY_TOKEN (server only)
+-- SOURCE: SQL/PROJECT_1_ST_ORDER/MAIN_ORDER_PIPELINE/🌍GALACTIC_GATEWAY_TOKEN.sql
+-- ============================================================================
+create table if not exists public."🌍GALACTIC_GATEWAY_TOKEN" (
+  page_id text not null,
+  page_name text null,
+  access_token text null,
+  brand_name text null,
+  app_identity text null,
+  admin_name text null,
+  status text null,
+  page_label text null,
+  "assigned_Hashtag" text null,
+  portal_key text null,
+  constraint galactic_gateway_token_pkey primary key (page_id)
+) TABLESPACE pg_default;
+
+
+-- ============================================================================
+-- 06 · Order extra columns (customer/page message, node2/node3)
+-- SOURCE: SQL/PROJECT_1_ST_ORDER/MAIN_ORDER_PIPELINE/add_customer_page_message_text.sql
+-- ============================================================================
+-- Preserve canonical customer/page message fields through tracking routing.
+-- Also persist the route/audit fields emitted by node 2 and node 3.
+-- Idempotent migration: safe to apply once or rerun.
+
+alter table public."🗝️HERMES_ARCHIVE"
+  add column if not exists customer_message_text text null,
+  add column if not exists page_message_text text null,
+  add column if not exists node2_route_signal text null,
+  add column if not exists node2_tracking_request_48h boolean null,
+  add column if not exists node2_tracking_request_detected boolean null,
+  add column if not exists node2_tracking_request_event text null,
+  add column if not exists node2_tracking_request_route_hint text null,
+  add column if not exists node3_route_signal text null,
+  add column if not exists node3_tracking_request_48h boolean null,
+  add column if not exists node3_tracking_request_detected boolean null,
+  add column if not exists node3_tracking_request_event text null,
+  add column if not exists node3_tracking_request_route_hint text null,
+  add column if not exists tracking_duplicate_blocked boolean null,
+  add column if not exists tracking_evidence_fields jsonb null,
+  add column if not exists tracking_marker_found boolean null,
+  add column if not exists tracking_numbers_found_before jsonb null,
+  add column if not exists tracking_request_detected boolean null;
+
+alter table public."🌀SINGULARITY_xXx_EXCHANGE"
+  add column if not exists customer_message_text text null,
+  add column if not exists page_message_text text null,
+  add column if not exists node2_route_signal text null,
+  add column if not exists node2_tracking_request_48h boolean null,
+  add column if not exists node2_tracking_request_detected boolean null,
+  add column if not exists node2_tracking_request_event text null,
+  add column if not exists node2_tracking_request_route_hint text null,
+  add column if not exists node3_route_signal text null,
+  add column if not exists node3_tracking_request_48h boolean null,
+  add column if not exists node3_tracking_request_detected boolean null,
+  add column if not exists node3_tracking_request_event text null,
+  add column if not exists node3_tracking_request_route_hint text null,
+  add column if not exists tracking_duplicate_blocked boolean null,
+  add column if not exists tracking_evidence_fields jsonb null,
+  add column if not exists tracking_marker_found boolean null,
+  add column if not exists tracking_numbers_found_before jsonb null,
+  add column if not exists tracking_request_detected boolean null;
+
+alter table public."💀THANATOS_xXx_DEATH_NOTE"
+  add column if not exists customer_message_text text null,
+  add column if not exists page_message_text text null,
+  add column if not exists node2_route_signal text null,
+  add column if not exists node2_tracking_request_48h boolean null,
+  add column if not exists node2_tracking_request_detected boolean null,
+  add column if not exists node2_tracking_request_event text null,
+  add column if not exists node2_tracking_request_route_hint text null,
+  add column if not exists node3_route_signal text null,
+  add column if not exists node3_tracking_request_48h boolean null,
+  add column if not exists node3_tracking_request_detected boolean null,
+  add column if not exists node3_tracking_request_event text null,
+  add column if not exists node3_tracking_request_route_hint text null,
+  add column if not exists tracking_duplicate_blocked boolean null,
+  add column if not exists tracking_evidence_fields jsonb null,
+  add column if not exists tracking_marker_found boolean null,
+  add column if not exists tracking_numbers_found_before jsonb null,
+  add column if not exists tracking_request_detected boolean null;
+
+
+-- ============================================================================
+-- 07 · Packing status table
+-- SOURCE: supabase/migrations/20261207_create_order_packing_status.sql
+-- ============================================================================
+-- ROOM 01 · PACKING STATUS
+-- Separate operator actions from N8N-owned order/source tables.
+-- Safe to run once; does not alter, delete, or replace any order data.
+begin;
+
+create table if not exists public.order_packing_status (
+  upsert_key text primary key,
+  order_number text null,
+  status text not null default 'READY_TO_PACK' check (status in ('READY_TO_PACK', 'PACKED')),
+  packed_at timestamptz null,
+  packed_by text null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists order_packing_status_status_idx
+  on public.order_packing_status (status, updated_at desc);
+
+create index if not exists order_packing_status_packed_at_idx
+  on public.order_packing_status (packed_at desc);
+
+commit;
+
+
+-- ============================================================================
+-- 08 · View · PIONEER_xXx_CAPSULE
+-- SOURCE: SQL/PROJECT_1_ST_ORDER/MAIN_ORDER_PIPELINE/🛰️PIONEER_xXx_CAPSULE.sql
+-- ============================================================================
+DROP VIEW IF EXISTS public."🛰️PIONEER_xXx_CAPSULE";
+
+create or replace view public."🛰️PIONEER_xXx_CAPSULE"
+AS
+SELECT c.*
+FROM public."🌌MULTIVERSE_xXx_NEXUS" AS c
+WHERE c."telegram_sent_at" IS NULL
+  AND upper(btrim(COALESCE(c."telegram_status", ''::text))) <> ALL (
+    ARRAY[
+      'SENT🔥'::text,
+      'DELIVERED'::text,
+      'SENT_TO_TELEGRAM'::text
+    ]
+  );
+
+
+-- ============================================================================
+-- 09 · View · GENESIS_xXx_HISTORY
+-- SOURCE: SQL/PROJECT_1_ST_ORDER/MAIN_ORDER_PIPELINE/🌟GENESIS_xXx_HISTORY.sql
+-- ============================================================================
+DROP VIEW IF EXISTS public."🌟GENESIS_xXx_HISTORY";
+
+create or replace view public."🌟GENESIS_xXx_HISTORY"
+AS
+SELECT c.*
+FROM public."🌌MULTIVERSE_xXx_NEXUS" AS c
+WHERE (
+    c."telegram_sent_at" IS NOT NULL
+    OR upper(btrim(COALESCE(c."telegram_status", ''::text))) = ANY (
+      ARRAY[
+        'SENT'::text,
+        'DELIVERED'::text,
+        'SENT_TO_TELEGRAM'::text
+      ]
+    )
+    OR upper(btrim(COALESCE(c."delivery_status", ''::text))) = ANY (
+      ARRAY[
+        'SENT'::text,
+        'DELIVERED'::text,
+        'SENT_TO_TELEGRAM'::text
+      ]
+    )
+  )
+  AND NOT (
+    btrim(COALESCE(c."source_table", ''::text)) =
+      '🌀SINGULARITY_xXx_EXCHANGE'::text
+    AND btrim(COALESCE(c."express_send_route", ''::text)) = '🟠'::text
+  );
+
+
+-- ============================================================================
+-- 10 · View · PARADOX_xXx_EXCHANGE
+-- SOURCE: SQL/PROJECT_1_ST_ORDER/MAIN_ORDER_PIPELINE/🔸PARADOX_xXx_EXCHANGE.sql
+-- ============================================================================
+DROP VIEW IF EXISTS public."🔸PARADOX_xXx_EXCHANGE";
+
+create or replace view public."🔸PARADOX_xXx_EXCHANGE"
+AS
+SELECT
+  s."upsert_key",
+  '🌀SINGULARITY_xXx_EXCHANGE'::text AS "source_table",
+  s."express_send_route",
+  s."chat_link_key",
+  s."threadId",
+  s."order_date",
+  s."order_time",
+  s."order_time_display",
+  s."page_id",
+  s."page_name",
+  s."order_number",
+  s."order_number_display",
+  s."cod_amount",
+  s."expected_cod",
+  s."customer_name",
+  s."facebook_name",
+  s."phone",
+  s."extracted_phone",
+  s."sku",
+  s."address_display_packer",
+  s."final_address_for_bill",
+  s."address_fibo_selected_clean",
+  s."district",
+  s."amphoe",
+  s."province",
+  s."zipcode",
+  s."shipping_carrier",
+  s."original",
+  s."product_map_primary",
+  s."master_sku",
+  s."telegram_product_display",
+  s."qty_display_th",
+  s."telegram_message",
+  s."telegram_copy_text",
+  s."customer_change_summary",
+  s."customer_quantity_previous",
+  s."customer_quantity_current",
+  s."telegram_message_web",
+  s."telegram_change_alert_web",
+  s."telegram_change_alert",
+  s."pre_save_change_group_key",
+  s."customer_change_audit_group_key",
+  s."delivery_status",
+  s."sent_at",
+  s."telegram_status",
+  s."telegram_sent_at",
+  s."audit_flags",
+  s."raw_text",
+  s."mapping_status"
+FROM public."🌀SINGULARITY_xXx_EXCHANGE" AS s
+WHERE btrim(COALESCE(s."express_send_route", ''::text)) = '🟠'::text
+  AND (
+    lower(btrim(COALESCE(s."telegram_sent", ''::text))) = ANY (
+      ARRAY['true'::text, 't'::text, '1'::text, 'yes'::text]
+    )
+    OR upper(btrim(COALESCE(s."telegram_status", ''::text))) = ANY (
+      ARRAY[
+        'SENT'::text,
+        'DELIVERED'::text,
+        'SENT_TO_TELEGRAM'::text
+      ]
+    )
+    OR upper(btrim(COALESCE(s."delivery_status", ''::text))) = ANY (
+      ARRAY[
+        'SENT'::text,
+        'DELIVERED'::text,
+        'SENT_TO_TELEGRAM'::text
+      ]
+    )
+    OR upper(btrim(COALESCE(s."delivery_state", ''::text))) = ANY (
+      ARRAY[
+        '🔥SENT'::text,
+        'SENT'::text,
+        'DELIVERED'::text,
+        'SENT_TO_TELEGRAM'::text
+      ]
+    )
+  );
+
+
+-- ============================================================================
+-- 11 · PERMISSIONS · สิทธิ์ service_role / anon / authenticated
+-- SHARED BLOCK · ใช้ร่วมทุก Room
+-- ============================================================================
+-- ----------------------------------------------------------------
+-- PERMISSIONS BLOCK · ใช้ร่วมกันทุก Room
+-- ทุก grant ถูก guard ด้วย to_regclass: รันได้แม้ตารางของ Room อื่นยังไม่มี
+-- หลักการ: service_role = server/n8n, anon/authenticated = อ่านเท่าที่ browser ต้องใช้
+-- ----------------------------------------------------------------
+grant usage on schema public to service_role;
+grant usage on schema public to anon, authenticated;
+
+do $$
+declare
+  r text;
+begin
+  -- ROOM 01 · order tables (server/n8n เขียนได้, ไม่มี DELETE)
+  foreach r in array array[
+    '🗝️HERMES_ARCHIVE',
+    '🌀SINGULARITY_xXx_EXCHANGE',
+    '💀THANATOS_xXx_DEATH_NOTE'
+  ] loop
+    if to_regclass(format('public.%I', r)) is not null then
+      execute format('grant select, insert, update on table public.%I to service_role', r);
+    end if;
+  end loop;
+
+  -- ROOM 01 · read-only views
+  foreach r in array array[
+    '🌌MULTIVERSE_xXx_NEXUS',
+    '🛰️PIONEER_xXx_CAPSULE',
+    '🌟GENESIS_xXx_HISTORY',
+    '🔸PARADOX_xXx_EXCHANGE',
+    '🌠BINARY_xXx_CHAT_HUB',
+    '🌓VAGABOND_xXx_DISMISS',
+    '🦅ROGUE_xXx_SHIPPINGz',
+    '⛩️VOID_xXx_GATEWAYz',
+    '📓DEAD_xXx_NOTE',
+    '🔮SHADOW_xXx_RECALL'
+  ] loop
+    if to_regclass(format('public.%I', r)) is not null then
+      execute format('grant select on table public.%I to service_role', r);
+    end if;
+  end loop;
+
+  -- ROOM 02 · chat, token, LINE (server only — ไม่เปิดให้ browser)
+  foreach r in array array[
+    'Cust_Chat⭐BINARY_xXx_STAR',
+    'Pg_Chat⭐BINARY_xXx_STAR',
+    '🌈MILKY_WAY_xXx_TOKEN _PAGE',
+    'line_channels',
+    'line_messages',
+    'inbox_alerts',
+    '🏴‍☠️SIRIUS_xXx_CRASH'
+  ] loop
+    if to_regclass(format('public.%I', r)) is not null then
+      execute format('grant select, insert, update, delete on table public.%I to service_role', r);
+      execute format('revoke insert, update, delete on table public.%I from anon, authenticated', r);
+    end if;
+  end loop;
+
+  -- ROOM 03 · parcel / tracking
+  foreach r in array array[
+    'parcels',
+    '🧿BB_xXx_ORDERCONTROL',
+    'page_tokens_vault'
+  ] loop
+    if to_regclass(format('public.%I', r)) is not null then
+      execute format('grant select, insert, update on table public.%I to service_role', r);
+    end if;
+  end loop;
+
+  -- ROOM 01/03/04 · server-only token & order control tables
+  foreach r in array array[
+    '🌍GALACTIC_GATEWAY_TOKEN',
+    'order_packing_status'
+  ] loop
+    if to_regclass(format('public.%I', r)) is not null then
+      execute format('grant select, insert, update on table public.%I to service_role', r);
+    end if;
+  end loop;
+
+  -- ROOM 04 · vault assets + customization (server จัดการเต็ม, browser อ่านเฉพาะที่เปิด)
+  foreach r in array array[
+    'sales_script_cards',
+    'chat_product_highlights',
+    'app_themes',
+    'app_chat_frames',
+    'app_sounds',
+    'app_customization_selections',
+    'app_progress_bars',
+    'appearance_settings'
+  ] loop
+    if to_regclass(format('public.%I', r)) is not null then
+      execute format('grant select, insert, update, delete on table public.%I to service_role', r);
+    end if;
+  end loop;
+
+  foreach r in array array[
+    'app_themes',
+    'app_chat_frames',
+    'app_sounds',
+    'app_customization_selections',
+    'app_progress_bars'
+  ] loop
+    if to_regclass(format('public.%I', r)) is not null then
+      execute format('grant select on table public.%I to anon, authenticated', r);
+    end if;
+  end loop;
+
+  -- ROOM 04 · product master: browser อ่านเฉพาะ status = ACTIVE
+  if to_regclass('public."🛒product_master"') is not null then
+    execute 'grant select, insert, update on table public."🛒product_master" to service_role';
+    execute 'grant select on table public."🛒product_master" to anon, authenticated';
+    execute 'alter table public."🛒product_master" enable row level security';
+    execute 'drop policy if exists product_master_web_read_active on public."🛒product_master"';
+    execute 'create policy product_master_web_read_active on public."🛒product_master" for select to anon, authenticated using (status = ''ACTIVE'')';
+  end if;
+
+  -- ROOM 04 · address master: autocomplete อ่านได้ ไม่มีข้อมูลลูกค้า
+  if to_regclass('public.thailand_address_master') is not null then
+    execute 'grant select on table public.thailand_address_master to anon, authenticated';
+    execute 'grant select on table public.thailand_address_master to service_role';
+  end if;
+end
+$$;
+
+notify pgrst, 'reload schema';
