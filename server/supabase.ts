@@ -683,6 +683,39 @@ export async function fetchChatOrderInboxCurrent(credentials?: ChatSupabaseCrede
   }
   throw new Error("chat_order_inbox_current exceeded the 10,000 row server cap");
 }
+function universalRoomSearchFilter(term: string, textColumns: string[], phoneColumns: string[]) {
+  const raw = String(term ?? "").normalize("NFC").trim();
+  const safe = raw.replace(/[,*()\\%]/gu, " ").replace(/\s+/gu, " ").trim().slice(0, 80);
+  const digits = raw.replace(/\D/g, "");
+  const filters = safe.length >= 2 ? textColumns.map(column => `${column}.ilike.*${safe}*`) : [];
+  if (digits.length >= 4) {
+    const phoneFragment = digits.slice(-9);
+    filters.push(...phoneColumns.map(column => `${column}.ilike.*${phoneFragment}*`));
+  }
+  return filters.length ? `(${filters.join(",")})` : "";
+}
+export async function searchChatOrderInbox(term: string, credentials?: ChatSupabaseCredentials) {
+  const orFilter = universalRoomSearchFilter(
+    term,
+    ["order_number", "order_number_display", "facebook_name", "page_name", "tracking_number", "chat_link_key"],
+    ["phone"],
+  );
+  if (!orFilter) return [];
+  const query = new URLSearchParams({
+    select: CHAT_ORDER_INBOX_CURRENT_SELECT,
+    or: orFilter,
+    order: "occurred_at.desc,order_inbox_id.desc",
+    limit: "30",
+  });
+  const rows = await supabaseGet<Array<Record<string, unknown>>>(
+    `${encodeURIComponent(CHAT_ORDER_INBOX_CURRENT_TABLE)}?${query.toString()}`,
+    "chat",
+    credentials,
+    { timeoutMs: 12_000, attempts: 1 },
+  );
+  if (!Array.isArray(rows)) throw new Error("chat_order_inbox_current search response is not an array");
+  return rows;
+}
 export async function fetchChatRoomSnapshot(input: { pageId: string; threadId: string }, credentials?: ChatSupabaseCredentials) {
   const query = new URLSearchParams({
     select: CHAT_HUB_SELECT,
@@ -1043,6 +1076,43 @@ export async function fetchParcelMappingQueue(input: { status: "all" | "sent"; l
   return input.status === "sent"
     ? await supabaseGet<Array<Record<string, unknown>>>(`${sentView}?${sentQuery}`, "parcel")
     : await supabaseGet<Array<Record<string, unknown>>>(`${activeView}?${activeQuery}`, "parcel");
+}
+export async function searchRoom3OrderRecords(term: string) {
+  const activeFilter = universalRoomSearchFilter(
+    term,
+    ["upsert_key", "chat_link_key", "order_number", "facebook_name", "tracking_number"],
+    ["phone", "phone_number", "extracted_phone"],
+  );
+  const sentFilter = universalRoomSearchFilter(
+    term,
+    ["upsert_key", "chat_link_key", "order_number", "facebook_name"],
+    ["phone", "extracted_phone"],
+  );
+  if (!activeFilter || !sentFilter) return { activeRows: [], sentRows: [], activeError: false, sentError: false };
+
+  const activeColumns = [
+    "upsert_key", "chat_link_key", "facebook_name", "thread_id", "order_date", "order_time", "order_time_display",
+    "page_id", "page_name", "order_number", "phone", "phone_number", "extracted_phone", "cod_amount",
+    "parcel_status_emoji", "facebook_tracking_status", "facebook_tracking_sent_at", "facebook_tracking_message",
+    "drakside_tracking_message", "tracking_number", "pickup_date",
+  ].join(",");
+  const sentColumns = [
+    "upsert_key", "chat_link_key", "parcel_status_emoji", "facebook_name", "time_th", "order_date", "order_time",
+    "order_time_display", "page_id", "page_name", "order_number", "phone", "extracted_phone", "cod_amount",
+    "facebook_tracking_message", "drakside_tracking_message", "facebook_tracking_status", "facebook_tracking_sent_at", "created_at",
+  ].join(",");
+  const activeQuery = new URLSearchParams({ select: activeColumns, or: activeFilter, order: "order_time_display.desc.nullslast", limit: "30" });
+  const sentQuery = new URLSearchParams({ select: sentColumns, or: sentFilter, order: "facebook_tracking_sent_at.desc.nullslast,created_at.desc.nullslast", limit: "30" });
+  const [activeResult, sentResult] = await Promise.allSettled([
+    supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("🦅ROGUE_xXx_SHIPPINGz")}?${activeQuery.toString()}`, "parcel", undefined, { timeoutMs: 12_000, attempts: 1 }),
+    supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent("📓DEAD_xXx_NOTE")}?${sentQuery.toString()}`, "parcel", undefined, { timeoutMs: 12_000, attempts: 1 }),
+  ]);
+  return {
+    activeRows: activeResult.status === "fulfilled" && Array.isArray(activeResult.value) ? activeResult.value : [],
+    sentRows: sentResult.status === "fulfilled" && Array.isArray(sentResult.value) ? sentResult.value : [],
+    activeError: activeResult.status === "rejected",
+    sentError: sentResult.status === "rejected",
+  };
 }
 export async function purgeOldParcels() {
   const deleted = await supabasePost<number>("rpc/ST_purge_old_parcels_3day", {}, "parcel");

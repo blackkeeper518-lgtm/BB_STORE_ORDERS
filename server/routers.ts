@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { COOKIE_NAME } from "../shared/const";
 import { sendMetaMessage } from "./meta";
-import { canStaffExecuteProjectQuery, canStaffUploadVaultStorage, checkChatConnection, checkServerProject, deleteChatPage, executeProjectQuery, executeVaultStorage, fetchChatMessageRows, fetchChatMessageRowsBefore, fetchChatNotificationRows, fetchChatPages, fetchChatRecentActivity, fetchChatRoomSnapshot, fetchChatOrderInboxCurrent, fetchChatThreadRows, fetchChatThreadRowsPage, fetchParcelMappingQueue, fetchPackingHistory, fetchPackingQueue, getServerProjectStatus, lookupParcelByPhone, markOrderPacked, searchChatTrackingMessages, searchMobileParcels, purgeOldParcels, recordOutgoingChatMessage, room2EventTimeFields, saveChatPage, setChatPageAppStatus, setChatPageWebStatus, supabaseDelete, supabaseGet, supabasePatch, supabasePost, unmarkOrderPacked, fetchChatProductHighlights, saveChatProductHighlights } from "./supabase";
+import { canStaffExecuteProjectQuery, canStaffUploadVaultStorage, checkChatConnection, checkServerProject, deleteChatPage, executeProjectQuery, executeVaultStorage, fetchChatMessageRows, fetchChatMessageRowsBefore, fetchChatNotificationRows, fetchChatPages, fetchChatRecentActivity, fetchChatRoomSnapshot, fetchChatOrderInboxCurrent, fetchChatThreadRows, fetchChatThreadRowsPage, fetchParcelMappingQueue, fetchPackingHistory, fetchPackingQueue, getServerProjectStatus, lookupParcelByPhone, markOrderPacked, searchChatOrderInbox, searchChatTrackingMessages, searchMobileParcels, searchRoom3OrderRecords, purgeOldParcels, recordOutgoingChatMessage, room2EventTimeFields, saveChatPage, setChatPageAppStatus, setChatPageWebStatus, supabaseDelete, supabaseGet, supabasePatch, supabasePost, unmarkOrderPacked, fetchChatProductHighlights, saveChatProductHighlights } from "./supabase";
 import { checkLineConnection, fetchLineConversations, fetchLineMessages, sendLineText } from "./line";
 import * as db from "./db";
 import { generateOrderSummary } from "./order-summary";
@@ -115,6 +115,7 @@ export const appRouter = router({
     threads: protectedProcedure.input(z.object({ surface: z.enum(["web", "mobile"]).default("web") }).optional()).query(({ input, ctx }) => fetchChatThreadRows(requireServerChatConfig(), input?.surface ?? "web")),
     threadsPage: protectedProcedure.input(z.object({ surface: z.enum(["web", "mobile"]).default("mobile"), limit: z.number().int().min(1).max(500).default(100), afterOccurredAt: z.string().datetime({ offset: true }).nullable().optional() })).query(({ input }) => fetchChatThreadRowsPage({ limit: input.limit, afterOccurredAt: input.afterOccurredAt }, requireServerChatConfig())),
     currentInbox: protectedProcedure.query(() => fetchChatOrderInboxCurrent(requireServerChatConfig())),
+    searchOrderInbox: protectedProcedure.input(z.object({ term: z.string().trim().min(3).max(160) })).query(({ input }) => searchChatOrderInbox(input.term, requireServerChatConfig())),
     roomSnapshot: protectedProcedure.input(z.object({ pageId: z.string().min(1), threadId: z.string().min(1) })).query(({ input }) => fetchChatRoomSnapshot(input, requireServerChatConfig())),
     recentActivity: protectedProcedure.input(z.object({ afterCustomerRowId: z.string().regex(/^\d+$/).nullable(), afterPageRowId: z.string().regex(/^\d+$/).nullable() })).query(({ input }) => fetchChatRecentActivity({ afterCustomerRowId: input.afterCustomerRowId ?? null, afterPageRowId: input.afterPageRowId ?? null }, requireServerChatConfig())),
     pollNotifications: protectedProcedure.input(z.object({ afterRowId: z.string().regex(/^\d+$/).nullable(), includeOrderBaseline: z.boolean().optional() })).mutation(({ input, ctx }) => fetchChatNotificationRows(input.afterRowId, requireServerChatConfig(), input.includeOrderBaseline ?? false)),
@@ -184,6 +185,7 @@ export const appRouter = router({
 
   parcels: router({
     mobileSearch: protectedProcedure.input(z.object({ term: z.string().trim().min(1).max(160) })).query(({ input }) => searchMobileParcels(input.term)),
+    searchOrderRecords: protectedProcedure.input(z.object({ term: z.string().trim().min(3).max(160) })).query(({ input }) => searchRoom3OrderRecords(input.term)),
     publicLookup: publicProcedure.input(z.object({ phone: z.string().trim().min(1).max(24) })).mutation(async ({ input }) => {
       const normalized = input.phone.replace(/\D/g, "");
       if (!/^0\d{9}$/.test(normalized)) return { success: false, reason: "กรุณากรอกเบอร์โทรศัพท์ 10 หลัก" };

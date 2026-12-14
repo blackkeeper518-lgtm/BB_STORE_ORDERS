@@ -155,7 +155,7 @@ function statusMeta(status: QueueFilter) {
 }
 export default function ParcelMapping() {
   const [filter, setFilter] = useState<QueueFilter>("all");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
   const [selected, setSelected] = useState<ParcelMappingRow | null>(null);
   const [copied, setCopied] = useState("");
   const [sendGateOpen, setSendGateOpen] = useState(false);

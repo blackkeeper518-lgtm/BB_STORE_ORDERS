@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { canStaffExecuteProjectQuery, canStaffUploadVaultStorage, executeProjectQuery, executeVaultStorage, getServerProjectStatus, lookupParcelByPhone, selectValidParcelForOrder } from "./supabase";
+import { canStaffExecuteProjectQuery, canStaffUploadVaultStorage, executeProjectQuery, executeVaultStorage, getServerProjectStatus, lookupParcelByPhone, searchChatOrderInbox, searchRoom3OrderRecords, selectValidParcelForOrder } from "./supabase";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -94,6 +94,42 @@ describe("server-side Supabase project routing", () => {
     expect(requestUrl).toBe("https://parcel-project.supabase.co/rest/v1/rpc/function_get_parcel_by_phone_v2");
     expect((requestInit?.headers as Record<string, string>).Authorization).toBe("Bearer parcel-server-key");
     expect(requestInit?.body).toBe(JSON.stringify({ search_phone: "0812345678" }));
+  });
+
+  it("searches the Room 02 current order inbox with a bounded GET on known columns", async () => {
+    configureProjects();
+    let requestUrl = "";
+    let requestInit: RequestInit | undefined;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      requestUrl = String(input);
+      requestInit = init;
+      return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+    });
+
+    await searchChatOrderInbox("ORD-123");
+    const url = new URL(requestUrl);
+    expect(url.pathname).toContain("chat_order_inbox_current");
+    expect(url.searchParams.get("select")).toContain("order_number_display");
+    expect(url.searchParams.get("or")).toContain("order_number.ilike.*ORD-123*");
+    expect(url.searchParams.get("limit")).toBe("30");
+    expect(new Headers(requestInit?.headers).get("authorization")).toBe("Bearer chat-server-key");
+  });
+
+  it("searches Room 03 current and sent views through TRACKING/PARCEL only", async () => {
+    configureProjects();
+    const requestUrls: string[] = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      requestUrls.push(String(input));
+      return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+    });
+
+    const result = await searchRoom3OrderRecords("ORD-123");
+    const urls = requestUrls.map(value => new URL(value));
+    const paths = urls.map(url => decodeURIComponent(url.pathname.split("/rest/v1/")[1] ?? ""));
+    expect(paths).toEqual(expect.arrayContaining(["🦅ROGUE_xXx_SHIPPINGz", "📓DEAD_xXx_NOTE"]));
+    expect(urls.every(url => url.origin === "https://parcel-project.supabase.co")).toBe(true);
+    expect(urls.every(url => url.searchParams.get("select") !== "*")).toBe(true);
+    expect(result).toEqual({ activeRows: [], sentRows: [], activeError: false, sentError: false });
   });
 
   it("falls back to the legacy parcel phone RPC when Room 03 has not renamed it yet", async () => {
