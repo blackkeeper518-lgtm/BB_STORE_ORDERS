@@ -5,8 +5,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        -16448,
-        8624
+        -16464,
+        8720
       ],
       "id": "81f4fe61-3b8c-4afc-948c-bcbcec3db56f",
       "name": "🎱🍁#DARKSIDEMARKETING"
@@ -24,8 +24,8 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.3,
       "position": [
-        -18688,
-        8176
+        -18704,
+        8272
       ],
       "id": "44bdbee5-7331-4a96-a79d-74ddc2dbbf9c",
       "name": "Schedule Trigger1"
@@ -90,21 +90,21 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        -17344,
-        7888
+        -17360,
+        7984
       ],
       "id": "9fd3a50e-e311-4ab7-8d12-9e7b70b03ef4",
       "name": "Switch1"
     },
     {
       "parameters": {
-        "jsCode": "// n8n Code node — Mode: Run Once for All Items\n// 🛡️ THE GOD GATEKEEPER : DK DRAKSIDE - SPACE VAULT EDITION (TIME CHECK ONLY)\n\n// 1. คำนวณเวลาปัจจุบันและ cutoff โดยอิงเวลาไทย (UTC+7)\nconst now = new Date();\nconst nowUtcMs = now.getTime();\nconst thaiNow = new Date(nowUtcMs + 7 * 60 * 60 * 1000);\n\n// Cutoff = 14:00 ของเมื่อวาน ตามเวลาไทย\nconst yesterdayCutoffBkk = new Date(thaiNow);\nyesterdayCutoffBkk.setUTCDate(yesterdayCutoffBkk.getUTCDate() -1);\nyesterdayCutoffBkk.setUTCHours( 14,0, 0, 0);\n\n// แปลง cutoff เวลาไทยกลับเป็น timestamp UTC\nconst minAllowedTimeMs =\n  yesterdayCutoffBkk.getTime() - 7 * 60 * 60 * 1000;\n\n// ฟังก์ชันแกะเวลาแชทไทย เช่น \"12/11/69 15:55:33\"\nfunction parseThaiDateTime(raw) {\n  if (!raw) return null;\n\n  try {\n    const [datePart, timePart] = String(raw).trim().split(/\\s+/);\n    if (!datePart) return null;\n\n    const [dayText, monthText, yearText] = datePart.split(\"/\");\n    let year = Number.parseInt(yearText, 10);\n    const month = Number.parseInt(monthText, 10);\n    const day = Number.parseInt(dayText, 10);\n\n    if (![year, month, day].every(Number.isFinite)) return null;\n\n    // รองรับปี พ.ศ. แบบ 2 หลัก เช่น 69 และ 4 หลัก เช่น 2569\n    if (year < 100) year += 2500;\n    if (year >= 2400) year -= 543;\n\n    const [hour = 0, minute = 0, second = 0] = (timePart || \"00:00:00\")\n      .split(\":\")\n      .map(Number);\n\n    if (![hour, minute, second].every(Number.isFinite)) return null;\n\n    // เวลาไทย UTC+7 แปลงเป็น UTC timestamp\n    return Date.UTC(year, month - 1, day, hour - 7, minute, second);\n  } catch {\n    return null;\n  }\n}\n\nreturn $input.all().flatMap(({ json: row = {} }) => {\n  const orderTimeDisplay = String(row.order_time_display ?? \"-\")\n    .trim()\n    .replace(/\\s+/g, \" \");\n\n  const chatTimestamp = parseThaiDateTime(orderTimeDisplay);\n\n  let bkk_cutoff_route = \"BLOCK_TG_EXPIRED\";\n  let isAfterCutoff = false;\n  let isWithin24h = false;\n  let chatAgeHours = 0;\n\n  if (chatTimestamp !== null) {\n    const diffInMs = nowUtcMs - chatTimestamp;\n    chatAgeHours = diffInMs / (1000 * 60 * 60);\n\n    // ผ่านเมื่อเวลาอยู่ตั้งแต่เมื่อวาน 14:00 ถึงเวลาปัจจุบัน\n    if (chatTimestamp >= minAllowedTimeMs && chatTimestamp <= nowUtcMs) {\n      bkk_cutoff_route = \"ALLOW_TG_SEND\";\n      isAfterCutoff = true;\n    }\n\n    // เก็บสถานะ 24 ชั่วโมงเดิมไว้ให้ฟิลด์นี้ยังตรงกับชื่อ\n    isWithin24h =\n      chatTimestamp >= nowUtcMs - 24 * 60 * 60 * 1000 &&\n      chatTimestamp <= nowUtcMs;\n  }\n\n  return [\n    {\n      json: {\n        ...row,\n        order_time_display: orderTimeDisplay,\n        customerMessageTimeTh: orderTimeDisplay,\n\n        bkk_cutoff_route,\n        send_facebook_route: bkk_cutoff_route,\n        sendFacebookRoute: bkk_cutoff_route,\n        send_telegram_route: bkk_cutoff_route,\n\n        // สถานะใหม่: ผ่าน cutoff เมื่อวาน 14:00 เวลาไทย\n        is_after_yesterday_1400_bkk: isAfterCutoff,\n\n        // คงสถานะ 24 ชั่วโมงไว้ตามความหมายเดิม\n        is_24h_window_valid: isWithin24h,\n\n        customer_chat_age_hours: chatAgeHours,\n      },\n    },\n  ];\n});\n"
+        "jsCode": "// n8n Code node — Mode: Run Once for All Items\n// 🛡️ THE GOD GATEKEEPER : DK DRAKSIDE - SPACE VAULT EDITION (TIME CHECK ONLY)\n\n// 1. คำนวณเวลาปัจจุบันและ cutoff โดยอิงเวลาไทย (UTC+7)\nconst now = new Date();\nconst nowUtcMs = now.getTime();\nconst thaiNow = new Date(nowUtcMs + 7 * 60 * 60 * 1000);\n\n// Cutoff = 14:00 ของเมื่อวาน ตามเวลาไทย\nconst yesterdayCutoffBkk = new Date(thaiNow);\nyesterdayCutoffBkk.setUTCDate(yesterdayCutoffBkk.getUTCDate() -0);\nyesterdayCutoffBkk.setUTCHours( 14,44, 43, 0);\n\n// แปลง cutoff เวลาไทยกลับเป็น timestamp UTC\nconst minAllowedTimeMs =\n  yesterdayCutoffBkk.getTime() - 7 * 60 * 60 * 1000;\n\n// ฟังก์ชันแกะเวลาแชทไทย เช่น \"12/11/69 15:55:33\"\nfunction parseThaiDateTime(raw) {\n  if (!raw) return null;\n\n  try {\n    const [datePart, timePart] = String(raw).trim().split(/\\s+/);\n    if (!datePart) return null;\n\n    const [dayText, monthText, yearText] = datePart.split(\"/\");\n    let year = Number.parseInt(yearText, 10);\n    const month = Number.parseInt(monthText, 10);\n    const day = Number.parseInt(dayText, 10);\n\n    if (![year, month, day].every(Number.isFinite)) return null;\n\n    // รองรับปี พ.ศ. แบบ 2 หลัก เช่น 69 และ 4 หลัก เช่น 2569\n    if (year < 100) year += 2500;\n    if (year >= 2400) year -= 543;\n\n    const [hour = 0, minute = 0, second = 0] = (timePart || \"00:00:00\")\n      .split(\":\")\n      .map(Number);\n\n    if (![hour, minute, second].every(Number.isFinite)) return null;\n\n    // เวลาไทย UTC+7 แปลงเป็น UTC timestamp\n    return Date.UTC(year, month - 1, day, hour - 7, minute, second);\n  } catch {\n    return null;\n  }\n}\n\nreturn $input.all().flatMap(({ json: row = {} }) => {\n  const orderTimeDisplay = String(row.order_time_display ?? \"-\")\n    .trim()\n    .replace(/\\s+/g, \" \");\n\n  const chatTimestamp = parseThaiDateTime(orderTimeDisplay);\n\n  let bkk_cutoff_route = \"BLOCK_TG_EXPIRED\";\n  let isAfterCutoff = false;\n  let isWithin24h = false;\n  let chatAgeHours = 0;\n\n  if (chatTimestamp !== null) {\n    const diffInMs = nowUtcMs - chatTimestamp;\n    chatAgeHours = diffInMs / (1000 * 60 * 60);\n\n    // ผ่านเมื่อเวลาอยู่ตั้งแต่เมื่อวาน 14:00 ถึงเวลาปัจจุบัน\n    if (chatTimestamp >= minAllowedTimeMs && chatTimestamp <= nowUtcMs) {\n      bkk_cutoff_route = \"ALLOW_TG_SEND\";\n      isAfterCutoff = true;\n    }\n\n    // เก็บสถานะ 24 ชั่วโมงเดิมไว้ให้ฟิลด์นี้ยังตรงกับชื่อ\n    isWithin24h =\n      chatTimestamp >= nowUtcMs - 24 * 60 * 60 * 1000 &&\n      chatTimestamp <= nowUtcMs;\n  }\n\n  return [\n    {\n      json: {\n        ...row,\n        order_time_display: orderTimeDisplay,\n        customerMessageTimeTh: orderTimeDisplay,\n\n        bkk_cutoff_route,\n        send_facebook_route: bkk_cutoff_route,\n        sendFacebookRoute: bkk_cutoff_route,\n        send_telegram_route: bkk_cutoff_route,\n\n        // สถานะใหม่: ผ่าน cutoff เมื่อวาน 14:00 เวลาไทย\n        is_after_yesterday_1400_bkk: isAfterCutoff,\n\n        // คงสถานะ 24 ชั่วโมงไว้ตามความหมายเดิม\n        is_24h_window_valid: isWithin24h,\n\n        customer_chat_age_hours: chatAgeHours,\n      },\n    },\n  ];\n});\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -18240,
-        8176
+        -18256,
+        8272
       ],
       "id": "6a742a76-15dd-4d30-8f15-c645c7c3bdca",
       "name": "🧿END_DATETIME_BKK"
@@ -117,8 +117,8 @@
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
       "position": [
-        -16896,
-        8176
+        -16912,
+        8272
       ],
       "id": "b3a1f8f9-7a33-44b0-b4f6-a465506ffa31",
       "name": "Loop Over Items"
@@ -135,8 +135,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        -16896,
-        8752
+        -16912,
+        8848
       ],
       "id": "b8929b4c-ac89-48aa-92d9-7efe4be8dc0b",
       "name": "🔸 PARADOX_xXx_EXCHANGE",
@@ -160,8 +160,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        -16896,
-        8560
+        -16912,
+        8656
       ],
       "id": "0b037786-21f9-42df-aefc-e0125712cce3",
       "name": "🌟GENESIS_xXx_HISTORY",
@@ -185,8 +185,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        -16896,
-        8368
+        -16912,
+        8464
       ],
       "id": "b34b6ab2-671f-4e50-972e-f22178886e90",
       "name": "🌟GENESIS_xXx_HISTORY6",
@@ -210,8 +210,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        -16448,
-        8064
+        -16464,
+        8160
       ],
       "id": "ae78cfa4-6ddf-43cd-a324-c2a9877b942f",
       "name": "🌟GENESIS_xXx_HISTORY7",
@@ -230,8 +230,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -18016,
-        8176
+        -18032,
+        8272
       ],
       "id": "a20814c0-7e33-4326-9205-2e4644b98225",
       "name": "🚨DELIVERY_RISK_PROVINCE_HEADER🚨1"
@@ -243,8 +243,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -17792,
-        8176
+        -17808,
+        8272
       ],
       "id": "e5a6211e-ffa1-4de0-b3c2-9000fd69e50c",
       "name": "BILL HEADER INJECTOR"
@@ -254,8 +254,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        -16896,
-        7888
+        -16912,
+        7984
       ],
       "id": "0c3490fc-b55e-4b46-986a-39318bf8ce39",
       "name": "🎱🍁#DARKSIDEMARKETING4"
@@ -267,8 +267,8 @@
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        -16672,
-        8064
+        -16688,
+        8160
       ],
       "id": "c5ae2fc4-5f7a-4854-a11a-32e9083c9d25",
       "name": "Wait2",
@@ -288,8 +288,8 @@
       "type": "n8n-nodes-base.sort",
       "typeVersion": 1,
       "position": [
-        -17344,
-        8464
+        -17360,
+        8560
       ],
       "id": "d79a6df5-ddff-49fa-b6d3-e0ac39bf72a2",
       "name": "Sort1"
@@ -301,8 +301,8 @@
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        -16000,
-        8176
+        -16016,
+        8272
       ],
       "id": "a145754c-c74c-41ab-abdd-3fd03c973d7c",
       "name": "Wait3",
@@ -369,8 +369,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        -17568,
-        8176
+        -17584,
+        8272
       ],
       "id": "f104bacf-c917-4bf9-bc8d-005fe8b9512c",
       "name": "⭐⭐🍁⭐⭐1"
@@ -485,8 +485,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        -17120,
-        8432
+        -17136,
+        8528
       ],
       "id": "572cb475-1e0e-4e8d-b729-9592a7a2793c",
       "name": "⭐⭐👑⭐⭐1"
@@ -513,13 +513,13 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -18464,
-        8176
+        -18480,
+        8272
       ],
       "credentials": {
         "postgres": {
-          "id": "tkj4bYvYYZJKmhLF",
-          "name": "🌀BB_ORDERS_SYSTEM_11"
+          "id": "5Z9gkpzv4BsJXq1P",
+          "name": "💢CHAT_BB"
         }
       }
     },
@@ -546,7 +546,7 @@
             "telegram_sent_at": "={{ $now.toISO() }}",
             "delivery_status": "🔥SENT",
             "sent_at": "={{ $now.toISO() }}",
-            "source_lane": "🦁ST_SYSTEMS"
+            "source_lane": "🌌BB_EXPRESS"
           },
           "matchingColumns": [
             "upsert_key"
@@ -628,618 +628,618 @@
         },
         "options": {}
       },
-      "id": "fda102a1-072f-44db-9311-1231621e776c",
-      "name": "🗝️HERMES_ARCHIVE",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.6,
-      "position": [
-        -16672,
-        8368
-      ],
-      "credentials": {
-        "postgres": {
-          "id": "tkj4bYvYYZJKmhLF",
-          "name": "🌀BB_ORDERS_SYSTEM_11"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "update",
-        "schema": {
-          "__rl": true,
-          "mode": "list",
-          "value": "public"
-        },
-        "table": {
-          "__rl": true,
-          "value": "🗝️HERMES_ARCHIVE",
-          "mode": "list",
-          "cachedResultName": "🗝️HERMES_ARCHIVE"
-        },
-        "columns": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "upsert_key": "={{ $('🧿END_DATETIME_BKK').item.json.upsert_key }}",
-            "telegram_status": "🔥SENT",
-            "telegram_sent": true,
-            "telegram_sent_at": "={{ $now.toISO() }}",
-            "delivery_status": "🔥SENT",
-            "sent_at": "={{ $now.toISO() }}",
-            "source_lane": "🦁ST_SYSTEMS"
-          },
-          "matchingColumns": [
-            "upsert_key"
-          ],
-          "schema": [
-            {
-              "id": "upsert_key",
-              "displayName": "upsert_key",
-              "required": true,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "telegram_status",
-              "displayName": "telegram_status",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "telegram_sent",
-              "displayName": "telegram_sent",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "boolean",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "telegram_sent_at",
-              "displayName": "telegram_sent_at",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "delivery_status",
-              "displayName": "delivery_status",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "sent_at",
-              "displayName": "sent_at",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "source_lane",
-              "displayName": "source_lane",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            }
-          ],
-          "attemptToConvertTypes": false,
-          "convertFieldsToString": false
-        },
-        "options": {}
-      },
-      "id": "3cb4ae2e-f667-47a8-bd8d-add41865c6ce",
-      "name": "🗝️HERMES_ARCHIVE9",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.6,
-      "position": [
-        -16672,
-        8560
-      ],
-      "credentials": {
-        "postgres": {
-          "id": "tkj4bYvYYZJKmhLF",
-          "name": "🌀BB_ORDERS_SYSTEM_11"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "update",
-        "schema": {
-          "__rl": true,
-          "mode": "list",
-          "value": "public"
-        },
-        "table": {
-          "__rl": true,
-          "value": "🗝️HERMES_ARCHIVE",
-          "mode": "list",
-          "cachedResultName": "🗝️HERMES_ARCHIVE"
-        },
-        "columns": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "upsert_key": "={{ $('🧿END_DATETIME_BKK').item.json.upsert_key }}",
-            "telegram_status": "🔥SENT",
-            "telegram_sent": true,
-            "telegram_sent_at": "={{ $now.toISO() }}",
-            "delivery_status": "🔥SENT",
-            "sent_at": "={{ $now.toISO() }}",
-            "source_lane": "🦁ST_SYSTEMS"
-          },
-          "matchingColumns": [
-            "upsert_key"
-          ],
-          "schema": [
-            {
-              "id": "upsert_key",
-              "displayName": "upsert_key",
-              "required": true,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "telegram_status",
-              "displayName": "telegram_status",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "telegram_sent",
-              "displayName": "telegram_sent",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "boolean",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "telegram_sent_at",
-              "displayName": "telegram_sent_at",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "delivery_status",
-              "displayName": "delivery_status",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "sent_at",
-              "displayName": "sent_at",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "source_lane",
-              "displayName": "source_lane",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            }
-          ],
-          "attemptToConvertTypes": false,
-          "convertFieldsToString": false
-        },
-        "options": {}
-      },
-      "id": "693af5b3-ca22-428b-a53e-72fa9c0efbe6",
-      "name": "🗝️HERMES_ARCHIVE12",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.6,
-      "position": [
-        -16224,
-        8064
-      ],
-      "credentials": {
-        "postgres": {
-          "id": "tkj4bYvYYZJKmhLF",
-          "name": "🌀BB_ORDERS_SYSTEM_11"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "update",
-        "schema": {
-          "__rl": true,
-          "mode": "list",
-          "value": "public"
-        },
-        "table": {
-          "__rl": true,
-          "value": "🌀SINGULARITY_xXx_EXCHANGE",
-          "mode": "list",
-          "cachedResultName": "🌀SINGULARITY_xXx_EXCHANGE"
-        },
-        "columns": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "upsert_key": "={{ $('🧿END_DATETIME_BKK').item.json.upsert_key }}",
-            "telegram_status": "🔥SENT",
-            "telegram_sent": true,
-            "telegram_sent_at": "={{ $now.toISO() }}",
-            "delivery_status": "🔥SENT",
-            "sent_at": "={{ $now.toISO() }}",
-            "source_lane": "🦁ST_SYSTEMS"
-          },
-          "matchingColumns": [
-            "upsert_key"
-          ],
-          "schema": [
-            {
-              "id": "upsert_key",
-              "displayName": "upsert_key",
-              "required": true,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "telegram_status",
-              "displayName": "telegram_status",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "telegram_sent",
-              "displayName": "telegram_sent",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "boolean",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "telegram_sent_at",
-              "displayName": "telegram_sent_at",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "delivery_status",
-              "displayName": "delivery_status",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "sent_at",
-              "displayName": "sent_at",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "source_lane",
-              "displayName": "source_lane",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            }
-          ],
-          "attemptToConvertTypes": false,
-          "convertFieldsToString": false
-        },
-        "options": {}
-      },
-      "id": "6366bea1-71f2-4ab9-9370-4aa9aff6dd49",
-      "name": "🌀SINGULARITY_xXx_EXCHANGE",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.6,
-      "position": [
-        -17120,
-        7984
-      ],
-      "credentials": {
-        "postgres": {
-          "id": "tkj4bYvYYZJKmhLF",
-          "name": "🌀BB_ORDERS_SYSTEM_11"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "update",
-        "schema": {
-          "__rl": true,
-          "mode": "list",
-          "value": "public"
-        },
-        "table": {
-          "__rl": true,
-          "value": "🌀SINGULARITY_xXx_EXCHANGE",
-          "mode": "list",
-          "cachedResultName": "🌀SINGULARITY_xXx_EXCHANGE"
-        },
-        "columns": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "upsert_key": "={{ $('🧿END_DATETIME_BKK').item.json.upsert_key }}",
-            "telegram_status": "🔥SENT",
-            "telegram_sent": true,
-            "telegram_sent_at": "={{ $now.toISO() }}",
-            "delivery_status": "🔥SENT",
-            "sent_at": "={{ $now.toISO() }}",
-            "source_lane": "🦁ST_SYSTEMS"
-          },
-          "matchingColumns": [
-            "upsert_key"
-          ],
-          "schema": [
-            {
-              "id": "upsert_key",
-              "displayName": "upsert_key",
-              "required": true,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "telegram_status",
-              "displayName": "telegram_status",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "telegram_sent",
-              "displayName": "telegram_sent",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "boolean",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "telegram_sent_at",
-              "displayName": "telegram_sent_at",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "delivery_status",
-              "displayName": "delivery_status",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "sent_at",
-              "displayName": "sent_at",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "source_lane",
-              "displayName": "source_lane",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            }
-          ],
-          "attemptToConvertTypes": false,
-          "convertFieldsToString": false
-        },
-        "options": {}
-      },
-      "id": "f2fc28b3-c6f1-43e9-bdd2-ccb2f1581796",
-      "name": "🌀SINGULARITY_xXx_EXCHANGE1",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.6,
-      "position": [
-        -16672,
-        8752
-      ],
-      "credentials": {
-        "postgres": {
-          "id": "tkj4bYvYYZJKmhLF",
-          "name": "🌀BB_ORDERS_SYSTEM_11"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "update",
-        "schema": {
-          "__rl": true,
-          "mode": "list",
-          "value": "public"
-        },
-        "table": {
-          "__rl": true,
-          "value": "🗝️HERMES_ARCHIVE",
-          "mode": "list",
-          "cachedResultName": "🗝️HERMES_ARCHIVE"
-        },
-        "columns": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "upsert_key": "={{ $('🧿END_DATETIME_BKK').item.json.upsert_key }}",
-            "telegram_status": "🔥SENT",
-            "telegram_sent": true,
-            "telegram_sent_at": "={{ $now.toISO() }}",
-            "delivery_status": "🔥SENT",
-            "sent_at": "={{ $now.toISO() }}",
-            "source_lane": "🦁ST_SYSTEMS"
-          },
-          "matchingColumns": [
-            "upsert_key"
-          ],
-          "schema": [
-            {
-              "id": "upsert_key",
-              "displayName": "upsert_key",
-              "required": true,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "telegram_status",
-              "displayName": "telegram_status",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "telegram_sent",
-              "displayName": "telegram_sent",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "boolean",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "telegram_sent_at",
-              "displayName": "telegram_sent_at",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "delivery_status",
-              "displayName": "delivery_status",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "sent_at",
-              "displayName": "sent_at",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            },
-            {
-              "id": "source_lane",
-              "displayName": "source_lane",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false,
-              "removed": false
-            }
-          ],
-          "attemptToConvertTypes": false,
-          "convertFieldsToString": false
-        },
-        "options": {}
-      },
-      "id": "542c68f7-0a91-4f83-bba2-d662b18a4228",
+      "id": "9630beb6-e451-4ccf-a614-451f0f21a0b2",
       "name": "🗝️HERMES_ARCHIVE13",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        -17120,
-        7744
+        -17136,
+        7888
       ],
       "credentials": {
         "postgres": {
-          "id": "tkj4bYvYYZJKmhLF",
-          "name": "🌀BB_ORDERS_SYSTEM_11"
+          "id": "5Z9gkpzv4BsJXq1P",
+          "name": "💢CHAT_BB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "🌀SINGULARITY_xXx_EXCHANGE",
+          "mode": "list",
+          "cachedResultName": "🌀SINGULARITY_xXx_EXCHANGE"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "upsert_key": "={{ $('🧿END_DATETIME_BKK').item.json.upsert_key }}",
+            "telegram_status": "🔥SENT",
+            "telegram_sent": true,
+            "telegram_sent_at": "={{ $now.toISO() }}",
+            "delivery_status": "🔥SENT",
+            "sent_at": "={{ $now.toISO() }}",
+            "source_lane": "🌌BB_EXPRESS"
+          },
+          "matchingColumns": [
+            "upsert_key"
+          ],
+          "schema": [
+            {
+              "id": "upsert_key",
+              "displayName": "upsert_key",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "telegram_status",
+              "displayName": "telegram_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "telegram_sent",
+              "displayName": "telegram_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "telegram_sent_at",
+              "displayName": "telegram_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "delivery_status",
+              "displayName": "delivery_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "sent_at",
+              "displayName": "sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "source_lane",
+              "displayName": "source_lane",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "36b5a106-2262-4530-bbc6-2d0c848d66de",
+      "name": "🌀SINGULARITY_xXx_EXCHANGE",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -17136,
+        8080
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "5Z9gkpzv4BsJXq1P",
+          "name": "💢CHAT_BB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "🌀SINGULARITY_xXx_EXCHANGE",
+          "mode": "list",
+          "cachedResultName": "🌀SINGULARITY_xXx_EXCHANGE"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "upsert_key": "={{ $('🧿END_DATETIME_BKK').item.json.upsert_key }}",
+            "telegram_status": "🔥SENT",
+            "telegram_sent": true,
+            "telegram_sent_at": "={{ $now.toISO() }}",
+            "delivery_status": "🔥SENT",
+            "sent_at": "={{ $now.toISO() }}",
+            "source_lane": "🌌BB_EXPRESS"
+          },
+          "matchingColumns": [
+            "upsert_key"
+          ],
+          "schema": [
+            {
+              "id": "upsert_key",
+              "displayName": "upsert_key",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "telegram_status",
+              "displayName": "telegram_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "telegram_sent",
+              "displayName": "telegram_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "telegram_sent_at",
+              "displayName": "telegram_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "delivery_status",
+              "displayName": "delivery_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "sent_at",
+              "displayName": "sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "source_lane",
+              "displayName": "source_lane",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "76399bb3-41e1-45d3-9f0a-6cfcb33c08e7",
+      "name": "🌀SINGULARITY_xXx_EXCHANGE2",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -16688,
+        8848
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "5Z9gkpzv4BsJXq1P",
+          "name": "💢CHAT_BB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "🗝️HERMES_ARCHIVE",
+          "mode": "list",
+          "cachedResultName": "🗝️HERMES_ARCHIVE"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "upsert_key": "={{ $('🧿END_DATETIME_BKK').item.json.upsert_key }}",
+            "telegram_status": "🔥SENT",
+            "telegram_sent": true,
+            "telegram_sent_at": "={{ $now.toISO() }}",
+            "delivery_status": "🔥SENT",
+            "sent_at": "={{ $now.toISO() }}",
+            "source_lane": "🌌BB_EXPRESS"
+          },
+          "matchingColumns": [
+            "upsert_key"
+          ],
+          "schema": [
+            {
+              "id": "upsert_key",
+              "displayName": "upsert_key",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "telegram_status",
+              "displayName": "telegram_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "telegram_sent",
+              "displayName": "telegram_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "telegram_sent_at",
+              "displayName": "telegram_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "delivery_status",
+              "displayName": "delivery_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "sent_at",
+              "displayName": "sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "source_lane",
+              "displayName": "source_lane",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "3acfd234-e02b-4c05-b4e8-852dd2612f8c",
+      "name": "🗝️HERMES_ARCHIVE14",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -16240,
+        8160
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "5Z9gkpzv4BsJXq1P",
+          "name": "💢CHAT_BB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "🗝️HERMES_ARCHIVE",
+          "mode": "list",
+          "cachedResultName": "🗝️HERMES_ARCHIVE"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "upsert_key": "={{ $('🧿END_DATETIME_BKK').item.json.upsert_key }}",
+            "telegram_status": "🔥SENT",
+            "telegram_sent": true,
+            "telegram_sent_at": "={{ $now.toISO() }}",
+            "delivery_status": "🔥SENT",
+            "sent_at": "={{ $now.toISO() }}",
+            "source_lane": "🌌BB_EXPRESS"
+          },
+          "matchingColumns": [
+            "upsert_key"
+          ],
+          "schema": [
+            {
+              "id": "upsert_key",
+              "displayName": "upsert_key",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "telegram_status",
+              "displayName": "telegram_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "telegram_sent",
+              "displayName": "telegram_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "telegram_sent_at",
+              "displayName": "telegram_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "delivery_status",
+              "displayName": "delivery_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "sent_at",
+              "displayName": "sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "source_lane",
+              "displayName": "source_lane",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "8957cf49-fddf-4ce0-a9bf-ace3fcdcea12",
+      "name": "🗝️HERMES_ARCHIVE16",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -16688,
+        8656
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "5Z9gkpzv4BsJXq1P",
+          "name": "💢CHAT_BB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "🗝️HERMES_ARCHIVE",
+          "mode": "list",
+          "cachedResultName": "🗝️HERMES_ARCHIVE"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "upsert_key": "={{ $('🧿END_DATETIME_BKK').item.json.upsert_key }}",
+            "telegram_status": "🔥SENT",
+            "telegram_sent": true,
+            "telegram_sent_at": "={{ $now.toISO() }}",
+            "delivery_status": "🔥SENT",
+            "sent_at": "={{ $now.toISO() }}",
+            "source_lane": "🌌BB_EXPRESS"
+          },
+          "matchingColumns": [
+            "upsert_key"
+          ],
+          "schema": [
+            {
+              "id": "upsert_key",
+              "displayName": "upsert_key",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "telegram_status",
+              "displayName": "telegram_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "telegram_sent",
+              "displayName": "telegram_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "telegram_sent_at",
+              "displayName": "telegram_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "delivery_status",
+              "displayName": "delivery_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "sent_at",
+              "displayName": "sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "source_lane",
+              "displayName": "source_lane",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "45e9baf1-dd97-4aaa-875f-c64a946e86f8",
+      "name": "🗝️HERMES_ARCHIVE17",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -16688,
+        8464
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "5Z9gkpzv4BsJXq1P",
+          "name": "💢CHAT_BB"
         }
       }
     }
@@ -1301,7 +1301,7 @@
       "main": [
         [
           {
-            "node": "🌀SINGULARITY_xXx_EXCHANGE1",
+            "node": "🌀SINGULARITY_xXx_EXCHANGE2",
             "type": "main",
             "index": 0
           }
@@ -1312,7 +1312,7 @@
       "main": [
         [
           {
-            "node": "🗝️HERMES_ARCHIVE9",
+            "node": "🗝️HERMES_ARCHIVE16",
             "type": "main",
             "index": 0
           }
@@ -1323,7 +1323,7 @@
       "main": [
         [
           {
-            "node": "🗝️HERMES_ARCHIVE",
+            "node": "🗝️HERMES_ARCHIVE17",
             "type": "main",
             "index": 0
           }
@@ -1334,7 +1334,7 @@
       "main": [
         [
           {
-            "node": "🗝️HERMES_ARCHIVE12",
+            "node": "🗝️HERMES_ARCHIVE14",
             "type": "main",
             "index": 0
           }
@@ -1457,33 +1457,11 @@
         ]
       ]
     },
-    "🗝️HERMES_ARCHIVE": {
+    "🗝️HERMES_ARCHIVE13": {
       "main": [
         [
           {
-            "node": "🎱🍁#DARKSIDEMARKETING",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "🗝️HERMES_ARCHIVE9": {
-      "main": [
-        [
-          {
-            "node": "🎱🍁#DARKSIDEMARKETING",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "🗝️HERMES_ARCHIVE12": {
-      "main": [
-        [
-          {
-            "node": "Wait3",
+            "node": "🎱🍁#DARKSIDEMARKETING4",
             "type": "main",
             "index": 0
           }
@@ -1501,7 +1479,7 @@
         ]
       ]
     },
-    "🌀SINGULARITY_xXx_EXCHANGE1": {
+    "🌀SINGULARITY_xXx_EXCHANGE2": {
       "main": [
         [
           {
@@ -1512,11 +1490,33 @@
         ]
       ]
     },
-    "🗝️HERMES_ARCHIVE13": {
+    "🗝️HERMES_ARCHIVE14": {
       "main": [
         [
           {
-            "node": "🎱🍁#DARKSIDEMARKETING4",
+            "node": "Wait3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🗝️HERMES_ARCHIVE16": {
+      "main": [
+        [
+          {
+            "node": "🎱🍁#DARKSIDEMARKETING",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🗝️HERMES_ARCHIVE17": {
+      "main": [
+        [
+          {
+            "node": "🎱🍁#DARKSIDEMARKETING",
             "type": "main",
             "index": 0
           }
