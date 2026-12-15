@@ -1,7 +1,7 @@
 -- ============================================================================
 -- ROOM_02_CHAT · CHAT SYSTEM SQL
--- จัดเรียง statement เดิมตามลำดับ: ตาราง → indexes → triggers → views
--- คง SQL statement เดิมไว้ ไม่แก้ logic และยังไม่ได้รันไฟล์นี้
+-- จัดกลุ่ม statement ตามลำดับ: ตาราง → indexes → triggers → views
+-- ปรับเฉพาะขอบเขต view AFTER_14_TODAY ให้เป็นวันทำการ 14:00; ยังไม่ได้รันไฟล์นี้
 -- หมายเหตุ: trigger functions ที่ถูกเรียกไม่ได้ประกาศในไฟล์ต้นทางนี้
 -- ============================================================================
 
@@ -1040,7 +1040,7 @@ order by
   occurred_at desc nulls last,
   message_row_id desc;
 
-create view public."🌠BINARY_xXx_CHAT_HUB_AFTER_14_TODAY" as
+create or replace view public."🌠BINARY_xXx_CHAT_HUB_AFTER_14_TODAY" as
 select
   source_table,
   message_row_id,
@@ -1077,19 +1077,23 @@ select
   source_lane,
   sync_status
 from
-  "🌠BINARY_xXx_CHAT_HUB"
+  "🌠BINARY_xXx_CHAT_HUB" as hub
+cross join lateral (
+  select now() AT TIME ZONE 'Asia/Bangkok'::text as local_now
+) as bangkok_clock
+cross join lateral (
+  select case
+    when bangkok_clock.local_now::time < time '14:00:00'
+      then date_trunc('day'::text, bangkok_clock.local_now) - '10:00:00'::interval
+    else date_trunc('day'::text, bangkok_clock.local_now) + '14:00:00'::interval
+  end as start_local
+) as business_window
 where
-  occurred_at >= (
-    (
-      date_trunc(
-        'day'::text,
-        (now() AT TIME ZONE 'Asia/Bangkok'::text)
-      ) + '14:00:00'::interval
-    ) AT TIME ZONE 'Asia/Bangkok'::text
-  )
+  hub.occurred_at >= (business_window.start_local AT TIME ZONE 'Asia/Bangkok'::text)
+  and hub.occurred_at < ((business_window.start_local + '24 hours'::interval) AT TIME ZONE 'Asia/Bangkok'::text)
 order by
-  occurred_at desc nulls last,
-  message_row_id desc nulls last;
+  hub.occurred_at desc nulls last,
+  hub.message_row_id desc nulls last;
 
 
 -- 05 · PHONE-BASED PARCEL LOOKUP RPC
