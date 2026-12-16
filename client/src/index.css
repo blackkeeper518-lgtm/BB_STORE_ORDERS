@@ -5164,6 +5164,22 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-frame-preview { min-height: 76px; padding-inline: 9px !important; }
 }
 
+@media (max-width: 600px) {
+  .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-stock-panel {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)) !important;
+    transform: none !important;
+    animation: none !important;
+    overscroll-behavior: contain;
+  }
+}
+
 /* LED STOCK / RADAR follows the active mobile theme palette. */
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-lamps { color: var(--mobile-primary); text-shadow: 0 0 7px var(--mobile-primary); }
 .mobile-inbox-page.mobile-inbox-themed .mobile-inbox-led-live { color: var(--mobile-accent); text-shadow: 0 0 8px color-mix(in srgb, var(--mobile-accent) 60%, transparent); }
