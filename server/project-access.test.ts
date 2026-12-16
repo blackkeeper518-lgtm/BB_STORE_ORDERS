@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { canStaffExecuteProjectQuery, canStaffUploadVaultStorage, executeProjectQuery, executeVaultStorage, getServerProjectStatus, lookupParcelByPhone, searchChatOrderInbox, searchRoom3OrderRecords, selectValidParcelForOrder } from "./supabase";
+import { canStaffExecuteProjectQuery, canStaffUpdateInventoryQuantity, canStaffUploadVaultStorage, executeProjectQuery, executeVaultStorage, getServerProjectStatus, lookupParcelByPhone, searchChatOrderInbox, searchRoom3OrderRecords, selectValidParcelForOrder } from "./supabase";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -20,12 +20,30 @@ function configureProjects() {
 describe("server-side Supabase project routing", () => {
   it("limits authenticated staff to explicit safe Order Deck reads", () => {
     expect(canStaffExecuteProjectQuery({ project: "main", table: "🛒product_master", method: "GET", params: { select: "emoji,master_sku,th_name,name_standard,brand,variant,unit_price,alias,status", limit: "500" } })).toBe(true);
+    expect(canStaffExecuteProjectQuery({ project: "main", table: "🛒product_master", method: "GET", params: { select: "id,master_sku,th_name,name_standard,master_display_for_packer,display_for_packer,emoji,category,unit_price,stock_qty,stock_status,status,admin_availability", limit: "500", order: "master_sku.asc" } })).toBe(true);
     expect(canStaffExecuteProjectQuery({ project: "tracking", table: "thailand_address_master", method: "GET", params: { select: "district,amphoe,province,zipcode", limit: "100" } })).toBe(true);
     expect(canStaffExecuteProjectQuery({ project: "vault", table: "sales_script_cards", method: "GET", params: { select: "id,title,script_text,blocks_json", limit: "500" } })).toBe(true);
     expect(canStaffExecuteProjectQuery({ project: "vault", table: "order_deck_customer_scripts", method: "GET", params: { select: "id,title,script_text,stage,situation,situation_tags,product_sku,status,sort_order,updated_at", app_key: "eq.ST_STORE_ORDERS", status: "eq.ACTIVE", limit: "500", offset: "0" } })).toBe(true);
     expect(canStaffExecuteProjectQuery({ project: "main", table: "🌍GALACTIC_GATEWAY_TOKEN", method: "GET", params: { select: "*", limit: "500" } })).toBe(false);
     expect(canStaffExecuteProjectQuery({ project: "vault", table: "sales_script_cards", method: "PATCH", params: { select: "id,title", limit: "1" } })).toBe(false);
     expect(canStaffExecuteProjectQuery({ project: "main", table: "🛒product_master", method: "GET", params: { select: "*", limit: "500" } })).toBe(false);
+  });
+
+  it("allows staff to update only a bounded product stock quantity in the ORDER project", () => {
+    const safeUpdate = {
+      project: "main" as const,
+      table: "🛒product_master",
+      method: "PATCH",
+      params: { id: "eq.42", master_sku: "eq.CAVALLO_GREEN", select: "id,master_sku,stock_qty,stock_status,admin_availability" },
+      body: { stock_qty: 12 },
+      prefer: "return=representation",
+    };
+    expect(canStaffUpdateInventoryQuantity(safeUpdate)).toBe(true);
+    expect(canStaffUpdateInventoryQuantity({ ...safeUpdate, body: { stock_qty: -1 } })).toBe(false);
+    expect(canStaffUpdateInventoryQuantity({ ...safeUpdate, body: { stock_qty: 12, status: "ACTIVE" } })).toBe(false);
+    const { id: _id, ...paramsWithoutId } = safeUpdate.params;
+    expect(canStaffUpdateInventoryQuantity({ ...safeUpdate, params: paramsWithoutId })).toBe(false);
+    expect(canStaffUpdateInventoryQuantity({ ...safeUpdate, project: "vault" })).toBe(false);
   });
 
   it("limits authenticated staff uploads to non-overwriting chat and Order Deck images", () => {
@@ -71,6 +89,32 @@ describe("server-side Supabase project routing", () => {
     ]);
     await expect(executeProjectQuery({ project: "main", table: "Cust_Chat⭐BINARY_xXx_STAR", method: "GET" }))
       .rejects.toThrow("not enabled for main");
+  });
+
+  it("routes product stock quantity updates to the ORDER project", async () => {
+    configureProjects();
+    let requestUrl = "";
+    let requestInit: RequestInit | undefined;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      requestUrl = String(input);
+      requestInit = init;
+      return new Response(JSON.stringify([{ id: 42, master_sku: "CAVALLO_GREEN", stock_qty: 12 }]), { status: 200, headers: { "Content-Type": "application/json" } });
+    });
+
+    await executeProjectQuery({
+      project: "main",
+      table: "🛒product_master",
+      method: "PATCH",
+      params: { id: "eq.42", master_sku: "eq.CAVALLO_GREEN", select: "id,master_sku,stock_qty,stock_status,admin_availability" },
+      body: { stock_qty: 12 },
+      prefer: "return=representation",
+    });
+
+    expect(new URL(requestUrl).origin).toBe("https://order-project.supabase.co");
+    expect(requestUrl).toContain("/rest/v1/%F0%9F%9B%92product_master");
+    expect(requestInit?.method).toBe("PATCH");
+    expect(JSON.parse(String(requestInit?.body))).toEqual({ stock_qty: 12 });
+    expect(new Headers(requestInit?.headers).get("authorization")).toBe("Bearer order-server-key");
   });
 
   it("rejects embedded PostgREST relations even when the top-level table is allowed", async () => {

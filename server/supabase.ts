@@ -90,7 +90,7 @@ const PROJECT_TABLES: Record<SupabaseProject, ReadonlySet<string>> = {
   ]),
 };
 const STAFF_READ_COLUMNS: Record<string, ReadonlySet<string>> = {
-  "main:🛒product_master": new Set(["emoji", "master_sku", "th_name", "name_standard", "brand", "variant", "unit_price", "alias", "status"]),
+  "main:🛒product_master": new Set(["id", "emoji", "master_sku", "th_name", "name_standard", "master_display_for_packer", "display_for_packer", "category", "unit_price", "brand", "variant", "alias", "status", "stock_qty", "stock_status", "admin_availability"]),
   "vault:🛒product_master": new Set(["emoji", "master_sku", "th_name", "name_standard", "brand", "variant", "unit_price", "alias", "status", "stock_qty", "stock_status", "admin_availability"]),
   "tracking:thailand_address_master": new Set(["district", "amphoe", "province", "zipcode"]),
   "vault:thailand_address_master": new Set(["district", "amphoe", "province", "zipcode"]),
@@ -109,6 +109,27 @@ export function canStaffExecuteProjectQuery(input: { project: SupabaseProject; t
   const limit = Number(input.params?.limit);
   const offset = Number(input.params?.offset ?? "0");
   return Number.isInteger(limit) && limit > 0 && limit <= 500 && Number.isInteger(offset) && offset >= 0 && offset <= 5000;
+}
+export function canStaffUpdateInventoryQuantity(input: {
+  project: SupabaseProject;
+  table: string;
+  method: string;
+  params?: Record<string, string>;
+  body?: unknown;
+  prefer?: string;
+}) {
+  if (input.project !== "main" || input.table !== "🛒product_master" || input.method !== "PATCH") return false;
+  if (input.prefer && input.prefer !== "return=representation") return false;
+  const params = input.params ?? {};
+  if (Object.keys(params).some(key => !["id", "master_sku", "select"].includes(key))) return false;
+  if (!/^eq\.\d+$/.test(params.id ?? "")) return false;
+  if (!/^eq\.[A-Za-z0-9_-]{1,120}$/.test(params.master_sku ?? "")) return false;
+  if (params.select !== "id,master_sku,stock_qty,stock_status,admin_availability") return false;
+  if (!input.body || typeof input.body !== "object" || Array.isArray(input.body)) return false;
+  const body = input.body as Record<string, unknown>;
+  return Object.keys(body).length === 1
+    && Number.isInteger(body.stock_qty)
+    && Number(body.stock_qty) >= 0;
 }
 export function canStaffUploadVaultStorage(input: { operation: string; bucket: string; path?: string; contentBase64?: string; contentType?: string; upsert?: boolean }) {
   const path = (input.path ?? "").trim().replace(/^\/+/, "");

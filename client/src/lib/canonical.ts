@@ -32,8 +32,8 @@ export function clearSupabaseConfig(project: SupabaseProject = "main") {
 export function getSupabase(project: SupabaseProject = "main") {
   return createServerSupabaseClient(project);
 }
-function getStockRoomClient() {
-  return createServerSupabaseClient("vault");
+function getOrderInventoryClient() {
+  return createServerSupabaseClient("main");
 }
 export const supabase = { from: (table: string) => getSupabase().from(table) } as any;
 function fail(error: any): never { throw new Error(error?.message || "Supabase connection failed"); }
@@ -357,12 +357,13 @@ export async function markBbOrderSentByKey(upsertKey: string, sourceTable: "🗝
 export type StockProduct = { id: number; sku: string; label: string; thName: string; emoji: string; category: string; price: number | null; stockQty: number; stockStatus: string | null; status: string | null; adminAvailability: string | null; outOfStockJoke: string | null; stockNotice: string | null; inventoryId: number | string | null };
 
 export async function readStockProducts(): Promise<StockProduct[]> {
-  const api = getStockRoomClient();
+  const api = getOrderInventoryClient();
   // The inventory panel must read every catalog row; LED-only availability
   // filtering belongs at the ticker consumer, never in this shared reader.
   const { data: products, error } = await api.from("🛒product_master")
-    .select("id,master_sku,th_name,name_standard,master_display_for_packer,display_for_packer,emoji,category,unit_price,stock_qty,stock_status,status,admin_availability,stock_notice")
-    .order("master_sku");
+    .select("id,master_sku,th_name,name_standard,master_display_for_packer,display_for_packer,emoji,category,unit_price,stock_qty,stock_status,status,admin_availability")
+    .order("master_sku")
+    .limit(500);
   if (error) fail(error);
   return (products ?? []).map((p: any) => {
     const sku = String(p.master_sku ?? p.sku ?? "").trim();
@@ -380,14 +381,14 @@ export async function readStockProducts(): Promise<StockProduct[]> {
       status: p.status ?? null,
       adminAvailability: p.admin_availability ?? null,
       outOfStockJoke: null,
-      stockNotice: p.stock_notice ?? null,
+      stockNotice: null,
       inventoryId: null,
     };
   });
 }
 
 export async function setInventoryAvailability(input: { productId: number; sku: string; available: boolean | null }) {
-  const api = getStockRoomClient();
+  const api = getOrderInventoryClient();
   const adminAvailability = input.available == null ? null : input.available ? "IN_STOCK" : "OUT_OF_STOCK";
   const { data, error } = await api.from("🛒product_master")
     .update({ admin_availability: adminAvailability })
@@ -403,7 +404,7 @@ export async function setInventoryStockQuantity(input: { productId: number; sku:
   if (!Number.isInteger(input.quantity) || input.quantity < 0) {
     fail({ message: "จำนวนสต๊อกต้องเป็นเลขจำนวนเต็มตั้งแต่ 0 ขึ้นไป" });
   }
-  const api = getStockRoomClient();
+  const api = getOrderInventoryClient();
   const { data, error } = await api.from("🛒product_master")
     .update({ stock_qty: input.quantity })
     .eq("id", input.productId)
