@@ -1,11 +1,13 @@
-export type GenesisStockPreviewStatus = "ARCHIVE_ONLY" | "WAITING_FOR_QUANTITY" | "REVIEW";
+export type GenesisStockPreviewStatus = "ARCHIVE_ONLY" | "READY_FOR_AUTOMATION" | "REVIEW";
 
 export type GenesisStockPreview = {
   key: string;
   order: string;
   time: string;
+  sourceTable: string;
   sku: string;
   product: string;
+  quantity: number | null;
   quantityFields: string;
   qtyDisplayTh: string;
   packerObj: string;
@@ -51,41 +53,54 @@ function hasHistoryOnlyMarker(row: Record<string, unknown>): boolean {
     row.telegram_message_for_send_final,
     row.telegram_message,
     row.telegram_change_alert,
-    row.customer_change_admin_footer_text,
+    row.telegram_change_alert_web,
   ].map(text).join("\n");
   return /ใบนี้ไม่ถูกเลือก|ไม่ถูกเลือก|ใบเดิมเก็บประวัติ|เก็บเป็นประวัติเท่านั้น|เก็บเป็นประวัติ|ไม่ใช้ส่งซ้ำ/u.test(auditText);
 }
 
 function isConfirmedSent(row: Record<string, unknown>): boolean {
-  const sentFlag = booleanFlag(row.telegram_sent);
-  const status = text(row.telegram_status).toUpperCase().replace(/^🔥\s*/, "");
-  const sentAt = text(row.telegram_sent_at) || text(row.sent_at);
-  return Boolean(sentAt) && (sentFlag === true || ["SENT", "DELIVERED", "SENT_TO_TELEGRAM"].includes(status));
+  const status = text(row.telegram_status)
+    .toUpperCase()
+    .replace(/[🔥\s]/gu, "");
+  return status === "SENT";
 }
 
-function quantityFieldSnapshot(row: Record<string, unknown>): string {
-  return [
-    ["final_order_qty", row.final_order_qty],
-    ["extracted_text_qty", row.extracted_text_qty],
-    ["qty_display_th", row.qty_display_th],
-  ].filter(([, value]) => text(value)).map(([key, value]) => `${key}=${text(value)}`).join(" · ");
+/** The sole quantity source for stock movement is qty_display_th. */
+export function parseQtyDisplayTh(value: unknown): number | null {
+  const raw = text(value);
+  if (!raw) return null;
+  const matches = [...raw.matchAll(/([0-9][0-9,]*)\s*คอต/giu)];
+  if (matches.length !== 1) return null;
+  const quantity = Number(matches[0][1].replaceAll(",", ""));
+  return Number.isSafeInteger(quantity) && quantity > 0 ? quantity : null;
 }
 
 export function buildGenesisStockPreview(row: Record<string, unknown>): GenesisStockPreview {
   const order = text(row.order_number_display) || text(row.order_number) || text(row.upsert_key) || "ไม่ทราบเลขออเดอร์";
   const key = text(row.upsert_key) || order;
   const time = text(row.order_time_display);
-  const sku = text(row.sku);
-  const product = text(row.customer_product_current) || text(row.final_display_for_packer) || text(row.telegram_product_display) || text(row.final_product) || sku || "ไม่พบชื่อสินค้า";
-  const quantityFields = quantityFieldSnapshot(row) || "ยังไม่พบฟิลด์จำนวน";
+  // Both order source tables now expose the mapped SKU directly. Never infer it
+  // from localized display/header text; the server trigger validates master_sku.
+  const sku = text(row.sku).toUpperCase();
+  const qtyDisplayTh = rawValue(row.qty_display_th);
+  const quantity = parseQtyDisplayTh(row.qty_display_th);
+  const product = text(row.customer_product_current)
+    || text(row.order_fibo_product)
+    || text(row.display_for_packer)
+    || text(row.manus_for_packer)
+    || sku
+    || "ไม่พบชื่อสินค้า";
+  const quantityFields = qtyDisplayTh ? `qty_display_th=${qtyDisplayTh}` : "ไม่พบ qty_display_th";
   const base = {
     key,
     order,
     time,
+    sourceTable: text(row.source_table),
     sku,
     product,
+    quantity,
     quantityFields,
-    qtyDisplayTh: rawValue(row.qty_display_th),
+    qtyDisplayTh,
     packerObj: rawValue(row.packer_obj),
     orderItems: rawValue(row.orderItems),
     manusForPacker: rawValue(row.manus_for_packer),
@@ -104,23 +119,21 @@ export function buildGenesisStockPreview(row: Record<string, unknown>): GenesisS
       ...base,
       status: "ARCHIVE_ONLY",
       reason: hasHistoryOnlyMarker(row)
-        ? "ข้อความระบุว่าไม่ถูกเลือก/เก็บเป็นประวัติ/ไม่ใช้ส่งซ้ำ จึงไม่นับเป็นยอดออก"
+        ? "ข้อความระบุว่าเป็นบิลเก็บประวัติ/ไม่ใช้ส่งซ้ำ จึงไม่นับเป็นยอดออก"
         : "pre_save_change_selected ระบุว่าไม่ได้เลือก จึงไม่นับเป็นยอดออก",
     };
   }
 
-  if (!isConfirmedSent(row) || selected !== true || !sku) {
-    const reasons = [
-      !isConfirmedSent(row) ? "ยังยืนยันสถานะ Telegram SENT ไม่ครบ" : "",
-      selected !== true ? "ยังไม่ยืนยันว่าเป็นแถวที่เลือกจริง" : "",
-      !sku ? "ไม่พบ SKU ที่แมปจาก GENESIS.sku" : "",
-    ].filter(Boolean);
-    return { ...base, status: "REVIEW", reason: reasons.join(" · ") };
-  }
+  const reasons = [
+    !isConfirmedSent(row) ? "ยังไม่พบสถานะ Telegram SENT" : "",
+    !sku ? "ไม่พบ SKU ในคอลัมน์บิล" : "",
+    quantity === null ? "qty_display_th ว่างหรือแปลจำนวนคอตได้ไม่ชัดเจน" : "",
+  ].filter(Boolean);
+  if (reasons.length) return { ...base, status: "REVIEW", reason: reasons.join(" · ") };
 
   return {
     ...base,
-    status: "WAITING_FOR_QUANTITY",
-    reason: "ส่งสำเร็จและมี SKU แล้ว แต่รอฟิลด์จำนวนต่อสินค้าก่อนคำนวณหรือตัดสต๊อก",
+    status: "READY_FOR_AUTOMATION",
+    reason: "SENT แล้ว · SKU อ่านจากคอลัมน์ sku · จำนวนอ่านจาก qty_display_th เท่านั้น",
   };
 }

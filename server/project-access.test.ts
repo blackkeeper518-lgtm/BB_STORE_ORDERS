@@ -21,10 +21,19 @@ describe("server-side Supabase project routing", () => {
   it("limits authenticated staff to explicit safe Order Deck reads", () => {
     expect(canStaffExecuteProjectQuery({ project: "main", table: "🛒product_master", method: "GET", params: { select: "emoji,master_sku,th_name,name_standard,brand,variant,unit_price,alias,status", limit: "500" } })).toBe(true);
     expect(canStaffExecuteProjectQuery({ project: "main", table: "🛒product_master", method: "GET", params: { select: "id,master_sku,th_name,name_standard,master_display_for_packer,display_for_packer,emoji,category,unit_price,stock_qty,stock_status,status,admin_availability", limit: "500", order: "master_sku.asc" } })).toBe(true);
+    const stockOrderColumns = "upsert_key,sku,order_time_display,order_number,order_number_display,page_id,threadId,order_fibo_product,display_for_packer,manus_for_packer,qty_display_th,customer_change_summary,customer_product_previous,customer_product_current,customer_quantity_previous,customer_quantity_current,telegram_status";
+    expect(canStaffExecuteProjectQuery({ project: "main", table: "🗝️HERMES_ARCHIVE", method: "GET", params: { select: stockOrderColumns, limit: "500" } })).toBe(true);
+    expect(canStaffExecuteProjectQuery({ project: "main", table: "🌀SINGULARITY_xXx_EXCHANGE", method: "GET", params: { select: stockOrderColumns, limit: "500" } })).toBe(true);
+    expect(canStaffExecuteProjectQuery({ project: "main", table: "🗝️HERMES_ARCHIVE", method: "GET", params: { select: "upsert_key,phone", limit: "500" } })).toBe(false);
+    expect(canStaffExecuteProjectQuery({ project: "main", table: "🗝️HERMES_ARCHIVE", method: "GET", params: { select: "delivery_status", limit: "500" } })).toBe(false);
     expect(canStaffExecuteProjectQuery({ project: "tracking", table: "thailand_address_master", method: "GET", params: { select: "district,amphoe,province,zipcode", limit: "100" } })).toBe(true);
     expect(canStaffExecuteProjectQuery({ project: "vault", table: "sales_script_cards", method: "GET", params: { select: "id,title,script_text,blocks_json", limit: "500" } })).toBe(true);
     expect(canStaffExecuteProjectQuery({ project: "vault", table: "order_deck_customer_scripts", method: "GET", params: { select: "id,title,script_text,stage,situation,situation_tags,product_sku,status,sort_order,updated_at", app_key: "eq.ST_STORE_ORDERS", status: "eq.ACTIVE", limit: "500", offset: "0" } })).toBe(true);
+    expect(canStaffExecuteProjectQuery({ project: "main", table: "stock_auto_deduction_state", method: "GET", params: { select: "source_table,upsert_key,order_number,sku,quantity,status,reason,qty_display_th,page_id,thread_id,order_time_display,updated_at", limit: "500" } })).toBe(true);
+    expect(canStaffExecuteProjectQuery({ project: "main", table: "stock_auto_deduction_ledger", method: "GET", params: { select: "id,source_table,upsert_key,order_number,sku,event_type,quantity_delta,stock_before,stock_after,revision,created_at,idempotency_key", limit: "500" } })).toBe(true);
     expect(canStaffExecuteProjectQuery({ project: "main", table: "🌍GALACTIC_GATEWAY_TOKEN", method: "GET", params: { select: "*", limit: "500" } })).toBe(false);
+    expect(canStaffExecuteProjectQuery({ project: "main", table: "stock_auto_deduction_ledger", method: "GET", params: { select: "*", limit: "500" } })).toBe(false);
+    expect(canStaffExecuteProjectQuery({ project: "main", table: "stock_auto_deduction_ledger", method: "PATCH", params: { select: "id,quantity_delta", limit: "1" } })).toBe(false);
     expect(canStaffExecuteProjectQuery({ project: "vault", table: "sales_script_cards", method: "PATCH", params: { select: "id,title", limit: "1" } })).toBe(false);
     expect(canStaffExecuteProjectQuery({ project: "main", table: "🛒product_master", method: "GET", params: { select: "*", limit: "500" } })).toBe(false);
   });

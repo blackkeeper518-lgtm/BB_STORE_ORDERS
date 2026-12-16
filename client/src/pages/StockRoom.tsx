@@ -104,7 +104,7 @@ export default function StockRoom() {
   const inStock = allProducts.filter((item) => classifyStockAvailability(item.stockStatus, item.stockQty, item.adminAvailability) === "in").length;
   const outOfStock = allProducts.filter((item) => classifyStockAvailability(item.stockStatus, item.stockQty, item.adminAvailability) === "out").length;
   const historyOnlyCount = genesisPreviewRows.filter((row) => row.status === "ARCHIVE_ONLY").length;
-  const waitingForQuantityCount = genesisPreviewRows.filter((row) => row.status === "WAITING_FOR_QUANTITY").length;
+  const readyForAutomationCount = genesisPreviewRows.filter((row) => row.status === "READY_FOR_AUTOMATION").length;
   const reviewCount = genesisPreviewRows.filter((row) => row.status === "REVIEW").length;
 
   return (
@@ -150,24 +150,24 @@ export default function StockRoom() {
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <CardTitle className="text-base text-cyan-50">GENESIS · ประวัติส่ง Telegram สำหรับตรวจสต๊อก</CardTitle>
-              <p className="mt-1 text-xs text-cyan-100/50">อ่านจาก 🌟GENESIS_xXx_HISTORY เท่านั้น · READ ONLY · ยังไม่เขียนหรือตัด stock_qty</p>
+              <CardTitle className="text-base text-cyan-50">HERMES + SINGULARITY · ประวัติส่ง Telegram</CardTitle>
+              <p className="mt-1 text-xs text-cyan-100/50">อ่านสอง source table ตรง · จำนวนอ้างอิง qty_display_th เท่านั้น · READ ONLY</p>
             </div>
             <div className="flex flex-wrap gap-2 text-[10px]">
               <Badge className="border-cyan-300/20 bg-cyan-300/10 text-cyan-100">อ่านได้ {genesisPreviewRows.length}</Badge>
               <Badge className="border-slate-300/20 bg-slate-300/10 text-slate-200">ประวัติเท่านั้น {historyOnlyCount}</Badge>
-              <Badge className="border-amber-300/20 bg-amber-300/10 text-amber-100">รอฟิลด์จำนวน {waitingForQuantityCount}</Badge>
+              <Badge className="border-amber-300/20 bg-amber-300/10 text-amber-100">พร้อมข้อมูล SENT / SKU / จำนวน {readyForAutomationCount}</Badge>
               <Badge className="border-rose-300/20 bg-rose-300/10 text-rose-100">ต้องตรวจ {reviewCount}</Badge>
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-2">
           {genesisHistoryQuery.isLoading ? <p className="py-4 text-center text-sm text-cyan-100/50">กำลังอ่านประวัติจาก GENESIS…</p> : null}
-          {genesisHistoryQuery.isError ? <p className="rounded-xl border border-rose-400/20 bg-rose-400/5 p-3 text-xs text-rose-200">อ่านประวัติจาก 🌟GENESIS_xXx_HISTORY ไม่สำเร็จ: {genesisHistoryQuery.error instanceof Error ? genesisHistoryQuery.error.message : "ตรวจการเชื่อมต่อและคอลัมน์จริงใน GENESIS"} · ห้องนี้จะไม่สลับไปอ่านโต๊ะอื่น</p> : null}
+          {genesisHistoryQuery.isError ? <p className="rounded-xl border border-rose-400/20 bg-rose-400/5 p-3 text-xs text-rose-200">อ่านประวัติจาก HERMES / SINGULARITY ไม่สำเร็จ: {genesisHistoryQuery.error instanceof Error ? genesisHistoryQuery.error.message : "ตรวจการเชื่อมต่อและคอลัมน์จริงของสองโต๊ะ"}</p> : null}
           {!genesisHistoryQuery.isLoading && !genesisHistoryQuery.isError && visibleGenesisPreview.length === 0 ? <p className="py-4 text-center text-sm text-cyan-100/45">ไม่พบประวัติ GENESIS ที่ตรงกับคำค้น</p> : null}
           {visibleGenesisPreview.map((row) => {
-            const statusLabel = row.status === "ARCHIVE_ONLY" ? "ประวัติเท่านั้น · ไม่นับ" : row.status === "WAITING_FOR_QUANTITY" ? "ส่งแล้ว · รอฟิลด์จำนวน" : "ตรวจข้อมูลก่อนนับ";
-            const statusClass = row.status === "ARCHIVE_ONLY" ? "border-slate-300/20 bg-slate-300/10 text-slate-200" : row.status === "WAITING_FOR_QUANTITY" ? "border-amber-300/20 bg-amber-300/10 text-amber-100" : "border-rose-300/20 bg-rose-300/10 text-rose-100";
+            const statusLabel = row.status === "ARCHIVE_ONLY" ? "ประวัติเท่านั้น · ไม่นับ" : row.status === "READY_FOR_AUTOMATION" ? "พร้อมข้อมูล · รอ trigger" : "ตรวจข้อมูลก่อนนับ";
+            const statusClass = row.status === "ARCHIVE_ONLY" ? "border-slate-300/20 bg-slate-300/10 text-slate-200" : row.status === "READY_FOR_AUTOMATION" ? "border-amber-300/20 bg-amber-300/10 text-amber-100" : "border-rose-300/20 bg-rose-300/10 text-rose-100";
             return (
               <article key={row.key} className="rounded-xl border border-white/[0.07] bg-black/20 p-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -180,7 +180,7 @@ export default function StockRoom() {
                 <div className="mt-2 space-y-1 rounded-lg border border-white/[0.05] bg-white/[0.02] p-2 text-[11px] text-cyan-100/55">
                   <p className="break-words"><span className="text-white/35">qty_display_th:</span> {row.qtyDisplayTh || "—"}</p>
                   <p className="break-words"><span className="text-white/35">manus_for_packer (แสดงผล):</span> {row.manusForPacker || "—"}</p>
-                  <p className="break-words"><span className="text-white/35">ตัวเลขดิบอื่น (ยังไม่เลือกใช้):</span> {row.quantityFields}</p>
+                  <p className="break-words"><span className="text-white/35">แหล่งจำนวนเพียงฟิลด์เดียว:</span> qty_display_th · {row.quantity == null ? "อ่านจำนวนไม่ได้" : `${row.quantity.toLocaleString("th-TH")} คอต`}</p>
                   <div className="mt-2 border-t border-white/[0.05] pt-2">
                     <p className="mb-1 text-white/35">CHANGE_AUDIT · สินค้าก่อน/หลัง</p>
                     <p className="break-words text-rose-200/70">ก่อนเปลี่ยน: {row.productPrevious || "—"}</p>

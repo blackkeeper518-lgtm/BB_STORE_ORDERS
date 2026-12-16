@@ -477,30 +477,65 @@ export async function readTelegramSentHistory(search = "") {
   return { orders, total: orders.length, sourceView: "🌌MULTIVERSE_xXx_NEXUS", fetchedAt: new Date().toISOString() };
 }
 
+const STOCK_AUTO_ORDER_COLUMNS = [
+  "upsert_key", "sku", "order_time_display", "order_number", "order_number_display",
+  "page_id", "threadId", "order_fibo_product", "display_for_packer", "manus_for_packer",
+  "qty_display_th", "customer_change_summary",
+  "customer_product_previous", "customer_product_current", "customer_quantity_previous",
+  "customer_quantity_current", "telegram_status",
+].join(",");
+
 export async function readGenesisStockPreviewHistory() {
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /secret-gallery" });
 
-  const columns = [
-    "upsert_key", "order_time_display", "order_number", "order_number_display", "sku",
-    "final_product", "final_display_for_packer", "telegram_product_display",
-    "final_order_qty", "extracted_text_qty", "qty_display_th", "orderItems",
-    "product_display_candidates", "customer_change_summary", "customer_product_change_label",
-    "customer_product_previous", "customer_product_current", "customer_quantity_previous", "customer_carrier_change_detected",
-    "pre_save_change_group_key", "pre_save_change_selected",
-    "customer_change_admin_footer_text", "customer_change_audit_group_key", "customer_change_audit_is_current",
-    "manus_for_packer", "packer_obj",
-    "telegram_message", "telegram_message_for_send_final", "telegram_change_alert",
-    "telegram_status", "telegram_sent", "sent_at", "telegram_sent_at",
-  ].join(",");
-  const { data, error } = await api.from("🌟GENESIS_xXx_HISTORY")
-    .select(columns)
-    .order("order_time_display", { ascending: false })
-    .limit(1000);
-  if (error) fail(error);
+  // Read both base sources directly: the current MULTIVERSE/GENESIS projection
+  // can omit SINGULARITY rows, and GENESIS is a view rather than a trigger target.
+  const sourceTables = ["🗝️HERMES_ARCHIVE", "🌀SINGULARITY_xXx_EXCHANGE"] as const;
+  const results = await Promise.all(sourceTables.map(async (source_table) => {
+    const { data, error } = await api.from(source_table)
+      .select(STOCK_AUTO_ORDER_COLUMNS)
+      .order("order_time_display", { ascending: false, nullsFirst: false })
+      .limit(500);
+    if (error) fail(error);
+    return (data ?? []).map((row: Record<string, unknown>) => ({ ...row, source_table }));
+  }));
+  const orders = results.flat()
+    .sort((a, b) => orderTimeSortKey(b.order_time_display) - orderTimeSortKey(a.order_time_display));
+  return { orders, total: orders.length, sourceView: sourceTables.join(" + "), fetchedAt: new Date().toISOString() };
+}
 
-  const orders = data ?? [];
-  return { orders, total: orders.length, sourceView: "🌟GENESIS_xXx_HISTORY", fetchedAt: new Date().toISOString() };
+export type StockAutoDeductionState = {
+  source_table: string;
+  upsert_key: string;
+  order_number: string | null;
+  sku: string | null;
+  quantity: number | null;
+  status: "DEDUCTED" | "RESTORED" | "REVIEW";
+  reason: string | null;
+  qty_display_th: string | null;
+  page_id: string | null;
+  thread_id: string | null;
+  order_time_display: string | null;
+  updated_at: string;
+};
+
+export async function readStockAutoDeductionStates(): Promise<{ states: StockAutoDeductionState[]; migrationReady: boolean; message: string | null }> {
+  const api = getSupabase();
+  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /secret-gallery" });
+  const columns = "source_table,upsert_key,order_number,sku,quantity,status,reason,qty_display_th,page_id,thread_id,order_time_display,updated_at";
+  const { data, error } = await api.from("stock_auto_deduction_state")
+    .select(columns)
+    .order("updated_at", { ascending: false })
+    .limit(500);
+  if (error) {
+    const message = String(error.message ?? "");
+    if (/PGRST205|42P01|stock_auto_deduction_state.*(not found|does not exist)|could not find the table/i.test(message)) {
+      return { states: [], migrationReady: false, message: "ยังไม่ได้ติดตั้ง SQL trigger/ledger สำหรับหักสต๊อกอัตโนมัติ" };
+    }
+    fail(error);
+  }
+  return { states: (data ?? []) as StockAutoDeductionState[], migrationReady: true, message: null };
 }
 
 export async function readDailyParcels(date: string, search = "") {

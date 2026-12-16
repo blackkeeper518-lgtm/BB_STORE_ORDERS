@@ -61,7 +61,7 @@ const PROJECT_TABLES: Record<SupabaseProject, ReadonlySet<string>> = {
     "🌍GALACTIC_GATEWAY_TOKEN", "🌟GENESIS_xXx_HISTORY", "💀THANATOS_xXx_DEATH_NOTE",
     "🔸PARADOX_xXx_EXCHANGE", "🗝️HERMES_ARCHIVE", "🛒product_master",
     "🛰️PIONEER_xXx_CAPSULE", "🪐ANDROMEDA_xXx_SENT", "🧿BB_xXx_ORDERCONTROL", "product_map_master",
-    "canonical_orders", "canonical_order_items", "🌓VAGABOND_xXx_DISMISS", "📓DEAD_xXx_NOTE",
+    "canonical_orders", "canonical_order_items", "stock_auto_deduction_state", "stock_auto_deduction_ledger", "🌓VAGABOND_xXx_DISMISS", "📓DEAD_xXx_NOTE",
     "🦅ROGUE_xXx_SHIPPINGz", "parcels",
   ]),
   tracking: new Set([
@@ -91,6 +91,10 @@ const PROJECT_TABLES: Record<SupabaseProject, ReadonlySet<string>> = {
 };
 const STAFF_READ_COLUMNS: Record<string, ReadonlySet<string>> = {
   "main:🛒product_master": new Set(["id", "emoji", "master_sku", "th_name", "name_standard", "master_display_for_packer", "display_for_packer", "category", "unit_price", "brand", "variant", "alias", "status", "stock_qty", "stock_status", "admin_availability"]),
+  "main:🗝️HERMES_ARCHIVE": new Set(["upsert_key", "sku", "order_time_display", "order_number", "order_number_display", "page_id", "threadId", "order_fibo_product", "display_for_packer", "manus_for_packer", "qty_display_th", "customer_change_summary", "customer_product_previous", "customer_product_current", "customer_quantity_previous", "customer_quantity_current", "telegram_status"]),
+  "main:🌀SINGULARITY_xXx_EXCHANGE": new Set(["upsert_key", "sku", "order_time_display", "order_number", "order_number_display", "page_id", "threadId", "order_fibo_product", "display_for_packer", "manus_for_packer", "qty_display_th", "customer_change_summary", "customer_product_previous", "customer_product_current", "customer_quantity_previous", "customer_quantity_current", "telegram_status"]),
+  "main:stock_auto_deduction_state": new Set(["source_table", "upsert_key", "order_number", "sku", "quantity", "status", "reason", "qty_display_th", "page_id", "thread_id", "order_time_display", "updated_at"]),
+  "main:stock_auto_deduction_ledger": new Set(["id", "source_table", "upsert_key", "order_number", "sku", "event_type", "quantity_delta", "stock_before", "stock_after", "revision", "created_at", "idempotency_key"]),
   "vault:🛒product_master": new Set(["emoji", "master_sku", "th_name", "name_standard", "brand", "variant", "unit_price", "alias", "status", "stock_qty", "stock_status", "admin_availability"]),
   "tracking:thailand_address_master": new Set(["district", "amphoe", "province", "zipcode"]),
   "vault:thailand_address_master": new Set(["district", "amphoe", "province", "zipcode"]),

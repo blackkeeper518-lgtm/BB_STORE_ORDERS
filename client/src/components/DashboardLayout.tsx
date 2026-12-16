@@ -24,7 +24,7 @@ const menuSections = [
       { icon: Send, label: "ROOM 01 · HOLD QUEUE", path: "/telegram-delivery" },
       { icon: Bell, label: "ROOM 01 · CHANGE HISTORY", path: "/alert-room" },
       { icon: Skull, label: "⚫ ห้องดำ ✦ BLACKBOX", path: "/blackbox" },
-      { icon: Archive, label: "ROOM 01 · SENT HISTORY", path: "/order-history" },
+      { icon: Boxes, label: "ROOM 01 · ตัดสต๊อกอัตโนมัติ", path: "/order-history" },
       { icon: ClipboardCheck, label: "คิวรอแพ็ก", path: "/packing" },
       { icon: Archive, label: "ประวัติแพ็ก", path: "/packing-history" },
       { icon: Boxes, label: "แยกออเดอร์ตามจำนวนคอต", path: "/order-buckets" },
