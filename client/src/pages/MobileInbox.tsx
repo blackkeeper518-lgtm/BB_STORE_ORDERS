@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { extractChatImageUrls, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, readStockProducts, reconcileOptimisticMessages, type StockProduct } from "@/lib/canonical";
+import { shouldShowStockTickerProduct } from "@/lib/stock-availability";
 import { shouldAutoScrollTimeline } from "@/lib/mobile-inbox-scroll";
 import { getChatBubbleMetadata } from "@/lib/chat-bubble-meta";
 import { buildChatTimelineItems } from "@/lib/chat-timeline";
@@ -857,7 +858,10 @@ export default function MobileInbox() {
     const loadStockTicker = async () => {
       try {
         const products = await readStockProducts();
-        if (!cancelled) setStockTickerProducts(products.filter(product => product.sku || product.label).slice(0, 80));
+        const tickerProducts = products.filter(product =>
+          shouldShowStockTickerProduct(product.stockStatus, product.status) && (product.sku || product.label),
+        );
+        if (!cancelled) setStockTickerProducts(tickerProducts);
       } catch {
         // The ticker is best effort; the inbox remains usable when stock is unavailable.
       }

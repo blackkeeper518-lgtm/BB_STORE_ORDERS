@@ -358,10 +358,10 @@ export type StockProduct = { id: number; sku: string; label: string; thName: str
 
 export async function readStockProducts(): Promise<StockProduct[]> {
   const api = getStockRoomClient();
-  // ROOM 04 holds the admin-facing stock view; physical quantity stays in stock_qty.
+  // The inventory panel must read every catalog row; LED-only availability
+  // filtering belongs at the ticker consumer, never in this shared reader.
   const { data: products, error } = await api.from("🛒product_master")
     .select("id,master_sku,th_name,name_standard,master_display_for_packer,display_for_packer,emoji,category,unit_price,stock_qty,stock_status,status,admin_availability,stock_notice")
-    .or('stock_status.eq."✅ INSTOCK",status.eq.ACTIVE')
     .order("master_sku");
   if (error) fail(error);
   return (products ?? []).map((p: any) => {
@@ -397,6 +397,27 @@ export async function setInventoryAvailability(input: { productId: number; sku: 
   if (error) fail(error);
   if (!data?.length) fail({ message: `อัปเดต ${input.sku} ไม่สำเร็จ: ไม่พบรายการหรือไม่มีสิทธิ์แก้ไขใน ROOM 04` });
   return { ...input, stockQty: num(data[0].stock_qty) ?? 0, stockStatus: String(data[0].stock_status ?? ""), adminAvailability: data[0].admin_availability ?? null };
+}
+
+export async function setInventoryStockQuantity(input: { productId: number; sku: string; quantity: number }) {
+  if (!Number.isInteger(input.quantity) || input.quantity < 0) {
+    fail({ message: "จำนวนสต๊อกต้องเป็นเลขจำนวนเต็มตั้งแต่ 0 ขึ้นไป" });
+  }
+  const api = getStockRoomClient();
+  const { data, error } = await api.from("🛒product_master")
+    .update({ stock_qty: input.quantity })
+    .eq("id", input.productId)
+    .eq("master_sku", input.sku)
+    .select("id,master_sku,stock_qty,stock_status,admin_availability");
+  if (error) fail(error);
+  if (!data?.length) fail({ message: `บันทึกจำนวน ${input.sku} ไม่สำเร็จ: ไม่พบรายการหรือไม่มีสิทธิ์แก้ไขใน ROOM 04` });
+  if (data.length > 1) fail({ message: `บันทึกจำนวน ${input.sku} ไม่สำเร็จ: พบ SKU ซ้ำ ${data.length} แถว` });
+  return {
+    ...input,
+    stockQty: num(data[0].stock_qty) ?? input.quantity,
+    stockStatus: String(data[0].stock_status ?? ""),
+    adminAvailability: data[0].admin_availability ?? null,
+  };
 }
 
 // GENESIS uses the same exact send-view contract as ROOM 01.

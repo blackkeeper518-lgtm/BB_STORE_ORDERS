@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { classifyStockAvailability } from "./stock-availability";
+import { classifyStockAvailability, shouldShowStockTickerProduct } from "./stock-availability";
+
+describe("shouldShowStockTickerProduct", () => {
+  it("allows products marked instock", () => {
+    expect(shouldShowStockTickerProduct("✅ INSTOCK", "INACTIVE")).toBe(true);
+  });
+
+  it("allows active products", () => {
+    expect(shouldShowStockTickerProduct("❌ OUT_OF_STOCK", "ACTIVE")).toBe(true);
+  });
+
+  it("does not allow products outside either ticker condition", () => {
+    expect(shouldShowStockTickerProduct("❌ OUT_OF_STOCK", "INACTIVE")).toBe(false);
+  });
+});
 
 describe("classifyStockAvailability", () => {
   it("maps the current product-master instock token to available", () => {

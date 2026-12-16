@@ -1,5 +1,10 @@
 export type StockAvailability = "in" | "out" | "unknown";
 
+export function shouldShowStockTickerProduct(stockStatus: string | null | undefined, productStatus: string | null | undefined): boolean {
+  return String(stockStatus ?? "").trim().toUpperCase() === "✅ INSTOCK"
+    || String(productStatus ?? "").trim().toUpperCase() === "ACTIVE";
+}
+
 export function classifyStockAvailability(stockStatus: string | null | undefined, stockQty: number | null | undefined, adminAvailability?: string | null): StockAvailability {
   const adminRaw = String(adminAvailability ?? "").trim();
   const adminNormalized = adminRaw.toUpperCase().replace(/[^A-Z0-9]+/g, "_");

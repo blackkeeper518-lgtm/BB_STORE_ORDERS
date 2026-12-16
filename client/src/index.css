@@ -2696,6 +2696,11 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   }
 }
 
+/* Mobile stock quantity editor. */
+.mobile-stock-quantity-controls { display:grid; grid-template-columns:40px minmax(48px,1fr) 40px auto auto; align-items:center; gap:6px; }
+.mobile-stock-quantity-input { border-color:color-mix(in srgb,var(--mobile-primary) 34%,transparent) !important; background:rgba(0,0,0,.28) !important; color:var(--mobile-text) !important; }
+.mobile-stock-quantity-unit { color:color-mix(in srgb,var(--mobile-text) 70%,transparent); font-size:11px; font-weight:700; }
+
 /* Mobile stock v2: full-screen compact rows for fast stock updates. */
 @media (max-width: 600px) {
   .mobile-inbox-stock-panel { position: fixed !important; inset: 0 !important; width: 100vw; height: 100dvh; max-height: none; padding: max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom)); border-radius: 0; transform: none; animation: none; }
@@ -2708,6 +2713,8 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .mobile-inbox-stock-panel .mobile-stock-status { padding: 3px 6px; font-size: 9px; }
   .mobile-inbox-stock-panel .mobile-stock-toggle { gap: 4px; }
   .mobile-inbox-stock-panel .mobile-stock-toggle button { min-height: 30px; border-radius: 7px; font-size: 10px; }
+  .mobile-inbox-stock-panel .mobile-stock-quantity-controls { grid-template-columns:36px minmax(38px,1fr) 36px auto auto; gap:4px; }
+  .mobile-inbox-stock-panel .mobile-stock-quantity-controls > button { min-width:0; }
 }
 .mobile-inbox-stock-panel .mobile-stock-toggle button.is-out { border-color: rgba(255,92,126,.9); background: linear-gradient(135deg,rgba(244,63,94,.34),rgba(251,113,133,.14)); color: #ffe4e6; text-shadow: 0 0 8px rgba(255,92,126,.82); box-shadow: 0 0 9px rgba(255,75,110,.62), 0 0 18px rgba(255,75,110,.28), inset 0 0 8px rgba(255,126,150,.16); animation: mobile-stock-out-glow 2.4s ease-in-out infinite alternate; }
 @keyframes mobile-stock-out-glow { from { filter: brightness(.92); } to { filter: brightness(1.16); } }
