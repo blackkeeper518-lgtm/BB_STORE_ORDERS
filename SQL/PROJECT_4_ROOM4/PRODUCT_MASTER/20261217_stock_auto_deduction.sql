@@ -115,6 +115,7 @@ DECLARE
   v_reason text;
   v_previous_quantity integer;
   v_previous_product_norm text;
+  v_match_by_quantity_only boolean := false;
   v_previous_count integer := 0;
   v_thread_active_count integer := 0;
   v_previous public.stock_auto_deduction_state%ROWTYPE;
@@ -278,6 +279,20 @@ BEGIN
       AND (v_previous_quantity IS NULL OR s.quantity = v_previous_quantity)
       AND (v_previous_product_norm = '' OR position(' ' || upper(s.sku) || ' ' IN ' ' || v_previous_product_norm || ' ') > 0);
 
+    -- Audit text may contain a human display name/OCR variant rather than the
+    -- canonical SKU. If product text did not match, allow a quantity-only link
+    -- only when exactly one older active movement exists in this same thread.
+    IF v_previous_count = 0 AND v_previous_product_norm <> '' AND v_previous_quantity IS NOT NULL THEN
+      SELECT count(*) INTO v_previous_count
+      FROM public.stock_auto_deduction_state s
+      WHERE s.status = 'DEDUCTED'
+        AND s.page_id = NEW.page_id
+        AND s.thread_id = NEW."threadId"
+        AND s.quantity = v_previous_quantity
+        AND s.updated_at <= COALESCE(NEW.created_at, now());
+      v_match_by_quantity_only := v_previous_count = 1;
+    END IF;
+
     IF v_previous_count = 0 THEN
       SELECT count(*) INTO v_thread_active_count
       FROM public.stock_auto_deduction_state s
@@ -304,7 +319,8 @@ BEGIN
         AND s.page_id = NEW.page_id
         AND s.thread_id = NEW."threadId"
         AND (v_previous_quantity IS NULL OR s.quantity = v_previous_quantity)
-        AND (v_previous_product_norm = '' OR position(' ' || upper(s.sku) || ' ' IN ' ' || v_previous_product_norm || ' ') > 0)
+        AND (v_match_by_quantity_only OR v_previous_product_norm = '' OR position(' ' || upper(s.sku) || ' ' IN ' ' || v_previous_product_norm || ' ') > 0)
+        AND (NOT v_match_by_quantity_only OR s.updated_at <= COALESCE(NEW.created_at, now()))
       ORDER BY s.updated_at DESC
       LIMIT 1
       FOR UPDATE;
