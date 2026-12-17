@@ -538,6 +538,36 @@ export async function readStockAutoDeductionStates(): Promise<{ states: StockAut
   return { states: (data ?? []) as StockAutoDeductionState[], migrationReady: true, message: null };
 }
 
+export type BestSellerPeriod = "today" | "week" | "month";
+export type BestSellerProduct = {
+  period: BestSellerPeriod;
+  rank: number;
+  sku: string;
+  display_for_packer: string;
+  th_name: string | null;
+  emoji: string | null;
+  total_quantity: number;
+  order_count: number;
+};
+
+export async function readBestSellers(period: BestSellerPeriod): Promise<BestSellerProduct[]> {
+  const api = getSupabase();
+  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /secret-gallery" });
+  const { data, error } = await api.from("stock_best_sellers_live")
+    .select("period,rank,sku,display_for_packer,th_name,emoji,total_quantity,order_count")
+    .eq("period", period)
+    .order("rank", { ascending: true })
+    .limit(15);
+  if (error) {
+    const message = String(error.message ?? "");
+    if (/PGRST205|42P01|stock_best_sellers_live.*(not found|does not exist)|could not find the table/i.test(message)) {
+      throw new Error("ยังไม่ได้ติดตั้งวิวสินค้าขายดี · ให้รันไฟล์ sql/stock_best_sellers_live.sql ใน Supabase SQL Editor ก่อน");
+    }
+    fail(error);
+  }
+  return (data ?? []) as BestSellerProduct[];
+}
+
 export async function readDailyParcels(date: string, search = "") {
   const api = getSupabase("parcel");
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบ TRACKING/PARCEL ที่ /secret-gallery" });

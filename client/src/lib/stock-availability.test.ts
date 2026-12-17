@@ -56,13 +56,16 @@ describe("classifyStockAvailability", () => {
     expect(classifyStockAvailability("ACTIVE", null)).toBe("unknown");
   });
 
-  it("uses the separate admin availability flag without changing the real quantity", () => {
-    expect(classifyStockAvailability("✅ INSTOCK", 42, "OUT_OF_STOCK")).toBe("out");
-    expect(classifyStockAvailability("❌ OUT_OF_STOCK", 0, "IN_STOCK")).toBe("in");
+  it("lets the real quantity override stale product and admin availability labels", () => {
+    expect(classifyStockAvailability("❌ OUT_OF_STOCK", 1, "OUT_OF_STOCK")).toBe("in");
+    expect(classifyStockAvailability("✅ INSTOCK", 0, "IN_STOCK")).toBe("out");
+    expect(classifyStockAvailability("OUT_OF_STOCK", 87, null)).toBe("in");
   });
 
-  it("continues to derive state from the database stock trigger when no admin override is set", () => {
-    expect(classifyStockAvailability("✅ INSTOCK", 24, null)).toBe("in");
-    expect(classifyStockAvailability("❌ OUT_OF_STOCK", 0, null)).toBe("out");
+  it("uses admin or stored status only when the real quantity is missing", () => {
+    expect(classifyStockAvailability("✅ INSTOCK", null, "OUT_OF_STOCK")).toBe("out");
+    expect(classifyStockAvailability("❌ OUT_OF_STOCK", null, "IN_STOCK")).toBe("in");
+    expect(classifyStockAvailability("✅ INSTOCK", null, null)).toBe("in");
+    expect(classifyStockAvailability("❌ OUT_OF_STOCK", null, null)).toBe("out");
   });
 });

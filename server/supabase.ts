@@ -62,7 +62,7 @@ const PROJECT_TABLES: Record<SupabaseProject, ReadonlySet<string>> = {
     "🔸PARADOX_xXx_EXCHANGE", "🗝️HERMES_ARCHIVE", "🛒product_master",
     "🛰️PIONEER_xXx_CAPSULE", "🪐ANDROMEDA_xXx_SENT", "🧿BB_xXx_ORDERCONTROL", "product_map_master",
     "canonical_orders", "canonical_order_items", "stock_auto_deduction_state", "stock_auto_deduction_ledger", "🌓VAGABOND_xXx_DISMISS", "📓DEAD_xXx_NOTE",
-    "🦅ROGUE_xXx_SHIPPINGz", "parcels",
+    "🦅ROGUE_xXx_SHIPPINGz", "parcels", "stock_best_sellers_live",
   ]),
   tracking: new Set([
     "parcels", "thailand_address_master", "⛩️VOID_xXx_GATEWAYz", "📓DEAD_xXx_NOTE",
@@ -95,6 +95,7 @@ const STAFF_READ_COLUMNS: Record<string, ReadonlySet<string>> = {
   "main:🌀SINGULARITY_xXx_EXCHANGE": new Set(["upsert_key", "sku", "order_time_display", "order_number", "order_number_display", "page_id", "threadId", "order_fibo_product", "display_for_packer", "manus_for_packer", "qty_display_th", "customer_change_summary", "customer_product_previous", "customer_product_current", "customer_quantity_previous", "customer_quantity_current", "telegram_status"]),
   "main:stock_auto_deduction_state": new Set(["source_table", "upsert_key", "order_number", "sku", "quantity", "status", "reason", "qty_display_th", "page_id", "thread_id", "order_time_display", "updated_at"]),
   "main:stock_auto_deduction_ledger": new Set(["id", "source_table", "upsert_key", "order_number", "sku", "event_type", "quantity_delta", "stock_before", "stock_after", "revision", "created_at", "idempotency_key"]),
+  "main:stock_best_sellers_live": new Set(["period", "rank", "sku", "display_for_packer", "th_name", "emoji", "total_quantity", "order_count"]),
   "vault:🛒product_master": new Set(["emoji", "master_sku", "th_name", "name_standard", "brand", "variant", "unit_price", "alias", "status", "stock_qty", "stock_status", "admin_availability"]),
   "tracking:thailand_address_master": new Set(["district", "amphoe", "province", "zipcode"]),
   "vault:thailand_address_master": new Set(["district", "amphoe", "province", "zipcode"]),

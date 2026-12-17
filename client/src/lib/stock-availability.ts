@@ -17,6 +17,10 @@ export function getStockTickerIndicator(stockQty: number): { level: StockTickerL
 }
 
 export function classifyStockAvailability(stockStatus: string | null | undefined, stockQty: number | null | undefined, adminAvailability?: string | null): StockAvailability {
+  // The persisted quantity is the real-stock source of truth. Stale labels and
+  // admin flags must never mark a positive quantity as out of stock.
+  if (typeof stockQty === "number" && Number.isFinite(stockQty)) return stockQty >= 1 ? "in" : "out";
+
   const adminRaw = String(adminAvailability ?? "").trim();
   const adminNormalized = adminRaw.toUpperCase().replace(/[^A-Z0-9]+/g, "_");
   if (adminNormalized.includes("OUT_OF_STOCK") || adminNormalized.includes("OUTOFSTOCK") || /หมด|ไม่มีของ/.test(adminRaw)) return "out";
@@ -28,8 +32,6 @@ export function classifyStockAvailability(stockStatus: string | null | undefined
   if (normalized.includes("OUT_OF_STOCK") || normalized.includes("OUTOFSTOCK") || /หมด|ไม่มีของ/.test(raw)) return "out";
   if (normalized.includes("INSTOCK") || normalized.includes("IN_STOCK") || /มีของ|พร้อมขาย/.test(raw)) return "in";
 
-  // When there is no explicit admin override, use the actual quantity/status.
-  if (typeof stockQty === "number" && stockQty > 0) return "in";
-  if (stockQty === 0) return "out";
+  // Missing quantities may still use the stored labels as a fallback.
   return "unknown";
 }
