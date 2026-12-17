@@ -1,5 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { readBestSellers, type BestSellerPeriod, type BestSellerProduct } from "@/lib/canonical";
+import { readBestSellers, readStockProducts, type BestSellerPeriod, type BestSellerProduct } from "@/lib/canonical";
+import { attachBestSellerStock, type BestSellerWithStock } from "@/lib/bestseller-stock";
+import { classifyStockAvailability } from "@/lib/stock-availability";
 import { ChevronLeft, ChevronRight, RefreshCw, TrendingUp } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -15,9 +17,9 @@ function number(value: number) {
   return Number(value || 0).toLocaleString("th-TH");
 }
 
-function displayTitle(item: BestSellerProduct) {
+function displayTitle(item: BestSellerProduct, fallbackThaiName?: string) {
   let value = item.display_for_packer?.trim() || item.sku;
-  const thaiName = item.th_name?.trim();
+  const thaiName = item.th_name?.trim() || fallbackThaiName?.trim();
   if (thaiName) {
     for (const suffix of [`(${thaiName})`, `（${thaiName}）`]) {
       if (value.endsWith(suffix)) {
@@ -29,17 +31,25 @@ function displayTitle(item: BestSellerProduct) {
   return value || item.sku;
 }
 
-function BestSellerCard({ item }: { item: BestSellerProduct }) {
+function BestSellerCard({ item }: { item: BestSellerWithStock }) {
+  const stock = item.stockProduct;
+  const stockState = stock
+    ? classifyStockAvailability(stock.stockStatus, stock.stockQty, stock.adminAvailability)
+    : "unknown";
+  const stockLabel = stock ? `${number(stock.stockQty)} คอต` : "ไม่พบสต๊อก";
+  const thaiName = stock?.thName?.trim() || item.th_name?.trim() || item.sku;
+  const productTitle = displayTitle(item, stock?.thName);
+
   return (
-    <article className="bestseller-stock-card" data-rank={item.rank}>
+    <article className="bestseller-stock-card mobile-stock-card" data-rank={item.rank}>
       <div className="bestseller-stock-card-main">
         <span className="bestseller-stock-rank">#{item.rank}</span>
         <div className="bestseller-stock-copy">
           <div className="bestseller-stock-title-row">
-            <strong title={displayTitle(item)}>{displayTitle(item)}</strong>
-            <span className="bestseller-stock-quantity">{number(item.total_quantity)} คอต</span>
+            <strong title={productTitle}>{productTitle}</strong>
+            <span className={`mobile-stock-status is-${stockState}`} title="จำนวนคงเหลือจริงจาก Product Master">{stockLabel}</span>
           </div>
-          <small>{item.th_name || item.sku}</small>
+          <small>{thaiName}</small>
         </div>
       </div>
     </article>
@@ -56,14 +66,22 @@ export default function BestSellers() {
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   });
+  const stockQuery = useQuery({
+    queryKey: ["canonical-stock"],
+    queryFn: readStockProducts,
+    refetchInterval: 10_000,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  });
   const rows = query.data ?? [];
-  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const rowsWithStock = useMemo(() => attachBestSellerStock(rows, stockQuery.data ?? []), [rows, stockQuery.data]);
+  const pageCount = Math.max(1, Math.ceil(rowsWithStock.length / PAGE_SIZE));
   const activePage = Math.min(page, pageCount - 1);
-  const visibleRows = useMemo(() => rows.slice(activePage * PAGE_SIZE, (activePage + 1) * PAGE_SIZE), [rows, activePage]);
+  const visibleRows = useMemo(() => rowsWithStock.slice(activePage * PAGE_SIZE, (activePage + 1) * PAGE_SIZE), [rowsWithStock, activePage]);
   const activePeriod = PERIODS.find(item => item.key === period)!;
-  const topFifteenQuantity = rows.reduce((sum, item) => sum + Number(item.total_quantity || 0), 0);
-  const startRank = rows.length ? activePage * PAGE_SIZE + 1 : 0;
-  const endRank = Math.min((activePage + 1) * PAGE_SIZE, rows.length);
+  const topFifteenSoldQuantity = rows.reduce((sum, item) => sum + Number(item.total_quantity || 0), 0);
+  const startRank = rowsWithStock.length ? activePage * PAGE_SIZE + 1 : 0;
+  const endRank = Math.min((activePage + 1) * PAGE_SIZE, rowsWithStock.length);
   const updatedAt = query.dataUpdatedAt ? new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(query.dataUpdatedAt) : "—";
 
   useEffect(() => { setPage(0); }, [period]);
@@ -80,47 +98,50 @@ export default function BestSellers() {
   };
 
   return (
-    <main className="best-sellers-app min-h-[100dvh] px-3 py-4 text-white sm:px-5 sm:py-6">
-      <div className="mx-auto max-w-xl space-y-4">
-      <header className="overflow-hidden rounded-3xl border border-orange-400/20 bg-[radial-gradient(ellipse_at_top_right,rgba(245,158,11,.13),transparent_42%),linear-gradient(135deg,#100c18,#0b1014)] p-5 shadow-2xl shadow-orange-950/15 sm:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[.26em] text-amber-200/80"><TrendingUp className="h-4 w-4" /> BB STORE · SALES RADAR</div>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">สินค้าขายดี</h1>
-            <p className="mt-2 max-w-2xl text-xs leading-5 text-orange-100/55 sm:text-sm">อันดับจากรายการตัดสต๊อกสำเร็จ · หักรายการคืนและบิลที่อยู่ระหว่างตรวจออกแล้ว</p>
+    <main className="best-sellers-app min-h-[100dvh] px-3 py-4 sm:px-5 sm:py-6">
+      <div className="bestseller-content mx-auto max-w-xl">
+        <header className="bestseller-header">
+          <div className="bestseller-heading-row">
+            <div className="bestseller-heading-copy">
+              <div className="bestseller-kicker"><TrendingUp className="h-4 w-4" /> BB STORE · SALES RADAR</div>
+              <h1>สินค้าขายดี</h1>
+              <p>อันดับจากรายการตัดสต๊อกสำเร็จ · หักรายการคืนและบิลที่อยู่ระหว่างตรวจออกแล้ว</p>
+            </div>
+            <Button variant="outline" onClick={() => { void query.refetch(); void stockQuery.refetch(); }} disabled={query.isFetching || stockQuery.isFetching} className="bestseller-refresh">
+              <RefreshCw className={`mr-2 h-4 w-4 ${query.isFetching || stockQuery.isFetching ? "animate-spin" : ""}`} />รีเฟรช
+            </Button>
           </div>
-          <Button variant="outline" onClick={() => void query.refetch()} disabled={query.isFetching} className="h-9 border-orange-300/20 bg-orange-300/[0.05] text-xs text-orange-100 hover:bg-orange-300/10"><RefreshCw className={`mr-2 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`} />รีเฟรช</Button>
-        </div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-amber-300/15 bg-black/20 p-3"><p className="font-mono text-2xl font-bold text-amber-100">{number(topFifteenQuantity)}</p><p className="mt-1 text-[10px] uppercase tracking-[.15em] text-amber-100/45">รวมคอตของ Top 15</p></div>
-          <div className="rounded-2xl border border-emerald-300/10 bg-black/20 p-3"><p className="font-mono text-2xl font-bold text-emerald-100">{rows.length}<span className="ml-2 text-sm font-medium text-emerald-100/50">/ 15</span></p><p className="mt-1 text-[10px] uppercase tracking-[.15em] text-emerald-100/45">สินค้าที่ติดอันดับ</p></div>
-          <div className="rounded-2xl border border-cyan-300/10 bg-black/20 p-3"><p className="font-mono text-2xl font-bold text-cyan-100">{updatedAt}</p><p className="mt-1 text-[10px] uppercase tracking-[.15em] text-cyan-100/45">อ่านข้อมูลล่าสุด · อัปเดตทุก 30 วิ</p></div>
-        </div>
-      </header>
+          <div className="bestseller-stats">
+            <div className="bestseller-stat" data-accent="primary"><p>{number(topFifteenSoldQuantity)}</p><span>ยอดขายรวม Top 15 · คอต</span></div>
+            <div className="bestseller-stat" data-accent="accent"><p>{rowsWithStock.length}<small> / 15</small></p><span>สินค้าที่ติดอันดับ</span></div>
+            <div className="bestseller-stat" data-accent="primary"><p>{updatedAt}</p><span>อัปเดตอันดับทุก 30 วิ</span></div>
+          </div>
+        </header>
 
-      <section className="rounded-3xl border border-white/[0.07] bg-[#0c0a11] p-3 sm:p-5" aria-label="เลือกช่วงเวลาสินค้าขายดี">
-        <div className="grid grid-cols-3 gap-2 rounded-2xl border border-white/[0.06] bg-black/25 p-1.5">
-          {PERIODS.map(item => <button key={item.key} type="button" aria-pressed={period === item.key} onClick={() => changePeriod(item.key)} className={`min-h-12 rounded-xl px-2 text-sm font-semibold transition ${period === item.key ? "border border-amber-200/30 bg-amber-300/10 text-amber-100 shadow-[0_0_18px_rgba(251,191,36,.08)]" : "text-white/45 hover:bg-white/[0.04] hover:text-white/80"}`}>{item.label}</button>)}
-        </div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <div><p className="text-sm font-semibold text-white">{activePeriod.label} · {activePeriod.detail}</p><p className="mt-1 text-[11px] text-white/40">แสดง Top 15 · สลับชุดละ 5 อันดับทุก 10 วินาที</p></div>
-          {rows.length ? <div className="rounded-full border border-emerald-300/15 bg-emerald-300/[0.05] px-3 py-1.5 font-mono text-[11px] text-emerald-100/80">อันดับ {startRank}–{endRank} / {rows.length}</div> : null}
-        </div>
+        <section className="bestseller-panel" aria-label="เลือกช่วงเวลาสินค้าขายดี">
+          <div className="bestseller-period-tabs">
+            {PERIODS.map(item => <button key={item.key} type="button" aria-pressed={period === item.key} onClick={() => changePeriod(item.key)} className={period === item.key ? "is-active" : ""}>{item.label}</button>)}
+          </div>
+          <div className="bestseller-period-summary">
+            <div><p>{activePeriod.label} · {activePeriod.detail}</p><span>แสดง Top 15 · สลับชุดละ 5 อันดับทุก 10 วินาที</span></div>
+            {rowsWithStock.length ? <div className="bestseller-range">อันดับ {startRank}–{endRank} / {rowsWithStock.length}</div> : null}
+          </div>
 
-        <div className="bestseller-stock-list mt-4" aria-live="polite">
-          {query.isLoading ? Array.from({ length: 5 }).map((_, index) => <div key={index} className="h-[58px] animate-pulse rounded-xl border border-white/[0.05] bg-white/[0.025]" />) : null}
-          {query.isError ? <div className="rounded-2xl border border-rose-300/20 bg-rose-400/[0.05] p-4 text-sm text-rose-100"><strong>อ่านอันดับสินค้าไม่สำเร็จ</strong><p className="mt-2 break-words text-xs leading-5 text-rose-100/70">{query.error instanceof Error ? query.error.message : "ตรวจการเชื่อมต่อ Supabase และวิวสินค้าขายดี"}</p><Button variant="outline" onClick={() => void query.refetch()} className="mt-3 h-8 border-rose-200/20 text-xs text-rose-100">ลองอีกครั้ง</Button></div> : null}
-          {!query.isLoading && !query.isError && rows.length === 0 ? <div className="rounded-2xl border border-white/[0.07] bg-black/20 px-4 py-12 text-center"><TrendingUp className="mx-auto h-8 w-8 text-white/25" /><p className="mt-3 text-sm text-white/65">ยังไม่มีรายการตัดสต๊อกสำเร็จในช่วงนี้</p><p className="mt-1 text-xs text-white/35">เมื่อมีออเดอร์ใหม่ อันดับสินค้าจะอัปเดตให้อัตโนมัติ</p></div> : null}
-          {!query.isError ? visibleRows.map(item => <BestSellerCard key={`${item.sku}-${item.rank}`} item={item} />) : null}
-        </div>
+          <div className="bestseller-stock-list" aria-live="polite">
+            {query.isLoading ? Array.from({ length: 5 }).map((_, index) => <div key={index} className="bestseller-skeleton" />) : null}
+            {query.isError ? <div className="bestseller-message is-error"><strong>อ่านอันดับสินค้าไม่สำเร็จ</strong><p>{query.error instanceof Error ? query.error.message : "ตรวจการเชื่อมต่อ Supabase และวิวสินค้าขายดี"}</p><Button variant="outline" onClick={() => void query.refetch()} className="bestseller-retry">ลองอีกครั้ง</Button></div> : null}
+            {!query.isLoading && !query.isError && rows.length === 0 ? <div className="bestseller-message is-empty"><TrendingUp className="mx-auto h-8 w-8" /><p>ยังไม่มีรายการตัดสต๊อกสำเร็จในช่วงนี้</p><span>เมื่อมีออเดอร์ใหม่ อันดับสินค้าจะอัปเดตให้อัตโนมัติ</span></div> : null}
+            {!query.isError ? visibleRows.map(item => <BestSellerCard key={`${item.sku}-${item.rank}`} item={item} />) : null}
+          </div>
+          {stockQuery.isError ? <p className="bestseller-stock-warning">อ่านจำนวนคงเหลือจาก Product Master ไม่สำเร็จ จึงยังแสดงชื่อสินค้าได้แต่ไม่มียอดสต๊อก</p> : null}
 
-        {rows.length > PAGE_SIZE ? <nav className="mt-4 flex flex-wrap items-center justify-center gap-2" aria-label="เปลี่ยนชุดอันดับสินค้า">
-          <button type="button" aria-label="อันดับก่อนหน้า" onClick={() => changePage(activePage - 1)} className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-white/70 hover:bg-white/[0.08]"><ChevronLeft className="h-5 w-5" /></button>
-          {Array.from({ length: pageCount }, (_, index) => <button key={index} type="button" aria-current={activePage === index ? "page" : undefined} aria-label={`ชุดอันดับ ${index + 1}`} onClick={() => changePage(index)} className={`h-10 min-w-10 rounded-xl border px-3 font-mono text-sm ${activePage === index ? "border-amber-200/35 bg-amber-300/10 text-amber-100" : "border-white/10 bg-white/[0.03] text-white/50 hover:text-white"}`}>{index + 1}</button>)}
-          <button type="button" aria-label="อันดับถัดไป" onClick={() => changePage(activePage + 1)} className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-white/70 hover:bg-white/[0.08]"><ChevronRight className="h-5 w-5" /></button>
-        </nav> : null}
-      </section>
-      <p className="pb-2 text-center text-[10px] text-white/25">ข้อมูลอ้างอิงจาก stock_auto_deduction_state · READ ONLY · Bangkok time</p>
+          {rowsWithStock.length > PAGE_SIZE ? <nav className="bestseller-pagination" aria-label="เปลี่ยนชุดอันดับสินค้า">
+            <button type="button" aria-label="อันดับก่อนหน้า" onClick={() => changePage(activePage - 1)}><ChevronLeft className="h-5 w-5" /></button>
+            {Array.from({ length: pageCount }, (_, index) => <button key={index} type="button" aria-current={activePage === index ? "page" : undefined} aria-label={`ชุดอันดับ ${index + 1}`} onClick={() => changePage(index)} className={activePage === index ? "is-active" : ""}>{index + 1}</button>)}
+            <button type="button" aria-label="อันดับถัดไป" onClick={() => changePage(activePage + 1)}><ChevronRight className="h-5 w-5" /></button>
+          </nav> : null}
+        </section>
+        <p className="bestseller-footnote">ข้อมูลอันดับจาก stock_auto_deduction_state · จำนวนคงเหลือจาก Product Master · READ ONLY · Bangkok time</p>
       </div>
     </main>
   );

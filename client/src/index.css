@@ -7218,3 +7218,84 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .bestseller-stock-quantity { flex: 0 0 auto; color: var(--global-accent); font: 800 12px ui-monospace, SFMono-Regular, monospace; white-space: nowrap; text-shadow: 0 0 8px color-mix(in srgb, var(--global-accent) 28%, transparent); }
 @media (hover:hover) { .bestseller-stock-card:hover { transform: translateY(-1px); box-shadow: 0 0 14px color-mix(in srgb,var(--global-primary) 35%,transparent), 0 0 28px color-mix(in srgb,var(--global-primary) 18%,transparent), 0 0 12px color-mix(in srgb,var(--global-primary) 8%,transparent) inset; } }
 @media (prefers-reduced-motion: reduce) { .bestseller-stock-card { transition: none; } }
+
+
+/* ROOM 02 Bestseller page: inherit the active ROOM 04 theme and the stock-card visual language. */
+.best-sellers-app {
+  --bestseller-primary: var(--global-primary, #43d7ff);
+  --bestseller-accent: var(--global-accent, #b36bff);
+  --bestseller-bg: var(--global-bg, #071018);
+  --bestseller-surface: var(--global-surface, #101923);
+  --bestseller-text: var(--global-text, #eef7ff);
+  --bestseller-muted: var(--global-text-muted, #9fb0c2);
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--bestseller-primary) 12%, transparent), transparent 42%), linear-gradient(155deg, color-mix(in srgb, var(--bestseller-bg) 94%, var(--bestseller-primary) 6%), var(--bestseller-bg));
+  color: var(--bestseller-text);
+}
+.best-sellers-app .bestseller-content { display: grid; gap: 14px; }
+.best-sellers-app .bestseller-header,
+.best-sellers-app .bestseller-panel {
+  border: 1px solid color-mix(in srgb, var(--bestseller-primary) 22%, transparent);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--bestseller-surface) 92%, transparent);
+  box-shadow: 0 12px 36px color-mix(in srgb, var(--bestseller-bg) 45%, transparent), 0 0 20px color-mix(in srgb, var(--bestseller-primary) 6%, transparent);
+}
+.best-sellers-app .bestseller-header { padding: 18px; }
+.best-sellers-app .bestseller-heading-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.best-sellers-app .bestseller-heading-copy { min-width: 0; }
+.best-sellers-app .bestseller-kicker { display: flex; align-items: center; gap: 7px; color: var(--bestseller-accent); font-size: 10px; font-weight: 800; letter-spacing: .2em; }
+.best-sellers-app .bestseller-heading-copy h1 { margin: 8px 0 0; color: var(--bestseller-text); font-size: clamp(23px, 5vw, 30px); font-weight: 800; letter-spacing: -.025em; }
+.best-sellers-app .bestseller-heading-copy p { margin: 7px 0 0; color: var(--bestseller-muted); font-size: 11px; line-height: 1.55; }
+.best-sellers-app .bestseller-refresh { display: inline-flex; min-height: 36px; flex: 0 0 auto; align-items: center; border: 1px solid color-mix(in srgb, var(--bestseller-primary) 30%, transparent); border-radius: 11px; background: color-mix(in srgb, var(--bestseller-primary) 9%, transparent); padding: 0 11px; color: var(--bestseller-text); font-size: 11px; }
+.best-sellers-app .bestseller-refresh:hover { background: color-mix(in srgb, var(--bestseller-primary) 16%, transparent); }
+.best-sellers-app .bestseller-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.best-sellers-app .bestseller-stat { min-width: 0; border: 1px solid color-mix(in srgb, var(--bestseller-primary) 14%, transparent); border-radius: 13px; background: color-mix(in srgb, var(--bestseller-bg) 72%, transparent); padding: 10px; }
+.best-sellers-app .bestseller-stat p { margin: 0; overflow: hidden; color: var(--bestseller-primary); font: 800 clamp(17px, 4vw, 23px)/1.2 ui-monospace, SFMono-Regular, monospace; text-overflow: ellipsis; white-space: nowrap; }
+.best-sellers-app .bestseller-stat[data-accent="accent"] p { color: var(--bestseller-accent); }
+.best-sellers-app .bestseller-stat p small { color: var(--bestseller-muted); font-size: 12px; }
+.best-sellers-app .bestseller-stat span { display: block; margin-top: 5px; color: var(--bestseller-muted); font-size: 9px; line-height: 1.35; }
+.best-sellers-app .bestseller-panel { padding: 12px; }
+.best-sellers-app .bestseller-period-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; border: 1px solid color-mix(in srgb, var(--bestseller-primary) 12%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--bestseller-bg) 65%, transparent); padding: 5px; }
+.best-sellers-app .bestseller-period-tabs button { min-height: 42px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--bestseller-muted); font-size: 12px; font-weight: 700; }
+.best-sellers-app .bestseller-period-tabs button.is-active { border-color: color-mix(in srgb, var(--bestseller-accent) 40%, transparent); background: color-mix(in srgb, var(--bestseller-accent) 13%, transparent); color: var(--bestseller-text); box-shadow: 0 0 16px color-mix(in srgb, var(--bestseller-accent) 8%, transparent); }
+.best-sellers-app .bestseller-period-summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.best-sellers-app .bestseller-period-summary p { margin: 0; color: var(--bestseller-text); font-size: 12px; font-weight: 700; }
+.best-sellers-app .bestseller-period-summary span { display: block; margin-top: 4px; color: var(--bestseller-muted); font-size: 10px; }
+.best-sellers-app .bestseller-range { flex: 0 0 auto; border: 1px solid color-mix(in srgb, var(--bestseller-primary) 22%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--bestseller-primary) 7%, transparent); padding: 6px 9px; color: var(--bestseller-primary); font: 700 10px ui-monospace, SFMono-Regular, monospace; }
+.best-sellers-app .bestseller-stock-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.best-sellers-app .mobile-stock-card { display: flex; min-height: 52px; align-items: center; border: 1px solid color-mix(in srgb, var(--bestseller-primary) 40%, var(--bestseller-accent) 14%); border-radius: 13px; background: linear-gradient(120deg, color-mix(in srgb, var(--bestseller-surface) 96%, var(--bestseller-primary) 4%), color-mix(in srgb, var(--bestseller-surface) 90%, var(--bestseller-accent) 10%)); padding: 8px; box-shadow: 0 5px 18px color-mix(in srgb, var(--bestseller-bg) 42%, transparent), 0 0 10px color-mix(in srgb, var(--bestseller-primary) 9%, transparent); }
+.best-sellers-app .mobile-stock-card::before { top: -19px; right: 13px; color: color-mix(in srgb, var(--bestseller-primary) 56%, transparent); }
+.best-sellers-app .mobile-stock-card::after { border-color: color-mix(in srgb, var(--bestseller-primary) 20%, transparent); background: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--bestseller-primary) 7%, transparent) 7px 8px); }
+.best-sellers-app .mobile-stock-card[data-rank="1"] { border-color: color-mix(in srgb, var(--bestseller-accent) 55%, var(--bestseller-primary) 25%); }
+.best-sellers-app .bestseller-stock-card-main { position: relative; z-index: 1; display: flex; width: 100%; min-width: 0; align-items: center; gap: 7px; }
+.best-sellers-app .bestseller-stock-rank { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border: 1px solid color-mix(in srgb, var(--bestseller-primary) 26%, transparent); border-radius: 9px; background: color-mix(in srgb, var(--bestseller-primary) 11%, transparent); color: var(--bestseller-text); font: 700 11px ui-monospace, SFMono-Regular, monospace; }
+.best-sellers-app .bestseller-stock-copy { min-width: 0; flex: 1 1 auto; }
+.best-sellers-app .bestseller-stock-title-row { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 7px; }
+.best-sellers-app .bestseller-stock-title-row strong { display: block; min-width: 0; overflow: hidden; color: var(--bestseller-text); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.best-sellers-app .bestseller-stock-copy small { display: block; margin-top: 2px; overflow: hidden; color: var(--bestseller-muted); font-size: 10px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.best-sellers-app .mobile-stock-status { display: inline-flex; flex: 0 0 auto; align-items: center; border: 1px solid color-mix(in srgb, var(--bestseller-primary) 28%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--bestseller-primary) 9%, transparent); padding: 4px 7px; color: var(--bestseller-primary); font: 800 10px ui-monospace, SFMono-Regular, monospace; white-space: nowrap; }
+.best-sellers-app .mobile-stock-status.is-in { border-color: rgba(74,255,180,.58); background: rgba(11,221,139,.13); color: #b6ffe0; }
+.best-sellers-app .mobile-stock-status.is-out { border-color: rgba(251,113,133,.42); background: rgba(251,113,133,.1); color: #fecdd3; }
+.best-sellers-app .mobile-stock-status.is-unknown { color: var(--bestseller-muted); }
+.best-sellers-app .bestseller-pagination { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
+.best-sellers-app .bestseller-pagination button { display: grid; min-width: 38px; height: 38px; place-items: center; border: 1px solid color-mix(in srgb, var(--bestseller-primary) 18%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--bestseller-bg) 55%, transparent); padding: 0 10px; color: var(--bestseller-muted); font: 700 12px ui-monospace, SFMono-Regular, monospace; }
+.best-sellers-app .bestseller-pagination button.is-active { border-color: color-mix(in srgb, var(--bestseller-accent) 46%, transparent); background: color-mix(in srgb, var(--bestseller-accent) 13%, transparent); color: var(--bestseller-text); }
+.best-sellers-app .bestseller-skeleton { min-height: 52px; border: 1px solid color-mix(in srgb, var(--bestseller-primary) 10%, transparent); border-radius: 13px; background: color-mix(in srgb, var(--bestseller-surface) 72%, transparent); animation: bestseller-pulse 1.4s ease-in-out infinite alternate; }
+.best-sellers-app .bestseller-message { border: 1px solid color-mix(in srgb, var(--bestseller-primary) 16%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--bestseller-bg) 42%, transparent); padding: 24px 14px; color: var(--bestseller-muted); text-align: center; }
+.best-sellers-app .bestseller-message p { margin: 10px 0 0; color: var(--bestseller-text); font-size: 12px; }
+.best-sellers-app .bestseller-message span { display: block; margin-top: 5px; font-size: 10px; }
+.best-sellers-app .bestseller-message.is-error { border-color: rgba(251,113,133,.28); color: #fecdd3; text-align: left; }
+.best-sellers-app .bestseller-message.is-error p { overflow-wrap: anywhere; color: #fecdd3; }
+.best-sellers-app .bestseller-retry { margin-top: 10px; border: 1px solid rgba(251,113,133,.35); background: rgba(251,113,133,.08); color: #fecdd3; }
+.best-sellers-app .bestseller-stock-warning { margin: 9px 2px 0; color: var(--bestseller-accent); font-size: 10px; line-height: 1.4; }
+.best-sellers-app .bestseller-footnote { margin: 0 0 4px; color: var(--bestseller-muted); font-size: 9px; text-align: center; }
+@keyframes bestseller-pulse { from { opacity: .48; } to { opacity: .9; } }
+@media (max-width: 420px) {
+  .best-sellers-app .bestseller-header { padding: 14px; }
+  .best-sellers-app .bestseller-stats { gap: 5px; }
+  .best-sellers-app .bestseller-stat { padding: 8px 6px; }
+  .best-sellers-app .bestseller-stat span { font-size: 8px; }
+  .best-sellers-app .bestseller-period-summary { align-items: flex-start; }
+  .best-sellers-app .bestseller-range { padding: 5px 7px; font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) { .best-sellers-app .bestseller-skeleton { animation: none; } }

@@ -8,7 +8,9 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { extractChatImageUrls, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, readBestSellers, reconcileOptimisticMessages, type BestSellerProduct } from "@/lib/canonical";
+import { extractChatImageUrls, getSupabase, mapChatRowsToMessages, mapChatRowsToThreads, readBestSellers, readStockProducts, reconcileOptimisticMessages } from "@/lib/canonical";
+import { attachBestSellerStock, filterStockTickerProducts, type BestSellerWithStock } from "@/lib/bestseller-stock";
+import { getStockTickerIndicator } from "@/lib/stock-availability";
 import { shouldAutoScrollTimeline } from "@/lib/mobile-inbox-scroll";
 import { getChatBubbleMetadata } from "@/lib/chat-bubble-meta";
 import { buildChatTimelineItems } from "@/lib/chat-timeline";
@@ -165,18 +167,21 @@ function messageText(message: Record<string, any> | null | undefined) {
   return String(message.text ?? (imageUrls(message.attachmentsJson).length ? "ส่งรูปภาพ" : ""));
 }
 function profileAvatar(thread: Thread) { return thread.profilePictureUrl ? <img src={thread.profilePictureUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : (thread.customerName || "").slice(0, 1); }
-function MobileInboxBestSellerTicker({ products }: { products: BestSellerProduct[] }) {
+function MobileInboxBestSellerTicker({ products }: { products: BestSellerWithStock[] }) {
   const tickerProducts = products.length ? [...products.slice(0, 15), ...products.slice(0, 15)] : [];
   return (
-    <div className="mobile-inbox-stock-ticker" aria-label="15 สินค้าขายดีประจำวัน">
-      <span className="mobile-inbox-stock-ticker-label">LED DOT MATRIX · TOP 15 ขายดีวันนี้ · อัปเดตทุก 10 วิ</span>
+    <div className="mobile-inbox-stock-ticker" aria-label="สต๊อกสินค้าขายดี 15 อันดับประจำวัน">
+      <span className="mobile-inbox-stock-ticker-label">LED DOT MATRIX · สต๊อก Top 15 วันนี้ · อัปเดตทุก 10 วิ</span>
       <div className="mobile-inbox-stock-ticker-track">
         {tickerProducts.length ? tickerProducts.map((product, index) => {
-          return <span key={`${product.sku}-${index}`} className="mobile-inbox-stock-item">
+          const stockProduct = product.stockProduct;
+          if (!stockProduct) return null;
+          const indicator = getStockTickerIndicator(stockProduct.stockQty);
+          return <span key={`${product.sku}-${index}`} className={`mobile-inbox-stock-item is-${indicator.level}`}>
             <b>#{product.rank} {product.display_for_packer || product.sku}</b>
-            <em>ขาย {Number(product.total_quantity || 0).toLocaleString("th-TH")} คอต</em>
+            <em>{indicator.label}</em>
           </span>;
-        }) : <span className="mobile-inbox-stock-item is-empty"><b>📡 กำลังเชื่อมต่ออันดับขายดี</b><em>รอข้อมูลล่าสุด</em></span>}
+        }) : <span className="mobile-inbox-stock-item is-empty"><b>📡 กำลังเชื่อมต่ออันดับขายดีและสต๊อก</b><em>รอข้อมูลล่าสุด</em></span>}
       </div>
     </div>
   );
@@ -453,7 +458,7 @@ export default function MobileInbox() {
   const [selectedSoundKey, setSelectedSoundKey] = useState(() => { try { return typeof window === "undefined" ? "" : JSON.parse(window.localStorage.getItem("nightops-chat-sound-v1") || "{}").soundKey || ""; } catch { return ""; } });
   const [framePickerOpen, setFramePickerOpen] = useState(false);
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
-  const [bestSellerTickerProducts, setBestSellerTickerProducts] = useState<BestSellerProduct[]>([]);
+  const [bestSellerTickerProducts, setBestSellerTickerProducts] = useState<BestSellerWithStock[]>([]);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [notificationTab, setNotificationTab] = useState<"message" | "order">("message");
   const [notificationSoundEnabled, setNotificationSoundEnabled] = useState(() => isChatNotificationSoundEnabled());
@@ -969,10 +974,11 @@ export default function MobileInbox() {
     let cancelled = false;
     const loadBestSellerTicker = async () => {
       try {
-        const products = await readBestSellers("today");
-        if (!cancelled) setBestSellerTickerProducts(products.slice(0, 15));
+        const [bestSellers, stockProducts] = await Promise.all([readBestSellers("today"), readStockProducts()]);
+        const joinedProducts = filterStockTickerProducts(attachBestSellerStock(bestSellers, stockProducts));
+        if (!cancelled) setBestSellerTickerProducts(joinedProducts);
       } catch {
-        // The ticker is best effort; the inbox remains usable when bestseller data is unavailable.
+        // The ticker is best effort; the inbox remains usable if either source is unavailable.
       }
     };
     void loadBestSellerTicker();
