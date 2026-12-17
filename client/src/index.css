@@ -6952,17 +6952,34 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-page .mobile-inbox-message:focus-within .mobile-inbox-message-time {
   opacity: .82 !important;
 }
-.mobile-inbox-page .mobile-inbox-message.is-media-only .mobile-inbox-message-footer {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  margin: 0;
-  border: 1px solid rgba(255,255,255,.16);
-  border-radius: 9px;
-  padding: 2px 4px;
-  background: rgba(5,9,18,.68);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
+.mobile-inbox-page .mobile-inbox-message.is-media-only {
+  padding: 0 !important;
+  border: 0 !important;
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  animation: none !important;
+  filter: none !important;
+  transform: none !important;
+}
+.mobile-inbox-page .mobile-inbox-message.is-media-only::before,
+.mobile-inbox-page .mobile-inbox-message.is-media-only::after {
+  content: none !important;
+  display: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.mobile-inbox-page .mobile-inbox-message.is-media-only img {
+  display: block;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.mobile-inbox-page .mobile-inbox-message.is-media-only .mobile-inbox-message-footer,
+.mobile-inbox-page .mobile-inbox-message.is-media-only .mobile-inbox-message-meta {
+  display: none !important;
 }
 @media (max-width: 767px) {
   .mobile-inbox-page .mobile-inbox-message-copy,

@@ -226,6 +226,23 @@ describe("mergeChatActivityRows", () => {
     })).toBe(existing);
   });
 
+  it("keeps the image label on the room card preview when a page sends an image without a caption", () => {
+    const existing = [room("p1", "b", "2026-12-11T09:00:00.000Z", 2)];
+    const promoted = promoteSentChatHubRoom(existing, {
+      pageId: "p1",
+      threadId: "b",
+      messageId: "image-123",
+      text: "",
+      hasAttachment: true,
+      occurredAt: "2026-12-11T12:00:00.000Z",
+    });
+
+    expect(promoted[0]).toMatchObject({
+      preview: "📷 ส่งรูปภาพ",
+      page_message_text: "📷 ส่งรูปภาพ",
+    });
+  });
+
   it("keeps all 500 loaded room cards when promoting one existing room", () => {
     const existing = Array.from({ length: 500 }, (_, index) =>
       room("p1", `t${index}`, "2026-12-11T10:00:00.000Z", index + 1),

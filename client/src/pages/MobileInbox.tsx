@@ -1766,18 +1766,19 @@ export default function MobileInbox() {
               const outgoing = message.direction === "outbound" || message.senderType === "page";
               const text = messageText(message);
               const images = imageUrls(message.attachmentsJson);
-              const mediaOnly = images.length > 0 && (!text.trim() || /^\[รูปภาพ\]$|^ส่งรูปภาพ$/i.test(text.trim()));
+              const imageLabelText = text.trim().replace(/^(?:📷|📸|🖼️?)\s*/u, "").trim();
+              const mediaOnly = images.length > 0 && (!imageLabelText || /^\[รูปภาพ\]$|^ส่งรูปภาพ$/iu.test(imageLabelText));
               const roomFrame = frameForRoom(selected.key);
               const bubbleMeta = getChatBubbleMetadata(message, selected.pageName, selected.customerName);
               const tooltipId = `mobile-inbox-time-${encodeURIComponent(String(message.id))}`;
               return (
                 <div key={message.id} className={`mobile-inbox-message-row ${outgoing ? "is-outgoing" : ""}`}>
-                  <div className={`mobile-inbox-message chat-bubble-frame ${roomFrame ? `cyber-frame-card cyber-frame-${roomFrame}` : ""} ${mediaOnly ? "is-media-only" : ""}`} aria-describedby={item.tooltip ? tooltipId : undefined}>
+                  <div className={`mobile-inbox-message ${mediaOnly ? "is-media-only" : "chat-bubble-frame"} ${!mediaOnly && roomFrame ? `cyber-frame-card cyber-frame-${roomFrame}` : ""}`} aria-describedby={!mediaOnly && item.tooltip ? tooltipId : undefined}>
                     {!mediaOnly && text ? <p>{text}</p> : null}
                     {images.map(url => <img key={url} src={url} alt="รูปภาพจากแชท" />)}
-                    {bubbleMeta.senderLabel ? <small className="mobile-inbox-message-meta"><strong>{bubbleMeta.senderLabel}</strong></small> : null}
-                    {item.tooltip ? <div className="mobile-inbox-message-footer"><time id={tooltipId} className="mobile-inbox-message-time" title={item.tooltip}>{item.tooltip}</time>{text.trim() ? <button type="button" className="mobile-inbox-message-copy" aria-label="คัดลอกข้อความ" title={copiedMessageId === String(message.id) ? "คัดลอกแล้ว" : "คัดลอกข้อความ"} onClick={event => { event.stopPropagation(); void copyChatMessageText(String(message.id), text); }}>{copiedMessageId === String(message.id) ? <Check /> : <Copy />}</button> : null}</div> : null}
-                    <ChatFrameAccent active={outgoing && (uploading || sendReply.isPending)} />
+                    {!mediaOnly && bubbleMeta.senderLabel ? <small className="mobile-inbox-message-meta"><strong>{bubbleMeta.senderLabel}</strong></small> : null}
+                    {!mediaOnly && item.tooltip ? <div className="mobile-inbox-message-footer"><time id={tooltipId} className="mobile-inbox-message-time" title={item.tooltip}>{item.tooltip}</time>{text.trim() ? <button type="button" className="mobile-inbox-message-copy" aria-label="คัดลอกข้อความ" title={copiedMessageId === String(message.id) ? "คัดลอกแล้ว" : "คัดลอกข้อความ"} onClick={event => { event.stopPropagation(); void copyChatMessageText(String(message.id), text); }}>{copiedMessageId === String(message.id) ? <Check /> : <Copy />}</button> : null}</div> : null}
+                    {!mediaOnly ? <ChatFrameAccent active={outgoing && (uploading || sendReply.isPending)} /> : null}
                   </div>
                 </div>
               );
