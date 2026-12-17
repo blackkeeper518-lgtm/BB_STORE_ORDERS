@@ -7127,3 +7127,25 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .bb-circuit-current__traces path { animation: none !important; opacity: .55; }
   .bb-circuit-lightning__arc { animation: none !important; opacity: .25; stroke-dashoffset: 0; }
 }
+
+/* Bestseller navigation follows the currently selected ROOM 04 app_themes colors. */
+.global-theme-runtime .ops-console-sidebar [data-room4-theme-menu="bestsellers"] {
+  color: color-mix(in srgb, var(--global-primary) 74%, var(--global-text)) !important;
+}
+.global-theme-runtime .ops-console-sidebar [data-room4-theme-menu="bestsellers"] svg {
+  color: var(--global-primary) !important;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--global-primary) 42%, transparent));
+}
+.global-theme-runtime .ops-console-sidebar [data-room4-theme-menu="bestsellers"]:hover {
+  background: color-mix(in srgb, var(--global-primary) 13%, transparent) !important;
+  color: var(--global-text-primary) !important;
+}
+.global-theme-runtime .ops-console-sidebar [data-room4-theme-menu="bestsellers"][data-active="true"] {
+  background: linear-gradient(110deg, color-mix(in srgb, var(--global-primary) 24%, transparent), color-mix(in srgb, var(--global-accent) 14%, transparent)) !important;
+  color: color-mix(in srgb, var(--global-primary) 55%, white) !important;
+  box-shadow: inset 2px 0 var(--global-primary), 0 0 14px color-mix(in srgb, var(--global-accent) 16%, transparent);
+}
+.global-theme-runtime .ops-console-sidebar [data-room4-theme-menu="bestsellers"][data-active="true"] svg {
+  color: var(--global-accent) !important;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--global-accent) 55%, transparent));
+}
