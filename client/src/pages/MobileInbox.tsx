@@ -382,6 +382,7 @@ export default function MobileInbox() {
   const inFlightRooms = useRef(new Set<string>());
   const queuedRooms = useRef(new Set<string>());
   const lastRefreshAt = useRef(new Map<string, number>());
+  const chatActivityCursorsRef = useRef<{ afterCustomerRowId: string | null; afterPageRowId: string | null } | null>(null);
   const pendingRoomHydrationRef = useRef(new Map<string, number>());
   const autoHydratedRoomsRef = useRef(new Set<string>());
   const [loadingMoreThreads, setLoadingMoreThreads] = useState(false);
@@ -833,6 +834,101 @@ export default function MobileInbox() {
     void poll();
     return () => { cancelled = true; if (timer !== null) window.clearTimeout(timer); };
   }, [hasConfig, pageFilter, pollNotifications, refreshRoomOnce, commitChatHubRows]);
+  useEffect(() => {
+    if (!hasConfig || platform !== "facebook") return;
+    let cancelled = false;
+    let inFlight = false;
+    let timer: number | null = null;
+    let consecutiveFailures = 0;
+    const schedule = (delay: number) => {
+      if (!cancelled) timer = window.setTimeout(() => { void poll(); }, delay);
+    };
+    const poll = async () => {
+      if (cancelled || inFlight) return;
+      if (document.visibilityState !== "visible") {
+        schedule(8_000);
+        return;
+      }
+      inFlight = true;
+      try {
+        const previousCursors = chatActivityCursorsRef.current;
+        const response = await trpcUtils.chat.recentActivity.fetch(previousCursors ?? {
+          afterCustomerRowId: null,
+          afterPageRowId: null,
+        });
+        if (cancelled) return;
+        chatActivityCursorsRef.current = response.cursors;
+        if (previousCursors && response.rows.length) {
+          const latestByRoom = new Map<string, Record<string, unknown>>();
+          for (const row of response.rows as Array<Record<string, unknown>>) {
+            const pageId = String(row.page_id ?? "").trim();
+            const threadId = String(row.thread_id ?? "").trim();
+            if (!pageId || !threadId) continue;
+            const key = `${pageId}:${threadId}`;
+            const previous = latestByRoom.get(key);
+            if (!previous || chatHubRowTime(row) >= chatHubRowTime(previous)) latestByRoom.set(key, row);
+          }
+          const snapshots: Array<Record<string, unknown>> = Array.from(latestByRoom.values()).map((row): Record<string, unknown> => {
+            const sourceTable = String(row._source_table ?? row.source_table ?? "chat");
+            const messageId = String(row.message_row_id ?? row.message_id ?? row.dedupe_key ?? "");
+            const occurredAt = row.occurred_at ?? row.time ?? null;
+            const sourceText = sourceTable === "Pg_Chat⭐BINARY_xXx_STAR"
+              ? row.page_message_text
+              : sourceTable === "Cust_Chat⭐BINARY_xXx_STAR" ? row.customer_message_text : undefined;
+            const attachmentPresent = row.has_attachment === true || row.has_attachment === "true"
+              || [row.attachment_url, row.attachment_urls, row.attachments_raw, row.sticker_url].some(value => {
+                if (Array.isArray(value)) return value.length > 0;
+                if (typeof value === "string") return Boolean(value.trim() && value.trim() !== "[]");
+                return Boolean(value);
+              });
+            const preview = typeof sourceText === "string" && sourceText.trim()
+              ? sourceText
+              : attachmentPresent ? "[ไฟล์แนบ]" : sourceText;
+            return {
+              ...row,
+              source_table: CHAT_HUB_SOURCE,
+              _source_table: sourceTable,
+              preview,
+              __activityOccurredAt: occurredAt,
+              __activitySignature: `${sourceTable}:${messageId}`,
+            };
+          });
+          if (snapshots.length) {
+            commitChatHubSnapshotRows(snapshots);
+            for (const row of snapshots) {
+              void trpcUtils.chat.messages.invalidate({
+                pageId: String(row.page_id ?? "").trim(),
+                threadId: String(row.thread_id ?? "").trim(),
+                surface: "mobile",
+              });
+            }
+          }
+        }
+        consecutiveFailures = 0;
+      } catch {
+        consecutiveFailures = Math.min(consecutiveFailures + 1, 4);
+      } finally {
+        inFlight = false;
+        if (!cancelled) {
+          const delay = consecutiveFailures === 0 ? 2_000 : Math.min(30_000, 2_000 * 2 ** consecutiveFailures);
+          schedule(delay);
+        }
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        if (timer !== null) window.clearTimeout(timer);
+        void poll();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    void poll();
+    return () => {
+      cancelled = true;
+      if (timer !== null) window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [hasConfig, platform, trpcUtils, commitChatHubSnapshotRows]);
   useEffect(() => {
     if (!hasConfig || platform !== "facebook" || chatNotificationItems.length === 0) return;
     let cancelled = false;
