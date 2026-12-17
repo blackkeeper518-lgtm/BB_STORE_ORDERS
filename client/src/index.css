@@ -7278,6 +7278,7 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .best-sellers-app .bestseller-stock-title-row strong { display: block; min-width: 0; overflow: hidden; color: var(--bestseller-text); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .best-sellers-app .bestseller-stock-copy small { display: block; margin-top: 2px; overflow: hidden; color: var(--bestseller-muted); font-size: 10px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
 .best-sellers-app .mobile-stock-status { display: inline-flex; flex: 0 0 auto; align-items: center; border: 1px solid color-mix(in srgb, var(--bestseller-primary) 28%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--bestseller-primary) 9%, transparent); padding: 4px 7px; color: var(--bestseller-primary); font: 800 10px ui-monospace, SFMono-Regular, monospace; white-space: nowrap; }
+.best-sellers-app .mobile-stock-status.is-sold { border-color: color-mix(in srgb, var(--bestseller-accent) 44%, var(--bestseller-primary) 22%); background: color-mix(in srgb, var(--bestseller-accent) 12%, transparent); color: var(--bestseller-accent); }
 .best-sellers-app .mobile-stock-status.is-in { border-color: rgba(74,255,180,.58); background: rgba(11,221,139,.13); color: #b6ffe0; }
 .best-sellers-app .mobile-stock-status.is-out { border-color: rgba(251,113,133,.42); background: rgba(251,113,133,.1); color: #fecdd3; }
 .best-sellers-app .mobile-stock-status.is-unknown { color: var(--bestseller-muted); }

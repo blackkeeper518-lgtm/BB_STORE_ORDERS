@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { readBestSellers, readStockProducts, type BestSellerPeriod, type BestSellerProduct } from "@/lib/canonical";
 import { attachBestSellerStock, type BestSellerWithStock } from "@/lib/bestseller-stock";
-import { classifyStockAvailability } from "@/lib/stock-availability";
 import { ChevronLeft, ChevronRight, RefreshCw, TrendingUp } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -33,12 +32,10 @@ function displayTitle(item: BestSellerProduct, fallbackThaiName?: string) {
 
 function BestSellerCard({ item }: { item: BestSellerWithStock }) {
   const stock = item.stockProduct;
-  const stockState = stock
-    ? classifyStockAvailability(stock.stockStatus, stock.stockQty, stock.adminAvailability)
-    : "unknown";
-  const stockLabel = stock ? `${number(stock.stockQty)} คอต` : "ไม่พบสต๊อก";
   const thaiName = stock?.thName?.trim() || item.th_name?.trim() || item.sku;
   const productTitle = displayTitle(item, stock?.thName);
+  const soldQuantity = Number(item.total_quantity || 0);
+  const orderCount = Number(item.order_count || 0);
 
   return (
     <article className="bestseller-stock-card mobile-stock-card" data-rank={item.rank}>
@@ -47,9 +44,9 @@ function BestSellerCard({ item }: { item: BestSellerWithStock }) {
         <div className="bestseller-stock-copy">
           <div className="bestseller-stock-title-row">
             <strong title={productTitle}>{productTitle}</strong>
-            <span className={`mobile-stock-status is-${stockState}`} title="จำนวนคงเหลือจริงจาก Product Master">{stockLabel}</span>
+            <span className="mobile-stock-status is-sold" title="จำนวนขายจริงจาก stock_best_sellers_live">ขายแล้ว {number(soldQuantity)} คอต</span>
           </div>
-          <small>{thaiName}</small>
+          <small>{thaiName} · {number(orderCount)} ออเดอร์</small>
         </div>
       </div>
     </article>
@@ -133,7 +130,7 @@ export default function BestSellers() {
             {!query.isLoading && !query.isError && rows.length === 0 ? <div className="bestseller-message is-empty"><TrendingUp className="mx-auto h-8 w-8" /><p>ยังไม่มีรายการตัดสต๊อกสำเร็จในช่วงนี้</p><span>เมื่อมีออเดอร์ใหม่ อันดับสินค้าจะอัปเดตให้อัตโนมัติ</span></div> : null}
             {!query.isError ? visibleRows.map(item => <BestSellerCard key={`${item.sku}-${item.rank}`} item={item} />) : null}
           </div>
-          {stockQuery.isError ? <p className="bestseller-stock-warning">อ่านจำนวนคงเหลือจาก Product Master ไม่สำเร็จ จึงยังแสดงชื่อสินค้าได้แต่ไม่มียอดสต๊อก</p> : null}
+          {stockQuery.isError ? <p className="bestseller-stock-warning">อ่านชื่อไทยจาก Product Master ไม่สำเร็จ แต่ยอดขายยังอ่านจากวิวสินค้าขายดีได้ตามปกติ</p> : null}
 
           {rowsWithStock.length > PAGE_SIZE ? <nav className="bestseller-pagination" aria-label="เปลี่ยนชุดอันดับสินค้า">
             <button type="button" aria-label="อันดับก่อนหน้า" onClick={() => changePage(activePage - 1)}><ChevronLeft className="h-5 w-5" /></button>
@@ -141,7 +138,7 @@ export default function BestSellers() {
             <button type="button" aria-label="อันดับถัดไป" onClick={() => changePage(activePage + 1)}><ChevronRight className="h-5 w-5" /></button>
           </nav> : null}
         </section>
-        <p className="bestseller-footnote">ข้อมูลอันดับจาก stock_auto_deduction_state · จำนวนคงเหลือจาก Product Master · READ ONLY · Bangkok time</p>
+        <p className="bestseller-footnote">อันดับและจำนวนขายจริงจาก stock_best_sellers_live · Product Master ใช้ประกอบชื่อสินค้า · READ ONLY · Bangkok time</p>
       </div>
     </main>
   );
