@@ -6,6 +6,7 @@
 -- are reduced to the most recently updated successful deduction.
 -- The legacy emoji output slot remains NULL for CREATE OR REPLACE compatibility; the
 -- display_for_packer value is the complete product label and is the only label source.
+-- The view returns every ranked product; clients may select Top 15 for display.
 -- Today follows the system's Asia/Bangkok business day (14:00–13:59).
 -- Week is the rolling seven business-day window; month is month-to-date.
 
@@ -158,5 +159,4 @@ ranked as (
   from product_sales s
 )
 select period, rank, sku, display_for_packer, th_name, emoji, total_quantity, order_count
-from ranked
-where rank <= 15;
+from ranked;
