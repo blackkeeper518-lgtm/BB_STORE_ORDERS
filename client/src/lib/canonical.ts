@@ -545,7 +545,6 @@ export type BestSellerProduct = {
   sku: string;
   display_for_packer: string;
   th_name: string | null;
-  emoji: string | null;
   total_quantity: number;
   order_count: number;
 };
@@ -554,7 +553,7 @@ export async function readBestSellers(period: BestSellerPeriod): Promise<BestSel
   const api = getSupabase();
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบสถานะ project ที่ /secret-gallery" });
   const { data, error } = await api.from("stock_best_sellers_live")
-    .select("period,rank,sku,display_for_packer,th_name,emoji,total_quantity,order_count")
+    .select("period,rank,sku,display_for_packer,th_name,total_quantity,order_count")
     .eq("period", period)
     .order("rank", { ascending: true })
     .limit(15);

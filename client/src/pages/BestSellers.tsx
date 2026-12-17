@@ -1,9 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { readBestSellers, type BestSellerPeriod, type BestSellerProduct } from "@/lib/canonical";
-import { ArrowLeft, ChevronLeft, ChevronRight, Crown, RefreshCw, TrendingUp } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw, TrendingUp } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation } from "wouter";
 
 const PAGE_SIZE = 5;
 const PERIODS: Array<{ key: BestSellerPeriod; label: string; detail: string }> = [
@@ -16,31 +15,38 @@ function number(value: number) {
   return Number(value || 0).toLocaleString("th-TH");
 }
 
+function displayTitle(item: BestSellerProduct) {
+  let value = item.display_for_packer?.trim() || item.sku;
+  const thaiName = item.th_name?.trim();
+  if (thaiName) {
+    for (const suffix of [`(${thaiName})`, `（${thaiName}）`]) {
+      if (value.endsWith(suffix)) {
+        value = value.slice(0, -suffix.length).trim();
+        break;
+      }
+    }
+  }
+  return value || item.sku;
+}
+
 function BestSellerCard({ item }: { item: BestSellerProduct }) {
-  const winner = item.rank === 1;
   return (
-    <article className={`relative flex min-h-[126px] items-center gap-4 overflow-hidden rounded-2xl border p-4 transition ${winner ? "border-amber-300/40 bg-gradient-to-r from-amber-500/[0.13] via-[#17120c] to-[#100d15] shadow-[0_0_30px_rgba(251,191,36,.08)]" : "border-white/[0.08] bg-[#100d15] hover:border-orange-300/20"}`}>
-      <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border font-mono text-lg font-bold ${winner ? "border-amber-300/40 bg-amber-300/10 text-amber-200" : "border-cyan-200/15 bg-cyan-300/[0.06] text-cyan-100"}`}>
-        {winner ? <Crown className="h-5 w-5" /> : `#${item.rank}`}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="text-xl" aria-hidden="true">{item.emoji || "📦"}</span>
-          <h2 className="truncate text-base font-semibold text-white sm:text-lg">{item.display_for_packer || item.th_name || item.sku}</h2>
+    <article className="bestseller-stock-card" data-rank={item.rank}>
+      <div className="bestseller-stock-card-main">
+        <span className="bestseller-stock-rank">#{item.rank}</span>
+        <div className="bestseller-stock-copy">
+          <div className="bestseller-stock-title-row">
+            <strong title={displayTitle(item)}>{displayTitle(item)}</strong>
+            <span className="bestseller-stock-quantity">{number(item.total_quantity)} คอต</span>
+          </div>
+          <small>{item.th_name || item.sku}</small>
         </div>
-        <p className="mt-1 truncate font-mono text-[10px] tracking-[.12em] text-white/40">{item.sku}</p>
-        <p className="mt-2 text-[11px] text-white/50">{number(item.order_count)} ออเดอร์ที่ตัดสต๊อกสำเร็จ</p>
-      </div>
-      <div className="shrink-0 text-right">
-        <p className={`font-mono text-2xl font-bold leading-none sm:text-3xl ${winner ? "text-amber-200" : "text-emerald-200"}`}>{number(item.total_quantity)}</p>
-        <p className="mt-1 text-[10px] uppercase tracking-[.18em] text-white/40">คอต</p>
       </div>
     </article>
   );
 }
 
 export default function BestSellers() {
-  const [, setLocation] = useLocation();
   const [period, setPeriod] = useState<BestSellerPeriod>("today");
   const [page, setPage] = useState(0);
   const query = useQuery({
@@ -74,7 +80,8 @@ export default function BestSellers() {
   };
 
   return (
-    <div className="mx-auto min-h-full max-w-6xl space-y-5 bg-[#09070d] p-1 text-white sm:p-2">
+    <main className="best-sellers-app min-h-[100dvh] px-3 py-4 text-white sm:px-5 sm:py-6">
+      <div className="mx-auto max-w-xl space-y-4">
       <header className="overflow-hidden rounded-3xl border border-orange-400/20 bg-[radial-gradient(ellipse_at_top_right,rgba(245,158,11,.13),transparent_42%),linear-gradient(135deg,#100c18,#0b1014)] p-5 shadow-2xl shadow-orange-950/15 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
@@ -82,10 +89,7 @@ export default function BestSellers() {
             <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">สินค้าขายดี</h1>
             <p className="mt-2 max-w-2xl text-xs leading-5 text-orange-100/55 sm:text-sm">อันดับจากรายการตัดสต๊อกสำเร็จ · หักรายการคืนและบิลที่อยู่ระหว่างตรวจออกแล้ว</p>
           </div>
-          <div className="flex shrink-0 gap-2">
-            <Button variant="outline" onClick={() => setLocation("/mobile-inbox")} className="h-9 border-white/10 bg-white/[0.03] text-xs text-white/75 hover:bg-white/[0.08]"><ArrowLeft className="mr-2 h-4 w-4" />หน้าแชท</Button>
-            <Button variant="outline" onClick={() => void query.refetch()} disabled={query.isFetching} className="h-9 border-orange-300/20 bg-orange-300/[0.05] text-xs text-orange-100 hover:bg-orange-300/10"><RefreshCw className={`mr-2 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`} />รีเฟรช</Button>
-          </div>
+          <Button variant="outline" onClick={() => void query.refetch()} disabled={query.isFetching} className="h-9 border-orange-300/20 bg-orange-300/[0.05] text-xs text-orange-100 hover:bg-orange-300/10"><RefreshCw className={`mr-2 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`} />รีเฟรช</Button>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
           <div className="rounded-2xl border border-amber-300/15 bg-black/20 p-3"><p className="font-mono text-2xl font-bold text-amber-100">{number(topFifteenQuantity)}</p><p className="mt-1 text-[10px] uppercase tracking-[.15em] text-amber-100/45">รวมคอตของ Top 15</p></div>
@@ -103,8 +107,8 @@ export default function BestSellers() {
           {rows.length ? <div className="rounded-full border border-emerald-300/15 bg-emerald-300/[0.05] px-3 py-1.5 font-mono text-[11px] text-emerald-100/80">อันดับ {startRank}–{endRank} / {rows.length}</div> : null}
         </div>
 
-        <div className="mt-4 space-y-2.5" aria-live="polite">
-          {query.isLoading ? Array.from({ length: 5 }).map((_, index) => <div key={index} className="h-[126px] animate-pulse rounded-2xl border border-white/[0.05] bg-white/[0.025]" />) : null}
+        <div className="bestseller-stock-list mt-4" aria-live="polite">
+          {query.isLoading ? Array.from({ length: 5 }).map((_, index) => <div key={index} className="h-[58px] animate-pulse rounded-xl border border-white/[0.05] bg-white/[0.025]" />) : null}
           {query.isError ? <div className="rounded-2xl border border-rose-300/20 bg-rose-400/[0.05] p-4 text-sm text-rose-100"><strong>อ่านอันดับสินค้าไม่สำเร็จ</strong><p className="mt-2 break-words text-xs leading-5 text-rose-100/70">{query.error instanceof Error ? query.error.message : "ตรวจการเชื่อมต่อ Supabase และวิวสินค้าขายดี"}</p><Button variant="outline" onClick={() => void query.refetch()} className="mt-3 h-8 border-rose-200/20 text-xs text-rose-100">ลองอีกครั้ง</Button></div> : null}
           {!query.isLoading && !query.isError && rows.length === 0 ? <div className="rounded-2xl border border-white/[0.07] bg-black/20 px-4 py-12 text-center"><TrendingUp className="mx-auto h-8 w-8 text-white/25" /><p className="mt-3 text-sm text-white/65">ยังไม่มีรายการตัดสต๊อกสำเร็จในช่วงนี้</p><p className="mt-1 text-xs text-white/35">เมื่อมีออเดอร์ใหม่ อันดับสินค้าจะอัปเดตให้อัตโนมัติ</p></div> : null}
           {!query.isError ? visibleRows.map(item => <BestSellerCard key={`${item.sku}-${item.rank}`} item={item} />) : null}
@@ -117,6 +121,7 @@ export default function BestSellers() {
         </nav> : null}
       </section>
       <p className="pb-2 text-center text-[10px] text-white/25">ข้อมูลอ้างอิงจาก stock_auto_deduction_state · READ ONLY · Bangkok time</p>
-    </div>
+      </div>
+    </main>
   );
 }

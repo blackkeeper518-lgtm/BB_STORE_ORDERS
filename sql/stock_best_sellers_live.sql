@@ -4,6 +4,8 @@
 -- Source: current stock_auto_deduction_state rows marked DEDUCTED.
 -- Restored and REVIEW rows are excluded. Duplicate upsert_key rows across source tables
 -- are reduced to the most recently updated successful deduction.
+-- The legacy emoji output slot remains NULL for CREATE OR REPLACE compatibility; the
+-- display_for_packer value is the complete product label and is the only label source.
 -- Today follows the system's Asia/Bangkok business day (14:00–13:59).
 -- Week is the rolling seven business-day window; month is month-to-date.
 
@@ -122,7 +124,6 @@ product_sales as (
       d.sku
     ) as display_for_packer,
     nullif(btrim(pm.th_name), '') as th_name,
-    nullif(btrim(pm.emoji), '') as emoji,
     sum(d.quantity)::bigint as total_quantity,
     count(*)::integer as order_count
   from periods p
@@ -133,14 +134,13 @@ product_sales as (
     select
       m.master_display_for_packer,
       m.display_for_packer,
-      m.th_name,
-      m.emoji
+      m.th_name
     from public."🛒product_master" m
     where upper(btrim(coalesce(m.master_sku, ''))) = upper(btrim(d.sku))
     order by m.id
     limit 1
   ) pm on true
-  group by 1, 2, 3, 4, 5
+  group by 1, 2, 3, 4
 ),
 ranked as (
   select
@@ -152,7 +152,7 @@ ranked as (
     s.sku,
     s.display_for_packer,
     s.th_name,
-    s.emoji,
+    null::text as emoji,
     s.total_quantity,
     s.order_count
   from product_sales s

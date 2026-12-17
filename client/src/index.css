@@ -7149,3 +7149,72 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   color: var(--global-accent) !important;
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--global-accent) 55%, transparent));
 }
+
+/* Standalone Bestseller app uses the compact card language of the mobile stock view. */
+.best-sellers-app {
+  background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--global-primary) 12%, transparent), transparent 40%),
+    linear-gradient(155deg, color-mix(in srgb, var(--global-bg) 96%, #100a28), var(--global-bg));
+}
+.bestseller-stock-list { display: flex; flex-direction: column; gap: 6px; }
+.bestseller-stock-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--global-primary) 48%, rgba(231,67,255,.38));
+  border-radius: 13px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--global-surface) 92%, #071722), color-mix(in srgb, var(--global-surface) 82%, #100817));
+  padding: 7px 9px;
+  box-shadow: 0 5px 18px rgba(0,0,0,.28), 0 0 9px color-mix(in srgb, var(--global-primary) 20%, transparent), 0 0 20px color-mix(in srgb, var(--global-primary) 11%, transparent), 0 0 12px color-mix(in srgb, var(--global-primary) 8%, transparent) inset;
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.bestseller-stock-card::before {
+  position: absolute;
+  z-index: -1;
+  top: -19px;
+  right: 13px;
+  color: color-mix(in srgb, var(--global-primary) 66%, transparent);
+  content: "✦";
+  font-size: 55px;
+  line-height: 1;
+  opacity: .14;
+  filter: drop-shadow(0 0 12px currentColor);
+  pointer-events: none;
+}
+.bestseller-stock-card::after {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  width: 92px;
+  height: 44px;
+  border-top: 1px solid color-mix(in srgb, var(--global-primary) 25%, transparent);
+  background: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--global-primary) 9%, transparent) 7px 8px);
+  content: "";
+  opacity: .6;
+  mask-image: linear-gradient(135deg, transparent 5%, #000 100%);
+  pointer-events: none;
+}
+.bestseller-stock-card[data-rank="1"] { border-color: color-mix(in srgb, var(--global-accent) 62%, transparent); }
+.bestseller-stock-card-main { position: relative; z-index: 1; display: flex; width: 100%; min-width: 0; align-items: center; gap: 8px; }
+.bestseller-stock-rank {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--global-primary) 28%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--global-primary) 13%, transparent);
+  color: var(--global-text);
+  font: 700 11px ui-monospace, SFMono-Regular, monospace;
+}
+.bestseller-stock-copy { min-width: 0; flex: 1 1 auto; }
+.bestseller-stock-title-row { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; }
+.bestseller-stock-title-row strong { display: block; min-width: 0; overflow: hidden; color: var(--global-text); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.bestseller-stock-copy small { display: block; margin-top: 2px; color: var(--global-text-muted); font-size: 10px; line-height: 1.2; }
+.bestseller-stock-quantity { flex: 0 0 auto; color: var(--global-accent); font: 800 12px ui-monospace, SFMono-Regular, monospace; white-space: nowrap; text-shadow: 0 0 8px color-mix(in srgb, var(--global-accent) 28%, transparent); }
+@media (hover:hover) { .bestseller-stock-card:hover { transform: translateY(-1px); box-shadow: 0 0 14px color-mix(in srgb,var(--global-primary) 35%,transparent), 0 0 28px color-mix(in srgb,var(--global-primary) 18%,transparent), 0 0 12px color-mix(in srgb,var(--global-primary) 8%,transparent) inset; } }
+@media (prefers-reduced-motion: reduce) { .bestseller-stock-card { transition: none; } }

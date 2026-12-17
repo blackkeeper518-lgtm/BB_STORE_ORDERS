@@ -75,7 +75,7 @@ function Router() {
     <Route path="/blackbox"><Shell><BlackboxRoom /></Shell></Route>
     <Route path="/order-performance"><Shell><OrderPerformance /></Shell></Route>
     <Route path="/stock-room"><Shell><StockRoom /></Shell></Route>
-    <Route path="/best-sellers"><Shell><BestSellers /></Shell></Route>
+    <Route path="/best-sellers"><BestSellers /></Route>
     <Route path="/system-manual"><Shell><SystemManual /></Shell></Route>
     <Route path="/mapping-dashboard"><Shell><MappingDashboard /></Shell></Route>
     <Route path="/order-buckets"><Shell><OrderBuckets /></Shell></Route>
