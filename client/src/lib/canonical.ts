@@ -275,7 +275,9 @@ export async function readBbAlertRoom(search = "") {
   if (error) fail(error);
   const query = search.trim().toLowerCase();
   return (data ?? [])
-    .filter((row: any) => Boolean(String(row.customer_change_summary ?? row.telegram_change_alert_web ?? row.customer_change_diff_json ?? "").trim()))
+    // 🟨 is the canonical route marker for the latest customer-changed order.
+    // The summary fields explain the change; they do not decide room membership.
+    .filter((row: any) => String(row.express_send_route ?? "").includes("🟨"))
     .filter((row: any) => !query || JSON.stringify(row).toLowerCase().includes(query))
     .sort((a: any, b: any) => displayOrderSortKey(b.order_time_display) - displayOrderSortKey(a.order_time_display));
 }
