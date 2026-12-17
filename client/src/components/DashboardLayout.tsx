@@ -90,6 +90,9 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
   const roomLabel = location === "/blackbox" ? "💀 BLACKBOX · ห้องตรวจออเดอร์" : activeMenuItem?.label ?? "BB STORE";
   const roomHint = location === "/blackbox" ? "อ่านเหตุผล · route · หลักฐานจาก n8n" : "ศูนย์ควบคุมออเดอร์";
   const isMobile = useIsMobile();
+  useEffect(() => {
+    document.title = location === "/alert-room" ? "CUSTOMER CHANGE HISTORY · ประวัติเปลี่ยนสินค้า | BB STORE" : "BB STORE · ORDER ENGINE";
+  }, [location]);
   useEffect(() => { setThemeSoundProfile(theme.themeKey); }, [theme.themeKey]);
   const playUiClick = (event: React.PointerEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
