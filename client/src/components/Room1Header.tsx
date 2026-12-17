@@ -79,7 +79,6 @@ export function Room1Header({ room, kicker, title, subtitle, statusLabel, metaLa
   const visibleKpis = (kpis ?? []).filter((kpi) => kpi.value !== undefined && kpi.value !== null && String(kpi.value).trim() !== "");
   const metricCount = visibleKpis.length + (kpiExtras ? 1 : 0);
   const kpiColumns = KPI_COLUMNS[Math.min(metricCount, 5)] ?? KPI_COLUMNS[5];
-  const kpiWidth = visibleKpis.length === 1 ? "max-w-md" : visibleKpis.length === 2 ? "max-w-3xl" : visibleKpis.length === 3 ? "max-w-5xl" : "";
 
   return (
     // scope "order-control-room" ทำให้แผงหัวห้องใช้สไตล์ชุดเดียวกับ ORDER CONTROL
@@ -100,7 +99,7 @@ export function Room1Header({ room, kicker, title, subtitle, statusLabel, metaLa
       </div>
 
       {metricCount ? (
-        <section className={`grid items-start gap-3 sm:grid-cols-2 ${kpiColumns} ${kpiWidth}`} aria-label={`ตัวเลขสรุป ${room}`}>
+        <section className={`room1-kpi-grid grid items-stretch gap-3 sm:grid-cols-2 ${kpiColumns}`} aria-label={`ตัวเลขสรุป ${room}`}>
           {visibleKpis.map((kpi) => <Room1Metric key={kpi.label} {...kpi} />)}
           {kpiExtras}
         </section>

@@ -2,8 +2,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { RiskHeaderOverride } from "@/components/RiskHeaderOverride";
 import { Room1Header } from "@/components/Room1Header";
+import { getCurrentBangkokBusinessRange, TelegramSentRangeCard, type DateTimeRange } from "@/components/TelegramSentRangeCard";
 import { Input } from "@/components/ui/input";
 import { readBbAlertRoom } from "@/lib/canonical";
+import { inRoomDateRange } from "@/lib/room-date-range";
 import { Activity, ArrowDownRight, ArrowRight, Bot, CalendarDays, ChevronRight, CircleDot, Clock3, ExternalLink, GitCompareArrows, History, MessageCircle, Radio, RefreshCw, Search, ShieldAlert, Sparkles, Waypoints, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -38,8 +40,9 @@ function shortTime(value: unknown) {
 
 export default function AlertRoom() {
   const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
+  const [range, setRange] = useState<DateTimeRange>(getCurrentBangkokBusinessRange);
   const query = useQuery({ queryKey: ["bb-alert-room", search], queryFn: () => readBbAlertRoom(search), refetchInterval: 30_000 });
-  const rows = query.data ?? [];
+  const rows = (query.data ?? []).filter((row: any) => inRoomDateRange(row.order_time_display || row.order_time || row.order_date, range));
   const botCount = rows.filter((r: any) => r.is_bot_summary).length;
   const duplicateCount = rows.filter((r: any) => Number(r.duplicate_signature_count) > 1).length;
   const people = useMemo(() => new Set(rows.map((r: any) => r.person_key).filter(Boolean)).size, [rows]);
@@ -56,6 +59,7 @@ export default function AlertRoom() {
       contextText="ออเดอร์ที่ลูกค้าเปลี่ยนข้อมูล · เทียบรายการเดิมกับรายการใหม่ · เก็บหลักฐานการเปลี่ยนไว้ตรวจย้อนหลัง · "
       guideHref="/system-manual#room-01"
       actions={<Button variant="outline" onClick={() => query.refetch()} className="border-fuchsia-300/35 bg-fuchsia-500/10 text-fuchsia-100 hover:bg-fuchsia-500/20"><RefreshCw className={query.isFetching ? "mr-2 h-4 w-4 animate-spin" : "mr-2 h-4 w-4"} />สแกนใหม่</Button>}
+      kpiExtras={<TelegramSentRangeCard value={range} onApply={setRange} total={rows.length} isFetching={query.isFetching} label="ช่วงวันที่ / เวลา" helperText="กรองประวัติการเปลี่ยนตามช่วงที่เลือก" />}
       kpis={query.data ? [
         { label: "รายการในห้อง", value: rows.length, suffix: "หลักฐานที่ยังมองเห็น", tone: "pink" },
         { label: "เส้นทางลูกค้า", value: people, suffix: "กลุ่มตัวตนที่ระบบพบ", tone: "violet" },

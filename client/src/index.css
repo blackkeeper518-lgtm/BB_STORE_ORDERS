@@ -5396,6 +5396,10 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   backdrop-filter: blur(14px) saturate(130%);
   transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
+.room1-kpi-grid > .signal-metric {
+  width: 100%;
+  height: 100%;
+}
 .order-control-room .signal-metric.metric-glass::before {
   content: "";
   position: absolute;

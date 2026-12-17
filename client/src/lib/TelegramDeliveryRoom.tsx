@@ -2,7 +2,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Room1Header } from "@/components/Room1Header";
+import { getCurrentBangkokBusinessRange, TelegramSentRangeCard, type DateTimeRange } from "@/components/TelegramSentRangeCard";
 import { markBbOrderSentByKey, readTelegramDeliveryOrders, searchThailandPostalMaster, updateBbOrderByKey, type PostalMasterMatch } from "@/lib/canonical";
+import { inRoomDateRange } from "@/lib/room-date-range";
+import { isCurrentBangkokBusinessDay } from "@/lib/business-day";
 import { CheckCircle2, Clipboard, Clock3, Eye, MessageSquareText, RefreshCw, Send, ShieldAlert, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -157,6 +160,7 @@ function mappingLabel(row: OrderRow) {
 export default function TelegramDeliveryRoom() {
   const [header, setHeader] = useState(DEFAULT_HEADER);
   const [now, setNow] = useState(() => new Date());
+  const [range, setRange] = useState<DateTimeRange>(getCurrentBangkokBusinessRange);
   const [selected, setSelected] = useState(0);
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [dragSelecting, setDragSelecting] = useState(false);
@@ -187,8 +191,9 @@ export default function TelegramDeliveryRoom() {
   const allOrders: OrderRow[] = Array.isArray(query.data?.orders)
     ? query.data.orders.filter(isOrderRow)
     : [];
+  const rangedOrders = useMemo(() => allOrders.filter((row) => inRoomDateRange(row.order_time_display, range)), [allOrders, range]);
   // Keep the order_time_display ordering supplied by the canonical reader; do not parse display dates again in the browser.
-  const waiting = useMemo(() => room === "sent" ? allOrders : allOrders.filter((row) => !isSent(row)), [allOrders, room]);
+  const waiting = useMemo(() => room === "sent" ? rangedOrders : rangedOrders.filter((row) => !isSent(row)), [rangedOrders, room]);
   const visibleWaiting = waiting;
   const order = waiting[selected];
   const selectedOrders = useMemo(() => visibleWaiting.filter((row) => selectedKeys.has(orderKey(row))), [selectedKeys, visibleWaiting]);
@@ -504,9 +509,12 @@ export default function TelegramDeliveryRoom() {
         contextText={room === "sent" ? "รายการส่งแล้วในสาย Telegram · ตรวจบิลย้อนหลัง · อ่านจากแหล่งเดียวกับ ROOM 01 · " : "คิวพักก่อนส่ง · ดักข้อมูลสองชั้น · ตรวจบิลและสถานะก่อนยิง · "}
         guideHref="/system-manual#room-01"
         kpis={[
-          { label: "รอส่ง", value: waiting.length, suffix: "บิลในคิวพัก", tone: "amber" },
-          { label: "ส่งแล้วในข้อมูลที่อ่าน", value: allOrders.filter(isSent).length, suffix: "สถานะส่งแล้ว", tone: "cyan" },
+          { label: "ส่งสำเร็จวันนี้", value: allOrders.filter((row) => isSent(row) && isCurrentBangkokBusinessDay(row.order_time_display)).length, suffix: "รอบธุรกิจปัจจุบัน", tone: "green" },
+          { label: "ส่งแล้วทั้งหมด", value: allOrders.filter(isSent).length, suffix: "ยอดรวมจากข้อมูลที่อ่าน", tone: "cyan" },
+          { label: "ส่งสำเร็จในช่วงที่เลือก", value: rangedOrders.filter(isSent).length, suffix: "ตามช่วงวันที่/เวลา", tone: "violet" },
+          { label: "เวลาส่งล่าสุด", value: allOrders.filter(isSent).map((row) => row.sent_at || row.telegram_sent_at || row.order_time_display).filter(Boolean).sort().at(-1) || "—", suffix: "จากรายการที่ส่งแล้ว", tone: "fuchsia" },
         ]}
+        kpiExtras={query.data ? <TelegramSentRangeCard value={range} onApply={setRange} total={rangedOrders.filter(isSent).length} isFetching={query.isFetching} label="ช่วงวันที่ / เวลา" helperText="กรองรายการ Telegram ตามช่วงที่เลือก" /> : undefined}
         toolbar={<div className="flex flex-col gap-2 sm:flex-row sm:items-center"><span className="whitespace-nowrap text-xs font-semibold text-fuchsia-200">หัวบิลสำรอง</span><Input value={header} onChange={(event) => setHeader(event.target.value)} aria-label="หัวบิลสำรอง ใช้เมื่อ stock_notice ว่าง" className="border-fuchsia-400/30 bg-black/30 text-fuchsia-50 placeholder:text-fuchsia-200/30" /><span className="whitespace-nowrap text-[10px] text-fuchsia-200/50">ใช้เมื่อ stock_notice ว่างเท่านั้น</span></div>}
       />
 

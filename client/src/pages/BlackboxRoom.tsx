@@ -2,7 +2,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Room1Header } from "@/components/Room1Header";
+import { getCurrentBangkokBusinessRange, TelegramSentRangeCard, type DateTimeRange } from "@/components/TelegramSentRangeCard";
 import { readBlackboxRoom } from "@/lib/canonical";
+import { inRoomDateRange } from "@/lib/room-date-range";
 import { AlertTriangle, ArrowUpRight, Bot, CheckCircle2, Database, ExternalLink, FileSearch, Fingerprint, Inbox, RefreshCw, Search, ShieldAlert, Skull, Sparkles, Waypoints, XCircle, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -254,24 +256,26 @@ const BLACKBOX_AUTO_REFRESH_MS = 30 * 60 * 1000;
 
 export default function BlackboxRoom() {
   const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
+  const [range, setRange] = useState<DateTimeRange>(getCurrentBangkokBusinessRange);
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<BlackboxFilter>("ALL");
   const query = useQuery({ queryKey: ["blackbox-room", search], queryFn: () => readBlackboxRoom(search), refetchInterval: BLACKBOX_AUTO_REFRESH_MS });
   // Death Note may retain historical rows from before the route override.
   // Blackbox must only expose the five dark/review routes; ⚪/unknown rows stay out.
   const rows = (query.data ?? []).filter(isBlackboxRoute);
-  const filteredRows = rows.filter((row: any) => matchesBlackboxFilter(row, activeFilter));
-  const signalCount = rows.filter((row: any) => orderVerdict(row).tone !== "review").length;
-  const reviewCount = rows.length - signalCount;
-  const singleCount = rows.filter((row: any) => pairSummary(row).startsWith("💔")).length;
-  const duplicateCount = rows.filter((row: any) => Number(row.duplicate_signature_count) > 1).length;
-  const routeCounts = rows.reduce((counts: Record<string, number>, row: any) => { const bucket = routeBucket(row); counts[bucket] = (counts[bucket] || 0) + 1; return counts; }, {});
-  const telegramSentCount = rows.filter(isTelegramSent).length;
+  const rangedRows = rows.filter((row: any) => inRoomDateRange(row.order_time_display, range));
+  const filteredRows = rangedRows.filter((row: any) => matchesBlackboxFilter(row, activeFilter));
+  const signalCount = rangedRows.filter((row: any) => orderVerdict(row).tone !== "review").length;
+  const reviewCount = rangedRows.length - signalCount;
+  const singleCount = rangedRows.filter((row: any) => pairSummary(row).startsWith("💔")).length;
+  const duplicateCount = rangedRows.filter((row: any) => Number(row.duplicate_signature_count) > 1).length;
+  const routeCounts = rangedRows.reduce((counts: Record<string, number>, row: any) => { const bucket = routeBucket(row); counts[bucket] = (counts[bucket] || 0) + 1; return counts; }, {});
+  const telegramSentCount = rangedRows.filter(isTelegramSent).length;
   const replayGroups = new Map<string, number>();
-  rows.forEach((row: any) => replayGroups.set(orderGroupKey(row), (replayGroups.get(orderGroupKey(row)) || 0) + 1));
+  rangedRows.forEach((row: any) => replayGroups.set(orderGroupKey(row), (replayGroups.get(orderGroupKey(row)) || 0) + 1));
   const replayGroupCount = [...replayGroups.values()].filter(count => count > 1).length;
   const groupDelivery = new Map<string, { total: number; sent: number }>();
-  rows.forEach((row: any) => {
+  rangedRows.forEach((row: any) => {
     const key = orderGroupKey(row);
     const current = groupDelivery.get(key) || { total: 0, sent: 0 };
     current.total += 1;
@@ -307,6 +311,13 @@ export default function BlackboxRoom() {
         metaLabel="ข้อมูลจาก n8n · อ่านอย่างเดียว"
         contextText="ออเดอร์ที่ต้องตรวจ · ดูที่อยู่จริง สินค้าจริง COD และสถานะในใบเดียว · "
         guideHref="/system-manual#room-01"
+        kpis={[
+          { label: "รายการห้องดำ", value: rangedRows.length, suffix: "รายการตามช่วงที่เลือก", tone: "rose" },
+          { label: "ข้อมูลครบ", value: signalCount, suffix: "พร้อมให้ตรวจต่อ", tone: "cyan" },
+          { label: "จุดต้องตรวจ", value: reviewCount, suffix: "ข้อมูลยังไม่ครบ", tone: "amber" },
+          { label: "ส่ง Telegram แล้ว", value: telegramSentCount, suffix: "สถานะ SENT", tone: "green" },
+        ]}
+        kpiExtras={<TelegramSentRangeCard value={range} onApply={setRange} total={rangedRows.length} isFetching={query.isFetching} label="ช่วงวันที่ / เวลา" helperText="กรองออเดอร์ห้องดำตามช่วงที่เลือก" />}
       />
 
       <div className="blackbox-v2-stats">

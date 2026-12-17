@@ -16,6 +16,8 @@ type Props = {
   onApply: (range: DateTimeRange) => void;
   total: number;
   isFetching?: boolean;
+  label?: string;
+  helperText?: string;
 };
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -35,7 +37,7 @@ const displayDate = (date: string) => {
   return `${day} ${new Intl.DateTimeFormat("en", { month: "short" }).format(new Date(Number(year), Number(month) - 1, Number(day)))} ${year}`.toUpperCase();
 };
 
-export function TelegramSentRangeCard({ value, onApply, total, isFetching = false }: Props) {
+export function TelegramSentRangeCard({ value, onApply, total, isFetching = false, label = "TELEGRAM SENT WINDOW", helperText = "กรองเฉพาะออเดอร์ที่ Telegram ส่งแล้ว" }: Props) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<DateTimeRange>(value);
   const [error, setError] = useState("");
@@ -78,7 +80,7 @@ export function TelegramSentRangeCard({ value, onApply, total, isFetching = fals
       <div className="cyber-glass-reflection" aria-hidden="true" />
       <button type="button" className="metric-glass-content relative z-10 w-full cursor-pointer text-left" onClick={() => setOpen(current => !current)} aria-expanded={open} aria-label="ปรับช่วงเวลาข้อมูล Telegram SENT">
         <div className="flex items-center justify-between gap-2">
-          <p className="metric-label">TELEGRAM SENT WINDOW</p>
+          <p className="metric-label">{label}</p>
           <span className="inline-flex items-center gap-1 rounded-full border border-sky-300/25 bg-sky-300/[.08] px-1.5 py-0.5 text-[9px] text-sky-100/80"><Radio className={isFetching ? "h-2.5 w-2.5 animate-pulse" : "h-2.5 w-2.5"} /> API</span>
         </div>
         <p className="mt-2 text-sm font-semibold leading-tight text-sky-50">{displayDate(value.fromDate)}</p>
@@ -87,7 +89,7 @@ export function TelegramSentRangeCard({ value, onApply, total, isFetching = fals
       </button>
       {open ? (
         <div className="absolute left-auto right-0 top-[calc(100%+0.6rem)] z-30 w-[min(420px,calc(100vw-1rem))] max-w-[calc(100vw-1rem)] rounded-2xl border border-sky-300/25 bg-[#09091a]/[.98] p-3 shadow-[0_18px_55px_rgba(0,0,0,.55)] backdrop-blur-xl sm:p-4">
-          <div className="flex items-start justify-between gap-3"><div><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.16em] text-sky-100"><SlidersHorizontal className="h-3.5 w-3.5" /> Temporal control</p><p className="mt-1 text-[10px] text-sky-100/50">กรองเฉพาะออเดอร์ที่ Telegram ส่งแล้ว · รอบ 14:00 · Asia/Bangkok UTC+7</p></div><button type="button" onClick={() => setOpen(false)} aria-label="ปิดตัวปรับช่วงเวลา" className="rounded-lg p-1 text-sky-100/55 hover:bg-sky-300/10 hover:text-white"><X className="h-4 w-4" /></button></div>
+          <div className="flex items-start justify-between gap-3"><div><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.16em] text-sky-100"><SlidersHorizontal className="h-3.5 w-3.5" /> Temporal control</p><p className="mt-1 text-[10px] text-sky-100/50">{helperText} · รอบ 14:00 · Asia/Bangkok UTC+7</p></div><button type="button" onClick={() => setOpen(false)} aria-label="ปิดตัวปรับช่วงเวลา" className="rounded-lg p-1 text-sky-100/55 hover:bg-sky-300/10 hover:text-white"><X className="h-4 w-4" /></button></div>
           <div className="mt-3 flex flex-wrap gap-1.5"><Button type="button" size="sm" variant="outline" onClick={() => preset("today")} className="h-7 border-sky-300/20 bg-sky-300/[.06] px-2 text-[10px] text-sky-100">วันนี้</Button><Button type="button" size="sm" variant="outline" onClick={() => preset("yesterday")} className="h-7 border-sky-300/20 bg-sky-300/[.06] px-2 text-[10px] text-sky-100">เมื่อวาน</Button><Button type="button" size="sm" variant="outline" onClick={() => preset("seven")} className="h-7 border-sky-300/20 bg-sky-300/[.06] px-2 text-[10px] text-sky-100">7 วัน</Button><Button type="button" size="sm" variant="outline" onClick={() => preset("month")} className="h-7 border-sky-300/20 bg-sky-300/[.06] px-2 text-[10px] text-sky-100">เดือนนี้</Button></div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="space-y-1 text-[10px] font-semibold uppercase tracking-[.12em] text-sky-100/55">FROM<div className="flex gap-1.5"><Input type="date" value={draft.fromDate} onChange={event => update("fromDate", event.target.value)} className="min-w-0 border-sky-300/20 bg-black/30 text-xs text-white [color-scheme:dark]" /><Input type="time" value={draft.fromTime} onChange={event => update("fromTime", event.target.value)} className="w-[6.5rem] border-sky-300/20 bg-black/30 text-xs text-white [color-scheme:dark]" /></div></label><label className="space-y-1 text-[10px] font-semibold uppercase tracking-[.12em] text-sky-100/55">TO<div className="flex gap-1.5"><Input type="date" value={draft.toDate} onChange={event => update("toDate", event.target.value)} className="min-w-0 border-sky-300/20 bg-black/30 text-xs text-white [color-scheme:dark]" /><Input type="time" value={draft.toTime} onChange={event => update("toTime", event.target.value)} className="w-[6.5rem] border-sky-300/20 bg-black/30 text-xs text-white [color-scheme:dark]" /></div></label></div>
           {error ? <p className="mt-2 text-[11px] text-rose-200">{error}</p> : null}
