@@ -22,6 +22,7 @@ export type Room1Kpi = {
   value: string | number;
   suffix?: string;
   tone?: Room1MetricTone;
+  href?: string;
 };
 
 export type Room1HeaderProps = {
@@ -52,8 +53,8 @@ const KPI_COLUMNS: Record<number, string> = {
   5: "lg:grid-cols-5",
 };
 
-export function Room1Metric({ label, value, suffix, tone = "violet" }: Room1Kpi & { tone?: Room1MetricTone }) {
-  return (
+export function Room1Metric({ label, value, suffix, tone = "violet", href }: Room1Kpi & { tone?: Room1MetricTone }) {
+  const card = (
     <div className={`signal-metric metric-glass cyber-glass-circuit-card signal-${tone}`}>
       <CircuitLayer />
       <div className="cyber-glass-reflection" aria-hidden="true" />
@@ -66,6 +67,7 @@ export function Room1Metric({ label, value, suffix, tone = "violet" }: Room1Kpi 
       </div>
     </div>
   );
+  return href ? <Link href={href} className="block h-full rounded-[inherit]" aria-label={`เปิด ${label}`}>{card}</Link> : card;
 }
 
 export function Room1Header({ room, kicker, title, subtitle, statusLabel, metaLabel, contextText, guideHref, guideLabel, actions, toolbar, kpis, kpiExtras, className }: Room1HeaderProps) {

@@ -23,7 +23,10 @@ function quantityFromDisplay(value: unknown) {
 
 export default function OrderBuckets() {
   const query = useQuery({ queryKey: ["canonical-orders", "buckets"], queryFn: () => readCanonicalOrders(), refetchInterval: 30_000 });
-  const [bucket, setBucket] = useState<Bucket>("all");
+  const [bucket] = useState<Bucket>(() => {
+    const value = new URLSearchParams(window.location.search).get("bucket");
+    return value === "one" || value === "two" || value === "three_plus" ? value : "all";
+  });
   const [range, setRange] = useState<DateTimeRange>(getCurrentBangkokBusinessRange);
   const [originalOrder, setOriginalOrder] = useState<Record<string, any> | null>(null);
   const orders = (query.data?.orders ?? []).filter((order) => inRoomDateRange(order.order_time_display, range));
@@ -44,10 +47,10 @@ export default function OrderBuckets() {
       guideHref="/system-manual#room-01"
       actions={<><Link href="/orders"><Button className="bg-gradient-to-r from-orange-600 to-red-600">ส่งเข้าห้องรวม <ArrowRight className="ml-2 h-4 w-4" /></Button></Link><Button variant="outline" onClick={() => query.refetch()} className="border-orange-400/20 bg-orange-400/5 text-orange-100"><RefreshCw className={`mr-2 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`} />รีเฟรช</Button></>}
       kpis={query.data ? [
-        { label: "ออเดอร์ทั้งหมด", value: orders.length, suffix: "ตามช่วงที่เลือก", tone: "violet" },
-        { label: "1 คอต", value: counts.one, suffix: "ออเดอร์", tone: "green" },
-        { label: "2 คอต", value: counts.two, suffix: "ออเดอร์", tone: "amber" },
-        { label: "3 คอตขึ้นไป", value: counts.three_plus, suffix: "ออเดอร์", tone: "fuchsia" },
+        { label: "ออเดอร์ทั้งหมด", value: orders.length, suffix: "กดเพื่อดูทั้งหมด", tone: "violet", href: "/order-buckets?bucket=all" },
+        { label: "1 คอต", value: counts.one, suffix: "กดเพื่อดูออเดอร์", tone: "green", href: "/order-buckets?bucket=one" },
+        { label: "2 คอต", value: counts.two, suffix: "กดเพื่อดูออเดอร์", tone: "amber", href: "/order-buckets?bucket=two" },
+        { label: "3 คอตขึ้นไป", value: counts.three_plus, suffix: "กดเพื่อดูออเดอร์", tone: "fuchsia", href: "/order-buckets?bucket=three_plus" },
       ] : undefined}
       kpiExtras={<TelegramSentRangeCard value={range} onApply={setRange} total={orders.length} isFetching={query.isFetching} label="ช่วงวันที่ / เวลา" helperText="กรองออเดอร์ตามรอบธุรกิจที่เลือก" />}
     />
