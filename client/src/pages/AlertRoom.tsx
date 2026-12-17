@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { readBbAlertRoom } from "@/lib/canonical";
 import { inRoomDateRange } from "@/lib/room-date-range";
 import { Activity, ArrowDownRight, ArrowRight, Bot, CalendarDays, ChevronRight, CircleDot, Clock3, ExternalLink, GitCompareArrows, History, MessageCircle, Radio, RefreshCw, Search, ShieldAlert, Sparkles, Waypoints, Zap } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 
@@ -25,6 +25,20 @@ function statusLabel(status: string) {
   return "ประวัติ · เฝ้าดู";
 }
 type ChangeItem = { field: string; icon: string; before: string; after: string; reason: string; changedAt: string };
+
+function parseCustomerChangeSummary(row: any): ChangeItem[] {
+  const summary = text(row.customer_change_summary, "");
+  if (!summary) return [];
+  const timeLine = summary.match(/เวลาใบก่อน:\s*(.*?)\s*→\s*ใบที่เลือก:\s*(.*)/)?.[0] ?? "ไม่ระบุเวลาเปลี่ยน";
+  const productBlock = summary.match(/📦\s*สินค้า:\s*([\s\S]*?)\n\s*↓\s*\n([\s\S]*?)(?=\n🔢|$)/);
+  const quantity = summary.match(/🔢\s*จำนวน:\s*(.*?)\s*→\s*(.*)/);
+  const cod = summary.match(/💰\s*COD\s*([\d,.-]+)\s*→\s*([\d,.-]+)\s*บาท\s*\((.*?)\)/);
+  const items: ChangeItem[] = [];
+  if (productBlock) items.push({ field: "สินค้า", icon: "📦", before: productBlock[1].trim(), after: productBlock[2].trim(), reason: "ลูกค้าเปลี่ยนสินค้า", changedAt: timeLine });
+  if (quantity) items.push({ field: "จำนวนสินค้า", icon: "🔢", before: quantity[1].trim(), after: quantity[2].trim(), reason: "ลูกค้าเปลี่ยนจำนวนสินค้า", changedAt: timeLine });
+  if (cod) items.push({ field: "ยอด COD", icon: "💰", before: cod[1].trim(), after: cod[2].trim(), reason: cod[3].trim(), changedAt: timeLine });
+  return items;
+}
 
 function parseChangeAudit(row: any): ChangeItem[] {
   const source = text(first(row, "telegram_change_alert_web", "change_audit_text", "original"), "");
@@ -44,7 +58,8 @@ function parseChangeAudit(row: any): ChangeItem[] {
 }
 
 function extractChange(row: any) {
-  const auditItems = parseChangeAudit(row);
+  const customerChangeItems = parseCustomerChangeSummary(row);
+  const auditItems = customerChangeItems.length ? customerChangeItems : parseChangeAudit(row);
   const decisionMinutes = row.change_decision_minutes || row.decision_minutes || row.change_elapsed_minutes;
   if (auditItems.length) return { items: auditItems, decisionMinutes };
   const from = row.changed_from || row.product_before || row.previous_product || row.original_product || row.node2_ghost_old_order;
@@ -56,6 +71,11 @@ function shortTime(value: unknown) {
 }
 
 export default function AlertRoom() {
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = "CUSTOMER CHANGE HISTORY · ประวัติเปลี่ยนสินค้า | BB STORE";
+    return () => { document.title = previousTitle; };
+  }, []);
   const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
   const [range, setRange] = useState<DateTimeRange>(getCurrentBangkokBusinessRange);
   const query = useQuery({ queryKey: ["bb-alert-room", search], queryFn: () => readBbAlertRoom(search), refetchInterval: 30_000 });
@@ -67,13 +87,13 @@ export default function AlertRoom() {
 
   return <div className="cosmic-stage order-control-room order-visual-scope telegram-alert-room blackbox-room min-h-full space-y-3 p-2 text-white sm:p-3 lg:p-4">
     <Room1Header
-      room="ROOM 01 · ORDER CHANGE HISTORY"
-      kicker="ROOM 01 · ORDER CHANGE HISTORY ·"
-      title={<>ประวัติเปลี่ยนออเดอร์ <span className="text-cyan-300">✦</span> ROOM 01</>}
-      subtitle="แสดงเฉพาะออเดอร์ที่มีการเปลี่ยนข้อมูล พร้อมรายละเอียดก่อนเปลี่ยน → หลังเปลี่ยน"
+      room="ROOM 01 · CUSTOMER CHANGE HISTORY"
+      kicker="ROOM 01 · CUSTOMER CHANGE HISTORY ·"
+      title={<>ประวัติเปลี่ยนสินค้า <span className="text-cyan-300">✦</span> ROOM 01</>}
+      subtitle="แสดงใบก่อน → ใบที่เลือก พร้อมสินค้า จำนวน COD และเวลาเปลี่ยนอย่างชัดเจน"
       statusLabel="LIVE · 30s"
       metaLabel="CANONICAL VIEW · CHANGE TRACE"
-      contextText="ออเดอร์ที่ลูกค้าเปลี่ยนข้อมูล · เทียบรายการเดิมกับรายการใหม่ · เก็บหลักฐานการเปลี่ยนไว้ตรวจย้อนหลัง · "
+      contextText="ออเดอร์ที่ลูกค้าเปลี่ยนสินค้า · เทียบใบก่อนกับใบที่เลือก · เก็บหลักฐานการเปลี่ยนไว้ตรวจย้อนหลัง · "
       guideHref="/system-manual#room-01"
       actions={<Button variant="outline" onClick={() => query.refetch()} className="border-fuchsia-300/35 bg-fuchsia-500/10 text-fuchsia-100 hover:bg-fuchsia-500/20"><RefreshCw className={query.isFetching ? "mr-2 h-4 w-4 animate-spin" : "mr-2 h-4 w-4"} />สแกนใหม่</Button>}
       kpiExtras={<TelegramSentRangeCard value={range} onApply={setRange} total={rows.length} isFetching={query.isFetching} label="ช่วงวันที่ / เวลา" helperText="กรองประวัติการเปลี่ยนตามช่วงที่เลือก" />}

@@ -22,7 +22,7 @@ const menuSections = [
     items: [
       { icon: LayoutDashboard, label: "ORDER CONTROL ✦ BB STORE", path: "/orders" },
       { icon: Send, label: "ROOM 01 · HOLD QUEUE", path: "/telegram-delivery" },
-      { icon: Bell, label: "ROOM 01 · ORDER CHANGE HISTORY", path: "/alert-room" },
+      { icon: Bell, label: "ROOM 01 · CUSTOMER CHANGE HISTORY", path: "/alert-room" },
       { icon: Skull, label: "⚫ ห้องดำ ✦ BLACKBOX", path: "/blackbox" },
       { icon: Boxes, label: "ROOM 01 · LIVE STOCK DEDUCTION", path: "/order-history" },
       { icon: TrendingUp, label: "สินค้าขายดี · BEST SELLERS", path: "/best-sellers" },
