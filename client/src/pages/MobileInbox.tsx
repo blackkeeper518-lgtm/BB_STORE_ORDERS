@@ -182,7 +182,8 @@ function hasChatOrder(thread: Thread) {
   return Number(thread.orderCount ?? thread.currentThreadTotalBills ?? 0) > 0
     || Boolean(String(thread.order_number_display ?? thread.order_number ?? "").trim())
     || Boolean((thread.orders as unknown[] | undefined)?.length)
-    || thread.orderTodayActive === true;
+    || thread.orderTodayActive === true
+    || /สรุปรายการสั่งซื้อ/u.test(String(thread.preview ?? ""));
 }
 function MobileInboxThreadCard({ thread, currentInboxRow, selected, showOrderIcon, onOpen }: {
   thread: Thread;
