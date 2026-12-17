@@ -1,11 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { readBestSellers, readStockProducts, type BestSellerPeriod, type BestSellerProduct } from "@/lib/canonical";
 import { attachBestSellerStock, type BestSellerWithStock } from "@/lib/bestseller-stock";
-import { ChevronLeft, ChevronRight, RefreshCw, TrendingUp } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { RefreshCw, TrendingUp } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
-const PAGE_SIZE = 5;
 const PERIODS: Array<{ key: BestSellerPeriod; label: string; detail: string }> = [
   { key: "today", label: "วันนี้", detail: "รอบธุรกิจ 14:00–13:59 · เวลาไทย" },
   { key: "week", label: "สัปดาห์", detail: "7 วันธุรกิจล่าสุด · เวลาไทย" },
@@ -55,7 +54,6 @@ function BestSellerCard({ item }: { item: BestSellerWithStock }) {
 
 export default function BestSellers() {
   const [period, setPeriod] = useState<BestSellerPeriod>("today");
-  const [page, setPage] = useState(0);
   const query = useQuery({
     queryKey: ["stock-best-sellers", period],
     queryFn: () => readBestSellers(period),
@@ -72,25 +70,12 @@ export default function BestSellers() {
   });
   const rows = query.data ?? [];
   const rowsWithStock = useMemo(() => attachBestSellerStock(rows, stockQuery.data ?? []), [rows, stockQuery.data]);
-  const pageCount = Math.max(1, Math.ceil(rowsWithStock.length / PAGE_SIZE));
-  const activePage = Math.min(page, pageCount - 1);
-  const visibleRows = useMemo(() => rowsWithStock.slice(activePage * PAGE_SIZE, (activePage + 1) * PAGE_SIZE), [rowsWithStock, activePage]);
+  const visibleRows = useMemo(() => rowsWithStock.slice(0, 15), [rowsWithStock]);
   const activePeriod = PERIODS.find(item => item.key === period)!;
   const topFifteenSoldQuantity = rows.reduce((sum, item) => sum + Number(item.total_quantity || 0), 0);
-  const startRank = rowsWithStock.length ? activePage * PAGE_SIZE + 1 : 0;
-  const endRank = Math.min((activePage + 1) * PAGE_SIZE, rowsWithStock.length);
   const updatedAt = query.dataUpdatedAt ? new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(query.dataUpdatedAt) : "—";
 
-  useEffect(() => { setPage(0); }, [period]);
-  useEffect(() => {
-    if (pageCount <= 1) return;
-    const timer = window.setInterval(() => setPage(current => (current + 1) % pageCount), 10_000);
-    return () => window.clearInterval(timer);
-  }, [activePage, pageCount, period]);
-
-  const changePage = (nextPage: number) => setPage((nextPage + pageCount) % pageCount);
   const changePeriod = (nextPeriod: BestSellerPeriod) => {
-    setPage(0);
     setPeriod(nextPeriod);
   };
 
@@ -120,8 +105,8 @@ export default function BestSellers() {
             {PERIODS.map(item => <button key={item.key} type="button" aria-pressed={period === item.key} onClick={() => changePeriod(item.key)} className={period === item.key ? "is-active" : ""}>{item.label}</button>)}
           </div>
           <div className="bestseller-period-summary">
-            <div><p>{activePeriod.label} · {activePeriod.detail}</p><span>แสดง Top 15 · สลับชุดละ 5 อันดับทุก 10 วินาที</span></div>
-            {rowsWithStock.length ? <div className="bestseller-range">อันดับ {startRank}–{endRank} / {rowsWithStock.length}</div> : null}
+              <div><p>{activePeriod.label} · {activePeriod.detail}</p><span>แสดงสินค้าขายดี Top 15 ในหน้าเดียว · อัปเดตทุก 30 วินาที</span></div>
+            {rowsWithStock.length ? <div className="bestseller-range">อันดับ 1–{Math.min(15, rowsWithStock.length)} / {rowsWithStock.length}</div> : null}
           </div>
 
           <div className="bestseller-stock-list" aria-live="polite">
@@ -132,11 +117,6 @@ export default function BestSellers() {
           </div>
           {stockQuery.isError ? <p className="bestseller-stock-warning">อ่านชื่อไทยจาก Product Master ไม่สำเร็จ แต่ยอดขายยังอ่านจากวิวสินค้าขายดีได้ตามปกติ</p> : null}
 
-          {rowsWithStock.length > PAGE_SIZE ? <nav className="bestseller-pagination" aria-label="เปลี่ยนชุดอันดับสินค้า">
-            <button type="button" aria-label="อันดับก่อนหน้า" onClick={() => changePage(activePage - 1)}><ChevronLeft className="h-5 w-5" /></button>
-            {Array.from({ length: pageCount }, (_, index) => <button key={index} type="button" aria-current={activePage === index ? "page" : undefined} aria-label={`ชุดอันดับ ${index + 1}`} onClick={() => changePage(index)} className={activePage === index ? "is-active" : ""}>{index + 1}</button>)}
-            <button type="button" aria-label="อันดับถัดไป" onClick={() => changePage(activePage + 1)}><ChevronRight className="h-5 w-5" /></button>
-          </nav> : null}
         </section>
         <p className="bestseller-footnote">อันดับและจำนวนขายจริงจาก stock_best_sellers_live · Product Master ใช้ประกอบชื่อสินค้า · READ ONLY · Bangkok time</p>
       </div>
