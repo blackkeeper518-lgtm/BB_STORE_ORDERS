@@ -22,9 +22,9 @@ const menuSections = [
     items: [
       { icon: LayoutDashboard, label: "ORDER CONTROL ✦ BB STORE", path: "/orders" },
       { icon: Send, label: "ROOM 01 · HOLD QUEUE", path: "/telegram-delivery" },
-      { icon: Bell, label: "ROOM 01 · CHANGE HISTORY", path: "/alert-room" },
+      { icon: Bell, label: "ROOM 01 · ORDER CHANGE HISTORY", path: "/alert-room" },
       { icon: Skull, label: "⚫ ห้องดำ ✦ BLACKBOX", path: "/blackbox" },
-      { icon: Boxes, label: "ROOM 01 · ตัดสต๊อกอัตโนมัติ", path: "/order-history" },
+      { icon: Boxes, label: "ROOM 01 · LIVE STOCK DEDUCTION", path: "/order-history" },
       { icon: TrendingUp, label: "สินค้าขายดี · BEST SELLERS", path: "/best-sellers" },
       { icon: ClipboardCheck, label: "คิวรอแพ็ก", path: "/packing" },
       { icon: Archive, label: "ประวัติแพ็ก", path: "/packing-history" },

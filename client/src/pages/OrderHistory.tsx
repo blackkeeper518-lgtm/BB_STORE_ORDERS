@@ -124,9 +124,9 @@ export default function OrderHistory() {
 
   return <div className="cosmic-stage order-control-room order-visual-scope st-runtime-room order-history-runtime-room min-h-full w-full space-y-3 bg-transparent p-2 text-white sm:p-3 lg:p-4">
     <Room1Header
-      room="ROOM 01 · AUTO STOCK"
-      kicker="ROOM 01 · TELEGRAM SENT → STOCK ·"
-      title={<><Boxes className="mr-2 inline h-7 w-7 text-cyan-300" />ตัดสต๊อกอัตโนมัติจากบิลส่งแล้ว</>}
+      room="ROOM 01 · LIVE STOCK DEDUCTION"
+      kicker="ROOM 01 · TELEGRAM SENT → LIVE STOCK ·"
+      title={<><Boxes className="mr-2 inline h-7 w-7 text-cyan-300" />ตัดสต๊อกเรียลไทม์</>}
       subtitle="ยืนยันจาก Telegram SENT · อ่านบิลทั้ง HERMES และ SINGULARITY · ใช้ SKU และ qty_display_th ตามต้นทาง"
       statusLabel={migrationReady ? "AUTO DEDUCTION · DB TRIGGER" : "TRIGGER SQL · WAITING SETUP"}
       metaLabel="SENT · SKU · qty_display_th"
@@ -161,8 +161,8 @@ export default function OrderHistory() {
 
     <Card className="genesis-sent-card relative overflow-hidden rounded-3xl border-violet-300/15 bg-[#0b0a1b]/95 shadow-[0_0_18px_rgba(34,211,238,.07)]">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-violet-300/10 bg-gradient-to-r from-violet-500/[0.08] to-cyan-400/[0.04] px-4 py-3">
-        <div><h2 className="text-base font-semibold text-violet-50">ผลตัดสต๊อกอัตโนมัติ · บิล Telegram SENT</h2><p className="mt-1 text-[10px] text-cyan-100/45">{range.fromDate} {range.fromTime} → {range.toDate} {range.toTime} · อ้างอิง order_time_display · HERMES + SINGULARITY</p></div>
-        <Badge className="border-orange-300/25 bg-orange-400/10 text-orange-200">🔥 TELEGRAM SENT</Badge>
+        <div><h2 className="text-base font-semibold text-violet-50">ตัดสต๊อกเรียลไทม์ · บิล Telegram SENT</h2><p className="mt-1 text-[10px] text-cyan-100/45">{range.fromDate} {range.fromTime} → {range.toDate} {range.toTime} · อ้างอิง order_time_display · HERMES + SINGULARITY</p></div>
+        <Badge className="border-orange-300/25 bg-orange-400/10 text-orange-200">🔥 LIVE STOCK</Badge>
       </div>
       <CardContent className="space-y-2 p-3">
         {historyQuery.isLoading || productsQuery.isLoading || deductionQuery.isLoading ? <p className="p-8 text-center text-sm text-cyan-100/55">กำลังอ่านบิลส่งและสถานะสต๊อก…</p> : null}
