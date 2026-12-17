@@ -5,6 +5,17 @@ export function shouldShowStockTickerProduct(stockStatus: string | null | undefi
     || String(productStatus ?? "").trim().toUpperCase() === "ACTIVE";
 }
 
+export type StockTickerLevel = "normal" | "low" | "critical" | "last" | "out";
+
+export function getStockTickerIndicator(stockQty: number): { level: StockTickerLevel; label: string } {
+  const remaining = Number.isFinite(stockQty) ? Math.max(0, Math.floor(stockQty)) : 0;
+  if (remaining === 0) return { level: "out", label: "หมดแล้ว · 0 คอต" };
+  if (remaining === 1) return { level: "last", label: "🚨 คอตสุดท้าย · เหลือ 1 คอต" };
+  if (remaining <= 5) return { level: "critical", label: `🔥 เหลือ ${remaining} คอตสุดท้าย` };
+  if (remaining <= 10) return { level: "low", label: `⚠️ ใกล้หมด · เหลือ ${remaining} คอต` };
+  return { level: "normal", label: `เหลือ ${remaining} คอต` };
+}
+
 export function classifyStockAvailability(stockStatus: string | null | undefined, stockQty: number | null | undefined, adminAvailability?: string | null): StockAvailability {
   const adminRaw = String(adminAvailability ?? "").trim();
   const adminNormalized = adminRaw.toUpperCase().replace(/[^A-Z0-9]+/g, "_");

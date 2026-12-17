@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyStockAvailability, shouldShowStockTickerProduct } from "./stock-availability";
+import { classifyStockAvailability, getStockTickerIndicator, shouldShowStockTickerProduct } from "./stock-availability";
 
 describe("shouldShowStockTickerProduct", () => {
   it("allows products marked instock", () => {
@@ -12,6 +12,29 @@ describe("shouldShowStockTickerProduct", () => {
 
   it("does not allow products outside either ticker condition", () => {
     expect(shouldShowStockTickerProduct("❌ OUT_OF_STOCK", "INACTIVE")).toBe(false);
+  });
+});
+
+describe("getStockTickerIndicator", () => {
+  it("keeps healthy stock in the normal state", () => {
+    expect(getStockTickerIndicator(100)).toEqual({ level: "normal", label: "เหลือ 100 คอต" });
+  });
+
+  it("marks ten or fewer as low stock", () => {
+    expect(getStockTickerIndicator(10)).toEqual({ level: "low", label: "⚠️ ใกล้หมด · เหลือ 10 คอต" });
+  });
+
+  it("raises a stronger warning at five or fewer", () => {
+    expect(getStockTickerIndicator(5)).toEqual({ level: "critical", label: "🔥 เหลือ 5 คอตสุดท้าย" });
+  });
+
+  it("highlights the final carton", () => {
+    expect(getStockTickerIndicator(1)).toEqual({ level: "last", label: "🚨 คอตสุดท้าย · เหลือ 1 คอต" });
+  });
+
+  it("shows an out-of-stock state at zero or below", () => {
+    expect(getStockTickerIndicator(0)).toEqual({ level: "out", label: "หมดแล้ว · 0 คอต" });
+    expect(getStockTickerIndicator(-3)).toEqual({ level: "out", label: "หมดแล้ว · 0 คอต" });
   });
 });
 
