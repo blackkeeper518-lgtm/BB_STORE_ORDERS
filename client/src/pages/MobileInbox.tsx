@@ -22,7 +22,7 @@ import { getSelectedOrderMessageText } from "@/lib/order-deck-context";
 import { applySharedDeckHighlights, selectFeaturedDeckImageProducts } from "@/lib/order-deck-product-index";
 import { useChatProductHighlights } from "@/hooks/useChatProductHighlights";
 import { CYBER_FRAME_EVENT, CYBER_FRAME_OPTIONS, readCyberFrame, readCyberFrameRooms, saveCyberFrame, saveCyberFrameRoom } from "@/lib/cyber-frame";
-import { CYBER_THEME_PRESETS, readCyberTheme, type CyberTheme } from "@/lib/theme-lab";
+import { CYBER_THEME_KEY, CYBER_THEME_PRESETS, readCyberTheme, saveCyberTheme, type CyberTheme } from "@/lib/theme-lab";
 import { CHAT_NOTIFICATION_EVENT, countUnreadChatMessages, getChatNotificationBusinessDay, getPendingChatNotificationRooms, isChatNotificationSoundEnabled, markChatNotificationsRead, playChatNotificationSound, playInboxOrderNotificationSound, readChatNotificationState, readInboxOrderPageSounds, reconcileChatNotificationRows, setChatNotificationSound, setChatNotificationSoundEnabled, setInboxOrderPageSound, unlockChatNotificationAudio, writeChatNotificationState, type ChatNotification } from "@/lib/chat-notifications";
 import { countMobileCurrentOrders, countMobilePendingTracking, currentInboxChatLinkKey, currentInboxRoomIdentity, filterMobileCurrentInboxRows, hasCurrentOrderNumber, hasCurrentTrackingSignal, isCurrentTrackingSent, type MobileCurrentInboxRow } from "@/lib/mobile-current-inbox";
 import { metaTransientSendNotice } from "@/lib/meta-send-notice";
@@ -375,7 +375,7 @@ function MobileInboxDisplayPaletteControl({ palette, onChange }: { palette: Disp
 
 export default function MobileInbox() {
   const [, setLocation] = useLocation();
-  const { theme: globalTheme, themes: globalThemes, selectThemeLocally } = useGlobalThemeRuntime();
+  const { themes: globalThemes } = useGlobalThemeRuntime();
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   // Authoritative rows for All/Unread. The legacy working set below may be enriched
@@ -446,8 +446,8 @@ export default function MobileInbox() {
       setDrawerOpen(true);
     }
   }, []);
-  const cyberTheme = globalTheme;
-  const [displayPalette, setDisplayPalette] = useState<DisplayPaletteSettings>(() => readDisplayPalette(globalTheme));
+  const [cyberTheme, setCyberTheme] = useState<CyberTheme>(() => readCyberTheme());
+  const [displayPalette, setDisplayPalette] = useState<DisplayPaletteSettings>(() => readDisplayPalette(cyberTheme));
   const [themeOptions, setThemeOptions] = useState<CyberTheme[]>(CYBER_THEME_PRESETS);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
@@ -543,6 +543,11 @@ export default function MobileInbox() {
     window.addEventListener(CHAT_NOTIFICATION_EVENT, sync);
     window.addEventListener("storage", sync);
     return () => { window.removeEventListener(CHAT_NOTIFICATION_EVENT, sync); window.removeEventListener("storage", sync); };
+  }, []);
+  useEffect(() => {
+    const refreshTheme = (event: StorageEvent) => { if (event.key === CYBER_THEME_KEY || event.key === null) setCyberTheme(readCyberTheme()); };
+    window.addEventListener("storage", refreshTheme);
+    return () => window.removeEventListener("storage", refreshTheme);
   }, []);
   useEffect(() => { if (globalThemes.length) setThemeOptions(globalThemes); }, [globalThemes]);
   useEffect(() => {
@@ -1451,8 +1456,9 @@ export default function MobileInbox() {
     sendReply.mutate({ pageId: selectedPageId, pageName: selected?.pageName ?? undefined, facebookName: String(selected?.facebook_name ?? "").trim() || undefined, portalKey: selected?.portalKey ?? undefined, chatLinkKey: selected?.chatLinkKey ?? undefined, threadId: selectedThreadId, recipientId: selectedCustomerId, text: text || undefined, imageUrls: replyImages.map(image => image.sendUrl || image.url), surface: "mobile" });
   };
   const chooseTheme = (preset: CyberTheme) => {
-    const sharedTheme = globalThemes.find(item => item.name === preset.name || (item.primary === preset.primary && item.accent === preset.accent));
-    if (sharedTheme) selectThemeLocally(sharedTheme);
+    const next = { ...cyberTheme, ...preset, preset: preset.preset };
+    setCyberTheme(next);
+    saveCyberTheme(next);
     returnToInbox();
   };
   const updateDisplayPalette = (patch: Partial<DisplayPaletteSettings>) => {
