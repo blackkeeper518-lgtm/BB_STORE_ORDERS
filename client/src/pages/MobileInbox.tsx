@@ -28,6 +28,7 @@ import { countMobileCurrentOrders, countMobilePendingTracking, currentInboxChatL
 import { metaTransientSendNotice } from "@/lib/meta-send-notice";
 import { buildMetaConversationUrl } from "@/lib/meta-inbox";
 import { trpc } from "@/lib/trpc";
+import { useGlobalThemeRuntime } from "@/contexts/GlobalThemeRuntime";
 import { ORDER_CONTROL_LED_MODE_STORAGE_KEY, readOrderControlLedMode } from "@/components/OrderControlHero";
 import { OrderDeckFrame } from "@/components/chat/OrderDeckFrame";
 import { ImageLoadMeter } from "@/components/chat/ImageLoadMeter";
@@ -374,6 +375,7 @@ function MobileInboxDisplayPaletteControl({ palette, onChange }: { palette: Disp
 
 export default function MobileInbox() {
   const [, setLocation] = useLocation();
+  const { theme: globalTheme, themes: globalThemes, selectTheme: selectGlobalTheme } = useGlobalThemeRuntime();
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   // Authoritative rows for All/Unread. The legacy working set below may be enriched
@@ -444,8 +446,8 @@ export default function MobileInbox() {
       setDrawerOpen(true);
     }
   }, []);
-  const [cyberTheme, setCyberTheme] = useState<CyberTheme>(() => readCyberTheme());
-  const [displayPalette, setDisplayPalette] = useState<DisplayPaletteSettings>(() => readDisplayPalette(cyberTheme));
+  const cyberTheme = globalTheme;
+  const [displayPalette, setDisplayPalette] = useState<DisplayPaletteSettings>(() => readDisplayPalette(globalTheme));
   const [themeOptions, setThemeOptions] = useState<CyberTheme[]>(CYBER_THEME_PRESETS);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
@@ -542,11 +544,7 @@ export default function MobileInbox() {
     window.addEventListener("storage", sync);
     return () => { window.removeEventListener(CHAT_NOTIFICATION_EVENT, sync); window.removeEventListener("storage", sync); };
   }, []);
-  useEffect(() => {
-    const refreshTheme = (event: StorageEvent) => { if (event.key === "bb-cyber-theme-v1" || event.key === null) setCyberTheme(readCyberTheme()); };
-    window.addEventListener("storage", refreshTheme);
-    return () => window.removeEventListener("storage", refreshTheme);
-  }, []);
+  useEffect(() => { if (globalThemes.length) setThemeOptions(globalThemes); }, [globalThemes]);
   useEffect(() => {
     const refreshFrames = () => { setCyberFrame(readCyberFrame()); setCyberFrameRooms(readCyberFrameRooms()); };
     window.addEventListener("storage", refreshFrames);
@@ -1486,9 +1484,8 @@ export default function MobileInbox() {
     sendReply.mutate({ pageId: selectedPageId, pageName: selected?.pageName ?? undefined, facebookName: String(selected?.facebook_name ?? "").trim() || undefined, portalKey: selected?.portalKey ?? undefined, chatLinkKey: selected?.chatLinkKey ?? undefined, threadId: selectedThreadId, recipientId: selectedCustomerId, text: text || undefined, imageUrls: replyImages.map(image => image.sendUrl || image.url), surface: "mobile" });
   };
   const chooseTheme = (preset: CyberTheme) => {
-    const next = { ...cyberTheme, ...preset, preset: preset.preset };
-    setCyberTheme(next);
-    saveCyberTheme(next);
+    const sharedTheme = globalThemes.find(item => item.name === preset.name || (item.primary === preset.primary && item.accent === preset.accent));
+    if (sharedTheme) void selectGlobalTheme(sharedTheme);
     returnToInbox();
   };
   const updateDisplayPalette = (patch: Partial<DisplayPaletteSettings>) => {
