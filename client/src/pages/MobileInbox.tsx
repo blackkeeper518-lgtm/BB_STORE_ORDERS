@@ -439,6 +439,11 @@ export default function MobileInbox() {
   const [themeOpen, setThemeOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [customPanel, setCustomPanel] = useState<"theme" | "frame" | "sound" | "stock" | null>(null);
+  useEffect(() => {
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("open") === "menu") {
+      setDrawerOpen(true);
+    }
+  }, []);
   const [cyberTheme, setCyberTheme] = useState<CyberTheme>(() => readCyberTheme());
   const [displayPalette, setDisplayPalette] = useState<DisplayPaletteSettings>(() => readDisplayPalette(cyberTheme));
   const [themeOptions, setThemeOptions] = useState<CyberTheme[]>(CYBER_THEME_PRESETS);
