@@ -540,6 +540,52 @@ export async function readStockAutoDeductionStates(): Promise<{ states: StockAut
   return { states: (data ?? []) as StockAutoDeductionState[], migrationReady: true, message: null };
 }
 
+export type RecentStockMovement = {
+  id: number;
+  sku: string;
+  label: string;
+  eventType: "DEDUCT" | "RESTORE";
+  quantityDelta: number;
+  stockBefore: number;
+  stockAfter: number;
+  createdAt: string;
+};
+
+export async function readRecentStockMovements(limit = 15): Promise<RecentStockMovement[]> {
+  const api = getOrderInventoryClient();
+  const safeLimit = Math.max(1, Math.min(15, Math.floor(limit) || 15));
+  const { data: movements, error } = await api.from("stock_auto_deduction_ledger")
+    .select("id,sku,event_type,quantity_delta,stock_before,stock_after,created_at")
+    .order("created_at", { ascending: false })
+    .limit(safeLimit);
+  if (error) fail(error);
+  const rows = (movements ?? []) as Array<Record<string, unknown>>;
+  const skus = Array.from(new Set(rows.map(row => String(row.sku ?? "").trim()).filter(Boolean)));
+  if (!skus.length) return [];
+
+  const { data: products, error: productError } = await api.from("🛒product_master")
+    .select("master_sku,master_display_for_packer,display_for_packer,name_standard,th_name")
+    .in("master_sku", skus);
+  if (productError) fail(productError);
+  const labels = new Map((products ?? []).map((product: Record<string, unknown>) => {
+    const sku = String(product.master_sku ?? "").trim();
+    return [sku.toLocaleUpperCase("en-US"), String(product.master_display_for_packer || product.display_for_packer || product.name_standard || product.th_name || sku)];
+  }));
+  return rows.map(row => {
+    const sku = String(row.sku ?? "").trim();
+    return {
+      id: Number(row.id),
+      sku,
+      label: labels.get(sku.toLocaleUpperCase("en-US")) || sku,
+      eventType: String(row.event_type) === "RESTORE" ? "RESTORE" : "DEDUCT",
+      quantityDelta: Number(row.quantity_delta) || 0,
+      stockBefore: Number(row.stock_before) || 0,
+      stockAfter: Number(row.stock_after) || 0,
+      createdAt: String(row.created_at ?? ""),
+    };
+  });
+}
+
 export type BestSellerPeriod = "today" | "week" | "month";
 export type BestSellerProduct = {
   period: BestSellerPeriod;
