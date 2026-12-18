@@ -1480,6 +1480,8 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   isolation: isolate;
   overflow: hidden;
   background:
+    linear-gradient(color-mix(in srgb, var(--depth-bg) 52%, transparent), color-mix(in srgb, var(--depth-bg) 72%, transparent)),
+    var(--global-background-image, none) center / cover no-repeat,
     radial-gradient(ellipse at 88% -8%, color-mix(in srgb, var(--depth-accent) 28%, transparent), transparent 38%),
     radial-gradient(ellipse at -15% 48%, color-mix(in srgb, var(--depth-primary) 20%, transparent), transparent 42%),
     radial-gradient(ellipse at 70% 118%, color-mix(in srgb, var(--depth-accent) 16%, transparent), transparent 40%),

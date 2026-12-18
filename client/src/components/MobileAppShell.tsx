@@ -8,7 +8,7 @@ export default function MobileAppShell({ children, title }: { children: React.Re
   const [, setLocation] = useLocation();
   const { theme } = useGlobalThemeRuntime();
 
-  return <div className="mobile-app-shell" style={{ "--mobile-bg": theme.bg, "--mobile-surface": theme.surface, "--mobile-primary": theme.primary, "--mobile-accent": theme.accent, "--mobile-radius": `${theme.radius}px`, "--mobile-glow": `${theme.glow}px` } as CSSProperties}>
+  return <div className="mobile-app-shell" style={{ "--mobile-bg": theme.bg, "--mobile-surface": theme.surface, "--mobile-primary": theme.primary, "--mobile-accent": theme.accent, "--mobile-radius": `${theme.radius}px`, "--mobile-glow": `${theme.glow}px`, "--panel": theme.surface, "--speed": theme.motion ? "1" : "0", "--frame-accent": theme.accent } as CSSProperties}>
     <header className="mobile-app-shell-header">
       <button type="button" onClick={() => setLocation("/mobile-inbox")} aria-label="กลับไป Mobile Inbox"><MessageSquare /></button>
       <strong>{title}</strong>

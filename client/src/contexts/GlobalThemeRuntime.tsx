@@ -28,7 +28,12 @@ function fromRow(row: SkinRow, index: number): GlobalTheme {
   return { ...fallback, ...theme, ...skin, preset: index } as GlobalTheme;
 }
 function fromBackgroundRow(row: Record<string, unknown>, index: number): BackgroundScene {
-  return { backgroundKey: String(row.background_key || `background-${String(index + 1).padStart(3, "0")}`), name: String(row.name || "Cosmic Background"), description: String(row.description || ""), sceneType: String(row.scene_type || "cosmic"), sceneConfig: row.scene_config && typeof row.scene_config === "object" ? row.scene_config as Record<string, unknown> : {}, animationProfile: String(row.animation_profile || "none"), motionEnabled: row.motion_enabled !== false };
+  const parseConfig = (value: unknown) => {
+    if (value && typeof value === "object") return value as Record<string, unknown>;
+    if (typeof value === "string") { try { const parsed = JSON.parse(value); return parsed && typeof parsed === "object" ? parsed as Record<string, unknown> : {}; } catch { return {}; } }
+    return {};
+  };
+  return { backgroundKey: String(row.background_key || `background-${String(index + 1).padStart(3, "0")}`), name: String(row.name || "Cosmic Background"), description: String(row.description || ""), sceneType: String(row.scene_type || row.background_type || "cosmic"), sceneConfig: { ...parseConfig(row.config), ...parseConfig(row.scene_config) }, assetUrl: String(row.asset_url || ""), posterUrl: String(row.poster_url || ""), animationProfile: String(row.animation_profile || "none"), motionEnabled: row.motion_enabled !== false };
 }
 
 function excludesAppearanceEffects(pathname: string) {
@@ -68,7 +73,7 @@ export function GlobalThemeRuntime({ children, pathname = "/" }: { children: Rea
       const purpleNeon = next.find(item => /quantum|violet|purple|ultraviolet|plasma/i.test(`${item.themeKey} ${item.name}`)) ?? next[0];
       setThemes(next); setConnected(true);
       next.forEach(item => tacticalAudio.preload(item));
-      const backgroundResult = await api.from("app_backgrounds").select("background_key,name,description,scene_type,scene_config,animation_profile,motion_enabled,sort_order").eq("is_enabled", true).order("sort_order", { ascending: true });
+      const backgroundResult = await api.from("app_backgrounds").select("background_key,name,description,background_type,asset_url,poster_url,config,scene_type,scene_config,animation_profile,motion_enabled,sort_order").eq("is_enabled", true).order("sort_order", { ascending: true });
       if (!backgroundResult.error) setBackgrounds((backgroundResult.data ?? []).map((row, index) => fromBackgroundRow(row as Record<string, unknown>, index)));
       const progressResult = await api.from("app_progress_bars").select("id,name,category,css_class,sort_order,is_active").eq("is_active", true).order("sort_order", { ascending: true });
       if (!progressResult.error && Array.isArray(progressResult.data) && progressResult.data.length) {
@@ -136,6 +141,8 @@ export function GlobalThemeRuntime({ children, pathname = "/" }: { children: Rea
   const kpiEdgeHighlightOpacity = 0.18 + kpiGlossScale * 0.72;
   const kpiColorMixPercent = Math.min(100, Math.max(0, Number(appearance.kpiColorMix ?? DEFAULT_APPEARANCE.kpiColorMix)));
   const effectsExcluded = excludesAppearanceEffects(pathname);
+  const activeBackground = backgrounds.find(item => item.backgroundKey === appearance.background);
+  const activeBackgroundUrl = activeBackground?.assetUrl || String(activeBackground?.sceneConfig.image_url || activeBackground?.sceneConfig.imageUrl || activeBackground?.sceneConfig.background_url || activeBackground?.sceneConfig.graphic_url || "");
   const runtimeStyle = {
     "--appearance-chrome-opacity": `${chromePercent}%`,
     "--appearance-glow-scale": String(glowScale),
@@ -151,6 +158,7 @@ export function GlobalThemeRuntime({ children, pathname = "/" }: { children: Rea
     "--kpi-gloss-opacity": String(kpiGlossScale),
     "--kpi-edge-highlight-opacity": String(kpiEdgeHighlightOpacity),
     "--kpi-color-mix": `${kpiColorMixPercent}%`,
+    "--global-background-image": activeBackgroundUrl ? `url("${activeBackgroundUrl.replace(/"/g, "\\\"")}")` : "none",
     ...(!effectsExcluded ? { "--global-glow": `${Math.max(0, Number(theme.glow) || 0) * glowScale}px` } : {}),
   } as CSSProperties;
   return <GlobalThemeContext.Provider value={{ progressBars, activeProgressBarId, selectProgressBar, theme, themes, loading, connected, selectTheme, refreshThemes, muted, setMuted, appearance, backgrounds, selectAppearance, selectAppearanceBundle, saveAppearanceBundle }}><div className="global-theme-runtime" style={runtimeStyle} data-global-theme={theme.themeKey} data-global-border={theme.border} data-global-button={theme.button} data-global-motion={theme.motion ? "on" : "off"} data-appearance-effects-excluded={effectsExcluded ? "true" : "false"} data-appearance-glow={appearance.glow ?? "0"} data-appearance-blur={appearance.blur ?? "0"} data-appearance-base={appearance.base} data-appearance-accent={appearance.accent} data-appearance-background={appearance.background} data-appearance-card={appearance.card} data-appearance-frame={appearance.frame} data-appearance-state={appearance.state} data-appearance-button={appearance.button} data-appearance-chrome={appearance.chrome} data-appearance-radius={appearance.radius} data-appearance-edge={appearance.edge} data-background-animation={backgrounds.find(item => item.backgroundKey === appearance.background)?.animationProfile || "none"}>{children}</div></GlobalThemeContext.Provider>;

@@ -14,6 +14,8 @@ export type BackgroundScene = {
   description: string;
   sceneType: string;
   sceneConfig: Record<string, unknown>;
+  assetUrl: string;
+  posterUrl: string;
   animationProfile: string;
   motionEnabled: boolean;
 };
