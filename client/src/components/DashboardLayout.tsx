@@ -3,7 +3,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { startLogin } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import { Activity, Archive, Bell, Boxes, ClipboardCheck, CalendarDays, Database, FileUp, LayoutDashboard, LockKeyhole, MessageCircle, PanelLeft, Palette, Search, Send, Skull, Truck, TrendingUp, UploadCloud, WandSparkles } from "lucide-react";
+import { Bell, PanelLeft, Search } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
@@ -15,53 +15,10 @@ import { playThemeUiSound, setThemeSoundProfile, unlockChatNotificationAudio } f
 import { themeRoomFromPath } from "@/lib/theme-lab";
 import { useGlobalThemeRuntime } from "@/contexts/GlobalThemeRuntime";
 import { BBNeonCircuitLogo } from "@/components/BBNeonCircuitLogo";
+import { appNavigationItems, appNavigationSections } from "@/config/app-navigation";
 
-const menuSections = [
-  {
-    label: "ROOM 1",
-    items: [
-      { icon: LayoutDashboard, label: "ORDER CONTROL ✦ BB STORE", path: "/orders" },
-      { icon: Send, label: "ROOM 01 · HOLD QUEUE", path: "/telegram-delivery" },
-      { icon: Bell, label: "ROOM 01 · CUSTOMER CHANGE HISTORY", path: "/alert-room" },
-      { icon: Skull, label: "⚫ ห้องดำ ✦ BLACKBOX", path: "/blackbox" },
-      { icon: Boxes, label: "ROOM 01 · LIVE STOCK DEDUCTION", path: "/order-history" },
-      { icon: TrendingUp, label: "สินค้าขายดี · BEST SELLERS", path: "/best-sellers" },
-      { icon: ClipboardCheck, label: "คิวรอแพ็ก", path: "/packing" },
-      { icon: Archive, label: "ประวัติแพ็ก", path: "/packing-history" },
-      { icon: Boxes, label: "แยกออเดอร์ตามจำนวนคอต", path: "/order-buckets" },
-      { icon: CalendarDays, label: "สรุปออเดอร์รายวัน", path: "/daily-order-summary" },
-    ],
-  },
-  {
-    label: "ROOM 2",
-    items: [
-      { icon: Archive, label: "🌓 VAGABOND · ไล่เคสจากแชท", path: "/vagabond" },
-      { icon: MessageCircle, label: "แอปแชท Mobile Inbox", path: "/mobile-inbox" },
-      { icon: MessageCircle, label: "รวมแชทเพจ", path: "/chats" },
-      { icon: MessageCircle, label: "LINE OA · ห้องตอบแชท", path: "/line-chat" },
-    ],
-  },
-  {
-    label: "ROOM 3",
-    items: [
-      { icon: Truck, label: "แมปเลขพัสดุ", path: "/parcel-mapping" },
-      { icon: Archive, label: "ROOM 03 · ประวัติส่งแล้ว", path: "/parcel-sent-history" },
-      { icon: FileUp, label: "นำเข้าเลขขนส่ง", path: "/shipping/import" },
-    ],
-  },
-  {
-    label: "SYSTEM / TOOLS",
-    items: [
-      { icon: UploadCloud, label: "WARP DRIVE · ROOM 04", path: "/warp-drive" },
-      { icon: Palette, label: "Appearance Control", path: "/appearance-control" },
-      { icon: Database, label: "คู่มือระบบ · System Manual", path: "/system-manual" },
-      { icon: WandSparkles, label: "PRIVATE VAULT · ภาพ / สคริปต์", path: "/script-atelier" },
-      { icon: Activity, label: "ประสิทธิภาพดูดออเดอร์", path: "/order-performance" },
-      { icon: Database, label: "ROOM 05 · PROJECT + SYSTEM", path: "/project-control" },
-    ],
-  },
-];
-const menuItems = menuSections.flatMap(section => section.items);
+const menuSections = appNavigationSections;
+const menuItems = appNavigationItems;
 const SIDEBAR_WIDTH_KEY = "sidebar-width-compact-v2";
 const DEFAULT_WIDTH = 190;
 const MIN_WIDTH = 170;
