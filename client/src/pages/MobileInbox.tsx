@@ -629,7 +629,7 @@ export default function MobileInbox() {
     if (!("serviceWorker" in navigator)) return;
     const serviceWorker = navigator.serviceWorker;
     const hadController = Boolean(serviceWorker.controller);
-    const registrationPromise = serviceWorker.register("/mobile-inbox-sw.js", { scope: "/mobile-inbox" });
+    const registrationPromise = serviceWorker.register("/sw.js", { scope: "/" });
     const refreshAfterUpdate = () => { if (hadController && updateRequestedRef.current) window.location.reload(); };
     const watchRegistration = (registration: ServiceWorkerRegistration) => {
       const markReady = () => { if (registration.waiting && (hadController || serviceWorker.controller)) setAppUpdateReady(true); };
