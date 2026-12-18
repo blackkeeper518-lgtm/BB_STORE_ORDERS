@@ -29,7 +29,6 @@ import TelegramSentHistory from "./pages/TelegramSentHistory";
 import OrderEditor from "./pages/OrderEditor";
 import ScriptAtelier from "./pages/ScriptAtelier";
 import MobileInbox from "./pages/MobileInbox";
-import MobileMenu from "./pages/MobileMenu";
 import SkinPackPreview from "./pages/SkinPackPreview";
 import WarpDriveRoom from "./pages/WarpDriveRoom";
 import VisualScopeTest from "./pages/VisualScopeTest";
@@ -57,7 +56,7 @@ function Router() {
     <Route path="/project-control"><Shell><Room5Control /></Shell></Route>
     <Route path="/control-room"><Redirect to="/appearance-control" /></Route>
     <Route path="/mobile-inbox"><MobileInbox /></Route>
-    <Route path="/mobile-menu"><MobileMenu /></Route>
+    <Route path="/mobile-menu"><Redirect to="/mobile-inbox?open=menu" /></Route>
     <Route path="/skin-pack-preview"><SkinPackPreview /></Route>
     <Route path="/shipping/import"><Shell><ParcelImport /></Shell></Route>
     <Route path="/orders"><Shell><OrderControl /></Shell></Route>
