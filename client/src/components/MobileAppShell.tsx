@@ -1,24 +1,12 @@
-import { readCyberTheme, type CyberTheme } from "@/lib/theme-lab";
+import { useGlobalThemeRuntime } from "@/contexts/GlobalThemeRuntime";
 import { Menu, MessageSquare, Search } from "lucide-react";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties } from "react";
 import { useLocation } from "wouter";
 import "@/styles/mobile-app-shell.css";
 
-const THEME_EVENT = "bb-cyber-theme-change";
-
 export default function MobileAppShell({ children, title }: { children: React.ReactNode; title: string }) {
   const [, setLocation] = useLocation();
-  const [theme, setTheme] = useState<CyberTheme>(() => readCyberTheme());
-
-  useEffect(() => {
-    const sync = () => setTheme(readCyberTheme());
-    window.addEventListener(THEME_EVENT, sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      window.removeEventListener(THEME_EVENT, sync);
-      window.removeEventListener("storage", sync);
-    };
-  }, []);
+  const { theme } = useGlobalThemeRuntime();
 
   return <div className="mobile-app-shell" style={{ "--mobile-bg": theme.bg, "--mobile-surface": theme.surface, "--mobile-primary": theme.primary, "--mobile-accent": theme.accent, "--mobile-radius": `${theme.radius}px`, "--mobile-glow": `${theme.glow}px` } as CSSProperties}>
     <header className="mobile-app-shell-header">

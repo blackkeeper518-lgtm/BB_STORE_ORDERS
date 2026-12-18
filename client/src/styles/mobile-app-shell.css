@@ -1,9 +1,9 @@
-.mobile-app-shell { min-height: 100dvh; background: var(--mobile-bg, #071018); color: var(--mobile-text, #eef7ff); }
+.mobile-app-shell { min-height: 100dvh; overflow: visible; background: var(--mobile-bg, #071018); color: var(--mobile-text, #eef7ff); }
 .mobile-app-shell-header { position: sticky; top: 0; z-index: 30; display: flex; height: 54px; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid color-mix(in srgb, var(--mobile-primary, #43d7ff) 25%, transparent); background: color-mix(in srgb, var(--mobile-bg, #071018) 92%, transparent); padding: 0 12px; backdrop-filter: blur(16px); }
 .mobile-app-shell-header button { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid color-mix(in srgb, var(--mobile-primary, #43d7ff) 26%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--mobile-surface, #101923) 82%, transparent); color: var(--mobile-primary, #43d7ff); }
 .mobile-app-shell-header button svg { width: 17px; height: 17px; }
 .mobile-app-shell-header strong { overflow: hidden; color: var(--mobile-text, #eef7ff); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.mobile-app-shell-body { min-height: calc(100dvh - 108px); padding-bottom: 12px; }
+.mobile-app-shell-body { height: calc(100dvh - 54px); min-height: calc(100dvh - 108px); overflow-y: auto; overscroll-behavior-y: contain; padding-bottom: 70px; -webkit-overflow-scrolling: touch; }
 .mobile-app-shell-body .best-sellers-app { min-height: calc(100dvh - 108px); padding-top: 12px; padding-bottom: 12px; }
 .mobile-app-shell-body .best-sellers-app .bestseller-content { width: 100%; }
 .mobile-app-shell-bottom { position: fixed; right: 0; bottom: 0; left: 0; z-index: 40; display: grid; grid-template-columns: repeat(3, 1fr); height: 54px; border-top: 1px solid color-mix(in srgb, var(--mobile-primary, #43d7ff) 42%, transparent); background: color-mix(in srgb, var(--mobile-bg, #071018) 92%, transparent); box-shadow: 0 -8px 28px color-mix(in srgb, var(--mobile-primary, #43d7ff) 12%, transparent); backdrop-filter: blur(18px); }
