@@ -7306,3 +7306,22 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .best-sellers-app .bestseller-range { padding: 5px 7px; font-size: 9px; }
 }
 @media (prefers-reduced-motion: reduce) { .best-sellers-app .bestseller-skeleton { animation: none; } }
+
+/* ACTIVE WARP BACKGROUND · empty desktop canvas only; cards keep their catalog surfaces. */
+.global-theme-runtime .ops-console-inset {
+  position: relative;
+  isolation: isolate;
+  background-image:
+    linear-gradient(rgba(6, 8, 18, .68), rgba(6, 8, 18, .82)),
+    var(--global-background-image, none),
+    radial-gradient(ellipse at 88% -8%, color-mix(in srgb, var(--global-accent) 16%, transparent), transparent 38%),
+    var(--global-bg, #09070d) !important;
+  background-position: center, center, center, center;
+  background-size: cover, cover, auto, auto;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+.global-theme-runtime .ops-console-inset > main { background: transparent !important; }
+@media (prefers-reduced-motion: reduce) {
+  .global-theme-runtime .ops-console-inset { background-attachment: scroll; }
+}
