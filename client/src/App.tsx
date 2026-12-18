@@ -35,6 +35,7 @@ import MobileThemeRoom from "./pages/MobileThemeRoom";
 import MobileStockRoom from "./pages/MobileStockRoom";
 import MobileFrameRoom from "./pages/MobileFrameRoom";
 import MobileSoundRoom from "./pages/MobileSoundRoom";
+import MobileBackgroundRoom from "./pages/MobileBackgroundRoom";
 import SkinPackPreview from "./pages/SkinPackPreview";
 import WarpDriveRoom from "./pages/WarpDriveRoom";
 import VisualScopeTest from "./pages/VisualScopeTest";
@@ -69,6 +70,7 @@ function Router() {
     <Route path="/mobile-stock"><MobileStockRoom /></Route>
     <Route path="/mobile-frame"><MobileFrameRoom /></Route>
     <Route path="/mobile-sound"><MobileSoundRoom /></Route>
+    <Route path="/mobile-background"><MobileBackgroundRoom /></Route>
     <Route path="/mobile-menu"><Redirect to="/mobile-inbox?open=menu" /></Route>
     <Route path="/skin-pack-preview"><SkinPackPreview /></Route>
     <Route path="/shipping/import"><Shell><ParcelImport /></Shell></Route>
