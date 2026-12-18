@@ -468,11 +468,6 @@ export default function MobileInbox() {
   const [summaryText, setSummaryText] = useState("");
   const [summaryProduct, setSummaryProduct] = useState("");
   const [orderSummary, setOrderSummary] = useState<{ orderNumber: string; customerName: string; phone: string; address: string; product: string; cod: string; copyText: string } | null>(null);
-  useEffect(() => {
-    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("open") === "menu") {
-      setDrawerOpen(true);
-    }
-  }, []);
   const [orderDeckOpen, setOrderDeckOpen] = useState(false);
   const [selectedOrderMessage, setSelectedOrderMessage] = useState<{ id: string; threadKey: string; text: string } | null>(null);
   const [deckImageProducts, setDeckImageProducts] = useState<Array<{ product: string; terms: string[]; imageUrls: string[]; featured: boolean }>>([]);
