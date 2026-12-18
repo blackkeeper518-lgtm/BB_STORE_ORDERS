@@ -22,7 +22,7 @@ import { getSelectedOrderMessageText } from "@/lib/order-deck-context";
 import { applySharedDeckHighlights, selectFeaturedDeckImageProducts } from "@/lib/order-deck-product-index";
 import { useChatProductHighlights } from "@/hooks/useChatProductHighlights";
 import { CYBER_FRAME_EVENT, CYBER_FRAME_OPTIONS, readCyberFrame, readCyberFrameRooms, saveCyberFrame, saveCyberFrameRoom } from "@/lib/cyber-frame";
-import { CYBER_THEME_PRESETS, readCyberTheme, saveCyberTheme, type CyberTheme } from "@/lib/theme-lab";
+import { CYBER_THEME_PRESETS, readCyberTheme, type CyberTheme } from "@/lib/theme-lab";
 import { CHAT_NOTIFICATION_EVENT, countUnreadChatMessages, getChatNotificationBusinessDay, getPendingChatNotificationRooms, isChatNotificationSoundEnabled, markChatNotificationsRead, playChatNotificationSound, playInboxOrderNotificationSound, readChatNotificationState, readInboxOrderPageSounds, reconcileChatNotificationRows, setChatNotificationSound, setChatNotificationSoundEnabled, setInboxOrderPageSound, unlockChatNotificationAudio, writeChatNotificationState, type ChatNotification } from "@/lib/chat-notifications";
 import { countMobileCurrentOrders, countMobilePendingTracking, currentInboxChatLinkKey, currentInboxRoomIdentity, filterMobileCurrentInboxRows, hasCurrentOrderNumber, hasCurrentTrackingSignal, isCurrentTrackingSent, type MobileCurrentInboxRow } from "@/lib/mobile-current-inbox";
 import { metaTransientSendNotice } from "@/lib/meta-send-notice";
@@ -375,7 +375,7 @@ function MobileInboxDisplayPaletteControl({ palette, onChange }: { palette: Disp
 
 export default function MobileInbox() {
   const [, setLocation] = useLocation();
-  const { theme: globalTheme, themes: globalThemes, selectTheme: selectGlobalTheme } = useGlobalThemeRuntime();
+  const { theme: globalTheme, themes: globalThemes, selectThemeLocally } = useGlobalThemeRuntime();
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   // Authoritative rows for All/Unread. The legacy working set below may be enriched
@@ -550,39 +550,6 @@ export default function MobileInbox() {
     window.addEventListener("storage", refreshFrames);
     window.addEventListener(CYBER_FRAME_EVENT, refreshFrames);
     return () => { window.removeEventListener("storage", refreshFrames); window.removeEventListener(CYBER_FRAME_EVENT, refreshFrames); };
-  }, []);
-  useEffect(() => {
-    let cancelled = false;
-    const loadThemes = async () => {
-      const api = getSupabase("vault");
-      if (!api) return;
-      const result = await api.from("app_themes").select("theme_key,name,description,background_color,surface_color,primary_color,accent_color,border_style,button_style,radius,glow,motion_enabled,is_enabled,sort_order,version").eq("is_enabled", true).order("sort_order", { ascending: true });
-      if (cancelled || result.error || !Array.isArray(result.data) || !result.data.length) return;
-      const validHex = (value: unknown) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
-      const themes = result.data.map((row, index) => {
-        const item = row as Record<string, unknown>;
-        if (![item.background_color, item.surface_color, item.primary_color, item.accent_color].every(validHex)) return null;
-        const border = ["gradient", "neon", "rail", "hud", "minimal"].includes(String(item.border_style)) ? String(item.border_style) : "gradient";
-        const button = ["solid", "outline", "gradient"].includes(String(item.button_style)) ? String(item.button_style) : "solid";
-        return {
-          version: Number(item.version) || 1,
-          preset: index,
-          name: String(item.name || item.theme_key || `Theme ${index + 1}`),
-          bg: String(item.background_color),
-          surface: String(item.surface_color),
-          primary: String(item.primary_color),
-          accent: String(item.accent_color),
-          border: border as CyberTheme["border"],
-          button: button as CyberTheme["button"],
-          radius: Number(item.radius) || 16,
-          glow: Number(item.glow) || 12,
-          motion: item.motion_enabled !== false,
-        } satisfies CyberTheme;
-      }).filter((theme): theme is CyberTheme => Boolean(theme));
-      if (themes.length) setThemeOptions(themes);
-    };
-    void loadThemes();
-    return () => { cancelled = true; };
   }, []);
   useEffect(() => {
     let cancelled = false;
@@ -1485,7 +1452,7 @@ export default function MobileInbox() {
   };
   const chooseTheme = (preset: CyberTheme) => {
     const sharedTheme = globalThemes.find(item => item.name === preset.name || (item.primary === preset.primary && item.accent === preset.accent));
-    if (sharedTheme) void selectGlobalTheme(sharedTheme);
+    if (sharedTheme) selectThemeLocally(sharedTheme);
     returnToInbox();
   };
   const updateDisplayPalette = (patch: Partial<DisplayPaletteSettings>) => {
