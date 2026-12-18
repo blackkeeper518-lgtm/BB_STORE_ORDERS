@@ -4,6 +4,8 @@ import NotFound from "@/pages/NotFound";
 import { Redirect, Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import DashboardLayout from "./components/DashboardLayout";
+import MobileAppShell from "./components/MobileAppShell";
+import { useIsMobile } from "./hooks/useMobile";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import OrderControl from "./pages/OrderControl";
 import ChatHub from "./pages/ChatHub";
@@ -38,7 +40,10 @@ import Room5Control from "./pages/Room5Control";
 import { GlobalThemeRuntime } from "./contexts/GlobalThemeRuntime";
 import { useEffect } from "react";
 
-function Shell({ children }: { children: React.ReactNode }) { return <DashboardLayout>{children}</DashboardLayout>; }
+function Shell({ children }: { children: React.ReactNode }) {
+  const isMobile = useIsMobile();
+  return isMobile ? <MobileAppShell title="BB STORE · ห้องงาน">{children}</MobileAppShell> : <DashboardLayout>{children}</DashboardLayout>;
+}
 function HomeRoute() {
   const [, setLocation] = useLocation();
   useEffect(() => {
@@ -83,8 +88,8 @@ function Router() {
     <Route path="/order-buckets"><Shell><OrderBuckets /></Shell></Route>
     <Route path="/daily-order-summary"><Shell><DailyOrderSummary /></Shell></Route>
     <Route path="/order-history"><Shell><OrderHistory /></Shell></Route>
-    <Route path="/packing"><PackingRoom /></Route>
-    <Route path="/packing-history"><PackingRoom historyOnly /></Route>
+    <Route path="/packing"><Shell><PackingRoom /></Shell></Route>
+    <Route path="/packing-history"><Shell><PackingRoom historyOnly /></Shell></Route>
     <Route path="/"><HomeRoute /></Route>
     <Route path="/404" component={NotFound} />
     <Route component={NotFound} />
