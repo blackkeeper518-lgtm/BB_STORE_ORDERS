@@ -11,7 +11,6 @@ import { APPEARANCE_APP_KEY, APPEARANCE_SCOPE_KEY, DEFAULT_APPEARANCE, normalize
 const GLOBAL_THEME_KEY = "st-bb-global-theme-key-v1";
 const GLOBAL_THEME_EVENT = "st-bb-global-theme-change";
 const GLOBAL_THEME_PAYLOAD_KEY = "st-bb-global-theme-payload-v1";
-const EMPTY_SPACE_BACKGROUND_PREVIEW = "https://sxniplflwkdovfarfbvn.supabase.co/storage/v1/object/public/warp-images/warp/1797560986702-c2597b60-8484-4bca-b141-347435217d8e-image.png";
 
 type GlobalTheme = CyberTheme & SkinConfig & { themeKey: string; description: string; textPrimary: string; textSecondary: string; fontBody: string; fontHeading: string; graphicUrl: string };
 type GlobalThemeContextValue = { progressBars: ProgressBarStyle[]; activeProgressBarId: string; selectProgressBar: (id: string) => Promise<boolean>; theme: GlobalTheme; themes: GlobalTheme[]; loading: boolean; connected: boolean; muted: boolean; selectTheme: (theme: GlobalTheme) => Promise<boolean>; refreshThemes: () => Promise<void>; setMuted: (value: boolean) => void; appearance: AppearanceSettings; backgrounds: BackgroundScene[]; selectAppearance: (layer: AppearanceLayer, key: string) => void; selectAppearanceBundle: (settings: Partial<AppearanceSettings>) => void; saveAppearanceBundle: (settings: Partial<AppearanceSettings>) => Promise<boolean> };
@@ -143,7 +142,7 @@ export function GlobalThemeRuntime({ children, pathname = "/" }: { children: Rea
   const kpiColorMixPercent = Math.min(100, Math.max(0, Number(appearance.kpiColorMix ?? DEFAULT_APPEARANCE.kpiColorMix)));
   const effectsExcluded = excludesAppearanceEffects(pathname);
   const activeBackground = backgrounds.find(item => item.backgroundKey === appearance.background);
-  const activeBackgroundUrl = activeBackground?.assetUrl || String(activeBackground?.sceneConfig.image_url || activeBackground?.sceneConfig.imageUrl || activeBackground?.sceneConfig.background_url || activeBackground?.sceneConfig.graphic_url || "") || (appearance.background ? EMPTY_SPACE_BACKGROUND_PREVIEW : "");
+  const activeBackgroundUrl = activeBackground?.assetUrl || String(activeBackground?.sceneConfig.image_url || activeBackground?.sceneConfig.imageUrl || activeBackground?.sceneConfig.background_url || activeBackground?.sceneConfig.graphic_url || "");
   const runtimeStyle = {
     "--appearance-chrome-opacity": `${chromePercent}%`,
     "--appearance-glow-scale": String(glowScale),
