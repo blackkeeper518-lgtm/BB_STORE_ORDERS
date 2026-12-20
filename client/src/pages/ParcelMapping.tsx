@@ -124,7 +124,7 @@ export default function ParcelMapping() {
   const [copied, setCopied] = useState("");
 
   const query = trpc.parcels.mappingQueue.useQuery(
-    { status: "all", limit: 5000 },
+    { status: "all", limit: 500 },
     { retry: false, staleTime: 15_000, refetchInterval: 30_000 },
   );
   const rows = (query.data ?? []) as ParcelMappingRow[];
@@ -185,7 +185,7 @@ export default function ParcelMapping() {
         <div>
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.24em] text-cyan-300"><Database className="h-4 w-4" /> ROOM 03 · PARCEL DATA VIEW</p>
           <h1 className="mt-3 text-3xl font-semibold">ศูนย์กลางเลขพัสดุ</h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-cyan-100/60">อ่านข้อมูลจาก parcels ตรง ๆ · แสดงเลขพัสดุและข้อมูลที่ระบบจับคู่ได้ · ไม่สร้างหรือยิงข้อความแทน n8n</p>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-cyan-100/60">อ่าน payload จาก Parcel Control ตรง ๆ · ใช้โครงเดียวกับ Telegram Delivery · ไม่สร้างหรือยิงข้อความแทน n8n</p>
         </div>
         <Button variant="outline" onClick={() => void query.refetch()} disabled={query.isFetching} className="border-cyan-300/20 bg-cyan-400/5 text-cyan-100"><RefreshCw className={`mr-2 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`} />รีเฟรช</Button>
       </header>
@@ -199,9 +199,9 @@ export default function ParcelMapping() {
             </div>
             <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" /><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="ค้นเลขพัสดุ / ออเดอร์ / เบอร์ / ชื่อลูกค้า / เพจ" className="border-white/10 bg-black/20 pl-9 text-white placeholder:text-slate-600" />{search ? <button type="button" onClick={() => setSearch("")} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-white/40 hover:bg-white/10 hover:text-white" aria-label="ล้างการค้นหา"><X className="h-4 w-4" /></button> : null}</div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <button type="button" onClick={() => { setMappingFilter("all"); setFilter("all"); }} className={`rounded-xl border p-2 text-left ${mappingFilter === "all" && filter === "all" ? "border-cyan-300/40 bg-cyan-400/10" : "border-white/5 bg-black/15"}`}><p className="text-[10px] text-slate-500">ทั้งหมด</p><p className="mt-1 text-lg font-bold">{counts.all}</p></button>
-              <button type="button" onClick={() => { setMappingFilter("matched"); setFilter("all"); }} className={`rounded-xl border p-2 text-left ${mappingClass({ mapping_status: "MATCHED" })} ${mappingFilter === "matched" ? "ring-1 ring-emerald-200/70" : ""}`}><p className="text-[10px]">✅ แมปแล้ว</p><p className="mt-1 text-lg font-bold">{counts.matched}</p></button>
-              <button type="button" onClick={() => { setMappingFilter("all"); setFilter("sent"); }} className={`rounded-xl border p-2 text-left ${statusClass("sent")}`}><p className="text-[10px]">⚡ SENT</p><p className="mt-1 text-lg font-bold">{counts.sent}</p></button>
+              <button type="button" onClick={() => { setMappingFilter("all"); setFilter("all"); }} className={`signal-metric signal-cyan metric-glass cyber-glass-circuit-card rounded-xl border p-2 text-left ${mappingFilter === "all" && filter === "all" ? "ring-1 ring-cyan-200/70" : ""}`}><p className="text-[10px] text-slate-400">ทั้งหมด</p><p className="mt-1 text-lg font-bold text-white">{counts.all}</p></button>
+              <button type="button" onClick={() => { setMappingFilter("matched"); setFilter("all"); }} className={`signal-metric signal-green metric-glass cyber-glass-circuit-card rounded-xl border p-2 text-left ${mappingFilter === "matched" ? "ring-1 ring-emerald-200/70" : ""}`}><p className="text-[10px] text-emerald-100">✅ แมปแล้ว</p><p className="mt-1 text-lg font-bold text-white">{counts.matched}</p></button>
+              <button type="button" onClick={() => { setMappingFilter("all"); setFilter("sent"); }} className={`signal-metric signal-sky metric-glass cyber-glass-circuit-card rounded-xl border p-2 text-left ${filter === "sent" ? "ring-1 ring-cyan-200/70" : ""}`}><p className="text-[10px] text-cyan-100">⚡ SENT</p><p className="mt-1 text-lg font-bold text-white">{counts.sent}</p></button>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {filters.map(item => <button key={item} type="button" onClick={() => { setFilter(item); setMappingFilter("all"); }} className={`rounded-full border px-2.5 py-1 text-[10px] transition ${statusClass(item)} ${filter === item && mappingFilter === "all" ? "ring-1 ring-cyan-200/70" : "opacity-70 hover:opacity-100"}`}>{statusLabel(item)} · {counts[item]}</button>)}
