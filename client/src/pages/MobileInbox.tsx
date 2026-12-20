@@ -190,7 +190,10 @@ function isPhoneSearchTerm(value: string) {
   return /^(?:0\d{8,14}|\+?66\d{8,14})$/.test(compact);
 }
 function isTrackingSearchTerm(value: string) { return /^TH[A-Z0-9-]{6,40}$/i.test(value.trim()); }
-function isParcelSearchTerm(value: string) { return isPhoneSearchTerm(value) || isTrackingSearchTerm(value); }
+function isParcelSearchTerm(value: string) {
+  const term = value.trim();
+  return isPhoneSearchTerm(term) || isTrackingSearchTerm(term) || term.length >= 2;
+}
 function phoneDigits(value: unknown) { return String(value ?? "").replace(/\D/g, ""); }
 function parcelTracking(row: ParcelSearchRow | null | undefined) { return String(row?.tracking_number ?? "").trim(); }
 function trackingIconState(thread: Thread) {
@@ -1111,9 +1114,19 @@ export default function MobileInbox() {
     const findThread = (row: ParcelSearchRow) => {
       const tracking = parcelTracking(row).toUpperCase();
       const rowPhone = phoneDigits(row.phone_number ?? row.phone);
+      const rowChatLinkKey = String(row.chat_link_key ?? "").trim();
+      const rowOrderNumber = String(row.order_number ?? row.order_number_display ?? "").trim();
       return threads.find(thread => {
         const threadPhone = phoneDigits(thread.customerPhone ?? thread.phone);
-        return (tracking && String(thread.tracking_number ?? "").trim().toUpperCase() === tracking) || (searchTracking && String(thread.tracking_number ?? "").trim().toUpperCase().startsWith(searchTracking)) || (rowPhone && (threadPhone === rowPhone || threadPhone.endsWith(rowPhone))) || (searchPhone && (threadPhone === searchPhone || threadPhone.endsWith(searchPhone)));
+        const threadTracking = String(thread.tracking_number ?? "").trim().toUpperCase();
+        const threadChatLinkKey = String(thread.chatLinkKey ?? "").trim();
+        const threadOrderNumber = String(thread.latestOrderNumber ?? "").trim();
+        return (rowChatLinkKey && threadChatLinkKey === rowChatLinkKey)
+          || (rowOrderNumber && threadOrderNumber === rowOrderNumber)
+          || (tracking && threadTracking === tracking)
+          || (searchTracking && threadTracking.startsWith(searchTracking))
+          || (rowPhone && (threadPhone === rowPhone || threadPhone.endsWith(rowPhone)))
+          || (searchPhone && (threadPhone === searchPhone || threadPhone.endsWith(searchPhone)));
       });
     };
     const cards = rows.map(row => ({ row, thread: findThread(row) }));
