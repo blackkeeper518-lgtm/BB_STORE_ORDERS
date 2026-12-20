@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { readParcelMappingQueue } from "@/lib/canonical";
 import { trpc } from "@/lib/trpc";
 import { useQuery } from "@tanstack/react-query";
 import { Archive, ArrowLeft, ArrowRight, RefreshCw } from "lucide-react";
@@ -28,23 +27,15 @@ export default function ParcelSentHistory() {
     { status: "sent", limit: PAGE_SIZE, offset },
     { retry: false, staleTime: 30_000 },
   );
-  const browserQuery = useQuery({
-    queryKey: ["room3-dead-history-browser-fallback", offset],
-    queryFn: () => readParcelMappingQueue("sent", PAGE_SIZE, offset),
-    enabled: serverQuery.isError,
-    retry: false,
-    staleTime: 30_000,
-  });
-  const rows = (serverQuery.data ?? browserQuery.data ?? []) as SentHistoryRow[];
-  const error = browserQuery.error ?? serverQuery.error;
-  const loading = serverQuery.isLoading || (serverQuery.isError && browserQuery.isLoading);
+  const rows = (serverQuery.data ?? []) as SentHistoryRow[];
+  const error = serverQuery.error;
+  const loading = serverQuery.isLoading;
   const firstRecord = rows.length ? offset + 1 : 0;
   const lastRecord = offset + rows.length;
   const hasNextPage = rows.length === PAGE_SIZE;
 
   async function refresh() {
-    const result = await serverQuery.refetch();
-    if (result.isError) await browserQuery.refetch();
+    await serverQuery.refetch();
   }
 
   return (
@@ -65,7 +56,7 @@ export default function ParcelSentHistory() {
               </Button>
             </Link>
             <Button onClick={() => void refresh()} variant="outline" className="border-fuchsia-200/25 bg-fuchsia-300/[.04] text-fuchsia-100 hover:bg-fuchsia-300/10">
-              <RefreshCw className={`mr-2 h-4 w-4 ${serverQuery.isFetching || browserQuery.isFetching ? "animate-spin" : ""}`} />รีเฟรช
+              <RefreshCw className={`mr-2 h-4 w-4 ${serverQuery.isFetching ? "animate-spin" : ""}`} />รีเฟรช
             </Button>
           </div>
         </div>

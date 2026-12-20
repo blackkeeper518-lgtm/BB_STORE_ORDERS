@@ -1127,32 +1127,6 @@ export async function saveCloseJobCaseFields(input: { caseId: string; branch: st
   void input;
   return { ok: false, readOnly: true };
 }
-export async function readParcelMappingQueue(status: "all" | "sent" = "all", limit = 300, offset = 0) {
-  const api = getSupabase("parcel");
-  if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบ TRACKING/PARCEL ที่ /secret-gallery" });
-  const safeLimit = Math.max(1, Math.min(limit, 500));
-  const safeOffset = Math.max(0, Math.min(Math.trunc(offset), 100_000));
-  const rogueSelect = [
-    "upsert_key", "parcel_row_id", "tracking_number", "pickup_date", "phone_number", "cod_amount", "parcel_address",
-    "parcel_status_emoji", "facebook_tracking_status", "facebook_tracking_sent_at", "chat_link_key", "facebook_name",
-    "thread_id", "time_th", "customer_id", "order_date", "order_time", "order_time_display", "page_id", "page_name",
-    "order_number", "phone", "extracted_phone", "recipient_id", "source_lane", "message_id", "customer_latest_message",
-    "customer_message_time_th", "page_message_time_th", "facebook_tracking_message", "drakside_tracking_message",
-  ].join(",");
-  const activeData = status === "sent" ? { data: [], error: null } : (await api.from("🦅ROGUE_xXx_SHIPPINGz").select(rogueSelect).range(safeOffset, safeOffset + safeLimit - 1));
-  if ("error" in activeData && activeData.error) fail(activeData.error);
-  const sent = status === "sent"
-    ? await api.from("📓DEAD_xXx_NOTE").select("*")
-      .order("facebook_tracking_sent_at", { ascending: false, nullsFirst: false })
-      .order("created_at", { ascending: false, nullsFirst: false })
-      .order("upsert_key", { ascending: true })
-      .range(safeOffset, safeOffset + safeLimit - 1)
-    : { data: [], error: null };
-  if (sent.error) fail(sent.error);
-  // SQL already maps Room 3 rows; return the selected view rows unchanged.
-  return status === "sent" ? sent.data ?? [] : activeData.data ?? [];
-}
-
 export async function readParcelByTrackingNumber(trackingNumber: string) {
   const api = getSupabase("parcel");
   if (!api) fail({ message: "ยังไม่ได้เชื่อมสาย Parcel: ไปที่ /secret-gallery แล้วบันทึก URL กับ Anon/Publishable Key" });
