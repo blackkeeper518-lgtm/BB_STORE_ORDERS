@@ -422,6 +422,17 @@ export async function searchMobileParcels(term: string) {
   const isPhone = /^0\d{9}$/.test(phone);
   const isTracking = /^TH[A-Z0-9-]{6,40}$/.test(tracking);
   if (!isPhone && !isTracking) return [];
+  if (isTracking) {
+    const query = new URLSearchParams({ select: "tracking_number", tracking_number: `eq.${tracking}`, limit: "1" });
+    const rows = await supabaseGet<Array<Record<string, unknown>>>(
+      `${encodeURIComponent("parcels")}?${query.toString()}`,
+      "parcel",
+    );
+    return rows
+      .filter(row => String(row.tracking_number ?? "").trim().toUpperCase() === tracking)
+      .slice(0, 1)
+      .map(row => ({ tracking_number: String(row.tracking_number).trim() }));
+  }
   const parcelFields = "tracking_number,pickup_date,phone_number,recipient_name,address,cod_amount,delivery_status,sent_at,source_lane,order_number";
   const room3Promise: Promise<Array<Record<string, unknown>>> = isPhone
     ? lookupParcelByPhone(phone).then(result => {
