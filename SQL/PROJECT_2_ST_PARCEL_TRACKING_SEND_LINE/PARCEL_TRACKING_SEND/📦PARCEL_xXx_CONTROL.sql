@@ -29,6 +29,7 @@ select
   h.source_lane,
   h.message_id,
   h.page_message_time_th,
+  h.page_message_text,
   h.facebook_tracking_message,
   h.drakside_tracking_message,
 
