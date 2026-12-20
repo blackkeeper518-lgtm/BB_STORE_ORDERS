@@ -1,8 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { OrderControlHero } from "@/components/OrderControlHero";
 import { Input } from "@/components/ui/input";
 import { trpc } from "@/lib/trpc";
-import { Check, Clipboard, Clock3, Database, ExternalLink, PackageSearch, RefreshCw, Search, X } from "lucide-react";
+import { Check, Clipboard, Clock3, ExternalLink, PackageSearch, RefreshCw, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 type ParcelMappingRow = {
@@ -64,6 +65,7 @@ export default function ParcelMapping() {
   const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
   const [selectedKey, setSelectedKey] = useState("");
   const [copied, setCopied] = useState("");
+  const [clock, setClock] = useState(() => new Date());
 
   const query = trpc.parcels.mappingQueue.useQuery(
     { status: "all", limit: 500 },
@@ -103,6 +105,11 @@ export default function ParcelMapping() {
     if (!selected) setSelectedKey("");
   }, [selected, selectedKey]);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   async function copyValue(value: unknown, key: string) {
     const valueText = text(value);
     if (!valueText) return;
@@ -112,32 +119,30 @@ export default function ParcelMapping() {
   }
 
   return (
-    <div className="min-h-full space-y-5 text-white">
-      <header className="flex flex-wrap items-start justify-between gap-4 rounded-3xl border border-cyan-300/15 bg-[#0b1218] p-6 shadow-2xl shadow-cyan-950/15">
-        <div>
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.24em] text-cyan-300"><Database className="h-4 w-4" /> ROOM 03 · PARCEL DATA VIEW</p>
-          <h1 className="mt-3 text-3xl font-semibold">ศูนย์กลางเลขพัสดุ</h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-cyan-100/60">ค้นหาจากเบอร์โทรที่เจ้าของเพจรู้ · แสดง payload จาก Parcel Control ตรง ๆ · สถานะมาจาก n8n โดยไม่คำนวณซ้ำ</p>
-        </div>
-        <Button variant="outline" onClick={() => void query.refetch()} disabled={query.isFetching} className="border-cyan-300/20 bg-cyan-400/5 text-cyan-100"><RefreshCw className={`mr-2 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`} />รีเฟรช</Button>
-      </header>
+    <div className="cosmic-stage order-control-room order-visual-scope min-h-full space-y-3 p-2 text-white sm:p-3 lg:p-4">
+      <OrderControlHero
+        clock={clock}
+        kicker="ROOM 03 · PARCEL DATA VIEW ·"
+        title={<>ศูนย์กลางเลขพัสดุ <span className="text-cyan-300">✦</span> PARCEL CONTROL</>}
+        subtitle="ค้นหาจากเบอร์โทรที่เจ้าของเพจรู้ · อ่าน ROGUE โดยตรง · สถานะจาก n8n ไม่คำนวณซ้ำ"
+        statusLabel="LIVE PARCEL STREAM"
+        metaLabel="ROGUE SHIPPING · READ ONLY"
+        actions={<Button variant="outline" onClick={() => void query.refetch()} disabled={query.isFetching} className="order-refresh-action"><RefreshCw className={`mr-2 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`} />รีเฟรช</Button>}
+      />
+      <div className="room-context-bar rounded-xl" aria-label="บริบทของ ROOM 03"><strong className="room-context-label">ROOM 03 · PARCEL</strong><div className="room-context-marquee"><span>ROGUE SHIPPING · TRACKING SOURCE CONTROLLED · PHONE SEARCH · N8N STATUS · READ ONLY · </span></div></div>
+      <section className="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-label="Parcel KPI">
+        {[['รายการพัสดุ', counts.all, 'จาก ROGUE', 'violet'], ['🟢 พร้อมส่ง', counts.green, 'สถานะจาก n8n', 'green'], ['🟡 รอติดตาม', counts.yellow, 'สถานะจาก n8n', 'amber'], ['🔴 DEAD', counts.red, 'สถานะจาก n8n', 'rose'], ['⚡ SENT', counts.sent, 'ส่งสำเร็จ', 'cyan']].map(([label, value, suffix, tone]) => <div key={String(label)} className={`signal-metric metric-glass cyber-glass-circuit-card signal-${tone}`}><div className="metric-glass-content"><div className="metric-topline"><p className="metric-label">{label}</p></div><p className="metric-value">{value}</p><p className="metric-caption">{suffix}</p></div></div>)}
+      </section>
+      <section className="order-safety-radar flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3"><div className="order-safety-radar-grid" aria-hidden="true" /><div className="order-safety-radar-marquee" aria-hidden="true"><span>ROGUE SHIPPING · PARCEL SIGNAL · LIVE TRACE · </span><span>ROGUE SHIPPING · PARCEL SIGNAL · LIVE TRACE · </span></div><div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-emerald-200">PARCEL SAFETY RADAR</p><p className="mt-1 text-sm text-slate-100">เว็บอ่าน ROGUE และสถานะจาก n8n อย่างเดียว</p></div><span className="rounded-full border border-white/10 px-3 py-1 text-[10px] font-semibold text-slate-300">READ ONLY · SOURCE CONTROLLED</span></section>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(320px,0.8fr)_minmax(0,1.2fr)]">
-        <Card className="parcel-control-card border-white/10 bg-[#101116]">
-          <CardHeader className="space-y-3 border-b border-white/10">
+        <Card className="order-list-panel overflow-hidden border-violet-300/15 bg-[#08070e]/95">
+          <CardHeader className="border-b border-violet-300/15 bg-violet-500/[0.04] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="flex items-center gap-2 text-base"><PackageSearch className="h-4 w-4 text-cyan-300" />PARCEL CONTROL</CardTitle>
+              <CardTitle className="flex items-center gap-2 text-base text-violet-100"><PackageSearch className="h-4 w-4 text-cyan-300" />PARCEL CONTROL</CardTitle>
               <span className="text-xs text-slate-500">{visibleRows.length} / {rows.length} รายการ</span>
             </div>
             <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" /><Input autoFocus value={search} onChange={event => setSearch(event.target.value)} placeholder="ค้นหาเบอร์โทรลูกค้า" className="border-cyan-300/20 bg-black/20 pl-9 text-white placeholder:text-slate-600" />{search ? <button type="button" onClick={() => setSearch("")} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-white/40 hover:bg-white/10 hover:text-white" aria-label="ล้างการค้นหา"><X className="h-4 w-4" /></button> : null}</div>
-            <div className="parcel-card-traces" aria-hidden="true"><span /><span /></div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-              <div className="parcel-kpi parcel-kpi-all"><p>ทั้งหมด</p><strong>{counts.all}</strong></div>
-              <div className="parcel-kpi parcel-kpi-green"><p>🟢</p><strong>{counts.green}</strong></div>
-              <div className="parcel-kpi parcel-kpi-yellow"><p>🟡</p><strong>{counts.yellow}</strong></div>
-              <div className="parcel-kpi parcel-kpi-red"><p>🔴</p><strong>{counts.red}</strong></div>
-              <div className="parcel-kpi parcel-kpi-sent"><p>⚡SENT</p><strong>{counts.sent}</strong></div>
-            </div>
             <p className="text-xs text-slate-500">อ่านจาก ROGUE โดยตรง · อ่านล่าสุด {query.dataUpdatedAt ? new Date(query.dataUpdatedAt).toLocaleTimeString("th-TH") : "—"}</p>
           </CardHeader>
           <CardContent className="max-h-[72vh] space-y-2 overflow-auto p-3">
@@ -147,7 +152,7 @@ export default function ParcelMapping() {
             {visibleRows.map((row, index) => {
               const key = text(row.upsert_key) || `parcel-row-${row.parcel_row_id ?? index}`;
               const active = selected && text(selected.upsert_key) === text(row.upsert_key);
-              return <button key={key} type="button" onClick={() => setSelectedKey(text(row.upsert_key))} className={`w-full rounded-2xl border p-4 text-left transition ${active ? "border-cyan-300/40 bg-cyan-400/10" : "border-white/5 bg-black/15 hover:border-white/15"}`}>
+              return <button key={key} type="button" onClick={() => setSelectedKey(text(row.upsert_key))} className={`order-list-card w-full rounded-2xl border p-4 text-left transition ${active ? "order-list-card-selected" : "border-white/5 bg-black/15 hover:border-cyan-300/30"}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-mono text-sm text-cyan-100">{text(row.phone_number) || "—"}</span><span className="text-xl" title={rawStatus(row)}>{rawStatus(row) || "—"}</span></div>
                 <p className="mt-2 text-sm text-white">{text(row.facebook_name) || "—"}</p>
                 <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-400"><span>{text(row.order_number) || "—"}</span><span>{text(row.page_name) || "—"}</span><span>COD {formatCod(row.cod_amount)}</span></div>
@@ -157,8 +162,8 @@ export default function ParcelMapping() {
         </Card>
 
         <div className="space-y-4">
-          <Card className="parcel-inspector-card border-white/10 bg-[#101116]">
-            <CardHeader className="flex flex-row items-center justify-between border-b border-white/10"><CardTitle className="text-base">PARCEL INSPECTOR</CardTitle>{selected ? <Button variant="ghost" size="icon" onClick={() => setSelectedKey("")}><X className="h-4 w-4" /></Button> : null}</CardHeader>
+          <Card className="order-detail-card border-cyan-300/15 bg-[#08070e]/95">
+            <CardHeader className="order-detail-head flex flex-row items-center justify-between border-b border-white/10"><CardTitle className="text-base text-cyan-100">PARCEL INSPECTOR</CardTitle>{selected ? <Button variant="ghost" size="icon" onClick={() => setSelectedKey("")}><X className="h-4 w-4" /></Button> : null}</CardHeader>
             <CardContent className="space-y-4 p-5">
               {!selected ? <p className="py-10 text-center text-sm text-slate-500">ค้นหาเบอร์โทรหรือเลือกแถวเพื่อดูข้อมูล</p> : <>
                 <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-mono text-lg font-semibold text-cyan-100">{text(selected.tracking_number) || "—"}</p><p className="mt-1 break-all font-mono text-xs text-slate-500">{text(selected.phone_number) || "—"}</p></div><div className="rounded-xl border border-cyan-300/20 bg-cyan-400/5 px-3 py-2 text-xl" title="สถานะจาก n8n">{rawStatus(selected) || "—"}</div></div>
