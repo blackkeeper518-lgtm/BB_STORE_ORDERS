@@ -89,12 +89,10 @@ describe("mobile exact parcel-number lookup", () => {
     expect(rows).toContainEqual(expect.objectContaining({
       tracking_number: "TH48019G56D13B",
       consignee: "สยาม จันปา",
-      chat_link_key: "page_thread_1",
     }));
     const [input] = fetchMock.mock.calls[0] as unknown as [RequestInfo | URL, RequestInit];
     const parsed = new URL(String(input));
-    expect(parsed.searchParams.get("select")).toContain("consignee");
-    expect(parsed.searchParams.get("select")).toContain("chat_link_key");
+    expect(parsed.searchParams.get("select")).toBe("tracking_number,pickup_date,consignee,phone_number,address,cod_amount");
     expect(parsed.searchParams.get("or")).toContain("address.ilike.*วัดโบสถ์*");
   });
 });

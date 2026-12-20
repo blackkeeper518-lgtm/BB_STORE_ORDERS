@@ -435,10 +435,10 @@ export async function searchMobileParcels(term: string) {
       .slice(0, 1)
       .map(row => ({ tracking_number: String(row.tracking_number).trim() }));
   }
-  const parcelFields = "tracking_number,pickup_date,consignee,recipient_name,phone_number,order_phone,address,cod_amount,delivery_status,sent_at,source_lane,order_number,facebook_tracking_status,facebook_tracking_sent_at,chat_link_key,page_id,page_name,message_id";
+  const parcelFields = "tracking_number,pickup_date,consignee,phone_number,address,cod_amount";
   const parcelOr = isPhone
-    ? `(phone_number.eq.${phone},phone_number.ilike.*${phone.slice(-9)}*,order_phone.eq.${phone},order_phone.ilike.*${phone.slice(-9)}*)`
-    : `(consignee.ilike.*${safeTerm}*,recipient_name.ilike.*${safeTerm}*,address.ilike.*${safeTerm}*,order_number.ilike.*${safeTerm}*)`;
+    ? `(phone_number.eq.${phone},phone_number.ilike.*${phone.slice(-9)}*)`
+    : `(consignee.ilike.*${safeTerm}*,address.ilike.*${safeTerm}*)`;
   const room3Promise: Promise<Array<Record<string, unknown>>> = isPhone
     ? lookupParcelByPhone(phone).then(result => {
         const data = result && typeof result === "object" && Array.isArray((result as Record<string, unknown>).data) ? (result as Record<string, unknown>).data : result;
