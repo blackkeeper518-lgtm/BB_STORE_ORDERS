@@ -46,10 +46,6 @@ function rawStatus(row: ParcelMappingRow) {
   return text(row.parcel_status_emoji);
 }
 
-function isMatched(row: ParcelMappingRow) {
-  return text(row.mapping_status).toUpperCase() === "MATCHED";
-}
-
 function formatCod(value: ParcelMappingRow["cod_amount"]) {
   const amount = Number(String(value ?? "").replace(/[^0-9.-]/g, ""));
   return Number.isFinite(amount) ? `${money.format(amount)} บาท` : "—";
@@ -81,7 +77,6 @@ export default function ParcelMapping() {
     yellow: rows.filter(row => rawStatus(row) === "🟡").length,
     red: rows.filter(row => rawStatus(row) === "🔴").length,
     sent: rows.filter(row => rawStatus(row) === "⚡SENT").length,
-    matched: rows.filter(isMatched).length,
   }), [rows]);
 
   const visibleRows = useMemo(() => {
@@ -142,7 +137,7 @@ export default function ParcelMapping() {
               <div className="rounded-xl border border-rose-300/20 bg-rose-400/[.06] p-2"><p className="text-[10px] text-rose-100">🔴</p><p className="mt-1 text-lg font-bold">{counts.red}</p></div>
               <div className="rounded-xl border border-cyan-300/20 bg-cyan-400/[.06] p-2"><p className="text-[10px] text-cyan-100">⚡SENT</p><p className="mt-1 text-lg font-bold">{counts.sent}</p></div>
             </div>
-            <p className="text-xs text-slate-500">แมปแล้ว {counts.matched} รายการ · อ่านล่าสุด {query.dataUpdatedAt ? new Date(query.dataUpdatedAt).toLocaleTimeString("th-TH") : "—"}</p>
+            <p className="text-xs text-slate-500">อ่านจาก ROGUE โดยตรง · อ่านล่าสุด {query.dataUpdatedAt ? new Date(query.dataUpdatedAt).toLocaleTimeString("th-TH") : "—"}</p>
           </CardHeader>
           <CardContent className="max-h-[72vh] space-y-2 overflow-auto p-3">
             {query.isLoading ? <p className="p-8 text-center text-sm text-slate-500">กำลังอ่านข้อมูล…</p> : null}
@@ -172,7 +167,7 @@ export default function ParcelMapping() {
             </CardContent>
           </Card>
 
-          {selected && isMatched(selected) ? <Card className="border-cyan-300/15 bg-[#0c1418]"><CardHeader className="border-b border-cyan-300/10"><CardTitle className="flex items-center gap-2 text-base text-cyan-100"><Clock3 className="h-4 w-4" />ข้อความจาก n8n</CardTitle></CardHeader><CardContent className="space-y-3 p-5">{[["facebook_tracking_message", selected.facebook_tracking_message], ["drakside_tracking_message", selected.drakside_tracking_message]].map(([label, value]) => <section key={label}><p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</p><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-white/10 bg-black/20 p-4 text-xs leading-5 text-slate-200">{text(value) || "—"}</pre></section>)}</CardContent></Card> : null}
+          {selected ? <Card className="border-cyan-300/15 bg-[#0c1418]"><CardHeader className="border-b border-cyan-300/10"><CardTitle className="flex items-center gap-2 text-base text-cyan-100"><Clock3 className="h-4 w-4" />ข้อความจาก n8n</CardTitle></CardHeader><CardContent className="space-y-3 p-5">{[["facebook_tracking_message", selected.facebook_tracking_message], ["drakside_tracking_message", selected.drakside_tracking_message]].map(([label, value]) => <section key={label}><p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</p><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-white/10 bg-black/20 p-4 text-xs leading-5 text-slate-200">{text(value) || "—"}</pre></section>)}</CardContent></Card> : null}
         </div>
       </div>
     </div>

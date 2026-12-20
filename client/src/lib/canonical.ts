@@ -1130,16 +1130,16 @@ export async function saveCloseJobCaseFields(input: { caseId: string; branch: st
 export async function readParcelMappingQueue(status: "all" | "sent" = "all", limit = 300, offset = 0) {
   const api = getSupabase("parcel");
   if (!api) fail({ message: "ยังไม่ได้ตั้งค่า Supabase ฝั่ง Server: ตรวจสอบ TRACKING/PARCEL ที่ /secret-gallery" });
-  const safeLimit = Math.max(1, Math.min(limit, 5000));
+  const safeLimit = Math.max(1, Math.min(limit, 500));
   const safeOffset = Math.max(0, Math.min(Math.trunc(offset), 100_000));
   const rogueSelect = [
-    "mapping_status", "parcel_page_id", "parcel_page_name", "upsert_key", "parcel_row_id", "tracking_number", "pickup_date", "phone_number", "cod_amount", "parcel_address",
+    "upsert_key", "parcel_row_id", "tracking_number", "pickup_date", "phone_number", "cod_amount", "parcel_address",
     "parcel_status_emoji", "facebook_tracking_status", "facebook_tracking_sent_at", "chat_link_key", "facebook_name",
     "thread_id", "time_th", "customer_id", "order_date", "order_time", "order_time_display", "page_id", "page_name",
     "order_number", "phone", "extracted_phone", "recipient_id", "source_lane", "message_id", "customer_latest_message",
     "customer_message_time_th", "page_message_time_th", "facebook_tracking_message", "drakside_tracking_message",
   ].join(",");
-  const activeData = status === "sent" ? { data: [], error: null } : (await api.from("📦PARCEL_xXx_CONTROL").select(rogueSelect).range(safeOffset, safeOffset + safeLimit - 1));
+  const activeData = status === "sent" ? { data: [], error: null } : (await api.from("🦅ROGUE_xXx_SHIPPINGz").select(rogueSelect).range(safeOffset, safeOffset + safeLimit - 1));
   if ("error" in activeData && activeData.error) fail(activeData.error);
   const sent = status === "sent"
     ? await api.from("📓DEAD_xXx_NOTE").select("*")
