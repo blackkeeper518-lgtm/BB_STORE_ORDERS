@@ -54,9 +54,9 @@ function formatCod(value: ParcelMappingRow["cod_amount"]) {
 
 function Value({ label, value }: { label: string; value: unknown }) {
   return (
-    <div className="rounded-xl border border-white/5 bg-black/15 p-3">
-      <p className="text-[10px] uppercase tracking-wider text-slate-500">{label}</p>
-      <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-200">{text(value) || "—"}</p>
+    <div className="parcel-inspector-value rounded-lg border border-white/5 bg-black/15 p-2">
+      <p className="text-[9px] uppercase tracking-wider text-slate-500">{label}</p>
+      <p className="mt-0.5 whitespace-pre-wrap break-words text-xs leading-4 text-slate-200">{text(value) || "—"}</p>
     </div>
   );
 }
@@ -161,7 +161,7 @@ export default function ParcelMapping() {
               const key = text(row.upsert_key) || `parcel-row-${row.parcel_row_id ?? index}`;
               const active = selected && text(selected.upsert_key) === text(row.upsert_key);
               return <button key={key} type="button" onClick={() => setSelectedKey(text(row.upsert_key))} className={`order-list-card w-full rounded-2xl border p-4 text-left transition ${active ? "order-list-card-selected" : "border-white/5 bg-black/15 hover:border-cyan-300/30"}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-mono text-sm text-cyan-100">{text(row.phone_number) || "—"}</span><span className="text-xl" title={rawStatus(row)}>{rawStatus(row) || "—"}</span></div>
+                <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-mono text-sm text-cyan-100">{text(row.phone_number) || "—"}</span>{rawStatus(row) === "⚡SENT" ? <span className="rounded-full border border-orange-300/30 bg-orange-400/10 px-2 py-0.5 text-[10px] font-semibold text-orange-200">🔥SENT</span> : <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-slate-300" title={rawStatus(row)}>{rawStatus(row) || "—"}</span>}</div>
                 <p className="mt-2 text-sm text-white">{text(row.facebook_name) || "—"}</p>
                 <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-400"><span>{text(row.order_number) || "—"}</span><span>{text(row.page_name) || "—"}</span><span>COD {formatCod(row.cod_amount)}</span></div>
               </button>;
@@ -172,10 +172,10 @@ export default function ParcelMapping() {
         <div className="space-y-4">
           <Card className="order-detail-card border-cyan-300/15 bg-[#08070e]/95">
             <CardHeader className="order-detail-head flex flex-row items-center justify-between border-b border-white/10"><CardTitle className="text-base text-cyan-100">PARCEL INSPECTOR</CardTitle>{selected ? <Button variant="ghost" size="icon" onClick={() => setSelectedKey("")}><X className="h-4 w-4" /></Button> : null}</CardHeader>
-            <CardContent className="space-y-4 p-5">
+            <CardContent className="parcel-inspector-compact space-y-3 p-3 sm:p-3">
               {!selected ? <p className="py-10 text-center text-sm text-slate-500">ค้นหาเบอร์โทรหรือเลือกแถวเพื่อดูข้อมูล</p> : <>
-                <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-mono text-lg font-semibold text-cyan-100">{text(selected.tracking_number) || "—"}</p><p className="mt-1 break-all font-mono text-xs text-slate-500">{text(selected.phone_number) || "—"}</p></div><div className="rounded-xl border border-cyan-300/20 bg-cyan-400/5 px-3 py-2 text-xl" title="สถานะจาก n8n">{rawStatus(selected) || "—"}</div></div>
-                <div className="grid gap-3 sm:grid-cols-2"><Value label="เบอร์โทรจาก parcels" value={selected.phone_number} /><Value label="ชื่อลูกค้า" value={selected.facebook_name} /><Value label="เพจ" value={selected.page_name} /><Value label="COD จาก parcels" value={formatCod(selected.cod_amount)} /><Value label="สถานะจาก n8n" value={selected.parcel_status_emoji} /><Value label="สถานะ Facebook" value={selected.facebook_tracking_status} /><Value label="เวลารับเข้า" value={selected.pickup_date} /><Value label="เลขออเดอร์" value={selected.order_number} /><Value label="เวลาออเดอร์" value={selected.order_time_display} /><Value label="ที่อยู่พัสดุ" value={selected.parcel_address} /></div>
+                <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-mono text-base font-semibold text-cyan-100">{text(selected.tracking_number) || "—"}</p><p className="mt-0.5 break-all font-mono text-[10px] text-slate-500">{text(selected.phone_number) || "—"}</p></div>{rawStatus(selected) === "⚡SENT" ? <span className="rounded-full border border-orange-300/30 bg-orange-400/10 px-2 py-0.5 text-[10px] font-semibold text-orange-200">🔥SENT</span> : <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-slate-300">{rawStatus(selected) || "—"}</span>}</div>
+                <div className="grid gap-2 sm:grid-cols-3"><Value label="เบอร์โทรจาก parcels" value={selected.phone_number} /><Value label="ชื่อลูกค้า" value={selected.facebook_name} /><Value label="เพจ" value={selected.page_name} /><Value label="COD จาก parcels" value={formatCod(selected.cod_amount)} /><Value label="สถานะจาก n8n" value={selected.parcel_status_emoji} /><Value label="สถานะ Facebook" value={selected.facebook_tracking_status} /><Value label="เวลารับเข้า" value={selected.pickup_date} /><Value label="เลขออเดอร์" value={selected.order_number} /><Value label="เวลาออเดอร์" value={selected.order_time_display} /><Value label="ที่อยู่พัสดุ" value={selected.parcel_address} /></div>
                 <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => void copyValue(selected.tracking_number, `tracking:${text(selected.tracking_number)}`)} disabled={!text(selected.tracking_number)} className="border-cyan-300/20 bg-cyan-400/5 text-cyan-100">{copied === `tracking:${text(selected.tracking_number)}` ? <Check className="mr-2 h-4 w-4" /> : <Clipboard className="mr-2 h-4 w-4" />}คัดลอกเลข</Button><Button variant="ghost" onClick={() => window.open(flashTrackingUrl, "_blank", "noopener,noreferrer")} className="text-slate-200/80"><ExternalLink className="mr-2 h-4 w-4" />เปิด FLASH</Button></div>
               </>}
             </CardContent>
