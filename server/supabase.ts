@@ -60,7 +60,7 @@ const PROJECT_TABLES: Record<SupabaseProject, ReadonlySet<string>> = {
     "thailand_address_master", "🌀SINGULARITY_xXx_EXCHANGE", "🌌MULTIVERSE_xXx_NEXUS",
     "🌍GALACTIC_GATEWAY_TOKEN", "🌟GENESIS_xXx_HISTORY", "💀THANATOS_xXx_DEATH_NOTE",
     "🔸PARADOX_xXx_EXCHANGE", "🗝️HERMES_ARCHIVE", "🛒product_master",
-    "🛰️PIONEER_xXx_CAPSULE", "🪐ANDROMEDA_xXx_SENT", "🧿BB_xXx_ORDERCONTROL", "product_map_master",
+    "🛰️PIONEER_xXx_CAPSULE", "🪐ANDROMEDA_xXx_SENT", "🧿BB_xXx_ORDERCONTROL", "product_map_master", "🌑ECLIPSE_xXx_PROTOCOL",
     "canonical_orders", "canonical_order_items", "stock_auto_deduction_state", "stock_auto_deduction_ledger", "🌓VAGABOND_xXx_DISMISS", "📓DEAD_xXx_NOTE",
     "🦅ROGUE_xXx_SHIPPINGz", "parcels", "stock_best_sellers_live",
   ]),
@@ -708,6 +708,54 @@ export async function fetchChatOrderInboxCurrent(credentials?: ChatSupabaseCrede
     if (rows.length < pageSize) return allRows;
   }
   throw new Error("chat_order_inbox_current exceeded the 10,000 row server cap");
+}
+const ECLIPSE_ORDER_INBOX_TABLE = "🌑ECLIPSE_xXx_PROTOCOL";
+const ECLIPSE_ORDER_INBOX_SELECT = [
+  "page_id", "page_name", "thread_id", "chat_link_key", "customer_id",
+  "customer_name", "recipient_id", "facebook_name", "upsert_key", "dedupe_key",
+  "time", "occurred_at", "message_time_display", "page_message_text", "original",
+  "order_number", "order_time", "order_time_display", "cod_amount", "phone",
+].join(",");
+export async function fetchMobileEclipseOrderInbox() {
+  const query = new URLSearchParams({
+    select: ECLIPSE_ORDER_INBOX_SELECT,
+    order: "order_time.desc.nullslast",
+    limit: "1000",
+  });
+  const rows = await supabaseGet<Array<Record<string, unknown>>>(
+    `${encodeURIComponent(ECLIPSE_ORDER_INBOX_TABLE)}?${query.toString()}`,
+    "main",
+    undefined,
+    { timeoutMs: 15_000, attempts: 1 },
+  );
+  if (!Array.isArray(rows)) throw new Error(`${ECLIPSE_ORDER_INBOX_TABLE} response is not an array`);
+  return rows.map(row => {
+    const orderNumber = String(row.order_number ?? "").trim();
+    const threadId = String(row.thread_id ?? row.threadId ?? "").trim();
+    const upsertKey = String(row.upsert_key ?? row.dedupe_key ?? "").trim();
+    const eventTime = row.order_time ?? row.time ?? row.occurred_at ?? null;
+    return {
+      order_inbox_id: upsertKey || String(row.chat_link_key ?? "").trim(),
+      dedupe_key: upsertKey || String(row.dedupe_key ?? "").trim(),
+      order_number: orderNumber || null,
+      order_number_display: orderNumber || null,
+      page_id: row.page_id ?? null,
+      thread_id: threadId || null,
+      chat_link_key: row.chat_link_key ?? null,
+      page_name: row.page_name ?? null,
+      facebook_name: row.facebook_name ?? row.customer_name ?? null,
+      customer_id: row.customer_id ?? null,
+      recipient_id: row.recipient_id ?? row.customer_id ?? null,
+      phone: row.phone ?? null,
+      preview: String(row.page_message_text ?? row.original ?? "").trim() || orderNumber,
+      order_time: row.order_time ?? eventTime,
+      order_time_display: row.order_time_display ?? row.message_time_display ?? null,
+      occurred_at: eventTime,
+      cod_amount: row.cod_amount ?? null,
+      is_open: true,
+      is_archived: false,
+    };
+  });
 }
 function universalRoomSearchFilter(term: string, textColumns: string[], phoneColumns: string[]) {
   const raw = String(term ?? "").normalize("NFC").trim();

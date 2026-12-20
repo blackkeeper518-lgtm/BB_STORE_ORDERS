@@ -128,6 +128,36 @@ export function countMobileCurrentOrders(
   return orderKeys.size;
 }
 
+/** Filter ECLIPSE's order-event rows by distinct order number, not chat room. */
+export function filterMobileEclipseOrderRows(
+  rows: MobileCurrentInboxRow[],
+  pageFilter = "all",
+  search = "",
+  now = new Date(),
+): MobileCurrentInboxRow[] {
+  const query = search.trim().toLowerCase();
+  const digits = search.replace(/\D/g, "");
+  const normalizedQueryPhone = normalizeCurrentInboxPhone(search);
+  const unique = new Map<string, MobileCurrentInboxRow>();
+  for (const row of rows) {
+    if (!currentInboxChatLinkKey(row) || truthy(row.is_archived) || !hasCurrentOrderNumber(row)) continue;
+    if (pageFilter !== "all" && text(row.page_id) !== pageFilter) continue;
+    if (!currentBusinessDayMatch(row, now)) continue;
+    if (query) {
+      const searchable = [row.page_name, row.facebook_name, row.preview, row.order_number, row.order_number_display,
+        row.phone, row.tracking_number, row.drakside_tracking_message, row.facebook_tracking_message]
+        .map(text).join(" ").toLowerCase();
+      const phone = normalizeCurrentInboxPhone(row.phone);
+      const phoneMatch = phone !== null && (normalizedQueryPhone === phone || (digits.length >= 4 && phone.includes(digits)));
+      if (!searchable.includes(query) && !phoneMatch) continue;
+    }
+    const orderNumber = text(row.order_number || row.order_number_display);
+    const key = `${text(row.page_id)}:${orderNumber}`;
+    if (!unique.has(key)) unique.set(key, row);
+  }
+  return Array.from(unique.values()).sort((a, b) => currentRoomSortTime(b) - currentRoomSortTime(a));
+}
+
 /** Filter the one-row-per-chat_link_key current table; alerts and CHAT_HUB are not inputs. */
 export function filterMobileCurrentInboxRows(
   rows: MobileCurrentInboxRow[],

@@ -4,6 +4,7 @@ import {
   countMobilePendingTracking,
   currentInboxChatLinkKey,
   currentInboxRoomIdentity,
+  filterMobileEclipseOrderRows,
   filterMobileCurrentInboxRows,
   hasCurrentOrderSignal,
   hasCurrentTrackingSignal,
@@ -81,5 +82,14 @@ describe("mobile current order/tracking source", () => {
     expect(countMobileCurrentOrders(rows, "all", "", now)).toBe(2);
     expect(countMobilePendingTracking(rows)).toBe(1);
     expect(isCurrentTrackingSent({ facebook_tracking_message: "📌📣 แจ้งเลขพัสดุ" })).toBe(true);
+  });
+
+  it("lists distinct ECLIPSE orders even when multiple orders share one chat room", () => {
+    const rows = [
+      { order_inbox_id: "1", chat_link_key: "p1_t_1", page_id: "p1", thread_id: "t_1", order_number: "ORD-A", order_time_display: "13/12/2569 10:00" },
+      { order_inbox_id: "2", chat_link_key: "p1_t_1", page_id: "p1", thread_id: "t_1", order_number: "ORD-B", order_time_display: "13/12/2569 10:05" },
+      { order_inbox_id: "3", chat_link_key: "p1_t_1", page_id: "p1", thread_id: "t_1", order_number: "ORD-B", order_time_display: "13/12/2569 10:05" },
+    ];
+    expect(filterMobileEclipseOrderRows(rows, "all", "", now).map(row => row.order_number)).toEqual(["ORD-B", "ORD-A"]);
   });
 });
