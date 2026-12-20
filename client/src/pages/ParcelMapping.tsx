@@ -55,7 +55,9 @@ type ParcelMappingRow = {
   drakside_tracking_message?: string | null;
   facebook_tracking_status?: string | null;
   parcel_status_emoji?: string | null;
-  mapping_status?: "MATCHED" | "UNMATCHED" | string | null;
+  mapping_status?: "MATCHED" | "PAGE_NOT_CONNECTED" | string | null;
+  parcel_page_id?: string | null;
+  parcel_page_name?: string | null;
   customer_message_time_th?: string | null;
   customer_latest_message?: string | null;
   page_latest_message?: string | null;
@@ -202,7 +204,7 @@ export default function ParcelMapping() {
     [rows],
   );
   const unmatchedCount = useMemo(
-    () => rows.filter(row => clean(row.mapping_status).toUpperCase() === "UNMATCHED").length,
+    () => rows.filter(row => clean(row.mapping_status).toUpperCase() === "PAGE_NOT_CONNECTED").length,
     [rows],
   );
   const visibleRows = useMemo(() => {
@@ -211,7 +213,7 @@ export default function ParcelMapping() {
       const statusMatches = filter === "all" || rowStatus(row) === filter;
       const mappingMatches = mappingFilter === "all"
         || (mappingFilter === "matched" && clean(row.mapping_status).toUpperCase() === "MATCHED")
-        || (mappingFilter === "unmatched" && clean(row.mapping_status).toUpperCase() === "UNMATCHED");
+        || (mappingFilter === "unmatched" && clean(row.mapping_status).toUpperCase() === "PAGE_NOT_CONNECTED");
       const haystack = [
         row.message_id,
         row.recipient_id,
@@ -225,6 +227,8 @@ export default function ParcelMapping() {
         row.matched_phone,
         row.order_number,
         row.page_name,
+        row.parcel_page_name,
+        row.parcel_page_id,
       ]
         .map(clean)
         .join(" ")
@@ -379,7 +383,7 @@ export default function ParcelMapping() {
             onClick={() => { setMappingFilter("unmatched"); setFilter("all"); }}
             className={`rounded-xl border border-rose-300/30 bg-rose-300/[.08] p-2.5 text-left text-rose-100 shadow-[inset_0_1px_0_rgba(255,255,255,.07)] transition hover:-translate-y-0.5 hover:brightness-125 ${mappingFilter === "unmatched" ? "ring-2 ring-rose-200/80" : ""}`}
           >
-            <p className="flex items-center gap-1.5 text-xs font-semibold"><span>⚠️</span> ยังไม่แมป</p>
+            <p className="flex items-center gap-1.5 text-xs font-semibold"><span>🔌</span> ยังไม่เสียบเพจ</p>
             <p className="mt-1.5 text-2xl font-black tabular-nums sm:text-3xl">{unmatchedCount.toLocaleString("th-TH")}</p>
           </button>
         </div>
@@ -509,8 +513,8 @@ export default function ParcelMapping() {
                       <Badge variant="outline" className={meta.className}>
                         {isSent(row) ? "⚡SENT" : `${meta.icon} ${meta.label}`}
                       </Badge>
-                      <span className={`rounded-md border px-1.5 py-0.5 text-[8px] tracking-[.12em] ${clean(row.mapping_status).toUpperCase() === "UNMATCHED" ? "border-rose-300/25 bg-rose-300/[.08] text-rose-200" : "border-emerald-300/20 bg-emerald-300/[.06] text-emerald-200"}`}>
-                        {clean(row.mapping_status).toUpperCase() === "UNMATCHED" ? "⚠️ UNMATCHED" : "✅ MATCHED"}
+                      <span className={`rounded-md border px-1.5 py-0.5 text-[8px] tracking-[.12em] ${clean(row.mapping_status).toUpperCase() === "PAGE_NOT_CONNECTED" ? "border-amber-300/25 bg-amber-300/[.08] text-amber-200" : "border-emerald-300/20 bg-emerald-300/[.06] text-emerald-200"}`}>
+                        {clean(row.mapping_status).toUpperCase() === "PAGE_NOT_CONNECTED" ? "🔌 PAGE NOT CONNECTED" : "✅ MATCHED"}
                       </span>
                       {isSent(row) ? <span className="font-mono text-[8px] tracking-[.12em] text-fuchsia-200/65">STATUS · PARCEL_STATUS_EMOJI</span> : null}
                     </div>
@@ -526,8 +530,8 @@ export default function ParcelMapping() {
                     <p className="text-white/60 sm:col-span-2">
                       🧾{" "}
                       {clean(row.order_number_display || row.order_number) ||
-                        "ไม่พบเลขออเดอร์"}{" "}
-                      · {clean(row.page_name) || "ไม่ระบุเพจ"}
+                        "ยังไม่มีออเดอร์คู่"}
+                      · {clean(row.page_name || row.parcel_page_name) || "ไม่ระบุเพจ"}
                     </p>
                     <p className="text-white/55 sm:col-span-2">
                       🏠 {clean(row.parcel_address || row.address_display_packer) || "ไม่ระบุที่อยู่"}

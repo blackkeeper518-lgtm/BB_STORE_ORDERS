@@ -1145,7 +1145,7 @@ export async function fetchParcelMappingQueue(input: { status: "all" | "sent"; l
   const activeView = encodeURIComponent("📦PARCEL_xXx_CONTROL");
   const sentView = encodeURIComponent("📓DEAD_xXx_NOTE");
   const rogueSelect = [
-    "mapping_status", "upsert_key", "parcel_row_id", "tracking_number", "pickup_date", "phone_number", "cod_amount", "parcel_address",
+    "mapping_status", "parcel_page_id", "parcel_page_name", "upsert_key", "parcel_row_id", "tracking_number", "pickup_date", "phone_number", "cod_amount", "parcel_address",
     "parcel_status_emoji", "facebook_tracking_status", "facebook_tracking_sent_at", "chat_link_key", "facebook_name",
     "thread_id", "time_th", "customer_id", "order_date", "order_time", "order_time_display", "page_id", "page_name",
     "order_number", "phone", "extracted_phone", "recipient_id", "source_lane", "message_id", "customer_latest_message",

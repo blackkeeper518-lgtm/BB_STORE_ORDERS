@@ -16,9 +16,11 @@ select
   p.parcel_status_emoji,
   p.facebook_tracking_status,
   p.facebook_tracking_sent_at,
+  p.page_id as parcel_page_id,
+  p.page_name as parcel_page_name,
 
   case
-    when r.upsert_key is null then 'UNMATCHED'
+    when r.upsert_key is null then 'PAGE_NOT_CONNECTED'
     else 'MATCHED'
   end as mapping_status,
 
