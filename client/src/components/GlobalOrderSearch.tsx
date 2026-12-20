@@ -35,16 +35,7 @@ function telegramEvidence(row: SearchRow) {
 
 function roomCopyText(room: "room1" | "room2" | "room3", row: SearchRow) {
   const phone = valueOf(row, "phone", "phone_number", "extracted_phone");
-  if (room === "room1") return [
-    valueOf(row, "order_number_display", "order_number", "upsert_key"),
-    valueOf(row, "order_time_display", "order_time"),
-    valueOf(row, "cod_amount"),
-    valueOf(row, "customer_name", "facebook_name", "consignee", "recipient_name"),
-    phone,
-    valueOf(row, "final_address_for_bill", "address_display_packer", "parcel_address"),
-    valueOf(row, "final_display_for_packer", "manus_for_packer", "product_display"),
-    valueOf(row, "shipping_company", "carrier", "route_value"),
-  ].filter(Boolean).join("\n");
+  if (room === "room1") return valueOf(row, "telegram_copy_text");
   if (room === "room2") return [
     valueOf(row, "page_name"),
     valueOf(row, "customer_name", "facebook_name", "consignee", "recipient_name"),
