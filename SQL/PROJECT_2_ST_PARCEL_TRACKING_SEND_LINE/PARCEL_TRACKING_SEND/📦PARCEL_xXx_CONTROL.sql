@@ -1,57 +1,72 @@
 -- ============================================================================
 -- 📦PARCEL_xXx_CONTROL
 -- ROOM 3 · Parcel Control Center
--- parcels เป็นฐานหลัก จึงเห็นเลขที่ยังไม่แมปกับออเดอร์ได้จริง
+-- โต๊ะหลักเป็นฐาน: ออเดอร์ไม่หาย แม้ยังไม่มีเลขพัสดุมาแมป
+-- ROGUE เป็นผลจับคู่ Parcel ที่ผ่าน logic tracking แล้ว
 -- ============================================================================
 
 create or replace view public."📦PARCEL_xXx_CONTROL"
 with (security_invoker = on) as
 select
-  p.id as parcel_row_id,
-  p.tracking_number,
-  p.pickup_date,
-  p.phone_number,
-  p.cod_amount,
-  p.address as parcel_address,
-  p.parcel_status_emoji,
-  p.facebook_tracking_status,
-  p.facebook_tracking_sent_at,
-  p.page_id as parcel_page_id,
-  p.page_name as parcel_page_name,
+  -- --------------------------------------------------------------------------
+  -- ORDER / MAIN TABLE: ต้องแสดงครบทั้งรายการที่มีและยังไม่มี Parcel
+  -- --------------------------------------------------------------------------
+  h.upsert_key,
+  h.chat_link_key,
+  h.facebook_name,
+  h."threadId" as thread_id,
+  h.time_th,
+  h.customer_id,
+  h.order_date,
+  h.order_time,
+  h.order_time_display,
+  h.page_id,
+  h.page_name,
+  h.order_number,
+  h.phone,
+  h.extracted_phone,
+  h.recipient_id,
+  h.source_lane,
+  h.message_id,
+  h.page_message_time_th,
+  h.facebook_tracking_message,
+  h.drakside_tracking_message,
 
+  -- --------------------------------------------------------------------------
+  -- MATCH RESULT: มาจาก ROGUE เมื่อมี Parcel คู่เท่านั้น
+  -- --------------------------------------------------------------------------
   case
-    when r.upsert_key is null then 'PAGE_NOT_CONNECTED'
+    when r.upsert_key is null then 'NOT_MAPPED'
     else 'MATCHED'
   end as mapping_status,
 
-  r.upsert_key,
-  r.chat_link_key,
-  r.facebook_name,
-  r.thread_id,
-  r.time_th,
-  r.customer_id,
-  r.order_date,
-  r.order_time,
-  r.order_time_display,
-  r.page_id,
-  r.page_name,
-  r.order_number,
-  r.phone,
-  r.extracted_phone,
-  r.recipient_id,
-  r.source_lane,
-  r.message_id,
-  r.customer_latest_message,
-  r.customer_message_time_th,
-  r.page_message_time_th,
-  r.facebook_tracking_message,
-  r.drakside_tracking_message
+  r.parcel_row_id,
+  r.tracking_number,
+  r.pickup_date,
+  r.phone_number,
+  r.cod_amount,
+  r.parcel_address,
+  r.parcel_status_emoji,
+  r.facebook_tracking_status,
+  r.facebook_tracking_sent_at,
 
-from public.parcels p
+  -- คงชื่อคอลัมน์ให้หน้าเว็บอ่านได้เหมือนเดิม
+  h.page_id as parcel_page_id,
+  h.page_name as parcel_page_name,
+
+  r.customer_latest_message,
+  r.customer_message_time_th
+
+from public."🌑ECLIPSE_xXx_PROTOCOL" h
+
 left join lateral (
   select r.*
   from public."🦅ROGUE_xXx_SHIPPINGz" r
-  where r.tracking_number = p.tracking_number
-  order by r.parcel_row_id desc nulls last, r.upsert_key desc
+  where r.upsert_key = h.upsert_key
+  order by r.parcel_row_id desc nulls last
   limit 1
-) r on true;
+) r on true
+
+where
+  h.upsert_key is not null
+  and btrim(h.upsert_key) <> '';
