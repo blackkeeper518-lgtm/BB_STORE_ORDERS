@@ -123,19 +123,20 @@ export default function ParcelMapping() {
       </header>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(320px,0.8fr)_minmax(0,1.2fr)]">
-        <Card className="border-white/10 bg-[#101116]">
+        <Card className="parcel-control-card border-white/10 bg-[#101116]">
           <CardHeader className="space-y-3 border-b border-white/10">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-base"><PackageSearch className="h-4 w-4 text-cyan-300" />PARCEL CONTROL</CardTitle>
               <span className="text-xs text-slate-500">{visibleRows.length} / {rows.length} รายการ</span>
             </div>
             <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" /><Input autoFocus value={search} onChange={event => setSearch(event.target.value)} placeholder="ค้นหาเบอร์โทรลูกค้า" className="border-cyan-300/20 bg-black/20 pl-9 text-white placeholder:text-slate-600" />{search ? <button type="button" onClick={() => setSearch("")} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-white/40 hover:bg-white/10 hover:text-white" aria-label="ล้างการค้นหา"><X className="h-4 w-4" /></button> : null}</div>
+            <div className="parcel-card-traces" aria-hidden="true"><span /><span /></div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-              <div className="rounded-xl border border-white/10 bg-black/15 p-2"><p className="text-[10px] text-slate-500">ทั้งหมด</p><p className="mt-1 text-lg font-bold">{counts.all}</p></div>
-              <div className="rounded-xl border border-emerald-300/20 bg-emerald-400/[.06] p-2"><p className="text-[10px] text-emerald-100">🟢</p><p className="mt-1 text-lg font-bold">{counts.green}</p></div>
-              <div className="rounded-xl border border-amber-300/20 bg-amber-400/[.06] p-2"><p className="text-[10px] text-amber-100">🟡</p><p className="mt-1 text-lg font-bold">{counts.yellow}</p></div>
-              <div className="rounded-xl border border-rose-300/20 bg-rose-400/[.06] p-2"><p className="text-[10px] text-rose-100">🔴</p><p className="mt-1 text-lg font-bold">{counts.red}</p></div>
-              <div className="rounded-xl border border-cyan-300/20 bg-cyan-400/[.06] p-2"><p className="text-[10px] text-cyan-100">⚡SENT</p><p className="mt-1 text-lg font-bold">{counts.sent}</p></div>
+              <div className="parcel-kpi parcel-kpi-all"><p>ทั้งหมด</p><strong>{counts.all}</strong></div>
+              <div className="parcel-kpi parcel-kpi-green"><p>🟢</p><strong>{counts.green}</strong></div>
+              <div className="parcel-kpi parcel-kpi-yellow"><p>🟡</p><strong>{counts.yellow}</strong></div>
+              <div className="parcel-kpi parcel-kpi-red"><p>🔴</p><strong>{counts.red}</strong></div>
+              <div className="parcel-kpi parcel-kpi-sent"><p>⚡SENT</p><strong>{counts.sent}</strong></div>
             </div>
             <p className="text-xs text-slate-500">อ่านจาก ROGUE โดยตรง · อ่านล่าสุด {query.dataUpdatedAt ? new Date(query.dataUpdatedAt).toLocaleTimeString("th-TH") : "—"}</p>
           </CardHeader>
@@ -156,7 +157,7 @@ export default function ParcelMapping() {
         </Card>
 
         <div className="space-y-4">
-          <Card className="border-white/10 bg-[#101116]">
+          <Card className="parcel-inspector-card border-white/10 bg-[#101116]">
             <CardHeader className="flex flex-row items-center justify-between border-b border-white/10"><CardTitle className="text-base">PARCEL INSPECTOR</CardTitle>{selected ? <Button variant="ghost" size="icon" onClick={() => setSelectedKey("")}><X className="h-4 w-4" /></Button> : null}</CardHeader>
             <CardContent className="space-y-4 p-5">
               {!selected ? <p className="py-10 text-center text-sm text-slate-500">ค้นหาเบอร์โทรหรือเลือกแถวเพื่อดูข้อมูล</p> : <>
