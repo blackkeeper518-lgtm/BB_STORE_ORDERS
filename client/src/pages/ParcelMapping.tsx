@@ -55,6 +55,7 @@ type ParcelMappingRow = {
   drakside_tracking_message?: string | null;
   facebook_tracking_status?: string | null;
   parcel_status_emoji?: string | null;
+  mapping_status?: "MATCHED" | "UNMATCHED" | string | null;
   customer_message_time_th?: string | null;
   customer_latest_message?: string | null;
   page_latest_message?: string | null;
@@ -132,12 +133,12 @@ function statusMeta(status: QueueFilter) {
       className: "border-white/15 bg-white/[0.04] text-white",
     },
     ready: {
-      label: "พร้อมส่ง",
+      label: "ไม่เกิน 24 ชม.",
       icon: "🟢",
       className: "border-cyan-300/30 bg-cyan-300/[0.08] text-cyan-100",
     },
     over24: {
-      label: "เกิน 24 ชม.",
+      label: "24–48 ชม.",
       icon: "🟡",
       className: "border-amber-300/30 bg-amber-300/[0.08] text-amber-100",
     },
@@ -155,6 +156,7 @@ function statusMeta(status: QueueFilter) {
 }
 export default function ParcelMapping() {
   const [filter, setFilter] = useState<QueueFilter>("all");
+  const [mappingFilter, setMappingFilter] = useState<"all" | "matched" | "unmatched">("all");
   const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
   const [selected, setSelected] = useState<ParcelMappingRow | null>(null);
   const [copied, setCopied] = useState("");
@@ -195,10 +197,21 @@ export default function ParcelMapping() {
   const sentPeopleCount = useMemo(() => {
     return rows.filter(isSent).length;
   }, [rows]);
+  const matchedCount = useMemo(
+    () => rows.filter(row => clean(row.mapping_status).toUpperCase() === "MATCHED").length,
+    [rows],
+  );
+  const unmatchedCount = useMemo(
+    () => rows.filter(row => clean(row.mapping_status).toUpperCase() === "UNMATCHED").length,
+    [rows],
+  );
   const visibleRows = useMemo(() => {
     const term = search.trim().toLowerCase();
     return rows.filter(row => {
       const statusMatches = filter === "all" || rowStatus(row) === filter;
+      const mappingMatches = mappingFilter === "all"
+        || (mappingFilter === "matched" && clean(row.mapping_status).toUpperCase() === "MATCHED")
+        || (mappingFilter === "unmatched" && clean(row.mapping_status).toUpperCase() === "UNMATCHED");
       const haystack = [
         row.message_id,
         row.recipient_id,
@@ -216,9 +229,9 @@ export default function ParcelMapping() {
         .map(clean)
         .join(" ")
         .toLowerCase();
-      return statusMatches && (!term || haystack.includes(term));
+      return statusMatches && mappingMatches && (!term || haystack.includes(term));
     });
-  }, [filter, rows, search]);
+  }, [filter, mappingFilter, rows, search]);
   const counts = useMemo(
     () =>
       Object.fromEntries(
@@ -322,8 +335,8 @@ export default function ParcelMapping() {
               ห้องควบคุมเลขพัสดุ
             </h1>
             <p className="mt-1 max-w-3xl text-xs leading-5 text-fuchsia-100/60">
-              ดึงจากสายส่งเลขเดิม แสดงข้อมูลจับคู่และตัวอย่างข้อความ โดยไม่ยิง
-              Messenger ซ้ำกับ workflow หลัก
+              ศูนย์กลางเลขพัสดุจาก parcels แสดงรายการแมปแล้วและยังไม่แมปตรงจากโต๊ะ
+              โดยไม่ยิง Messenger ซ้ำกับ workflow หลัก
             </p>
           </div>
           <div className="bb-clock-panel rounded-xl border border-cyan-200/30 bg-slate-950/55 px-3 py-2 text-[11px] text-cyan-50 shadow-[0_0_18px_rgba(34,211,238,.10)] backdrop-blur-md">
@@ -334,7 +347,7 @@ export default function ParcelMapping() {
         <div className="signal-ticker relative mt-4">
           <span>ชื่อ // เบอร์ // ที่อยู่ // ยอด COD // order_time_display // จับคู่กับออเดอร์ // ส่งเลขกลับลูกค้าอัตโนมัติ //</span>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-7">
           {filters.map(item => {
             const meta = statusMeta(item);
             return (
@@ -353,6 +366,22 @@ export default function ParcelMapping() {
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => { setMappingFilter("matched"); setFilter("all"); }}
+            className={`rounded-xl border border-emerald-300/30 bg-emerald-300/[.08] p-2.5 text-left text-emerald-100 shadow-[inset_0_1px_0_rgba(255,255,255,.07)] transition hover:-translate-y-0.5 hover:brightness-125 ${mappingFilter === "matched" ? "ring-2 ring-emerald-200/80" : ""}`}
+          >
+            <p className="flex items-center gap-1.5 text-xs font-semibold"><span>✅</span> แมปแล้ว</p>
+            <p className="mt-1.5 text-2xl font-black tabular-nums sm:text-3xl">{matchedCount.toLocaleString("th-TH")}</p>
+          </button>
+          <button
+            type="button"
+            onClick={() => { setMappingFilter("unmatched"); setFilter("all"); }}
+            className={`rounded-xl border border-rose-300/30 bg-rose-300/[.08] p-2.5 text-left text-rose-100 shadow-[inset_0_1px_0_rgba(255,255,255,.07)] transition hover:-translate-y-0.5 hover:brightness-125 ${mappingFilter === "unmatched" ? "ring-2 ring-rose-200/80" : ""}`}
+          >
+            <p className="flex items-center gap-1.5 text-xs font-semibold"><span>⚠️</span> ยังไม่แมป</p>
+            <p className="mt-1.5 text-2xl font-black tabular-nums sm:text-3xl">{unmatchedCount.toLocaleString("th-TH")}</p>
+          </button>
         </div>
       </header>
 
@@ -387,13 +416,21 @@ export default function ParcelMapping() {
             />
             รีเฟรชคิว
           </Button>
+          <Button
+            onClick={() => setSendGateOpen(true)}
+            variant="outline"
+            className="border-emerald-200/35 bg-emerald-950/20 text-emerald-50 shadow-[0_0_14px_rgba(16,185,129,.10)] hover:bg-emerald-900/35"
+          >
+            <MessageCircle className="mr-2 h-4 w-4" />
+            เปิดห้องแชทตามคิว ({sendGateRows.length})
+          </Button>
         </div>
         <div className="flex w-full max-w-md items-center gap-2 rounded-xl border border-cyan-200/30 bg-slate-950/70 px-3 shadow-[inset_0_0_18px_rgba(34,211,238,.06),0_0_20px_rgba(34,211,238,.08)] backdrop-blur-md focus-within:border-cyan-200/65 focus-within:shadow-[0_0_18px_rgba(34,211,238,.16)]">
           <Search className="h-4 w-4 shrink-0 text-cyan-200 drop-shadow-[0_0_7px_rgba(34,211,238,.8)]" />
           <input
             value={search}
             onChange={event => setSearch(event.target.value)}
-            placeholder="ค้นในคิว: เลข / ชื่อ / เบอร์ / ออเดอร์"
+            placeholder="ค้นเลขพัสดุ / เลขออเดอร์ / เบอร์ / ชื่อลูกค้า / ห้องแชท"
             className="w-full bg-transparent py-3 text-sm text-white outline-none placeholder:text-slate-300/65"
           />
           {search ? (
@@ -403,21 +440,6 @@ export default function ParcelMapping() {
           ) : null}
         </div>
       </div>
-
-      <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {orbitLanes.map(lane => {
-          const meta = orbitMeta(lane);
-          const laneCount = rows.filter(row => orbitLane(row) === lane).length;
-          return (
-            <button key={lane} type="button" onClick={() => lane === "send" ? setSendGateOpen(true) : setFilter(lane === "sent" ? "sent" : lane === "expired" ? "over24" : "all")} className={`group rounded-2xl border p-4 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.08)] transition duration-200 hover:-translate-y-1 hover:brightness-125 hover:shadow-[0_0_28px_rgba(77,218,255,.20)] ${meta.color}`}>
-              <div className="flex items-start justify-between gap-2"><span className="text-xl drop-shadow-[0_0_9px_rgba(255,255,255,.45)]">{meta.icon}</span><span className="font-mono text-3xl font-black tabular-nums drop-shadow-[0_0_10px_rgba(255,255,255,.24)]">{laneCount}</span></div>
-              <p className="mt-3 text-[11px] font-extrabold tracking-[.14em]">{meta.label}</p>
-              <p className="mt-1 text-xs opacity-90">{meta.sub}</p>
-              <div className="mt-3 h-1 overflow-hidden rounded-full bg-white/15"><span className="block h-full w-2/3 rounded-full bg-current opacity-90 transition group-hover:w-full" /></div>
-            </button>
-          );
-        })}
-      </section>
 
       {sendGateOpen ? <div className="fixed inset-0 z-[80] bg-[#03040b]/70 backdrop-blur-sm" onClick={() => setSendGateOpen(false)}>
         <aside className="absolute right-0 top-0 flex h-full w-full max-w-xl flex-col border-l border-emerald-300/25 bg-[#09131a]/[.98] shadow-[-18px_0_60px_rgba(16,185,129,.18)]" onClick={event => event.stopPropagation()}>
@@ -468,6 +490,7 @@ export default function ParcelMapping() {
               return (
                 <article
                   key={key}
+                  onClick={() => setSelected(row)}
                   className="trace-row rounded-2xl border border-cyan-200/20 bg-[linear-gradient(125deg,rgba(8,47,73,.30),rgba(15,23,42,.62)_50%,rgba(76,29,149,.16))] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,.055)] transition duration-200 hover:border-cyan-200/50 hover:shadow-[0_0_22px_rgba(34,211,238,.12)]"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -486,6 +509,9 @@ export default function ParcelMapping() {
                       <Badge variant="outline" className={meta.className}>
                         {isSent(row) ? "⚡SENT" : `${meta.icon} ${meta.label}`}
                       </Badge>
+                      <span className={`rounded-md border px-1.5 py-0.5 text-[8px] tracking-[.12em] ${clean(row.mapping_status).toUpperCase() === "UNMATCHED" ? "border-rose-300/25 bg-rose-300/[.08] text-rose-200" : "border-emerald-300/20 bg-emerald-300/[.06] text-emerald-200"}`}>
+                        {clean(row.mapping_status).toUpperCase() === "UNMATCHED" ? "⚠️ UNMATCHED" : "✅ MATCHED"}
+                      </span>
                       {isSent(row) ? <span className="font-mono text-[8px] tracking-[.12em] text-fuchsia-200/65">STATUS · PARCEL_STATUS_EMOJI</span> : null}
                     </div>
                   </div>

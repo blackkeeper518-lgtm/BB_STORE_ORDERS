@@ -65,12 +65,12 @@ const PROJECT_TABLES: Record<SupabaseProject, ReadonlySet<string>> = {
     "🦅ROGUE_xXx_SHIPPINGz", "parcels", "stock_best_sellers_live",
   ]),
   tracking: new Set([
-    "parcels", "thailand_address_master", "⛩️VOID_xXx_GATEWAYz", "📓DEAD_xXx_NOTE",
+    "parcels", "thailand_address_master", "⛩️VOID_xXx_GATEWAYz", "📓DEAD_xXx_NOTE", "📦PARCEL_xXx_CONTROL",
     "🔮SHADOW_xXx_RECALL", "🛒product_master", "🦅ROGUE_xXx_SHIPPINGz",
     "🧿BB_xXx_ORDERCONTROL", "sales_script_cards", "page_tokens_vault",
   ]),
   parcel: new Set([
-    "parcels", "thailand_address_master", "⛩️VOID_xXx_GATEWAYz", "📓DEAD_xXx_NOTE",
+    "parcels", "thailand_address_master", "⛩️VOID_xXx_GATEWAYz", "📓DEAD_xXx_NOTE", "📦PARCEL_xXx_CONTROL",
     "🔮SHADOW_xXx_RECALL", "🛒product_master", "🦅ROGUE_xXx_SHIPPINGz",
     "🧿BB_xXx_ORDERCONTROL", "sales_script_cards", "page_tokens_vault",
   ]),
@@ -1142,15 +1142,14 @@ export async function recordOutgoingChatMessage(input: { portalKey?: string; cha
 export async function fetchParcelMappingQueue(input: { status: "all" | "sent"; limit: number; offset?: number }) {
   // These are the exact PostgreSQL relation names; the emoji is part of each identifier.
   // n8n owns the pipeline mutations. This room only reads the queue and history.
-  const activeView = encodeURIComponent("🦅ROGUE_xXx_SHIPPINGz");
+  const activeView = encodeURIComponent("📦PARCEL_xXx_CONTROL");
   const sentView = encodeURIComponent("📓DEAD_xXx_NOTE");
   const rogueSelect = [
-    "upsert_key", "parcel_row_id", "chat_link_key", "express_send_route", "facebook_name", "thread_id", "time_th",
-    "customer_id", "order_date", "order_time", "order_time_display", "page_id", "page_name", "order_number", "phone",
-    "phone_number", "extracted_phone", "original", "message_id", "customer_latest_message", "customer_message_time_th",
-    "customer_message_text", "page_latest_message", "page_message_time_th", "page_message_text", "cod_amount", "parcel_address",
-    "parcel_status_emoji", "facebook_tracking_status", "facebook_tracking_sent_at", "facebook_tracking_message",
-    "drakside_tracking_message", "tracking_number", "pickup_date",
+    "mapping_status", "upsert_key", "parcel_row_id", "tracking_number", "pickup_date", "phone_number", "cod_amount", "parcel_address",
+    "parcel_status_emoji", "facebook_tracking_status", "facebook_tracking_sent_at", "chat_link_key", "facebook_name",
+    "thread_id", "time_th", "customer_id", "order_date", "order_time", "order_time_display", "page_id", "page_name",
+    "order_number", "phone", "extracted_phone", "recipient_id", "source_lane", "message_id", "customer_latest_message",
+    "customer_message_time_th", "page_message_time_th", "facebook_tracking_message", "drakside_tracking_message",
   ].join(",");
   const offset = Math.max(0, Math.trunc(input.offset ?? 0));
   const activeQuery = new URLSearchParams({ select: rogueSelect, limit: String(input.limit), offset: String(offset) }).toString();
