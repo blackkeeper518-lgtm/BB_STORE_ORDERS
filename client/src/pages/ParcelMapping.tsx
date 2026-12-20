@@ -131,7 +131,15 @@ export default function ParcelMapping() {
       />
       <div className="room-context-bar rounded-xl" aria-label="บริบทของ ROOM 03"><strong className="room-context-label">ROOM 03 · PARCEL</strong><div className="room-context-marquee"><span>ROGUE SHIPPING · TRACKING SOURCE CONTROLLED · PHONE SEARCH · N8N STATUS · READ ONLY · </span></div></div>
       <section className="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-label="Parcel KPI">
-        {[['รายการพัสดุ', counts.all, 'จาก ROGUE', 'violet'], ['🟢 พร้อมส่ง', counts.green, 'สถานะจาก n8n', 'green'], ['🟡 รอติดตาม', counts.yellow, 'สถานะจาก n8n', 'amber'], ['🔴 DEAD', counts.red, 'สถานะจาก n8n', 'rose'], ['⚡ SENT', counts.sent, 'ส่งสำเร็จ', 'cyan']].map(([label, value, suffix, tone]) => <div key={String(label)} className={`signal-metric metric-glass cyber-glass-circuit-card signal-${tone}`}><div className="metric-glass-content"><div className="metric-topline"><p className="metric-label">{label}</p></div><p className="metric-value">{value}</p><p className="metric-caption">{suffix}</p></div></div>)}
+        {[['รายการพัสดุ', counts.all, 'จาก ROGUE', 'violet'], ['🟢 พร้อมส่ง', counts.green, 'สถานะจาก n8n', 'green'], ['🟡 รอติดตาม', counts.yellow, 'สถานะจาก n8n', 'amber'], ['🔴 DEAD', counts.red, 'สถานะจาก n8n', 'rose'], ['⚡ SENT', counts.sent, 'ส่งสำเร็จ', 'cyan']].map(([label, value, suffix, tone]) => {
+          const ratio = counts.all ? Math.round((Number(value) / counts.all) * 100) : 0;
+          return <div key={String(label)} className={`parcel-signal-card signal-${tone}`} data-signal={tone}>
+            <span className="parcel-signal-corner parcel-signal-corner-tl" /><span className="parcel-signal-corner parcel-signal-corner-br" />
+            <div className="parcel-signal-grid" aria-hidden="true" /><div className="parcel-signal-head"><span className="parcel-signal-dot" /><p>{label}</p><span className="parcel-signal-code">SIG·{String(tone).toUpperCase()}</span></div>
+            <div className="parcel-signal-main"><strong>{value}</strong><span>{suffix}</span></div>
+            <div className="parcel-signal-rail" aria-hidden="true"><i style={{ width: `${ratio}%` }} /></div><div className="parcel-signal-foot"><span>ROGUE / N8N</span><b>{ratio}%</b></div>
+          </div>;
+        })}
       </section>
       <section className="order-safety-radar flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3"><div className="order-safety-radar-grid" aria-hidden="true" /><div className="order-safety-radar-marquee" aria-hidden="true"><span>ROGUE SHIPPING · PARCEL SIGNAL · LIVE TRACE · </span><span>ROGUE SHIPPING · PARCEL SIGNAL · LIVE TRACE · </span></div><div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-emerald-200">PARCEL SAFETY RADAR</p><p className="mt-1 text-sm text-slate-100">เว็บอ่าน ROGUE และสถานะจาก n8n อย่างเดียว</p></div><span className="rounded-full border border-white/10 px-3 py-1 text-[10px] font-semibold text-slate-300">READ ONLY · SOURCE CONTROLLED</span></section>
 

@@ -452,6 +452,44 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .order-control-room [class*="via-cyan-"] { --tw-gradient-via: rgba(34, 211, 238, .07) !important; }
 .order-control-room .order-manual-bridge:hover { border-color: rgba(103, 232, 249, .44); color: #effdff; background: rgba(103, 232, 249, .08); box-shadow: 0 0 15px rgba(103, 232, 249, .08); }
 
+/* Room 03: Parcel Signal Rail — same glass language as Order Control, with a parcel/status rail. */
+.order-control-room .parcel-signal-card {
+  --signal: #a78bfa;
+  position: relative;
+  min-height: 8.7rem;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--signal) 36%, transparent);
+  border-radius: 1rem;
+  padding: .85rem .9rem .72rem;
+  background: linear-gradient(145deg, rgba(12, 12, 24, .98), rgba(5, 7, 15, .98) 72%, color-mix(in srgb, var(--signal) 8%, #080810));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.055), inset 0 -16px 30px color-mix(in srgb, var(--signal) 4%, transparent), 0 10px 24px rgba(0,0,0,.26), 0 0 18px color-mix(in srgb, var(--signal) 9%, transparent);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.order-control-room .parcel-signal-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--signal) 72%, white 5%); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 0 0 1px color-mix(in srgb, var(--signal) 16%, transparent), 0 0 24px color-mix(in srgb, var(--signal) 20%, transparent), 0 12px 28px rgba(0,0,0,.3); }
+.order-control-room .parcel-signal-grid { position: absolute; inset: 0; z-index: -1; opacity: .3; background-image: linear-gradient(color-mix(in srgb, var(--signal) 10%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--signal) 10%, transparent) 1px, transparent 1px); background-size: 18px 18px; mask-image: linear-gradient(135deg, black, transparent 70%); }
+.order-control-room .parcel-signal-corner { position: absolute; width: 18px; height: 18px; border-color: color-mix(in srgb, var(--signal) 72%, transparent); opacity: .8; }
+.order-control-room .parcel-signal-corner-tl { top: 7px; left: 7px; border-top: 1px solid; border-left: 1px solid; }
+.order-control-room .parcel-signal-corner-br { right: 7px; bottom: 7px; border-right: 1px solid; border-bottom: 1px solid; }
+.order-control-room .parcel-signal-head, .order-control-room .parcel-signal-foot { display: flex; align-items: center; gap: .42rem; color: color-mix(in srgb, var(--signal) 82%, white 18%); font: 700 9px/1.2 'IBM Plex Mono', monospace; letter-spacing: .1em; text-transform: uppercase; }
+.order-control-room .parcel-signal-head p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order-control-room .parcel-signal-code { margin-left: auto; color: rgba(215,222,245,.42); font-size: 7px; letter-spacing: .06em; }
+.order-control-room .parcel-signal-dot { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 999px; background: var(--signal); box-shadow: 0 0 8px color-mix(in srgb, var(--signal) 80%, transparent); animation: parcel-signal-blink 2.4s ease-in-out infinite; }
+.order-control-room .parcel-signal-main { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin-top: .62rem; }
+.order-control-room .parcel-signal-main strong { color: #f4f7ff; font: 700 1.75rem/1 'IBM Plex Mono', monospace; letter-spacing: -.06em; text-shadow: 0 0 14px color-mix(in srgb, var(--signal) 28%, transparent); }
+.order-control-room .parcel-signal-main span { color: rgba(205,211,233,.58); font-size: 9px; text-align: right; }
+.order-control-room .parcel-signal-rail { position: relative; height: 4px; margin-top: .7rem; overflow: hidden; border: 1px solid color-mix(in srgb, var(--signal) 24%, transparent); border-radius: 999px; background: rgba(255,255,255,.055); }
+.order-control-room .parcel-signal-rail::after { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 12px, rgba(255,255,255,.18) 12px 13px); content: ''; }
+.order-control-room .parcel-signal-rail i { display: block; height: 100%; min-width: 3px; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--signal) 44%, transparent), var(--signal)); box-shadow: 0 0 10px color-mix(in srgb, var(--signal) 72%, transparent); }
+.order-control-room .parcel-signal-foot { justify-content: space-between; margin-top: .45rem; color: rgba(192,202,229,.42); font-size: 7px; }
+.order-control-room .parcel-signal-foot b { color: color-mix(in srgb, var(--signal) 86%, white 14%); font-weight: 700; }
+.order-control-room .parcel-signal-card.signal-violet { --signal: #a78bfa; }
+.order-control-room .parcel-signal-card.signal-green { --signal: #4ade80; }
+.order-control-room .parcel-signal-card.signal-amber { --signal: #fbbf24; }
+.order-control-room .parcel-signal-card.signal-rose { --signal: #fb7185; }
+.order-control-room .parcel-signal-card.signal-cyan { --signal: #67e8f9; }
+@keyframes parcel-signal-blink { 0%, 100% { opacity: .55; transform: scale(.88); } 50% { opacity: 1; transform: scale(1.12); } }
+
 .order-manual-bridge {
   display: inline-flex;
   align-items: center;
