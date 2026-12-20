@@ -476,7 +476,7 @@ export async function searchMobileParcels(term: string) {
       .filter(row => [row.tracking_number, row.drakside_tracking_message, row.facebook_tracking_message].some(value => String(value ?? "").trim()))
       .slice(0, 20)
       .map(row => ({ ...row, phone_number: row.phone, recipient_name: row.customer_name, source: "chat-auto-send" }));
-  })() : Promise.resolve([]);
+  })().catch(() => []) : Promise.resolve([]);
   const [room3Rows, publicParcelRows, chatRows] = await Promise.all([room3Promise, publicParcelsPromise, chatPromise]);
   const merged = [...room3Rows, ...publicParcelRows, ...chatRows];
   const seen = new Set<string>();

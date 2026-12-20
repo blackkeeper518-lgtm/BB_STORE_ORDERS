@@ -42,6 +42,32 @@ describe("mobile exact parcel-number lookup", () => {
     await expect(searchMobileParcels("THTEST000000")).resolves.toEqual([]);
   });
 
+  it("keeps parcel phone results when the chat lookup is unavailable", async () => {
+    vi.stubEnv("TRACKING_SUPABASE_URL", "https://tracking-test.supabase.co");
+    vi.stubEnv("TRACKING_SUPABASE_SERVICE_ROLE_KEY", "tracking-server-test-key");
+    vi.stubEnv("CHAT_SUPABASE_URL", "https://chat-test.supabase.co");
+    vi.stubEnv("CHAT_SUPABASE_SERVICE_ROLE_KEY", "chat-server-test-key");
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/rest/v1/parcels?")) {
+        return new Response(JSON.stringify([{
+          tracking_number: "TH-PHONE-001",
+          phone_number: "0925032948",
+          consignee: "นายเกียรติศักดิ์ สารข้าว",
+          chat_link_key: "page_thread_1",
+        }]), { status: 200 });
+      }
+      return new Response("chat unavailable", { status: 503 });
+    }));
+
+    const rows = await searchMobileParcels("0925032948");
+
+    expect(rows).toContainEqual(expect.objectContaining({
+      tracking_number: "TH-PHONE-001",
+      phone_number: "0925032948",
+    }));
+  });
+
   it("searches by address and returns parcel details used to locate the room", async () => {
     vi.stubEnv("TRACKING_SUPABASE_URL", "https://tracking-test.supabase.co");
     vi.stubEnv("TRACKING_SUPABASE_SERVICE_ROLE_KEY", "tracking-server-test-key");
