@@ -79,7 +79,7 @@ with source_rows as (
         w.order_time_display_bangkok desc nulls last,
         w.order_time desc nulls last,
         w.occurred_at desc nulls last,
-        w.ctid desc
+        w.id desc nulls last
     ) as business_order_rank
   from in_window w
 )
