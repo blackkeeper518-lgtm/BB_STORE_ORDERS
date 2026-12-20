@@ -463,7 +463,6 @@ export async function searchMobileParcels(term: string) {
     const params = new URLSearchParams({
       select: "id,chat_link_key,page_id,page_name,thread_id,customer_name,facebook_name,phone,tracking_number,drakside_tracking_message,facebook_tracking_message,order_number_display,order_time_display,occurred_at,shipping_carrier",
       or: chatOr,
-      and: "(or(tracking_number.not.is.null,drakside_tracking_message.not.is.null,facebook_tracking_message.not.is.null))",
       order: "occurred_at.desc",
       limit: "50",
     });
@@ -473,7 +472,6 @@ export async function searchMobileParcels(term: string) {
     ]);
     return rows
       .filter(row => !activePageIds || activePageIds.has(String(row.page_id ?? "").trim()))
-      .filter(row => [row.tracking_number, row.drakside_tracking_message, row.facebook_tracking_message].some(value => String(value ?? "").trim()))
       .slice(0, 20)
       .map(row => ({ ...row, phone_number: row.phone, recipient_name: row.customer_name, source: "chat-auto-send" }));
   })().catch(() => []) : Promise.resolve([]);
