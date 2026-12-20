@@ -1,11 +1,11 @@
 import { ArrowUpRight, Check, Clipboard, LoaderCircle, Search } from "lucide-react";
 import { useRef, useState } from "react";
-import { readCanonicalOrders } from "@/lib/canonical";
+import { readBlackboxRoom, readCanonicalOrders } from "@/lib/canonical";
 import { projectApi } from "@/lib/server-project-client";
 
 type SearchRow = Record<string, any>;
 type RoomResult = { status: "ready" | "error"; rows: SearchRow[]; partial?: boolean };
-type SearchResults = { room1: RoomResult; room2: RoomResult; room3: RoomResult };
+type SearchResults = { room1: RoomResult; room2: RoomResult; room3: RoomResult; room4: RoomResult };
 
 type GlobalOrderSearchProps = {
   onClose: () => void;
@@ -33,9 +33,9 @@ function telegramEvidence(row: SearchRow) {
   return "Telegram · ยังไม่พบหลักฐาน";
 }
 
-function roomCopyText(room: "room1" | "room2" | "room3", row: SearchRow) {
+function roomCopyText(room: "room1" | "room2" | "room3" | "room4", row: SearchRow) {
   const phone = valueOf(row, "phone", "phone_number", "extracted_phone");
-  if (room === "room1") return valueOf(row, "telegram_copy_text");
+  if (room === "room1" || room === "room4") return valueOf(row, "telegram_copy_text");
   if (room === "room2") return [
     valueOf(row, "page_name"),
     valueOf(row, "customer_name", "facebook_name", "consignee", "recipient_name"),
@@ -68,7 +68,7 @@ function RoomResultCard({
 }: {
   title: string;
   subtitle: string;
-  room: "room1" | "room2" | "room3";
+  room: "room1" | "room2" | "room3" | "room4";
   result: RoomResult;
   submittedTerm: string;
   onNavigate: (path: string) => void;
@@ -82,7 +82,9 @@ function RoomResultCard({
       ? firstRow.page_id && firstRow.thread_id
         ? `/chats?page_id=${encodeURIComponent(String(firstRow.page_id))}&thread_id=${encodeURIComponent(String(firstRow.thread_id))}`
         : "/chats"
-      : `/parcel-mapping?search=${encodeURIComponent(submittedTerm)}`;
+      : room === "room3"
+        ? `/parcel-mapping?search=${encodeURIComponent(submittedTerm)}`
+        : "/blackbox";
   const countLabel = result.rows.length === 30 ? "30+" : String(result.rows.length);
 
   return (
@@ -147,9 +149,9 @@ function RoomResultCard({
         <p className="mt-3 rounded-lg border border-white/10 bg-black/15 p-2 text-[10px] opacity-65">ไม่พบรายการที่ตรงกันในข้อมูลที่เว็บอ่านได้</p>
       )}
 
-      <button type="button" className="global-search-room-action mt-3" onClick={() => onNavigate(target)}>
+      <div className="mt-3 flex justify-end"><button type="button" className="global-search-room-action" onClick={() => onNavigate(target)}>
         เปิดห้องนี้ <ArrowUpRight className="ml-1 h-3 w-3" />
-      </button>
+      </button></div>
     </section>
   );
 }
@@ -170,10 +172,11 @@ export default function GlobalOrderSearch({ onClose, onNavigate }: GlobalOrderSe
     setResults(null);
     setLoading(true);
 
-    const [ordersResult, chatResult, parcelResult] = await Promise.allSettled([
+    const [ordersResult, chatResult, parcelResult, blackboxResult] = await Promise.allSettled([
       readCanonicalOrders(searchTerm),
       projectApi.chat.searchOrderInbox.query({ term: searchTerm }),
       projectApi.parcels.searchOrderRecords.query({ term: searchTerm }),
+      readBlackboxRoom(searchTerm),
     ]);
 
     if (id !== requestId.current) return;
@@ -200,6 +203,9 @@ export default function GlobalOrderSearch({ onClose, onNavigate }: GlobalOrderSe
         rows: room3Rows.slice(0, 30),
         partial: Boolean(parcelValue?.activeError || parcelValue?.sentError) && !parcelBothFailed,
       },
+      room4: blackboxResult.status === "fulfilled"
+        ? { status: "ready", rows: (blackboxResult.value as SearchRow[]).slice(0, 30) }
+        : { status: "error", rows: [] },
     });
     setLoading(false);
   };
@@ -222,7 +228,7 @@ export default function GlobalOrderSearch({ onClose, onNavigate }: GlobalOrderSe
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[.2em]">UNIVERSAL ORDER SEARCH</p>
-          <p className="mt-1 text-[10px] opacity-65">ค้นครั้งเดียว · แยกผล ROOM 01 Order / ROOM 02 Chat / ROOM 03 Parcel</p>
+          <p className="mt-1 text-[10px] opacity-65">ค้นครั้งเดียว · แยกผล ROOM 01 Order / ROOM 02 Chat / ROOM 03 Parcel / BLACKBOX</p>
         </div>
         <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-xs" aria-label="ปิดการค้นหา">ปิด</button>
       </div>
@@ -248,7 +254,7 @@ export default function GlobalOrderSearch({ onClose, onNavigate }: GlobalOrderSe
         {term.trim().length < 3 ? (
           <p className="global-search-empty">พิมพ์เบอร์หรือเลขออเดอร์อย่างน้อย 3 ตัว แล้วกด Enter หรือ “ค้นหา”</p>
         ) : loading ? (
-          <p className="global-search-empty">กำลังค้นข้อมูลใน ROOM 01 · 02 · 03…</p>
+          <p className="global-search-empty">กำลังค้นข้อมูลใน ROOM 01 · 02 · 03 · BLACKBOX…</p>
         ) : !results ? (
           <p className="global-search-empty">กด Enter หรือ “ค้นหา” เพื่อดูการ์ดข้อมูลของแต่ละห้อง</p>
         ) : (
@@ -258,6 +264,7 @@ export default function GlobalOrderSearch({ onClose, onNavigate }: GlobalOrderSe
               <RoomResultCard title="01 · ORDER CONTROL" subtitle="ชุดออเดอร์ปัจจุบัน · Telegram อิงหลักฐานส่ง" room="room1" result={results.room1} submittedTerm={submittedTerm} onNavigate={onNavigate} onCopy={(value, key) => void copyValue(value, key)} copiedKey={copiedKey} />
               <RoomResultCard title="02 · CHAT" subtitle="chat_order_inbox_current" room="room2" result={results.room2} submittedTerm={submittedTerm} onNavigate={onNavigate} onCopy={(value, key) => void copyValue(value, key)} copiedKey={copiedKey} />
               <RoomResultCard title="03 · PARCEL" subtitle="คิว ROGUE · ประวัติ DEAD" room="room3" result={results.room3} submittedTerm={submittedTerm} onNavigate={onNavigate} onCopy={(value, key) => void copyValue(value, key)} copiedKey={copiedKey} />
+              <RoomResultCard title="04 · BLACKBOX" subtitle="ตรวจเหตุผล · route · หลักฐานจาก n8n" room="room4" result={results.room4} submittedTerm={submittedTerm} onNavigate={onNavigate} onCopy={(value, key) => void copyValue(value, key)} copiedKey={copiedKey} />
             </div>
           </>
         )}
