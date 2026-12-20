@@ -301,40 +301,40 @@ export default function ParcelMapping() {
   }
 
   return (
-    <div className="cosmic-stage blackbox-room st-runtime-room parcel-mapping-runtime-room min-h-full space-y-5 bg-[radial-gradient(ellipse_at_12%_0%,rgba(88,28,135,.22),transparent_34%),radial-gradient(ellipse_at_92%_28%,rgba(8,145,178,.14),transparent_32%)] p-2 text-white sm:space-y-6 sm:p-4 lg:p-6">
-      <header className="blackbox-hero relative overflow-hidden rounded-3xl border border-fuchsia-300/45 bg-[radial-gradient(ellipse_at_top_left,rgba(168,85,247,.20),transparent_45%),radial-gradient(ellipse_at_80%_30%,rgba(34,211,238,.15),transparent_38%),linear-gradient(135deg,#090b20,#11112b_55%,#071a2c)] p-4 shadow-[0_0_18px_rgba(217,70,239,.18),0_18px_60px_rgba(2,6,23,.62)] sm:p-6">
+    <div className="cosmic-stage blackbox-room st-runtime-room parcel-mapping-runtime-room min-h-full space-y-4 bg-[radial-gradient(ellipse_at_12%_0%,rgba(88,28,135,.18),transparent_34%),radial-gradient(ellipse_at_92%_28%,rgba(8,145,178,.12),transparent_32%)] p-2 text-white sm:space-y-5 sm:p-4 lg:p-5">
+      <header className="blackbox-hero relative overflow-hidden rounded-3xl border border-fuchsia-300/35 bg-[radial-gradient(ellipse_at_top_left,rgba(168,85,247,.16),transparent_45%),radial-gradient(ellipse_at_80%_30%,rgba(34,211,238,.12),transparent_38%),linear-gradient(135deg,#090b20,#11112b_55%,#071a2c)] p-3 shadow-[0_0_18px_rgba(217,70,239,.14),0_14px_40px_rgba(2,6,23,.52)] sm:p-4">
         <div className="hero-scanline" />
         <div className="cosmic-corner tl" />
         <div className="cosmic-corner br" />
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-cyan-200/15 pb-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-cyan-200/15 pb-2.5">
           <div className="font-mono text-sm font-bold tracking-[.22em] text-cyan-100">ROOM 3</div>
           <Link href="/system-manual#room-03-parcel" className="inline-flex items-center gap-2 rounded-xl border border-cyan-200/35 bg-cyan-400/[.08] px-3 py-2 text-xs font-semibold text-cyan-100 transition hover:border-cyan-100/70 hover:bg-cyan-400/[.16]">
             <FileUp className="h-3.5 w-3.5" /> ไปคู่มือ ROOM 3 <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
         </div>
-        <div className="relative flex flex-wrap items-start justify-between gap-5">
+        <div className="relative flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="live-chip">
               <Radar className="h-3.5 w-3.5" /> PARCEL RADAR · LIVE SIGNAL
             </p>
             <p className="orbit-kicker mt-2">DK DRAKSIDE · SPACE VAULT / SECTOR 07</p>
-            <h1 className="cyber-title mt-2 text-2xl font-semibold sm:text-3xl">
+            <h1 className="cyber-title mt-1.5 text-2xl font-semibold sm:text-3xl">
               ห้องควบคุมเลขพัสดุ
             </h1>
-            <p className="mt-1 max-w-3xl text-xs leading-5 text-fuchsia-100/65">
+            <p className="mt-1 max-w-3xl text-xs leading-5 text-fuchsia-100/60">
               ดึงจากสายส่งเลขเดิม แสดงข้อมูลจับคู่และตัวอย่างข้อความ โดยไม่ยิง
               Messenger ซ้ำกับ workflow หลัก
             </p>
           </div>
-          <div className="bb-clock-panel rounded-2xl border border-cyan-200/35 bg-slate-950/55 px-4 py-3 text-xs text-cyan-50 shadow-[0_0_22px_rgba(34,211,238,.13)] backdrop-blur-md">
+          <div className="bb-clock-panel rounded-xl border border-cyan-200/30 bg-slate-950/55 px-3 py-2 text-[11px] text-cyan-50 shadow-[0_0_18px_rgba(34,211,238,.10)] backdrop-blur-md">
             <span className="bb-running-light mr-2 inline-block h-2 w-2 rounded-full" />
             {activeProject} · PIPELINE LINK ONLINE
           </div>
         </div>
-        <div className="signal-ticker relative mt-6">
+        <div className="signal-ticker relative mt-4">
           <span>ชื่อ // เบอร์ // ที่อยู่ // ยอด COD // order_time_display // จับคู่กับออเดอร์ // ส่งเลขกลับลูกค้าอัตโนมัติ //</span>
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {filters.map(item => {
             const meta = statusMeta(item);
             return (
@@ -342,12 +342,12 @@ export default function ParcelMapping() {
                 key={item}
                 type="button"
                 onClick={() => setFilter(item)}
-                className={`rounded-2xl border p-3.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.07)] transition duration-200 hover:-translate-y-0.5 hover:brightness-125 ${meta.className} ${filter === item ? "ring-2 ring-fuchsia-200/80 shadow-[0_0_10px_rgba(232,121,249,.45),0_0_28px_rgba(34,211,238,.16)]" : ""}`}
+                className={`rounded-xl border p-2.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.07)] transition duration-200 hover:-translate-y-0.5 hover:brightness-125 ${meta.className} ${filter === item ? "ring-2 ring-fuchsia-200/80 shadow-[0_0_10px_rgba(232,121,249,.45),0_0_22px_rgba(34,211,238,.14)]" : ""}`}
               >
                 <p className="flex items-center gap-1.5 text-xs font-semibold opacity-95">
                   <span>{meta.icon}</span> {meta.label}
                 </p>
-                <p className="mt-2 text-2xl font-black tabular-nums drop-shadow-[0_0_10px_rgba(255,255,255,.22)] sm:text-3xl">
+                <p className="mt-1.5 text-2xl font-black tabular-nums drop-shadow-[0_0_10px_rgba(255,255,255,.22)] sm:text-3xl">
                   {counts[item].toLocaleString("th-TH")}
                 </p>
               </button>

@@ -1,20 +1,9 @@
-// 📣 PRE-SEND LOCK · PARCEL · ANTI-LEAK
-// วางก่อน 👣 LIMBO JUNCTION1 · Facebook API
-//
-// หน้าที่:
-// 1. คัดรายการที่ลง Facebook แล้วออกจากคิว
-// 2. กันรายการซ้ำที่มาจาก ROGUE สองฝั่ง
-// 3. แยกสี 🟢 🟡 🔴 ให้ไหลต่อไปพร้อมกัน
-// 4. ปั๊ม ⚡SENT ลง 🧿BB_xXx_ORDERCONTROL ก่อน Facebook API
-// 5. ให้ Rogue ตัดออกจากคิวทันที และ Dead Note รับไปแสดงประวัติ
-//
-// สถานะ:
-// 📌       = มีข้อความแจ้งเลข แต่ยังไม่ส่ง Facebook
-// 📣       = เตรียมส่ง / ถูกล็อกในรอบนี้
-// 📌📣     = marker ข้อความแจ้งเลขที่ใช้กันซ้ำ
-// ⚡SENT    = สัญญาณตัดคิว ซึ่งปั๊มก่อน Facebook API ตามลำดับ Flow
+// 🔒 PARCEL DISPATCH LOCK · ANTI-DUPE
+// วางก่อน Facebook API
+// ใช้ customer_message_time_th เป็นเวลาหลักสำหรับคำนวณสี
 
 const MARKER = '📌📣';
+const RED_MARKER = '📣📌';
 const BASE_MARKER = '📌 แจ้งเลขพัสดุจัดส่ง';
 const FINAL_MARKER_TEXT = '📌📣 แจ้งเลขพัสดุจัดส่ง';
 
@@ -22,120 +11,85 @@ function text(value) {
   return String(value ?? '').trim();
 }
 
-function hasValue(value) {
-  return text(value) !== '';
-}
-
-function normalizePhone(value) {
-  return text(value).replace(/[^\d]/g, '');
-}
-
 function normalizeTracking(value) {
   return text(value).toUpperCase().replace(/\s+/g, '');
 }
 
 function normalizeMessage(value) {
-  return text(value).replace(/\r\n/g, '\n');
+  return text(value).replace(/\r\n/g, '\n').trim();
 }
 
-function getColor(row) {
-  const candidates = [
-    row.parcel_status_emoji,
-    row.delivery_status,
-    row.parcel_delivery_status,
-    row.color,
-  ];
+function parseThaiDate(value) {
+  const raw = text(value);
+  if (!raw) return null;
 
-  for (const value of candidates) {
-    const v = text(value);
-    if (['🟢', '🟡', '🔴'].includes(v)) return v;
+  const iso = new Date(raw);
+  if (!Number.isNaN(iso.getTime()) && raw.includes('T')) {
+    return iso;
   }
 
-  return '⚪';
+  const match = raw.match(
+    /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?$/,
+  );
+
+  if (!match) return null;
+
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  let year = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = Number(match[6] || 0);
+
+  if (year < 100) year += 2500;
+  if (year >= 2400) year -= 543;
+
+  // ค่า customer_message_time_th เป็นเวลาไทย จึงแปลงกลับเป็น UTC
+  return new Date(Date.UTC(year, month - 1, day, hour - 7, minute, second));
 }
 
-function alreadyFacebookMarked(row, fbMsg, dsMsg) {
-  const statusValues = [
-    row.facebook_tracking_status,
-    row.parcel_status_emoji,
-    row.tracking_message_marker,
-    row.pre_send_lock_status,
-  ].map(text);
+function getCustomerMessageAt(row) {
+  return parseThaiDate(row.customer_message_time_th);
+}
 
-  // มีสัญญาณ SENT/marker แล้ว ให้ตัดออกจากคิว
-  if (
-    hasValue(row.facebook_tracking_sent_at) ||
-    statusValues.includes('⚡SENT') ||
-    statusValues.includes('📌📣') ||
-    statusValues.includes('FACEBOOK_SENT')
-  ) {
-    return true;
-  }
+function getColorFromCustomerTime(row) {
+  const customerAt = getCustomerMessageAt(row);
+  if (!customerAt) return '⚪';
 
-  // มีหัวข้อความสำเร็จอยู่แล้วในข้อมูลที่ถูกดึงกลับมา
-  if (
-    fbMsg.includes(MARKER) ||
-    dsMsg.includes(MARKER) ||
-    fbMsg.includes(FINAL_MARKER_TEXT) ||
-    dsMsg.includes(FINAL_MARKER_TEXT)
-  ) {
-    return true;
-  }
+  const ageHours = (Date.now() - customerAt.getTime()) / 3600000;
 
-  return false;
+  if (ageHours <= 24) return '🟢';
+  if (ageHours <= 48) return '🟡';
+  return '🔴';
+}
+
+function hasRealMarker(row) {
+  return (
+    [MARKER, RED_MARKER].includes(text(row.tracking_message_marker)) ||
+    [MARKER, RED_MARKER].includes(text(row.pre_send_lock_status)) ||
+    text(row.facebook_tracking_status) === '⚡SENT' ||
+    text(row.parcel_status_emoji) === '⚡SENT' ||
+    text(row.facebook_tracking_sent_at) !== ''
+  );
 }
 
 function addMarker(message) {
   const value = normalizeMessage(message);
-
   if (!value) return '';
+  if (value.includes(MARKER)) return value;
 
-  // ถ้ามีหัวสำเร็จอยู่แล้ว ไม่เติมซ้ำ
-  if (value.includes(MARKER) || value.includes(FINAL_MARKER_TEXT)) {
-    return value;
-  }
-
-  // รูปแบบปกติ
   if (value.includes(BASE_MARKER)) {
     return value.replace(BASE_MARKER, FINAL_MARKER_TEXT);
   }
 
-  // กันกรณีมีช่องว่างหรือขึ้นบรรทัดต่างรูปแบบ
   const flexibleHeader = /📌\s*แจ้งเลขพัสดุจัดส่ง/;
-
-  if (flexibleHeader.test(value)) {
-    return value.replace(flexibleHeader, FINAL_MARKER_TEXT);
-  }
-
-  // ถ้าไม่มีหัวข้อความเลย ไม่สร้างข้อความปลอม
-  return value;
+  return flexibleHeader.test(value)
+    ? value.replace(flexibleHeader, FINAL_MARKER_TEXT)
+    : value;
 }
 
 function buildSourceKey(row) {
-  const tracking = normalizeTracking(row.tracking_number);
-  const parcelId = text(row.parcel_row_id || row.id);
-  const upsertKey = text(row.upsert_key);
-  const recipientId = text(row.recipient_id || row.recipient_psid || row.customer_id);
-  const pageId = text(row.page_id);
-
-  // ใช้ parcel_row_id ก่อน เพราะเป็นตัวแทนแถว parcels โดยตรง
-  if (parcelId) return `parcel:${parcelId}`;
-
-  // เลขพัสดุหนึ่งเลขลงได้ครั้งเดียว
-  if (tracking) return `tracking:${tracking}`;
-
-  // fallback กรณีข้อมูลยังไม่มีเลข
-  if (upsertKey) return `order:${upsertKey}`;
-
-  return `room:${pageId}:${recipientId}`;
-}
-
-function buildLockKey(row) {
-  const sourceKey = buildSourceKey(row);
-  const recipientId = text(row.recipient_id || row.recipient_psid || row.customer_id);
-  const pageId = text(row.page_id);
-
-  return `PRE_SEND:${sourceKey}:${pageId}:${recipientId}`;
+  return text(row.chat_link_key);
 }
 
 const seen = new Set();
@@ -144,182 +98,115 @@ const rejected = [];
 
 for (const item of $input.all()) {
   const row = item.json ?? {};
-
-  const fbMsg = normalizeMessage(row.facebook_tracking_message);
-  const dsMsg = normalizeMessage(row.drakside_tracking_message);
-
   const tracking = normalizeTracking(row.tracking_number);
+  const upsertKey = text(row.upsert_key);
   const pageId = text(row.page_id);
-  const recipientId = text(row.recipient_id || row.recipient_psid || row.customer_id);
-  const messageId = text(row.message_id);
-
+  const recipientId = text(row.recipient_id);
   const sourceKey = buildSourceKey(row);
-  const lockKey = buildLockKey(row);
+  const fbMsg = addMarker(row.facebook_tracking_message);
 
-  // ------------------------------------------------------------
-  // 1. ข้อมูลขั้นต่ำต้องครบก่อนส่ง
-  // ------------------------------------------------------------
-  const missing = [];
-
-  if (!tracking) missing.push('tracking_number');
-  if (!hasValue(row.upsert_key)) missing.push('upsert_key');
-  if (!pageId) missing.push('page_id');
-  if (!recipientId) missing.push('recipient_id');
-  if (!messageId) missing.push('message_id');
-  if (!fbMsg && !dsMsg) missing.push('tracking_message');
-
-  if (missing.length) {
+  if (!tracking || !upsertKey || !pageId || !recipientId || !sourceKey) {
     rejected.push({
-      reason: 'MISSING_REQUIRED_FIELDS',
-      missing,
-      source_key: sourceKey,
+      reason: 'MISSING_CORE_DISPATCH_IDENTITY',
       tracking_number: tracking,
+      upsert_key: upsertKey,
       page_id: pageId,
       recipient_id: recipientId,
-      message_id: messageId,
     });
     continue;
   }
 
-  // ------------------------------------------------------------
-  // 2. เคยลง Facebook แล้ว ห้ามหลุดไปส่งซ้ำ
-  // ------------------------------------------------------------
-  if (alreadyFacebookMarked(row, fbMsg, dsMsg)) {
+  if (hasRealMarker(row)) {
     rejected.push({
-      reason: 'ALREADY_FACEBOOK_MARKED',
+      reason: 'PRE_SEND_MARKER_BLOCKED',
       source_key: sourceKey,
       tracking_number: tracking,
+      upsert_key: upsertKey,
       page_id: pageId,
       recipient_id: recipientId,
-      message_id: messageId,
     });
     continue;
   }
 
-  // ------------------------------------------------------------
-  // 3. กันรายการซ้ำภายในรอบเดียวกัน
-  // ------------------------------------------------------------
   if (seen.has(sourceKey)) {
     rejected.push({
       reason: 'DUPLICATE_IN_SAME_BATCH',
       source_key: sourceKey,
       tracking_number: tracking,
-      page_id: pageId,
-      recipient_id: recipientId,
-      message_id: messageId,
     });
     continue;
   }
-
   seen.add(sourceKey);
 
-  // ------------------------------------------------------------
-  // 4. เติมหัว 📌📣 แบบ idempotent
-  // ------------------------------------------------------------
-  const preparedFbMsg = addMarker(fbMsg);
-  const preparedDsMsg = addMarker(dsMsg);
-
-  // ต้องมีข้อความที่พร้อมส่งจริง
-  const sendText = preparedFbMsg || preparedDsMsg;
-
-  if (!sendText) {
+  if (!fbMsg) {
     rejected.push({
-      reason: 'EMPTY_PREPARED_MESSAGE',
+      reason: 'MISSING_FACEBOOK_TRACKING_MESSAGE',
       source_key: sourceKey,
       tracking_number: tracking,
-      page_id: pageId,
-      recipient_id: recipientId,
-      message_id: messageId,
     });
     continue;
   }
 
-  const color = getColor(row);
+  const color = text(row.parcel_status_emoji);
+  if (!['🟢', '🟡', '🔴'].includes(color)) {
+    rejected.push({
+      reason: 'MISSING_DISPATCH_COLOR_FROM_FLASH',
+      source_key: sourceKey,
+      tracking_number: tracking,
+      parcel_status_emoji: color,
+    });
+    continue;
+  }
+
+  if (color === '🔴') {
+    rejected.push({
+      reason: 'RED_CUSTOMER_MESSAGE_AGE',
+      source_key: sourceKey,
+      tracking_number: tracking,
+      customer_message_time_th: text(row.customer_message_time_th),
+    });
+    continue;
+  }
+
   const now = new Date().toISOString();
+  const lockKey = `DISPATCH:${sourceKey}:${pageId}:${recipientId}`;
 
   output.push({
     json: {
       ...row,
-      // ใช้ customer_id เป็น PSID สำรอง เมื่อ recipient_id ว่าง
+      tracking_number: tracking,
+      page_id: pageId,
       recipient_id: recipientId,
-
-      // -----------------------------
-      // identity สำหรับจับห้อง/กันซ้ำ
-      // -----------------------------
-      parcel_source_key: sourceKey,
-      pre_send_lock_key: lockKey,
-      page_recipient_key: `${pageId}:${recipientId}`,
-      message_recipient_key: `${messageId}:${recipientId}`,
-
-      // -----------------------------
-      // แยกสายสี
-      // -----------------------------
+      source_key: sourceKey,
+      tracking_lock_key: lockKey,
       parcel_color: color,
-      parcel_lane:
-        color === '🟢'
-          ? 'GREEN'
-          : color === '🟡'
-            ? 'YELLOW'
-            : color === '🔴'
-              ? 'RED'
-              : 'UNKNOWN',
-
-      // -----------------------------
-      // ข้อความที่เตรียมไว้
-      // -----------------------------
-      facebook_tracking_message: preparedFbMsg,
-      drakside_tracking_message: preparedDsMsg,
-
-      tracking_message_marker: MARKER,
-      tracking_message_marker_text: FINAL_MARKER_TEXT,
-
-      // -----------------------------
-      // lock ก่อนส่ง
-      // -----------------------------
-      pre_send_lock: '📣',
-      pre_send_lock_status: '⚡SENT',
-      pre_send_lock_at: now,
-      pre_send_state: 'SENT_STAMPED_BEFORE_FACEBOOK',
-
-      // ค่าเหล่านี้ถูก PATCH ลง ORDERCONTROL โดย node ถัดไปก่อนเข้า Facebook API
-      facebook_tracking_status: '⚡SENT',
-      facebook_tracking_sent_at: now,
-      parcel_status_emoji: '⚡SENT',
-
-      // ใช้ตรวจสอบซ้ำใน success path เดิม
-      success_update_status: '⚡SENT',
-      success_marker: MARKER,
-      success_sent_at_field: 'facebook_tracking_sent_at',
-
-      // ข้อมูลสำหรับส่ง Facebook
+      parcel_lane: color === '🟢' ? 'GREEN' : 'YELLOW',
+      facebook_tracking_message: fbMsg,
       send_page_id: pageId,
       send_recipient_id: recipientId,
-      send_thread_id: text(row.thread_id || row.threadId),
-      send_message_id: messageId,
-      send_text: sendText,
-
-      // debug / audit
-      pre_send_rejected_count: rejected.length,
-      pre_send_batch_key: `${now}:${sourceKey}`,
+      send_text: fbMsg,
+      tracking_message_marker: MARKER,
+      pre_send_lock_status: MARKER,
+      pre_send_lock_at: now,
+      pre_send_state: 'PRE_SEND_LOCKED',
+      dispatch_marker_owner: '🔒 PARCEL DISPATCH LOCK · ANTI-DUPE',
     },
   });
 }
 
-// สรุปจำนวนแต่ละสาย
 const laneCounts = output.reduce((result, item) => {
   const lane = item.json.parcel_lane || 'UNKNOWN';
   result[lane] = (result[lane] || 0) + 1;
   return result;
 }, {});
 
-// ส่งเฉพาะรายการที่พร้อมไป Facebook
-// รายการที่ถูกสกัดจะไม่หลุดไป node ถัดไป
 return output.map((item) => ({
   ...item,
   json: {
     ...item.json,
-    pre_send_lane_counts: laneCounts,
-    pre_send_ready_count: output.length,
-    pre_send_rejected_count: rejected.length,
+    dispatch_status: 'READY_FOR_FACEBOOK',
+    dispatch_ready_count: output.length,
+    dispatch_rejected_count: rejected.length,
+    dispatch_lane_counts: laneCounts,
   },
 }));
