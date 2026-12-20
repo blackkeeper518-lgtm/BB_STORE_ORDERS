@@ -69,9 +69,9 @@ with source_rows as (
       partition by
         coalesce(nullif(trim(w.page_id::text), ''), 'NO_PAGE'),
         coalesce(
-          nullif(trim(w.order_number::text), ''),
           nullif(trim(w.upsert_key::text), ''),
           nullif(trim(w.dedupe_key::text), ''),
+          nullif(trim(w.order_number::text), ''),
           nullif(trim(w.chat_link_key::text), ''),
           md5(row_to_json(w)::text)
         )
