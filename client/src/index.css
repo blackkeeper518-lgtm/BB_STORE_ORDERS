@@ -2263,6 +2263,10 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .global-theme-runtime .global-search-empty { padding:1rem; text-align:center; color:var(--global-text-muted); font-size:11px; }
 .global-theme-runtime .global-search-room-action { display:inline-flex; align-items:center; border:1px solid color-mix(in srgb, var(--global-accent) 52%, transparent); border-radius:.55rem; padding:.35rem .55rem; background:color-mix(in srgb, var(--global-primary) 14%, transparent); color:color-mix(in srgb, var(--global-accent) 78%, #fff); font:600 10px var(--global-font-heading),system-ui,sans-serif; transition:background .16s ease,border-color .16s ease,box-shadow .16s ease; }
 .global-theme-runtime .global-search-room-action:hover { border-color:color-mix(in srgb, var(--global-accent) 88%, #fff); background:color-mix(in srgb, var(--global-primary) 30%, transparent); box-shadow:0 0 13px color-mix(in srgb, var(--global-accent) 22%, transparent); }
+.global-theme-runtime .global-search-copy { display:inline-flex; align-items:center; justify-content:center; gap:.2rem; min-height:1.35rem; border:1px solid color-mix(in srgb, var(--global-accent) 42%, transparent); border-radius:.42rem; padding:.18rem .32rem; background:color-mix(in srgb, var(--global-primary) 14%, transparent); color:color-mix(in srgb, var(--global-accent) 82%, #fff); font:600 9px var(--global-font-heading),system-ui,sans-serif; transition:background .16s ease,border-color .16s ease,box-shadow .16s ease; }
+.global-theme-runtime .global-search-copy:hover:not(:disabled) { border-color:color-mix(in srgb, var(--global-accent) 88%, #fff); background:color-mix(in srgb, var(--global-primary) 30%, transparent); box-shadow:0 0 11px color-mix(in srgb, var(--global-accent) 18%, transparent); }
+.global-theme-runtime .global-search-copy:disabled { cursor:not-allowed; opacity:.35; }
+.global-theme-runtime .global-search-copy-context { padding-inline:.42rem; }
 
 /* DETAIL DECK TINT · lift the right card out of the legacy near-black well */
 .global-theme-runtime .order-control-room .order-detail-card {

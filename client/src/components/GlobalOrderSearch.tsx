@@ -1,4 +1,4 @@
-import { ArrowUpRight, LoaderCircle, Search } from "lucide-react";
+import { ArrowUpRight, Check, Clipboard, LoaderCircle, Search } from "lucide-react";
 import { useRef, useState } from "react";
 import { readCanonicalOrders } from "@/lib/canonical";
 import { projectApi } from "@/lib/server-project-client";
@@ -33,6 +33,38 @@ function telegramEvidence(row: SearchRow) {
   return "Telegram · ยังไม่พบหลักฐาน";
 }
 
+function roomCopyText(room: "room1" | "room2" | "room3", row: SearchRow) {
+  const phone = valueOf(row, "phone", "phone_number", "extracted_phone");
+  if (room === "room1") return [
+    valueOf(row, "order_number_display", "order_number", "upsert_key"),
+    valueOf(row, "order_time_display", "order_time"),
+    valueOf(row, "cod_amount"),
+    valueOf(row, "customer_name", "facebook_name", "consignee", "recipient_name"),
+    phone,
+    valueOf(row, "final_address_for_bill", "address_display_packer", "parcel_address"),
+    valueOf(row, "final_display_for_packer", "manus_for_packer", "product_display"),
+    valueOf(row, "shipping_company", "carrier", "route_value"),
+  ].filter(Boolean).join("\n");
+  if (room === "room2") return [
+    valueOf(row, "page_name"),
+    valueOf(row, "customer_name", "facebook_name", "consignee", "recipient_name"),
+    phone,
+    valueOf(row, "thread_id", "chat_link_key"),
+    valueOf(row, "preview", "customer_message_text", "message_text", "drakside_tracking_message"),
+    valueOf(row, "occurred_at", "customer_message_time_th"),
+  ].filter(Boolean).join("\n");
+  return [
+    valueOf(row, "order_number_display", "order_number", "upsert_key"),
+    valueOf(row, "tracking_number"),
+    valueOf(row, "order_time_display", "order_time"),
+    valueOf(row, "cod_amount"),
+    valueOf(row, "facebook_name", "customer_name", "consignee"),
+    phone,
+    valueOf(row, "parcel_address", "address"),
+    valueOf(row, "parcel_status_emoji", "facebook_tracking_status"),
+  ].filter(Boolean).join("\n");
+}
+
 function RoomResultCard({
   title,
   subtitle,
@@ -40,6 +72,8 @@ function RoomResultCard({
   result,
   submittedTerm,
   onNavigate,
+  onCopy,
+  copiedKey,
 }: {
   title: string;
   subtitle: string;
@@ -47,6 +81,8 @@ function RoomResultCard({
   result: RoomResult;
   submittedTerm: string;
   onNavigate: (path: string) => void;
+  onCopy: (value: string, key: string) => void;
+  copiedKey: string;
 }) {
   const firstRow = result.rows[0] ?? {};
   const target = room === "room1"
@@ -91,9 +127,15 @@ function RoomResultCard({
             const status = valueOf(row, "parcel_status_emoji", "facebook_tracking_status", "delivery_status");
             const preview = valueOf(row, "preview", "drakside_tracking_message", "facebook_tracking_message");
             const time = valueOf(row, "order_time_display", "order_time", "occurred_at", "pickup_date");
+            const cod = valueOf(row, "cod_amount");
+            const address = valueOf(row, "final_address_for_bill", "address_display_packer", "parcel_address", "address");
+            const product = valueOf(row, "final_display_for_packer", "manus_for_packer", "product_display");
+            const carrier = valueOf(row, "shipping_company", "carrier", "route_value");
+            const copyPhone = valueOf(row, "phone", "phone_number", "extracted_phone");
+            const copyKey = `${room}:${key}:${index}`;
             return (
               <div key={`${key}-${index}`} className="rounded-lg border border-white/10 bg-black/20 p-2">
-                <p className="truncate font-mono text-[10px] font-semibold">{main}</p>
+                <div className="flex items-start justify-between gap-2"><p className="truncate font-mono text-[10px] font-semibold">{main}</p><div className="flex shrink-0 gap-1"><button type="button" onClick={() => onCopy(copyPhone, `${copyKey}:phone`)} disabled={!copyPhone} className="global-search-copy" title="คัดลอกเบอร์โทร"><Clipboard className="h-3 w-3" />{copiedKey === `${copyKey}:phone` ? <Check className="h-3 w-3" /> : null}</button><button type="button" onClick={() => onCopy(roomCopyText(room, row), copyKey)} className="global-search-copy global-search-copy-context" title="คัดลอกข้อมูลตามบริบทห้อง">{copiedKey === copyKey ? "คัดลอกแล้ว" : "คัดลอกข้อมูล"}</button></div></div>
                 {person || phone ? <p className="mt-1 truncate text-[9px] opacity-75">{[person, phone].filter(Boolean).join(" · ")}</p> : null}
                 {room === "room1" ? <p className="mt-1 truncate text-[9px] text-cyan-100/80">{telegramEvidence(row)}</p> : null}
                 {room === "room3" && (lane || status || valueOf(row, "tracking_number")) ? (
@@ -103,6 +145,8 @@ function RoomResultCard({
                   <p className="mt-1 truncate text-[9px] opacity-65">{compactText([valueOf(row, "page_name"), preview].filter(Boolean).join(" · "))}</p>
                 ) : null}
                 {room === "room1" && time ? <p className="mt-1 truncate text-[9px] opacity-55">{time}</p> : null}
+                {room === "room1" && (cod || carrier) ? <p className="mt-1 truncate text-[9px] text-amber-100/80">{[cod && `COD ${cod}`, carrier].filter(Boolean).join(" · ")}</p> : null}
+                {room === "room1" && (address || product) ? <p className="mt-1 truncate text-[9px] opacity-65">{[address, product].filter(Boolean).join(" · ")}</p> : null}
               </div>
             );
           })}
@@ -124,6 +168,7 @@ export default function GlobalOrderSearch({ onClose, onNavigate }: GlobalOrderSe
   const [submittedTerm, setSubmittedTerm] = useState("");
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SearchResults | null>(null);
+  const [copiedKey, setCopiedKey] = useState("");
   const requestId = useRef(0);
 
   const runSearch = async () => {
@@ -174,6 +219,13 @@ export default function GlobalOrderSearch({ onClose, onNavigate }: GlobalOrderSe
     setResults(null);
   };
 
+  const copyValue = async (value: string, key: string) => {
+    if (!value.trim()) return;
+    await navigator.clipboard?.writeText(value);
+    setCopiedKey(key);
+    window.setTimeout(() => setCopiedKey(current => current === key ? "" : current), 1400);
+  };
+
   return (
     <div className="global-search-hub absolute right-4 top-16 z-[60] w-[min(640px,calc(100vw-2rem))] overflow-hidden rounded-2xl border p-3 shadow-2xl backdrop-blur-xl" role="dialog" aria-label="ค้นหาออเดอร์ข้ามห้อง">
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -212,9 +264,9 @@ export default function GlobalOrderSearch({ onClose, onNavigate }: GlobalOrderSe
           <>
             <p className="mb-2 text-[9px] opacity-55">ผลการค้นหา: <span className="font-mono">{submittedTerm}</span> · แสดงไม่เกิน 30 รายการต่อห้อง</p>
             <div className="grid grid-cols-1 gap-2">
-              <RoomResultCard title="01 · ORDER CONTROL" subtitle="ชุดออเดอร์ปัจจุบัน · Telegram อิงหลักฐานส่ง" room="room1" result={results.room1} submittedTerm={submittedTerm} onNavigate={onNavigate} />
-              <RoomResultCard title="02 · CHAT" subtitle="chat_order_inbox_current" room="room2" result={results.room2} submittedTerm={submittedTerm} onNavigate={onNavigate} />
-              <RoomResultCard title="03 · PARCEL" subtitle="คิว ROGUE · ประวัติ DEAD" room="room3" result={results.room3} submittedTerm={submittedTerm} onNavigate={onNavigate} />
+              <RoomResultCard title="01 · ORDER CONTROL" subtitle="ชุดออเดอร์ปัจจุบัน · Telegram อิงหลักฐานส่ง" room="room1" result={results.room1} submittedTerm={submittedTerm} onNavigate={onNavigate} onCopy={(value, key) => void copyValue(value, key)} copiedKey={copiedKey} />
+              <RoomResultCard title="02 · CHAT" subtitle="chat_order_inbox_current" room="room2" result={results.room2} submittedTerm={submittedTerm} onNavigate={onNavigate} onCopy={(value, key) => void copyValue(value, key)} copiedKey={copiedKey} />
+              <RoomResultCard title="03 · PARCEL" subtitle="คิว ROGUE · ประวัติ DEAD" room="room3" result={results.room3} submittedTerm={submittedTerm} onNavigate={onNavigate} onCopy={(value, key) => void copyValue(value, key)} copiedKey={copiedKey} />
             </div>
           </>
         )}
