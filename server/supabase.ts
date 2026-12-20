@@ -416,12 +416,14 @@ export async function lookupPublicParcelByPhone(phone: string) {
   return data.length ? { success: true, data } : { success: false, reason: "ไม่พบข้อมูลพัสดุ" };
 }
 export async function searchMobileParcels(term: string) {
-  const raw = String(term ?? "").trim();
+  const raw = String(term ?? "").normalize("NFC").trim().slice(0, 80);
   const phone = normalizeLookupPhone(raw);
   const tracking = raw.toUpperCase();
   const isPhone = /^0\d{9}$/.test(phone);
   const isTracking = /^TH[A-Z0-9-]{6,40}$/.test(tracking);
-  if (!isPhone && !isTracking) return [];
+  const safeTerm = raw.replace(/[,*()\\%]/gu, " ").replace(/\s+/gu, " ").trim();
+  const isBroadLookup = safeTerm.length >= 2;
+  if (!isPhone && !isTracking && !isBroadLookup) return [];
   if (isTracking) {
     const query = new URLSearchParams({ select: "tracking_number", tracking_number: `eq.${tracking}`, limit: "1" });
     const rows = await supabaseGet<Array<Record<string, unknown>>>(
@@ -433,7 +435,10 @@ export async function searchMobileParcels(term: string) {
       .slice(0, 1)
       .map(row => ({ tracking_number: String(row.tracking_number).trim() }));
   }
-  const parcelFields = "tracking_number,pickup_date,phone_number,recipient_name,address,cod_amount,delivery_status,sent_at,source_lane,order_number";
+  const parcelFields = "tracking_number,pickup_date,consignee,recipient_name,phone_number,order_phone,address,cod_amount,delivery_status,sent_at,source_lane,order_number,facebook_tracking_status,facebook_tracking_sent_at,chat_link_key,page_id,page_name,message_id";
+  const parcelOr = isPhone
+    ? `(phone_number.eq.${phone},phone_number.ilike.*${phone.slice(-9)}*,order_phone.eq.${phone},order_phone.ilike.*${phone.slice(-9)}*)`
+    : `(consignee.ilike.*${safeTerm}*,recipient_name.ilike.*${safeTerm}*,address.ilike.*${safeTerm}*,order_number.ilike.*${safeTerm}*)`;
   const room3Promise: Promise<Array<Record<string, unknown>>> = isPhone
     ? lookupParcelByPhone(phone).then(result => {
         const data = result && typeof result === "object" && Array.isArray((result as Record<string, unknown>).data) ? (result as Record<string, unknown>).data : result;
@@ -445,18 +450,19 @@ export async function searchMobileParcels(term: string) {
   const publicParcelsPromise: Promise<Array<Record<string, unknown>>> = supabaseGet<Array<Record<string, unknown>>>(
     `${encodeURIComponent("parcels")}?${new URLSearchParams({
       select: parcelFields,
-      ...(isPhone
-        ? { or: `(phone_number.eq.${phone},phone_number.ilike.*${phone.slice(-9)})` }
-        : { or: `(tracking_number.eq.${tracking},tracking_number.ilike.${tracking}*)` }),
+      or: parcelOr,
       order: "pickup_date.desc.nullslast",
       limit: "50",
     }).toString()}`,
     "parcel",
   ).then(rows => rows.map(row => ({ ...row, source: "PUBLIC_PARCELS" }))).catch(() => []);
-  const chatPromise: Promise<Array<Record<string, unknown>>> = isPhone ? (async () => {
+  const chatPromise: Promise<Array<Record<string, unknown>>> = (isPhone || isBroadLookup) ? (async () => {
+    const chatOr = isPhone
+      ? `(phone.eq.${phone},phone.ilike.*${phone.slice(-9)}*)`
+      : `(customer_name.ilike.*${safeTerm}*,facebook_name.ilike.*${safeTerm}*)`;
     const params = new URLSearchParams({
       select: "id,chat_link_key,page_id,page_name,thread_id,customer_name,facebook_name,phone,tracking_number,drakside_tracking_message,facebook_tracking_message,order_number_display,order_time_display,occurred_at,shipping_carrier",
-      or: isPhone ? `(phone.eq.${phone},phone.ilike.*${phone.slice(-9)})` : `(tracking_number.eq.${tracking},tracking_number.ilike.${tracking}*)`,
+      or: chatOr,
       and: "(or(tracking_number.not.is.null,drakside_tracking_message.not.is.null,facebook_tracking_message.not.is.null))",
       order: "occurred_at.desc",
       limit: "50",
