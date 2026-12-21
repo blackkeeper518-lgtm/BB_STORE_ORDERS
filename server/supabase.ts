@@ -1149,7 +1149,7 @@ export async function fetchParcelMappingQueue(input: { status: "all" | "sent"; l
     "parcel_status_emoji", "facebook_tracking_status", "facebook_tracking_sent_at", "chat_link_key", "facebook_name",
     "thread_id", "time_th", "customer_id", "order_date", "order_time", "order_time_display", "page_id", "page_name",
     "order_number", "phone", "extracted_phone", "recipient_id", "source_lane", "message_id",
-    "customer_message_text", "customer_message_time_th", "page_message_time_th", "page_message_text", "facebook_tracking_message", "drakside_tracking_message",
+    "page_message_time_th", "page_message_text", "facebook_tracking_message", "drakside_tracking_message",
   ].join(",");
   const offset = Math.max(0, Math.trunc(input.offset ?? 0));
   const activeQuery = new URLSearchParams({ select: rogueSelect, limit: String(input.limit), offset: String(offset) }).toString();
