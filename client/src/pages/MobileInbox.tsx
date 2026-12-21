@@ -1014,6 +1014,20 @@ export default function MobileInbox() {
   const currentInboxRows = (currentInboxQuery.data ?? []) as MobileCurrentInboxRow[];
   const eclipseOrderRows = (eclipseOrderQuery.data ?? []) as MobileCurrentInboxRow[];
   const currentOrderRows = useMemo(() => filterMobileEclipseOrderRows(eclipseOrderRows, pageFilter, search), [eclipseOrderRows, pageFilter, search]);
+  const searchOrderRows = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return [] as MobileCurrentInboxRow[];
+    const digits = phoneDigits(search);
+    const unique = new Map<string, MobileCurrentInboxRow>();
+    for (const row of eclipseOrderRows) {
+      const searchable = [row.page_name, row.facebook_name, row.customer_name, row.order_number, row.order_number_display, row.phone, row.extracted_phone, row.tracking_number, row.sku, row.display_for_packer, row.manus_for_packer, row.telegram_message_web].map(value => String(value ?? "")).join(" ").toLowerCase();
+      const phone = phoneDigits(row.phone ?? row.extracted_phone);
+      if (!searchable.includes(query) && !(digits.length >= 4 && phone.includes(digits))) continue;
+      const key = String(row.upsert_key ?? row.order_number ?? row.order_number_display ?? `${row.page_id ?? ""}:${row.phone ?? ""}:${row.order_time_display ?? ""}`);
+      if (!unique.has(key)) unique.set(key, row);
+    }
+    return Array.from(unique.values()).slice(0, 8);
+  }, [eclipseOrderRows, search]);
   const currentTrackingRows = useMemo(() => filterMobileCurrentInboxRows(currentInboxRows, "tracking", pageFilter, search), [currentInboxRows, pageFilter, search]);
   const currentOrderCount = useMemo(() => countMobileCurrentOrders(eclipseOrderRows, pageFilter, search), [eclipseOrderRows, pageFilter, search]);
   const currentInboxByRoomKey = useMemo(() => {
@@ -1148,12 +1162,6 @@ export default function MobileInbox() {
     const rows = Array.isArray(parcelSearchQuery.data) ? parcelSearchQuery.data as ParcelSearchRow[] : [];
     const searchPhone = phoneDigits(search);
     const searchTracking = search.trim().toUpperCase();
-    if (isTrackingSearchTerm(search)) {
-      return rows
-        .filter(row => parcelTracking(row).toUpperCase() === searchTracking)
-        .slice(0, 1)
-        .map(row => ({ row, thread: undefined as Thread | undefined }));
-    }
     const findThread = (row: ParcelSearchRow) => {
       const tracking = parcelTracking(row).toUpperCase();
       const rowPhone = phoneDigits(row.phone_number ?? row.phone);
@@ -1172,7 +1180,34 @@ export default function MobileInbox() {
           || (searchPhone && (threadPhone === searchPhone || threadPhone.endsWith(searchPhone)));
       });
     };
-    const cards: Array<{ row: ParcelSearchRow; thread?: Thread }> = rows.map(row => ({ row, thread: findThread(row) }));
+    const enrichWithOrderRow = (row: ParcelSearchRow): ParcelSearchRow => {
+      const tracking = parcelTracking(row).toUpperCase();
+      const phone = phoneDigits(row.phone_number ?? row.phone);
+      const orderRow = searchOrderRows.find(candidate => {
+        const candidateTracking = parcelTracking(candidate).toUpperCase();
+        const candidatePhone = phoneDigits(candidate.phone_number ?? candidate.phone);
+        return (tracking && candidateTracking === tracking) || (phone && candidatePhone && candidatePhone === phone);
+      });
+      if (!orderRow) return row;
+      const merged = { ...orderRow } as ParcelSearchRow;
+      for (const [key, value] of Object.entries(row)) {
+        if (value !== null && value !== undefined && String(value).trim() !== "") merged[key as keyof ParcelSearchRow] = value as never;
+      }
+      return merged;
+    };
+    if (isTrackingSearchTerm(search)) {
+      return rows
+        .filter(row => parcelTracking(row).toUpperCase() === searchTracking)
+        .slice(0, 1)
+        .map(row => {
+          const enrichedRow = enrichWithOrderRow(row);
+          return { row: enrichedRow, thread: findThread(enrichedRow) };
+        });
+    }
+    const cards: Array<{ row: ParcelSearchRow; thread?: Thread }> = rows.map(row => {
+      const enrichedRow = enrichWithOrderRow(row);
+      return { row: enrichedRow, thread: findThread(enrichedRow) };
+    });
     const seenThreads = new Set(cards.map(card => card.thread?.key).filter(Boolean));
     for (const thread of threads) {
       const threadPhone = phoneDigits(thread.customerPhone ?? thread.phone);
@@ -1183,7 +1218,7 @@ export default function MobileInbox() {
       seenThreads.add(thread.key);
     }
     return cards;
-  }, [isParcelSearch, parcelSearchQuery.data, search, threads]);
+  }, [isParcelSearch, parcelSearchQuery.data, search, searchOrderRows, threads]);
   const unlinkedParcelRows = useMemo(() => {
     return parcelSearchCards.filter(card => !card.thread).map(card => card.row);
   }, [parcelSearchCards]);
@@ -1822,18 +1857,18 @@ export default function MobileInbox() {
         <div className="mobile-inbox-led-title"><span className="mobile-inbox-led-lamps" aria-hidden="true">● ● ● ● ● ●</span><strong>{search.trim() ? "ORDER RADAR // LOCK" : "BB STORE"}</strong><span className="mobile-inbox-led-live">{search.trim() ? `${filteredThreads.length} MATCH` : "LIVE"}</span></div>
         {search.trim() ? <div className="mobile-inbox-led-results" aria-label="ผลค้นหา ORDER RADAR">
           {parcelSearchCards.slice(0, 8).map((card, index) => <ParcelSearchCard key={`radar-parcel-${String(card.row.upsert_key ?? card.row.order_number ?? card.row.tracking_number ?? index)}`} row={card.row} thread={card.thread} copied={copiedTrackingMessage} onCopy={value => void copyTrackingMessage(value)} onOpen={selectRoom} trackingNumberOnly={false} />)}
-          {!parcelSearchCards.length ? currentOrderRows.slice(0, 8).map((row, index) => {
+          {searchOrderRows.slice(0, 8).map((row, index) => {
             const roomKey = currentInboxChatLinkKey(row);
             const thread = roomKey ? threadByCurrentRoomKey.get(roomKey) : undefined;
             return <SearchOrderCard key={`radar-order-${String(row.upsert_key ?? row.order_number ?? index)}`} row={row} thread={thread} copied={copiedTrackingMessage} onCopy={value => void copyTrackingMessage(value)} onOpen={selectRoom} />;
-          }) : null}
-          {/* Room cards remain separate and unchanged; radar owns search-only cards. */}
-          {!parcelSearchCards.length && !currentOrderRows.length ? filteredThreads.slice(0, 8).map(thread => {
+          })}
+          {!searchOrderRows.length ? filteredThreads.slice(0, 8).map(thread => {
             const roomKey = thread.chatLinkKey || `${thread.pageId}_${thread.threadId}`;
             const row = currentInboxByRoomKey.get(roomKey);
             return row ? <SearchOrderCard key={`radar-order-fallback-${thread.key}`} row={row} thread={thread} copied={copiedTrackingMessage} onCopy={value => void copyTrackingMessage(value)} onOpen={selectRoom} /> : null;
           }) : null}
-          {!parcelSearchCards.length && !currentOrderRows.length && !filteredThreads.some(thread => currentInboxByRoomKey.has(thread.chatLinkKey || `${thread.pageId}_${thread.threadId}`)) ? <p className="mobile-inbox-led-empty">ไม่พบออเดอร์หรือเลขพัสดุที่ตรงกับคำค้น</p> : null}
+          {filteredThreads.length ? <div className="mobile-inbox-led-room-results" aria-label="ห้องแชทที่ตรงกับคำค้น">{filteredThreads.slice(0, 8).map(thread => { const chatLinkKey = thread.chatLinkKey || `${thread.pageId}_${thread.threadId}`; return <MobileInboxThreadCard key={`radar-room-${thread.key}`} thread={thread} currentInboxRow={currentInboxByRoomKey.get(chatLinkKey)} selected={selected?.key === thread.key} showOrderIcon onOpen={selectRoom} />; })}</div> : null}
+          {!parcelSearchCards.length && !searchOrderRows.length && !filteredThreads.length ? <p className="mobile-inbox-led-empty">ไม่พบออเดอร์หรือเลขพัสดุที่ตรงกับคำค้น</p> : null}
         </div> : <MobileInboxStockMovementTicker movements={recentStockMovements} />}
       </section>
       <div className="mobile-inbox-filters"><select aria-label="เลือกเพจ" value={pageFilter} onChange={event => setPageFilter(event.target.value)}><option value="all">ทุกเพจ</option>{availablePages.map(([pageId, pageName]) => <option key={pageId} value={pageId}>{pageName}</option>)}</select>{([ ["all", "ทั้งหมด"], ["order", "ออเดอร์"], ["tracking", "เลขพัสดุ"], ["unread", `ยังไม่อ่าน ${visibleUnreadRoomCount}`] ] as const).map(([value, label]) => <button key={value} type="button" className={filter === value ? "is-active" : ""} onClick={() => setFilter(value)}>{label}{value === "order" ? <span className="mobile-inbox-filter-count" aria-label={`${currentOrderCount} เลขออเดอร์ไม่ซ้ำในรอบธุรกิจ`}>{currentOrderCount}</span> : value === "tracking" ? <span className="mobile-inbox-filter-count" aria-label={`${trackingRoomCount} เลขพัสดุที่ยังไม่ส่ง`}>{trackingRoomCount}</span> : null}</button>)}</div>

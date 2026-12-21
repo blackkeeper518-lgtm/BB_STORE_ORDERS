@@ -4868,6 +4868,10 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 .mobile-inbox-led-results .mobile-inbox-search-card-copy svg { width:13px; height:13px; }
 .mobile-inbox-led-results .mobile-inbox-search-card-open { margin-top:5px; padding:1px 6px; border:0; background:transparent; color:#8be9ff; font:600 9px/1.25 ui-monospace,monospace; }
 .mobile-inbox-led-results .mobile-inbox-search-card-open:hover { color:#fff; }
+.mobile-inbox-led-room-results { display:grid; gap:5px; margin-top:2px; padding-top:5px; border-top:1px solid color-mix(in srgb,var(--depth-primary,var(--mobile-primary)) 20%,transparent); }
+.mobile-inbox-led-room-results .mobile-inbox-thread { width:100%; min-height:58px; padding:8px 9px; border:1px solid color-mix(in srgb,var(--depth-primary,var(--mobile-primary)) 24%,transparent); border-radius:9px; background:rgba(4,10,22,.7); text-align:left; }
+.mobile-inbox-led-room-results .mobile-inbox-thread > span { flex:initial; color:inherit; font-size:inherit; line-height:normal; }
+.mobile-inbox-led-room-results .mobile-inbox-thread .mobile-inbox-thread-body { flex:1; color:inherit; font-size:inherit; }
 .mobile-inbox-led-hud.is-searching { animation:bb-led-lock 1.15s steps(2,end) 1; }
 .mobile-inbox-themed .mobile-inbox-led-hud { border-color:color-mix(in srgb,var(--depth-accent,var(--mobile-accent)) 42%,transparent); }
 .mobile-inbox-themed .mobile-inbox-compose-row button[aria-label="จ่อเลขพัสดุเข้าช่องแชท"] { color:color-mix(in srgb,var(--mobile-accent) 78%,white); border-color:color-mix(in srgb,var(--mobile-accent) 42%,transparent); box-shadow:0 0 12px color-mix(in srgb,var(--mobile-accent) 18%,transparent); }
