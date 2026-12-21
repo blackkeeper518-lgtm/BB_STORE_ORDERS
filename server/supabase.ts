@@ -724,17 +724,21 @@ export async function fetchChatOrderInboxCurrent(credentials?: ChatSupabaseCrede
   }
   throw new Error("chat_order_inbox_current exceeded the 10,000 row server cap");
 }
-const ECLIPSE_ORDER_INBOX_TABLE = "🌑ECLIPSE_xXx_PROTOCOL";
+const ECLIPSE_ORDER_INBOX_TABLE = "vw_mobile_inbox_order_radar";
 const ECLIPSE_ORDER_INBOX_SELECT = [
-  "page_id", "page_name", "thread_id", "chat_link_key", "customer_id",
-  "customer_name", "recipient_id", "facebook_name", "upsert_key", "dedupe_key",
-  "time", "occurred_at", "message_time_display", "page_message_text", "original",
-  "order_number", "order_time", "order_time_display", "cod_amount", "phone",
+  "source_table", "upsert_key", "source_lane", "message_id", "chat_link_key", "thread_id", "customer_id", "recipient_id",
+  "page_id", "page_name", "facebook_name", "phone", "extracted_phone",
+  "parcel_row_id", "tracking_number", "pickup_date", "parcel_status_emoji", "consignee", "phone_number", "cod_amount", "parcel_address",
+  "order_number", "order_number_display", "order_date", "order_time_display", "time_th", "sku", "master_sku", "order_fibo_product", "display_for_packer", "final_order_qty", "manus_for_packer", "address_display_packer",
+  "expected_cod", "shipping_carrier", "mapping_status", "customer_change_summary",
+  "express_send_route", "customer_change_summary", "telegram_status", "telegram_sent_at", "telegram_message_web",
+  "facebook_tracking_status", "facebook_tracking_sent_at", "facebook_tracking_message", "drakside_tracking_message",
+  "customer_message_text", "customer_message_time_th", "page_message_time_th", "page_message_text",
 ].join(",");
 export async function fetchMobileEclipseOrderInbox() {
   const query = new URLSearchParams({
     select: ECLIPSE_ORDER_INBOX_SELECT,
-    order: "order_time.desc.nullslast",
+    order: "order_time_display.desc.nullslast",
     limit: "1000",
   });
   const rows = await supabaseGet<Array<Record<string, unknown>>>(
@@ -750,10 +754,11 @@ export async function fetchMobileEclipseOrderInbox() {
     const upsertKey = String(row.upsert_key ?? row.dedupe_key ?? "").trim();
     const eventTime = row.order_time ?? row.time ?? row.occurred_at ?? null;
     return {
+      source_table: row.source_table ?? ECLIPSE_ORDER_INBOX_TABLE,
       order_inbox_id: upsertKey || String(row.chat_link_key ?? "").trim(),
       dedupe_key: upsertKey || String(row.dedupe_key ?? "").trim(),
       order_number: orderNumber || null,
-      order_number_display: orderNumber || null,
+      order_number_display: row.order_number_display ?? (orderNumber || null),
       page_id: row.page_id ?? null,
       thread_id: threadId || null,
       chat_link_key: row.chat_link_key ?? null,
@@ -762,11 +767,42 @@ export async function fetchMobileEclipseOrderInbox() {
       customer_id: row.customer_id ?? null,
       recipient_id: row.recipient_id ?? row.customer_id ?? null,
       phone: row.phone ?? null,
-      preview: String(row.page_message_text ?? row.original ?? "").trim() || orderNumber,
-      order_time: row.order_time ?? eventTime,
-      order_time_display: row.order_time_display ?? row.message_time_display ?? null,
+      extracted_phone: row.extracted_phone ?? null,
+      preview: String(row.page_message_text ?? row.telegram_message_web ?? "").trim() || orderNumber,
+      order_time: row.order_time ?? null,
+      order_time_display: row.order_time_display ?? null,
       occurred_at: eventTime,
       cod_amount: row.cod_amount ?? null,
+      expected_cod: row.expected_cod ?? null,
+      parcel_row_id: row.parcel_row_id ?? null,
+      tracking_number: row.tracking_number ?? null,
+      pickup_date: row.pickup_date ?? null,
+      parcel_status_emoji: row.parcel_status_emoji ?? null,
+      consignee: row.consignee ?? null,
+      phone_number: row.phone_number ?? null,
+      parcel_address: row.parcel_address ?? null,
+      sku: row.sku ?? null,
+      master_sku: row.master_sku ?? null,
+      order_fibo_product: row.order_fibo_product ?? null,
+      display_for_packer: row.display_for_packer ?? null,
+      final_order_qty: row.final_order_qty ?? null,
+      manus_for_packer: row.manus_for_packer ?? null,
+      address_display_packer: row.address_display_packer ?? null,
+      express_send_route: row.express_send_route ?? null,
+      shipping_carrier: row.shipping_carrier ?? null,
+      mapping_status: row.mapping_status ?? null,
+      customer_change_summary: row.customer_change_summary ?? null,
+      telegram_status: row.telegram_status ?? null,
+      telegram_sent_at: row.telegram_sent_at ?? null,
+      telegram_message_web: row.telegram_message_web ?? null,
+      facebook_tracking_status: row.facebook_tracking_status ?? null,
+      facebook_tracking_sent_at: row.facebook_tracking_sent_at ?? null,
+      facebook_tracking_message: row.facebook_tracking_message ?? null,
+      drakside_tracking_message: row.drakside_tracking_message ?? null,
+      customer_message_text: row.customer_message_text ?? null,
+      customer_message_time_th: row.customer_message_time_th ?? null,
+      page_message_time_th: row.page_message_time_th ?? null,
+      page_message_text: row.page_message_text ?? null,
       is_open: true,
       is_archived: false,
     };
