@@ -1862,13 +1862,13 @@ export default function MobileInbox() {
       <section className={`mobile-inbox-led-hud${search.trim() ? " is-searching" : ""}`} key={search.trim() || "idle"} aria-live="polite">
         <div className="mobile-inbox-led-title"><span className="mobile-inbox-led-lamps" aria-hidden="true">● ● ● ● ● ●</span><strong>{search.trim() ? "ORDER RADAR // LOCK" : "BB STORE"}</strong><span className="mobile-inbox-led-live">{search.trim() ? `${filteredThreads.length} MATCH` : "LIVE"}</span></div>
         {search.trim() ? <div className="mobile-inbox-led-results" aria-label="ผลค้นหา ORDER RADAR">
-          {parcelSearchCards.slice(0, 8).map((card, index) => <ParcelSearchCard key={`radar-parcel-${String(card.row.upsert_key ?? card.row.order_number ?? card.row.tracking_number ?? index)}`} row={card.row} thread={card.thread} copied={copiedTrackingMessage} onCopy={value => void copyTrackingMessage(value)} onOpen={selectRoom} trackingNumberOnly={false} />)}
-          {searchOrderRows.slice(0, 8).map((row, index) => {
-            const roomKey = currentInboxChatLinkKey(row);
-            const thread = roomKey ? threadByCurrentRoomKey.get(roomKey) : undefined;
-            return <SearchOrderCard key={`radar-order-${String(row.upsert_key ?? row.order_number ?? index)}`} row={row} thread={thread} copied={copiedTrackingMessage} onCopy={value => void copyTrackingMessage(value)} onOpen={selectRoom} />;
+          {filteredThreads.slice(0, 8).map(thread => {
+            const roomKey = thread.chatLinkKey || `${thread.pageId}_${thread.threadId}`;
+            const row = currentInboxByRoomKey.get(roomKey);
+            return row ? <SearchOrderCard key={`radar-order-fallback-${thread.key}`} row={row} thread={thread} copied={copiedTrackingMessage} onCopy={value => void copyTrackingMessage(value)} onOpen={selectRoom} /> : null;
           })}
-          {!parcelSearchCards.length && !searchOrderRows.length ? <p className="mobile-inbox-led-empty">ไม่พบออเดอร์หรือเลขพัสดุที่ตรงกับคำค้น</p> : null}
+          {parcelSearchCards.slice(0, 8).map((card, index) => <ParcelSearchCard key={`radar-parcel-${String(card.row.upsert_key ?? card.row.order_number ?? card.row.tracking_number ?? index)}`} row={card.row} thread={card.thread} copied={copiedTrackingMessage} onCopy={value => void copyTrackingMessage(value)} onOpen={selectRoom} trackingNumberOnly={false} />)}
+          {!parcelSearchCards.length && !filteredThreads.length ? <p className="mobile-inbox-led-empty">ไม่พบออเดอร์หรือเลขพัสดุที่ตรงกับคำค้น</p> : null}
         </div> : <MobileInboxStockMovementTicker movements={recentStockMovements} />}
       </section>
       <div className="mobile-inbox-filters"><select aria-label="เลือกเพจ" value={pageFilter} onChange={event => setPageFilter(event.target.value)}><option value="all">ทุกเพจ</option>{availablePages.map(([pageId, pageName]) => <option key={pageId} value={pageId}>{pageName}</option>)}</select>{([ ["all", "ทั้งหมด"], ["order", "ออเดอร์"], ["tracking", "เลขพัสดุ"], ["unread", `ยังไม่อ่าน ${visibleUnreadRoomCount}`] ] as const).map(([value, label]) => <button key={value} type="button" className={filter === value ? "is-active" : ""} onClick={() => setFilter(value)}>{label}{value === "order" ? <span className="mobile-inbox-filter-count" aria-label={`${currentOrderCount} เลขออเดอร์ไม่ซ้ำในรอบธุรกิจ`}>{currentOrderCount}</span> : value === "tracking" ? <span className="mobile-inbox-filter-count" aria-label={`${trackingRoomCount} เลขพัสดุที่ยังไม่ส่ง`}>{trackingRoomCount}</span> : null}</button>)}</div>
