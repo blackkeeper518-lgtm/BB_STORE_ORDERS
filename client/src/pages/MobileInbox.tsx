@@ -261,7 +261,7 @@ function SearchOrderCard({ row, thread, copied, onCopy, onOpen }: { row: MobileC
   const orderTime = displayValue(row.order_time_display ?? row.order_time ?? thread?.order_time_display);
   const page = displayValue(row.page_name ?? room?.pageName ?? thread?.pageName);
   const customer = displayValue(row.facebook_name ?? row.customer_name ?? room?.customerName ?? thread?.customerName);
-  const phone = displayValue(row.phone ?? row.extracted_phone ?? room?.customerPhone ?? room?.phone);
+  const phone = displayValue(row.phone ?? row.extracted_phone ?? row.phone_number ?? room?.customerPhone ?? room?.phone);
   const codValue = displayValue(row.cod_amount ?? row.cod_value ?? row.expected_cod ?? row.final_order_price);
   const product = displayValue(row.final_display_for_packer ?? row.for_packer_bb_display ?? row.for_packer_st_display ?? row.product_display_dynamic ?? row.product_display ?? row.product_name);
   const copyMessage = displayValue(row.telegram_message_web);
@@ -715,7 +715,7 @@ export default function MobileInbox() {
   const trpcUtils = trpc.useUtils();
   const threadsQuery = trpc.chat.threadsPage.useQuery({ surface: "mobile", limit: CHAT_HUB_INITIAL_ROOM_COUNT }, { enabled: hasConfig && platform === "facebook", staleTime: 2_000, refetchInterval: false, refetchOnWindowFocus: true, refetchOnReconnect: true, retry: false });
   const currentInboxQuery = trpc.chat.currentInbox.useQuery(undefined, { enabled: hasConfig && platform === "facebook", staleTime: 10_000, refetchInterval: 15_000, refetchIntervalInBackground: false, refetchOnWindowFocus: true, refetchOnReconnect: true, retry: false });
-  const eclipseOrderQuery = trpc.orders.mobileEclipseInbox.useQuery(undefined, { enabled: hasConfig && platform === "facebook" && Boolean(search.trim()), staleTime: 10_000, refetchInterval: 30_000, refetchIntervalInBackground: false, refetchOnWindowFocus: true, refetchOnReconnect: true, retry: false });
+  const eclipseOrderQuery = trpc.orders.mobileEclipseInbox.useQuery(undefined, { enabled: hasConfig && platform === "facebook", staleTime: 10_000, refetchInterval: 30_000, refetchIntervalInBackground: false, refetchOnWindowFocus: true, refetchOnReconnect: true, retry: false });
   const baseChatRows = chatHubRows;
   useEffect(() => {
     const rows = threadsQuery.data?.rows as ChatHubRow[] | undefined;
@@ -1020,8 +1020,8 @@ export default function MobileInbox() {
     const digits = phoneDigits(search);
     const unique = new Map<string, MobileCurrentInboxRow>();
     for (const row of eclipseOrderRows) {
-      const searchable = [row.page_name, row.facebook_name, row.customer_name, row.order_number, row.order_number_display, row.phone, row.extracted_phone, row.tracking_number, row.sku, row.display_for_packer, row.manus_for_packer, row.telegram_message_web].map(value => String(value ?? "")).join(" ").toLowerCase();
-      const phone = phoneDigits(row.phone ?? row.extracted_phone);
+      const searchable = [row.page_name, row.facebook_name, row.customer_name, row.consignee, row.order_number, row.order_number_display, row.phone, row.extracted_phone, row.phone_number, row.tracking_number, row.sku, row.display_for_packer, row.manus_for_packer, row.telegram_message_web].map(value => String(value ?? "")).join(" ").toLowerCase();
+      const phone = phoneDigits(row.phone ?? row.extracted_phone ?? row.phone_number);
       if (!searchable.includes(query) && !(digits.length >= 4 && phone.includes(digits))) continue;
       const key = String(row.upsert_key ?? row.order_number ?? row.order_number_display ?? `${row.page_id ?? ""}:${row.phone ?? ""}:${row.order_time_display ?? ""}`);
       if (!unique.has(key)) unique.set(key, row);
