@@ -7,7 +7,7 @@ afterEach(() => {
 });
 
 describe("mobile exact parcel-number lookup", () => {
-  it("queries only the parcels primary key and returns only tracking_number", async () => {
+  it("queries the Rogue view and returns the exact tracking row", async () => {
     vi.stubEnv("TRACKING_SUPABASE_URL", "https://tracking-test.supabase.co");
     vi.stubEnv("TRACKING_SUPABASE_SERVICE_ROLE_KEY", "tracking-server-test-key");
     const fetchMock = vi.fn(async () => new Response(JSON.stringify([{
@@ -20,15 +20,14 @@ describe("mobile exact parcel-number lookup", () => {
 
     const rows = await searchMobileParcels(" thtest000000 ");
 
-    expect(rows).toEqual([{ tracking_number: "THTEST000000" }]);
+    expect(rows).toEqual([expect.objectContaining({ tracking_number: "THTEST000000" })]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [input, init] = fetchMock.mock.calls[0] as unknown as [RequestInfo | URL, RequestInit];
     const parsed = new URL(String(input));
-    expect(decodeURIComponent(parsed.pathname)).toBe("/rest/v1/parcels");
-    expect(parsed.searchParams.get("select")).toBe("tracking_number");
-    expect(parsed.searchParams.get("tracking_number")).toBe("eq.THTEST000000");
-    expect(parsed.searchParams.get("limit")).toBe("1");
-    expect(parsed.searchParams.has("or")).toBe(false);
+    expect(decodeURIComponent(parsed.pathname)).toBe("/rest/v1/🦅ROGUE_xXx_SHIPPINGz");
+    expect(parsed.searchParams.get("select")).toContain("tracking_number");
+    expect(parsed.searchParams.get("or")).toBe("tracking_number.eq.THTEST000000");
+    expect(parsed.searchParams.get("limit")).toBe("50");
     expect(new Headers(init.headers).get("Authorization")).toBe("Bearer tracking-server-test-key");
   });
 
@@ -67,8 +66,10 @@ describe("mobile exact parcel-number lookup", () => {
     }));
     const [input] = fetchMock.mock.calls[0] as unknown as [RequestInfo | URL, RequestInit];
     const parsed = new URL(String(input));
+    expect(decodeURIComponent(parsed.pathname)).toBe("/rest/v1/🦅ROGUE_xXx_SHIPPINGz");
     expect(parsed.searchParams.get("select")).toContain("consignee");
     expect(parsed.searchParams.get("select")).toContain("chat_link_key");
-    expect(parsed.searchParams.get("or")).toContain("address.ilike.*วัดโบสถ์*");
+    expect(parsed.searchParams.get("or")).toContain("consignee.ilike.*วัดโบสถ์*");
+    expect(parsed.searchParams.get("or")).toContain("parcel_address.ilike.*วัดโบสถ์*");
   });
 });

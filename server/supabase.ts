@@ -424,74 +424,24 @@ export async function searchMobileParcels(term: string) {
   const safeTerm = raw.replace(/[,*()\\%]/gu, " ").replace(/\s+/gu, " ").trim();
   const isBroadLookup = safeTerm.length >= 2;
   if (!isPhone && !isTracking && !isBroadLookup) return [];
-  if (isTracking) {
-    const query = new URLSearchParams({ select: "tracking_number", tracking_number: `eq.${tracking}`, limit: "1" });
-    const rows = await supabaseGet<Array<Record<string, unknown>>>(
-      `${encodeURIComponent("parcels")}?${query.toString()}`,
-      "parcel",
-    );
-    return rows
-      .filter(row => String(row.tracking_number ?? "").trim().toUpperCase() === tracking)
-      .slice(0, 1)
-      .map(row => ({ tracking_number: String(row.tracking_number).trim() }));
-  }
-  const parcelFields = "tracking_number,pickup_date,consignee,recipient_name,phone_number,order_phone,address,cod_amount,delivery_status,sent_at,source_lane,order_number,facebook_tracking_status,facebook_tracking_sent_at,chat_link_key,page_id,page_name,message_id";
-  const parcelOr = isPhone
-    ? `(phone_number.eq.${phone},phone_number.ilike.*${phone.slice(-9)}*,order_phone.eq.${phone},order_phone.ilike.*${phone.slice(-9)}*)`
-    : `(consignee.ilike.*${safeTerm}*,recipient_name.ilike.*${safeTerm}*,address.ilike.*${safeTerm}*,order_number.ilike.*${safeTerm}*)`;
-  const room3Promise: Promise<Array<Record<string, unknown>>> = isPhone
-    ? lookupParcelByPhone(phone).then(result => {
-        const data = result && typeof result === "object" && Array.isArray((result as Record<string, unknown>).data) ? (result as Record<string, unknown>).data : result;
-        return Array.isArray(data)
-          ? data.filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object").slice(0, 50).map(row => ({ ...row, phone_number: row.phone_number ?? row.phone, source: "ROOM_3_RPC" }))
-          : [];
-      }).catch(() => [])
-    : Promise.resolve([]);
-  const publicParcelsPromise: Promise<Array<Record<string, unknown>>> = supabaseGet<Array<Record<string, unknown>>>(
-    `${encodeURIComponent("parcels")}?${new URLSearchParams({
-      select: parcelFields,
-      or: parcelOr,
-      order: "pickup_date.desc.nullslast",
-      limit: "50",
-    }).toString()}`,
+  const rogueFields = "upsert_key,parcel_row_id,tracking_number,pickup_date,consignee,phone_number,cod_amount,parcel_address,parcel_status_emoji,facebook_tracking_status,facebook_tracking_sent_at,express_send_route,chat_link_key,facebook_name,thread_id,time_th,customer_id,order_date,order_time,order_time_display,page_id,page_name,order_number,phone,extracted_phone,recipient_id,source_lane,message_id,customer_message_text,customer_message_time_th,page_message_time_th,page_message_text,facebook_tracking_message,drakside_tracking_message";
+  const or = isTracking
+    ? `tracking_number.eq.${tracking}`
+    : isPhone
+      ? `(phone.eq.${phone},phone_number.eq.${phone},extracted_phone.eq.${phone},phone.ilike.*${phone.slice(-9)},phone_number.ilike.*${phone.slice(-9)},extracted_phone.ilike.*${phone.slice(-9)})`
+      : `(tracking_number.ilike.*${safeTerm}*,upsert_key.ilike.*${safeTerm}*,chat_link_key.ilike.*${safeTerm}*,facebook_name.ilike.*${safeTerm}*,consignee.ilike.*${safeTerm}*,parcel_address.ilike.*${safeTerm}*,page_name.ilike.*${safeTerm}*,order_number.ilike.*${safeTerm}*)`;
+  const query = new URLSearchParams({ select: rogueFields, or, order: "pickup_date.desc.nullslast,order_time.desc.nullslast", limit: "50" });
+  const rows = await supabaseGet<Array<Record<string, unknown>>>(
+    `${encodeURIComponent("🦅ROGUE_xXx_SHIPPINGz")}?${query.toString()}`,
     "parcel",
-  ).then(rows => rows.map(row => ({ ...row, source: "PUBLIC_PARCELS" }))).catch(() => []);
-  const chatPromise: Promise<Array<Record<string, unknown>>> = (isPhone || isBroadLookup) ? (async () => {
-    const chatOr = isPhone
-      ? `(phone.eq.${phone},phone.ilike.*${phone.slice(-9)}*)`
-      : `(customer_name.ilike.*${safeTerm}*,facebook_name.ilike.*${safeTerm}*)`;
-    const params = new URLSearchParams({
-      select: "id,chat_link_key,page_id,page_name,thread_id,customer_name,facebook_name,phone,tracking_number,drakside_tracking_message,facebook_tracking_message,order_number_display,order_time_display,occurred_at,shipping_carrier",
-      or: chatOr,
-      and: "(or(tracking_number.not.is.null,drakside_tracking_message.not.is.null,facebook_tracking_message.not.is.null))",
-      order: "occurred_at.desc",
-      limit: "50",
-    });
-    const [rows, activePageIds] = await Promise.all([
-      supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(CHAT_PAGE_TABLE)}?${params.toString()}`, "chat"),
-      getActiveChatPageIds(undefined, "mobile"),
-    ]);
-    return rows
-      .filter(row => !activePageIds || activePageIds.has(String(row.page_id ?? "").trim()))
-      .filter(row => [row.tracking_number, row.drakside_tracking_message, row.facebook_tracking_message].some(value => String(value ?? "").trim()))
-      .slice(0, 20)
-      .map(row => ({ ...row, phone_number: row.phone, recipient_name: row.customer_name, source: "chat-auto-send" }));
-  })() : Promise.resolve([]);
-  const [room3Rows, publicParcelRows, chatRows] = await Promise.all([room3Promise, publicParcelsPromise, chatPromise]);
-  const merged = [...room3Rows, ...publicParcelRows, ...chatRows];
+  );
   const seen = new Set<string>();
-  return merged.filter(row => {
+  return rows.filter(row => {
+    if (isTracking && String(row.tracking_number ?? "").trim().toUpperCase() !== tracking) return false;
     const key = `${String(row.tracking_number ?? "").trim().toUpperCase()}|${String(row.page_id ?? "").trim()}|${String(row.thread_id ?? "").trim()}`;
-    if (!key.replace(/[|]/g, "")) return false;
-    if (seen.has(key)) return false;
+    if (!key.replace(/[|]/g, "") || seen.has(key)) return false;
     seen.add(key);
     return true;
-  }).sort((a, b) => {
-    const aValue = String(a.tracking_number ?? "").trim().toUpperCase();
-    const bValue = String(b.tracking_number ?? "").trim().toUpperCase();
-    const aExact = aValue === tracking || (isPhone && normalizeLookupPhone(a.phone_number ?? a.phone) === phone);
-    const bExact = bValue === tracking || (isPhone && normalizeLookupPhone(b.phone_number ?? b.phone) === phone);
-    return Number(bExact) - Number(aExact);
   }).slice(0, 20);
 }
 type ParcelLookupRecord = { pickup_date?: unknown; tracking_number?: unknown; consignee?: unknown; cod_amount?: unknown; delivery_status?: unknown; facebook_tracking_status?: unknown; parcel_status_emoji?: unknown; sent_at?: unknown; facebook_tracking_sent_at?: unknown };
@@ -1156,8 +1106,8 @@ export async function fetchParcelMappingQueue(input: { status: "all" | "sent"; l
   const rogueSelect = [
     "upsert_key", "parcel_row_id", "chat_link_key", "express_send_route", "facebook_name", "thread_id", "time_th",
     "customer_id", "order_date", "order_time", "order_time_display", "page_id", "page_name", "order_number", "phone",
-    "phone_number", "extracted_phone", "original", "message_id", "customer_latest_message", "customer_message_time_th",
-    "customer_message_text", "page_latest_message", "page_message_time_th", "page_message_text", "cod_amount", "parcel_address",
+    "phone_number", "extracted_phone", "message_id", "customer_message_time_th", "customer_message_text",
+    "page_message_time_th", "page_message_text", "cod_amount", "parcel_address",
     "parcel_status_emoji", "facebook_tracking_status", "facebook_tracking_sent_at", "facebook_tracking_message",
     "drakside_tracking_message", "tracking_number", "pickup_date",
   ].join(",");

@@ -1135,7 +1135,7 @@ export async function readParcelMappingQueue(status: "all" | "sent" = "all", lim
   const rogueSelect = [
     "upsert_key", "parcel_row_id", "chat_link_key", "express_send_route", "facebook_name", "thread_id", "time_th",
     "customer_id", "order_date", "order_time", "order_time_display", "page_id", "page_name", "order_number", "phone",
-    "phone_number", "extracted_phone", "message_id", "customer_message_time_th", "customer_message_text",
+    "phone_number", "extracted_phone", "consignee", "message_id", "customer_message_time_th", "customer_message_text",
     "page_message_time_th", "page_message_text", "cod_amount", "parcel_address",
     "parcel_status_emoji", "facebook_tracking_status", "facebook_tracking_sent_at", "facebook_tracking_message",
     "drakside_tracking_message", "tracking_number", "pickup_date",

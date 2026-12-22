@@ -35,6 +35,7 @@ type ParcelMappingRow = {
   extracted_phone?: string | null;
   tracking_number?: string | null;
   matched_phone?: string | null;
+  consignee?: string | null;
   customer_name?: string | null;
   recipient_name?: string | null;
   address_display_packer?: string | null;
@@ -73,7 +74,7 @@ function clean(value: unknown) {
   return String(value ?? "").trim();
 }
 function displayName(row: ParcelMappingRow) {
-  return clean(row.facebook_name || row.customer_name || row.recipient_name);
+  return clean(row.consignee || row.facebook_name || row.customer_name || row.recipient_name);
 }
 function displayPhone(row: ParcelMappingRow) {
   return clean(row.phone_number || row.phone || row.extracted_phone || row.matched_phone);
