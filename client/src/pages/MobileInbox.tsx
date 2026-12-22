@@ -900,7 +900,9 @@ export default function MobileInbox() {
             };
           });
           if (snapshots.length) {
-            commitChatHubSnapshotRows(snapshots);
+            // Recent activity enriches the working set only. The All/Unread tabs
+            // must keep their authoritative CHAT_HUB snapshot and ordering.
+            commitChatHubRows(current => mergeChatHubRows(current, snapshots, CHAT_HUB_MAX_ROOM_COUNT));
             for (const row of snapshots) {
               void trpcUtils.chat.messages.invalidate({
                 pageId: String(row.page_id ?? "").trim(),
