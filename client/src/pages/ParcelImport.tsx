@@ -12,7 +12,6 @@ type ParcelRow = {
   address: string;
   cod_amount: string;
 };
-type EclipseMatch = { id: number; phone?: string | null; extracted_phone?: string | null; tracking_number?: string | null };
 type UploadedImage = { name: string; path: string; publicUrl: string };
 type ImportMessage = { tone: "success" | "error" | "info"; text: string };
 
@@ -23,17 +22,13 @@ function valueFrom(row: Record<string, unknown>, names: string[]) {
   const key = Object.keys(row).find(name => wanted.includes(cleanHeader(name)));
   return key == null ? "" : row[key];
 }
-function normalizePhone(value: unknown) {
-  const digits = text(value).replace(/\D/g, "");
-  return digits.startsWith("66") && digits.length === 11 ? `0${digits.slice(2)}` : digits;
-}
 function mapParcel(row: Record<string, unknown>): ParcelRow {
   const date = valueFrom(row, ["Pickup Date", "pickup_date", "เวลาสร้าง", "วันเวลาสร้าง", "created_at", "create time", "วันที่รับพัสดุ", "วันที่รับ", "วันที่ส่ง", "วันที่"]);
   return {
     pickup_date: date instanceof Date && !Number.isNaN(date.getTime()) ? date.toISOString() : text(date),
     tracking_number: text(valueFrom(row, ["Tracking number", "Tracking Number", "tracking_number", "เลขพัสดุ", "เลขที่พัสดุ", "เลขแทรค", "เลข Tracking"])),
     consignee: text(valueFrom(row, ["Consignee", "consignee", "ชื่อผู้รับ", "ชื่อผู้รับพัสดุ", "ชื่อลูกค้า", "ผู้รับ"])),
-    phone_number: normalizePhone(valueFrom(row, ["Phone number", "Phone Number", "phone_number", "phone", "เบอร์โทร", "เบอร์โทรศัพท์", "เบอร์ผู้รับ", "โทรศัพท์"])),
+    phone_number: text(valueFrom(row, ["Phone number", "Phone Number", "phone_number", "phone", "เบอร์โทร", "เบอร์โทรศัพท์", "เบอร์ผู้รับ", "โทรศัพท์"])),
     address: text(valueFrom(row, ["Address", "address", "ที่อยู่", "ที่อยู่จัดส่ง", "ที่อยู่ผู้รับ", "ที่อยู่ที่รับ"])),
     cod_amount: text(valueFrom(row, ["COD Amount(THB)", "COD Amount (THB)", "COD Amount", "cod_amount", "ยอด COD", "ยอดCOD", "ยอดเก็บปลายทาง", "COD"])) || "0",
   };
@@ -83,57 +78,30 @@ export default function ParcelImport() {
     const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(firstSheet, { defval: "" });
     if (!rawRows.length) throw new Error(`${file.name}: ไฟล์ว่างหรืออ่านแถวข้อมูลไม่ได้`);
     const mapped = rawRows.map(mapParcel);
-    const rows = mapped.filter(row => row.tracking_number && row.consignee && row.phone_number && row.address);
-    const skipped = mapped.length - rows.length;
-    if (!rows.length) throw new Error(`${file.name}: ไม่พบแถวที่มีเลขพัสดุ ชื่อ เบอร์โทร และที่อยู่ครบ`);
+    const rows = mapped;
+    const skipped = 0;
+    if (!rows.length) throw new Error(`${file.name}: ไฟล์ไม่มีข้อมูลออเดอร์`);
     let eclipseUpdated = 0;
     let eclipseSkipped = 0;
     for (const row of rows) {
-      const phone = normalizePhone(row.phone_number);
+      const phone = text(row.phone_number);
       if (!phone) { eclipseSkipped += 1; continue; }
-      const phoneLookup = await projectApi.projects.execute.mutate({
-        project: "main",
-        table: "🌑ECLIPSE_xXx_PROTOCOL",
-        method: "GET",
-        params: {
-          select: "id,phone,extracted_phone,tracking_number",
-          phone: `eq.${phone}`,
-          limit: "50",
-        },
-      });
-      const extractedLookup = Array.isArray(phoneLookup.data) && phoneLookup.data.length > 0 ? null : await projectApi.projects.execute.mutate({
-        project: "main",
-        table: "🌑ECLIPSE_xXx_PROTOCOL",
-        method: "GET",
-        params: {
-          select: "id,phone,extracted_phone,tracking_number",
-          extracted_phone: `eq.${phone}`,
-          limit: "50",
-        },
-      });
-      const candidates = Array.isArray(phoneLookup.data)
-        ? phoneLookup.data as EclipseMatch[]
-        : extractedLookup && Array.isArray(extractedLookup.data)
-          ? extractedLookup.data as EclipseMatch[]
-          : [];
-      const match = candidates.find(candidate => !text(candidate.tracking_number));
-      if (!match) { eclipseSkipped += 1; continue; }
-      await projectApi.projects.execute.mutate({
+      const body = { tracking_number: row.tracking_number, parcel_pickup_date: row.pickup_date || null, parcel_match_phone: phone, parcel_source_key: file.name, parcel_address: row.address || null, updated_at: new Date().toISOString() };
+      const updateBy = async (column: "phone" | "extracted_phone") => projectApi.projects.execute.mutate({
         project: "main",
         table: "🌑ECLIPSE_xXx_PROTOCOL",
         method: "PATCH",
-        params: { id: `eq.${match.id}`, select: "id,tracking_number,parcel_pickup_date" },
-        body: {
-          tracking_number: row.tracking_number,
-          parcel_pickup_date: row.pickup_date || null,
-          parcel_match_phone: phone,
-          parcel_source_key: file.name,
-          parcel_address: row.address || null,
-          updated_at: new Date().toISOString(),
-        },
-        prefer: "return=minimal",
+        params: { [column]: `eq.${phone}`, tracking_number: "is.null", select: "id", limit: "500" },
+        body,
+        prefer: "return=representation",
       });
-      eclipseUpdated += 1;
+      const directUpdate = await updateBy("phone");
+      const directRows = Array.isArray(directUpdate.data) ? directUpdate.data : [];
+      if (directRows.length) { eclipseUpdated += directRows.length; continue; }
+      const extractedUpdate = await updateBy("extracted_phone");
+      const extractedRows = Array.isArray(extractedUpdate.data) ? extractedUpdate.data : [];
+      if (extractedRows.length) eclipseUpdated += extractedRows.length;
+      else eclipseSkipped += 1;
     }
     for (let offset = 0; offset < rows.length; offset += 50) {
       const chunk = rows.slice(offset, offset + 50);
