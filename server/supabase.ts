@@ -732,6 +732,8 @@ const ECLIPSE_ORDER_INBOX_SELECT = [
   "customer_name", "recipient_id", "facebook_name", "upsert_key", "dedupe_key",
   "time", "occurred_at", "message_time_display", "page_message_text", "original",
   "order_number", "order_time", "order_time_display", "cod_amount", "phone",
+  "tracking_number", "parcel_status_emoji", "facebook_tracking_status",
+  "facebook_tracking_message", "drakside_tracking_message",
 ].join(",");
 export async function fetchMobileEclipseOrderInbox() {
   const query = new URLSearchParams({
@@ -769,6 +771,11 @@ export async function fetchMobileEclipseOrderInbox() {
       order_time_display: row.order_time_display ?? row.message_time_display ?? null,
       occurred_at: eventTime,
       cod_amount: row.cod_amount ?? null,
+      tracking_number: row.tracking_number ?? null,
+      parcel_status_emoji: row.parcel_status_emoji ?? null,
+      facebook_tracking_status: row.facebook_tracking_status ?? null,
+      facebook_tracking_message: row.facebook_tracking_message ?? null,
+      drakside_tracking_message: row.drakside_tracking_message ?? null,
       is_open: true,
       is_archived: false,
     };
