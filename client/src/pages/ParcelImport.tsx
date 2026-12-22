@@ -12,6 +12,7 @@ type ParcelRow = {
   address: string;
   cod_amount: string;
 };
+type EclipseMatch = { id: number; phone?: string | null; extracted_phone?: string | null; tracking_number?: string | null };
 type UploadedImage = { name: string; path: string; publicUrl: string };
 type ImportMessage = { tone: "success" | "error" | "info"; text: string };
 
@@ -96,7 +97,41 @@ export default function ParcelImport() {
         prefer: "return=minimal",
       });
     }
-    setMessage({ tone: "success", text: `${file.name}: นำเข้า Room 3 สำเร็จ ${rows.length} แถว · ข้าม ${skipped} แถว` });
+    let eclipseUpdated = 0;
+    let eclipseSkipped = 0;
+    for (const row of rows) {
+      const phone = normalizePhone(row.phone_number);
+      if (!phone) { eclipseSkipped += 1; continue; }
+      const lookup = await projectApi.projects.execute.mutate({
+        project: "main",
+        table: "🌑ECLIPSE_xXx_PROTOCOL",
+        method: "GET",
+        params: {
+          select: "id,phone,extracted_phone,tracking_number",
+          or: `(phone.eq.${phone},extracted_phone.eq.${phone})`,
+          limit: "50",
+        },
+      });
+      const candidates = Array.isArray(lookup.data) ? lookup.data as EclipseMatch[] : [];
+      const match = candidates.find(candidate => !text(candidate.tracking_number));
+      if (!match) { eclipseSkipped += 1; continue; }
+      await projectApi.projects.execute.mutate({
+        project: "main",
+        table: "🌑ECLIPSE_xXx_PROTOCOL",
+        method: "PATCH",
+        params: { id: `eq.${match.id}`, select: "id,tracking_number,parcel_pickup_date" },
+        body: {
+          tracking_number: row.tracking_number,
+          parcel_pickup_date: row.pickup_date || null,
+          parcel_match_phone: phone,
+          parcel_source_key: file.name,
+          updated_at: new Date().toISOString(),
+        },
+        prefer: "return=minimal",
+      });
+      eclipseUpdated += 1;
+    }
+    setMessage({ tone: "success", text: `${file.name}: นำเข้า Room 3 สำเร็จ ${rows.length} แถว · อัปเดต ECLIPSE ${eclipseUpdated} แถว · ไม่พบแถวคู่ ${eclipseSkipped} แถว · ข้าม ${skipped} แถว` });
   };
 
   const processFiles = async (files: File[]) => {
