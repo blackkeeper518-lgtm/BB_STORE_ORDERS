@@ -16,6 +16,10 @@ type UploadedImage = { name: string; path: string; publicUrl: string };
 type ImportMessage = { tone: "success" | "error" | "info"; text: string };
 
 function text(value: unknown) { return String(value ?? "").trim(); }
+function isDuplicateTrackingError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  return message.includes("23505") || message.includes("ux_eclipse_tracking_number_once") || message.includes("duplicate key value");
+}
 function cleanHeader(value: unknown) { return text(value).toLowerCase().replace(/[\s_\-().（）:：/\\]+/g, ""); }
 function valueFrom(row: Record<string, unknown>, names: string[]) {
   const wanted = names.map(cleanHeader);
@@ -95,13 +99,18 @@ export default function ParcelImport() {
         body,
         prefer: "return=representation",
       });
-      const directUpdate = await updateBy("phone");
-      const directRows = Array.isArray(directUpdate.data) ? directUpdate.data : [];
-      if (directRows.length) { eclipseUpdated += directRows.length; continue; }
-      const extractedUpdate = await updateBy("extracted_phone");
-      const extractedRows = Array.isArray(extractedUpdate.data) ? extractedUpdate.data : [];
-      if (extractedRows.length) eclipseUpdated += extractedRows.length;
-      else eclipseSkipped += 1;
+      try {
+        const directUpdate = await updateBy("phone");
+        const directRows = Array.isArray(directUpdate.data) ? directUpdate.data : [];
+        if (directRows.length) { eclipseUpdated += directRows.length; continue; }
+        const extractedUpdate = await updateBy("extracted_phone");
+        const extractedRows = Array.isArray(extractedUpdate.data) ? extractedUpdate.data : [];
+        if (extractedRows.length) eclipseUpdated += extractedRows.length;
+        else eclipseSkipped += 1;
+      } catch (error) {
+        if (isDuplicateTrackingError(error)) { eclipseSkipped += 1; continue; }
+        throw error;
+      }
     }
     for (let offset = 0; offset < rows.length; offset += 50) {
       const chunk = rows.slice(offset, offset + 50);
