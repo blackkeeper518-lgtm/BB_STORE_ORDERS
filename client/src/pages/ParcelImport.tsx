@@ -86,17 +86,6 @@ export default function ParcelImport() {
     const rows = mapped.filter(row => row.tracking_number && row.consignee && row.phone_number && row.address);
     const skipped = mapped.length - rows.length;
     if (!rows.length) throw new Error(`${file.name}: ไม่พบแถวที่มีเลขพัสดุ ชื่อ เบอร์โทร และที่อยู่ครบ`);
-    for (let offset = 0; offset < rows.length; offset += 50) {
-      const chunk = rows.slice(offset, offset + 50);
-      setMessage({ tone: "info", text: `กำลังนำเข้า ${file.name} เข้า Room 3 · ${Math.min(offset + chunk.length, rows.length)} / ${rows.length} แถว` });
-      await projectApi.projects.execute.mutate({
-        project: "parcel",
-        table: "parcels",
-        method: "POST",
-        body: chunk,
-        prefer: "return=minimal",
-      });
-    }
     let eclipseUpdated = 0;
     let eclipseSkipped = 0;
     for (const row of rows) {
@@ -131,6 +120,17 @@ export default function ParcelImport() {
         prefer: "return=minimal",
       });
       eclipseUpdated += 1;
+    }
+    for (let offset = 0; offset < rows.length; offset += 50) {
+      const chunk = rows.slice(offset, offset + 50);
+      setMessage({ tone: "info", text: `กำลังนำเข้า ${file.name} เข้า Room 3 · ${Math.min(offset + chunk.length, rows.length)} / ${rows.length} แถว` });
+      await projectApi.projects.execute.mutate({
+        project: "parcel",
+        table: "parcels",
+        method: "POST",
+        body: chunk,
+        prefer: "return=minimal",
+      });
     }
     setMessage({ tone: "success", text: `${file.name}: นำเข้า Room 3 สำเร็จ ${rows.length} แถว · อัปเดต ECLIPSE ${eclipseUpdated} แถว · ไม่พบแถวคู่ ${eclipseSkipped} แถว · ข้าม ${skipped} แถว` });
   };
