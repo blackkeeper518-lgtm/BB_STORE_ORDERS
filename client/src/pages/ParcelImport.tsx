@@ -119,21 +119,34 @@ export default function ParcelImport() {
     if (!firstSheet) throw new Error(`${file.name}: ไม่พบชีตในไฟล์`);
     const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(firstSheet, { defval: "" });
     if (!rawRows.length) throw new Error(`${file.name}: ไฟล์ว่างหรืออ่านแถวข้อมูลไม่ได้`);
-    const rows = rawRows.map(mapParcel);
-    if (!rows.length) throw new Error(`${file.name}: ไฟล์ไม่มีข้อมูลออเดอร์`);
+
+    const mapped = rawRows.map(mapParcel);
+    const uniqueParcelMap = new Map<string, ParcelRow>();
+    let skipped = 0;
+
+    // กรองเฉพาะแถวที่มีเลขพัสดุ (ตัดแถวว่างท้ายไฟล์และเลขซ้ำในไฟล์เดียวกันออก)
+    for (const item of mapped) {
+      const tracking = text(item.tracking_number);
+      if (!tracking) {
+        skipped += 1;
+        continue;
+      }
+      uniqueParcelMap.set(tracking, { ...item, tracking_number: tracking });
+    }
+
+    const rows = Array.from(uniqueParcelMap.values());
+    if (!rows.length) throw new Error(`${file.name}: ไฟล์ไม่มีข้อมูลเลขพัสดุ`);
 
     let eclipseUpdated = 0;
     let eclipseSkipped = 0;
-    const seenTrackingsInFile = new Set<string>();
 
     for (const row of rows) {
       const phone = text(row.phone_number).replace(/\D/g, "");
-      const tracking = text(row.tracking_number);
-      if (!phone || !tracking || seenTrackingsInFile.has(tracking)) {
+      const tracking = row.tracking_number;
+      if (!phone || !tracking) {
         eclipseSkipped += 1;
         continue;
       }
-      seenTrackingsInFile.add(tracking);
 
       // อัปเดตตรงเข้า 5 คอลัมน์ที่สร้างเตรียมไว้
       const body = {
@@ -227,6 +240,7 @@ export default function ParcelImport() {
       }
     }
 
+    // บันทึกเข้า Room 3 (public.parcels) แบบ Upsert เพื่อไม่ให้ชน parcels_pkey เวลาอัปโหลดหลายไฟล์
     for (let offset = 0; offset < rows.length; offset += 50) {
       const chunk = rows.slice(offset, offset + 50);
       setMessage({ tone: "info", text: `กำลังนำเข้า ${file.name} เข้า Room 3 · ${Math.min(offset + chunk.length, rows.length)} / ${rows.length} แถว` });
@@ -234,11 +248,12 @@ export default function ParcelImport() {
         project: "parcel",
         table: "parcels",
         method: "POST",
+        params: { on_conflict: "tracking_number" },
         body: chunk,
-        prefer: "return=minimal",
+        prefer: "resolution=merge-duplicates,return=minimal",
       });
     }
-    setMessage({ tone: "success", text: `${file.name}: นำเข้า Room 3 สำเร็จ ${rows.length} แถว · อัปเดต ECLIPSE ${eclipseUpdated} แถว · ข้าม/ซ้ำ ${eclipseSkipped} แถว` });
+    setMessage({ tone: "success", text: `${file.name}: นำเข้า Room 3 สำเร็จ ${rows.length} แถว · อัปเดต ECLIPSE ${eclipseUpdated} แถว · ข้าม/ซ้ำ ${eclipseSkipped} แถว · แถวว่าง ${skipped} แถว` });
   };
 
   const processFiles = async (files: File[]) => {
