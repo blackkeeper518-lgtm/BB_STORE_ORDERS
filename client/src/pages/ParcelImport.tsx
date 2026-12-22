@@ -12,15 +12,38 @@ type ParcelRow = {
   address: string;
   cod_amount: string;
 };
-type EclipseCandidate = { id: number; tracking_number?: string | null; order_time?: string | null; order_time_display?: string | null };
+type EclipseCandidate = {
+  id: number;
+  tracking_number?: string | null;
+  order_time?: string | null;
+  order_time_display?: string | null;
+};
 type UploadedImage = { name: string; path: string; publicUrl: string };
 type ImportMessage = { tone: "success" | "error" | "info"; text: string };
 
 function text(value: unknown) { return String(value ?? "").trim(); }
-function isDuplicateTrackingError(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error ?? "");
-  return message.includes("23505") || message.includes("ux_eclipse_tracking_number_once") || message.includes("duplicate key value");
+
+function extractErrorText(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  try {
+    return JSON.stringify(error);
+  } catch {
+    return String(error ?? "");
+  }
 }
+
+function isDuplicateTrackingError(error: unknown) {
+  const message = extractErrorText(error).toLowerCase();
+  return (
+    message.includes("23505") ||
+    message.includes("409") ||
+    message.includes("ux_eclipse_tracking_number_once") ||
+    message.includes("duplicate key") ||
+    message.includes("already exists")
+  );
+}
+
 function cleanHeader(value: unknown) { return text(value).toLowerCase().replace(/[\s_\-().（）:：/\\]+/g, ""); }
 function valueFrom(row: Record<string, unknown>, names: string[]) {
   const wanted = names.map(cleanHeader);
@@ -96,26 +119,29 @@ export default function ParcelImport() {
     if (!firstSheet) throw new Error(`${file.name}: ไม่พบชีตในไฟล์`);
     const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(firstSheet, { defval: "" });
     if (!rawRows.length) throw new Error(`${file.name}: ไฟล์ว่างหรืออ่านแถวข้อมูลไม่ได้`);
-    const mapped = rawRows.map(mapParcel);
-    const rows = mapped;
-    const skipped = 0;
+    const rows = rawRows.map(mapParcel);
     if (!rows.length) throw new Error(`${file.name}: ไฟล์ไม่มีข้อมูลออเดอร์`);
 
     let eclipseUpdated = 0;
     let eclipseSkipped = 0;
+    const seenTrackingsInFile = new Set<string>();
 
     for (const row of rows) {
       const phone = text(row.phone_number).replace(/\D/g, "");
       const tracking = text(row.tracking_number);
-      if (!phone || !tracking) { eclipseSkipped += 1; continue; }
+      if (!phone || !tracking || seenTrackingsInFile.has(tracking)) {
+        eclipseSkipped += 1;
+        continue;
+      }
+      seenTrackingsInFile.add(tracking);
 
+      // อัปเดตตรงเข้า 5 คอลัมน์ที่สร้างเตรียมไว้
       const body = {
+        pickup_date: row.pickup_date || null,
+        consignee: row.consignee || null,
+        phone_number: phone,
         tracking_number: tracking,
-        parcel_pickup_date: row.pickup_date || null,
-        parcel_match_phone: phone,
-        parcel_source_key: file.name,
-        parcel_address: row.address || null,
-        updated_at: new Date().toISOString(),
+        address: row.address || null,
       };
 
       const findByCol = async (column: "phone" | "extracted_phone") =>
@@ -132,6 +158,23 @@ export default function ParcelImport() {
         });
 
       try {
+        // เช็กก่อนว่าเลขพัสดุนี้เคยบันทึกไปแล้วหรือยัง (กัน 409)
+        const existingRes = await projectApi.projects.execute.mutate({
+          project: "main",
+          table: "🌑ECLIPSE_xXx_PROTOCOL",
+          method: "GET",
+          params: {
+            select: "id",
+            tracking_number: `eq.${tracking}`,
+            limit: "1",
+          },
+        });
+        if (Array.isArray(existingRes.data) && existingRes.data.length > 0) {
+          eclipseSkipped += 1;
+          continue;
+        }
+
+        // ค้นหาจากเบอร์โทรทั้ง 2 ช่อง (phone และ extracted_phone)
         const [resPhone, resExtracted] = await Promise.all([
           findByCol("phone"),
           findByCol("extracted_phone"),
@@ -142,6 +185,7 @@ export default function ParcelImport() {
           ...(Array.isArray(resExtracted.data) ? (resExtracted.data as EclipseCandidate[]) : []),
         ];
 
+        // กรองเฉพาะแถวที่ยังไม่ซ้ำ id และยังไม่มี tracking_number
         const seen = new Set<number>();
         const available = rawList.filter((item) => {
           if (seen.has(item.id)) return false;
@@ -149,6 +193,7 @@ export default function ParcelImport() {
           return !text(item.tracking_number);
         });
 
+        // เรียงเอาแถวที่เวลาสั่งล่าสุด (order_time_display) ก่อน -> ตามด้วย id ล่าสุด
         available.sort((a, b) => {
           const timeDiff = parseThaiOrderTime(b.order_time_display) - parseThaiOrderTime(a.order_time_display);
           if (timeDiff !== 0) return timeDiff;
@@ -156,7 +201,10 @@ export default function ParcelImport() {
         });
 
         const latest = available[0];
-        if (!latest) { eclipseSkipped += 1; continue; }
+        if (!latest) {
+          eclipseSkipped += 1;
+          continue;
+        }
 
         const update = await projectApi.projects.execute.mutate({
           project: "main",
@@ -171,8 +219,11 @@ export default function ParcelImport() {
         if (updatedRows.length) eclipseUpdated += updatedRows.length;
         else eclipseSkipped += 1;
       } catch (error) {
-        if (isDuplicateTrackingError(error)) { eclipseSkipped += 1; continue; }
-        throw error;
+        if (isDuplicateTrackingError(error)) {
+          eclipseSkipped += 1;
+          continue;
+        }
+        throw new Error(extractErrorText(error));
       }
     }
 
@@ -187,7 +238,7 @@ export default function ParcelImport() {
         prefer: "return=minimal",
       });
     }
-    setMessage({ tone: "success", text: `${file.name}: นำเข้า Room 3 สำเร็จ ${rows.length} แถว · อัปเดต ECLIPSE ${eclipseUpdated} แถว · ไม่พบแถวคู่ ${eclipseSkipped} แถว · ข้าม ${skipped} แถว` });
+    setMessage({ tone: "success", text: `${file.name}: นำเข้า Room 3 สำเร็จ ${rows.length} แถว · อัปเดต ECLIPSE ${eclipseUpdated} แถว · ข้าม/ซ้ำ ${eclipseSkipped} แถว` });
   };
 
   const processFiles = async (files: File[]) => {
@@ -204,7 +255,7 @@ export default function ParcelImport() {
           throw new Error(`${file.name}: เลือกเฉพาะรูปภาพหรือไฟล์ CSV/XLS/XLSX`);
         }
       } catch (error) {
-        setMessage({ tone: "error", text: error instanceof Error ? error.message : `นำเข้า ${file.name} ไม่สำเร็จ` });
+        setMessage({ tone: "error", text: error instanceof Error ? error.message : extractErrorText(error) || `นำเข้า ${file.name} ไม่สำเร็จ` });
         break;
       }
     }
