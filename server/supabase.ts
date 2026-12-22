@@ -424,15 +424,15 @@ export async function searchMobileParcels(term: string) {
   const safeTerm = raw.replace(/[,*()\\%]/gu, " ").replace(/\s+/gu, " ").trim();
   const isBroadLookup = safeTerm.length >= 2;
   if (!isPhone && !isTracking && !isBroadLookup) return [];
-  const rogueFields = "upsert_key,parcel_row_id,tracking_number,pickup_date,consignee,phone_number,cod_amount,parcel_address,parcel_status_emoji,facebook_tracking_status,facebook_tracking_sent_at,express_send_route,chat_link_key,facebook_name,thread_id,time_th,customer_id,order_date,order_time,order_time_display,page_id,page_name,order_number,phone,extracted_phone,recipient_id,source_lane,message_id,customer_message_text,customer_message_time_th,page_message_time_th,page_message_text,facebook_tracking_message,drakside_tracking_message";
+  const eclipseFields = "upsert_key,parcel_row_id,tracking_number,parcel_pickup_date,parcel_match_phone,parcel_address,parcel_status_emoji,facebook_tracking_status,facebook_tracking_sent_at,chat_link_key,facebook_name,thread_id,time_th,customer_id,customer_name,order_date,order_time,order_time_display,page_id,page_name,order_number,phone,extracted_phone,recipient_id,source_lane,message_id,customer_message_text,customer_message_time_th,page_message_time_th,page_message_text,cod_amount,facebook_tracking_message,drakside_tracking_message";
   const or = isTracking
     ? `tracking_number.eq.${tracking}`
     : isPhone
-      ? `(phone.eq.${phone},phone_number.eq.${phone},extracted_phone.eq.${phone},phone.ilike.*${phone.slice(-9)},phone_number.ilike.*${phone.slice(-9)},extracted_phone.ilike.*${phone.slice(-9)})`
-      : `(tracking_number.ilike.*${safeTerm}*,upsert_key.ilike.*${safeTerm}*,chat_link_key.ilike.*${safeTerm}*,facebook_name.ilike.*${safeTerm}*,consignee.ilike.*${safeTerm}*,parcel_address.ilike.*${safeTerm}*,page_name.ilike.*${safeTerm}*,order_number.ilike.*${safeTerm}*)`;
-  const query = new URLSearchParams({ select: rogueFields, or, order: "pickup_date.desc.nullslast,order_time.desc.nullslast", limit: "50" });
+      ? `(phone.eq.${phone},extracted_phone.eq.${phone},parcel_match_phone.eq.${phone},phone.ilike.*${phone.slice(-9)},extracted_phone.ilike.*${phone.slice(-9)},parcel_match_phone.ilike.*${phone.slice(-9)})`
+      : `(tracking_number.ilike.*${safeTerm}*,upsert_key.ilike.*${safeTerm}*,chat_link_key.ilike.*${safeTerm}*,facebook_name.ilike.*${safeTerm}*,customer_name.ilike.*${safeTerm}*,parcel_address.ilike.*${safeTerm}*,page_name.ilike.*${safeTerm}*,order_number.ilike.*${safeTerm}*)`;
+  const query = new URLSearchParams({ select: eclipseFields, or, order: "parcel_pickup_date.desc.nullslast,order_time.desc.nullslast", limit: "50" });
   const rows = await supabaseGet<Array<Record<string, unknown>>>(
-    `${encodeURIComponent("🦅ROGUE_xXx_SHIPPINGz")}?${query.toString()}`,
+    `${encodeURIComponent("🌑ECLIPSE_xXx_PROTOCOL")}?${query.toString()}`,
     "parcel",
   );
   const seen = new Set<string>();
@@ -442,7 +442,12 @@ export async function searchMobileParcels(term: string) {
     if (!key.replace(/[|]/g, "") || seen.has(key)) return false;
     seen.add(key);
     return true;
-  }).slice(0, 20);
+  }).map(row => ({
+    ...row,
+    pickup_date: row.parcel_pickup_date ?? null,
+    phone_number: row.parcel_match_phone ?? row.phone ?? row.extracted_phone ?? null,
+    recipient_name: row.customer_name ?? row.facebook_name ?? null,
+  })).slice(0, 20);
 }
 type ParcelLookupRecord = { pickup_date?: unknown; tracking_number?: unknown; consignee?: unknown; cod_amount?: unknown; delivery_status?: unknown; facebook_tracking_status?: unknown; parcel_status_emoji?: unknown; sent_at?: unknown; facebook_tracking_sent_at?: unknown };
 function parcelDateMs(value: unknown): number | null {
