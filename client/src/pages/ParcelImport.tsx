@@ -27,6 +27,20 @@ function valueFrom(row: Record<string, unknown>, names: string[]) {
   const key = Object.keys(row).find(name => wanted.includes(cleanHeader(name)));
   return key == null ? "" : row[key];
 }
+function parseThaiOrderTime(value: unknown): number {
+  const s = text(value);
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (!m) return 0;
+  const day = Number(m[1]);
+  const month = Number(m[2]) - 1;
+  let year = Number(m[3]);
+  if (year < 100) year += 2500 - 543;
+  else if (year >= 2400) year -= 543;
+  const hour = Number(m[4] || 0);
+  const min = Number(m[5] || 0);
+  const sec = Number(m[6] || 0);
+  return Date.UTC(year, month, day, hour, min, sec);
+}
 function mapParcel(row: Record<string, unknown>): ParcelRow {
   const date = valueFrom(row, ["Pickup Date", "pickup_date", "เวลาสร้าง", "วันเวลาสร้าง", "created_at", "create time", "วันที่รับพัสดุ", "วันที่รับ", "วันที่ส่ง", "วันที่"]);
   return {
@@ -86,25 +100,64 @@ export default function ParcelImport() {
     const rows = mapped;
     const skipped = 0;
     if (!rows.length) throw new Error(`${file.name}: ไฟล์ไม่มีข้อมูลออเดอร์`);
+
     let eclipseUpdated = 0;
     let eclipseSkipped = 0;
+
     for (const row of rows) {
-      const phone = text(row.phone_number);
-      if (!phone) { eclipseSkipped += 1; continue; }
-      const body = { tracking_number: row.tracking_number, parcel_pickup_date: row.pickup_date || null, parcel_match_phone: phone, parcel_source_key: file.name, parcel_address: row.address || null, updated_at: new Date().toISOString() };
-      const findLatestBy = async (column: "phone" | "extracted_phone") => projectApi.projects.execute.mutate({
-        project: "main",
-        table: "🌑ECLIPSE_xXx_PROTOCOL",
-        method: "GET",
-        params: { select: "id,tracking_number,order_time,order_time_display", [column]: `eq.${phone}`, order: "order_time.desc.nullslast,created_at.desc.nullslast", limit: "50" },
-      });
+      const phone = text(row.phone_number).replace(/\D/g, "");
+      const tracking = text(row.tracking_number);
+      if (!phone || !tracking) { eclipseSkipped += 1; continue; }
+
+      const body = {
+        tracking_number: tracking,
+        parcel_pickup_date: row.pickup_date || null,
+        parcel_match_phone: phone,
+        parcel_source_key: file.name,
+        parcel_address: row.address || null,
+        updated_at: new Date().toISOString(),
+      };
+
+      const findByCol = async (column: "phone" | "extracted_phone") =>
+        projectApi.projects.execute.mutate({
+          project: "main",
+          table: "🌑ECLIPSE_xXx_PROTOCOL",
+          method: "GET",
+          params: {
+            select: "id,tracking_number,order_time,order_time_display",
+            [column]: `eq.${phone}`,
+            order: "id.desc",
+            limit: "50",
+          },
+        });
+
       try {
-        const directLookup = await findLatestBy("phone");
-        const directCandidates = Array.isArray(directLookup.data) ? directLookup.data as EclipseCandidate[] : [];
-        const extractedLookup = directCandidates.length ? null : await findLatestBy("extracted_phone");
-        const candidates = directCandidates.length ? directCandidates : extractedLookup && Array.isArray(extractedLookup.data) ? extractedLookup.data as EclipseCandidate[] : [];
-        const latest = candidates[0];
-        if (!latest || text(latest.tracking_number)) { eclipseSkipped += 1; continue; }
+        const [resPhone, resExtracted] = await Promise.all([
+          findByCol("phone"),
+          findByCol("extracted_phone"),
+        ]);
+
+        const rawList = [
+          ...(Array.isArray(resPhone.data) ? (resPhone.data as EclipseCandidate[]) : []),
+          ...(Array.isArray(resExtracted.data) ? (resExtracted.data as EclipseCandidate[]) : []),
+        ];
+
+        const seen = new Set<number>();
+        const available = rawList.filter((item) => {
+          if (seen.has(item.id)) return false;
+          seen.add(item.id);
+          return !text(item.tracking_number);
+        });
+
+        available.sort((a, b) => {
+          const timeDiff = parseThaiOrderTime(b.order_time_display) - parseThaiOrderTime(a.order_time_display);
+          if (timeDiff !== 0) return timeDiff;
+          return b.id - a.id;
+        });
+
+        const latest = available[0];
+        if (!latest) { eclipseSkipped += 1; continue; }
+
         const update = await projectApi.projects.execute.mutate({
           project: "main",
           table: "🌑ECLIPSE_xXx_PROTOCOL",
@@ -113,6 +166,7 @@ export default function ParcelImport() {
           body,
           prefer: "return=representation",
         });
+
         const updatedRows = Array.isArray(update.data) ? update.data : [];
         if (updatedRows.length) eclipseUpdated += updatedRows.length;
         else eclipseSkipped += 1;
@@ -121,6 +175,7 @@ export default function ParcelImport() {
         throw error;
       }
     }
+
     for (let offset = 0; offset < rows.length; offset += 50) {
       const chunk = rows.slice(offset, offset + 50);
       setMessage({ tone: "info", text: `กำลังนำเข้า ${file.name} เข้า Room 3 · ${Math.min(offset + chunk.length, rows.length)} / ${rows.length} แถว` });
