@@ -693,7 +693,11 @@ export default function MobileInbox() {
     setChatStatusLine(`เริ่มต้น: ขอ ${CHAT_HUB_INITIAL_ROOM_COUNT} · รับ ${rows.length} รายการ`);
   }, [threadsQuery.data?.rows, commitChatHubRows, commitChatHubSnapshotRows]);
   const threads = useMemo(() => mapChatRowsToThreads(baseChatRows), [baseChatRows]);
-  const chatHubThreads = useMemo(() => mapChatRowsToThreads(chatHubSnapshotRows), [chatHubSnapshotRows]);
+  const chatHubThreads = useMemo(() => {
+    const mapped = mapChatRowsToThreads(chatHubSnapshotRows);
+    const authoritativeOrder = new Map(chatHubSnapshotRows.map(row => [chatHubRoomKey(row), chatHubRowTime(row)]));
+    return mapped.sort((a, b) => (authoritativeOrder.get(b.key) ?? 0) - (authoritativeOrder.get(a.key) ?? 0));
+  }, [chatHubSnapshotRows]);
   const filteredSourceThreads = filter === "all" || filter === "unread" ? chatHubThreads : [];
   const nextChatOffsetForMore = null;
   const [debouncedParcelSearch, setDebouncedParcelSearch] = useState("");
