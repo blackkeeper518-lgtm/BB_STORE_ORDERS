@@ -12,6 +12,7 @@ type ParcelRow = {
   address: string;
   cod_amount: string;
 };
+type EclipseCandidate = { id: number; tracking_number?: string | null; order_time?: string | null; order_time_display?: string | null };
 type UploadedImage = { name: string; path: string; publicUrl: string };
 type ImportMessage = { tone: "success" | "error" | "info"; text: string };
 
@@ -91,21 +92,29 @@ export default function ParcelImport() {
       const phone = text(row.phone_number);
       if (!phone) { eclipseSkipped += 1; continue; }
       const body = { tracking_number: row.tracking_number, parcel_pickup_date: row.pickup_date || null, parcel_match_phone: phone, parcel_source_key: file.name, parcel_address: row.address || null, updated_at: new Date().toISOString() };
-      const updateBy = async (column: "phone" | "extracted_phone") => projectApi.projects.execute.mutate({
+      const findLatestBy = async (column: "phone" | "extracted_phone") => projectApi.projects.execute.mutate({
         project: "main",
         table: "🌑ECLIPSE_xXx_PROTOCOL",
-        method: "PATCH",
-        params: { [column]: `eq.${phone}`, tracking_number: "is.null", select: "id", limit: "500" },
-        body,
-        prefer: "return=representation",
+        method: "GET",
+        params: { select: "id,tracking_number,order_time,order_time_display", [column]: `eq.${phone}`, order: "order_time.desc.nullslast,created_at.desc.nullslast", limit: "50" },
       });
       try {
-        const directUpdate = await updateBy("phone");
-        const directRows = Array.isArray(directUpdate.data) ? directUpdate.data : [];
-        if (directRows.length) { eclipseUpdated += directRows.length; continue; }
-        const extractedUpdate = await updateBy("extracted_phone");
-        const extractedRows = Array.isArray(extractedUpdate.data) ? extractedUpdate.data : [];
-        if (extractedRows.length) eclipseUpdated += extractedRows.length;
+        const directLookup = await findLatestBy("phone");
+        const directCandidates = Array.isArray(directLookup.data) ? directLookup.data as EclipseCandidate[] : [];
+        const extractedLookup = directCandidates.length ? null : await findLatestBy("extracted_phone");
+        const candidates = directCandidates.length ? directCandidates : extractedLookup && Array.isArray(extractedLookup.data) ? extractedLookup.data as EclipseCandidate[] : [];
+        const latest = candidates[0];
+        if (!latest || text(latest.tracking_number)) { eclipseSkipped += 1; continue; }
+        const update = await projectApi.projects.execute.mutate({
+          project: "main",
+          table: "🌑ECLIPSE_xXx_PROTOCOL",
+          method: "PATCH",
+          params: { id: `eq.${latest.id}`, select: "id", limit: "1" },
+          body,
+          prefer: "return=representation",
+        });
+        const updatedRows = Array.isArray(update.data) ? update.data : [];
+        if (updatedRows.length) eclipseUpdated += updatedRows.length;
         else eclipseSkipped += 1;
       } catch (error) {
         if (isDuplicateTrackingError(error)) { eclipseSkipped += 1; continue; }
