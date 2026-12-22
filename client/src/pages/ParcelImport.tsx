@@ -125,6 +125,7 @@ export default function ParcelImport() {
           parcel_pickup_date: row.pickup_date || null,
           parcel_match_phone: phone,
           parcel_source_key: file.name,
+          parcel_address: row.address || null,
           updated_at: new Date().toISOString(),
         },
         prefer: "return=minimal",
