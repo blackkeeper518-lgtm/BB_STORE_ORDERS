@@ -15,9 +15,11 @@ type ParcelRow = {
   address: string;
   cod_amount: string;
 };
+type EclipseRow = { id: number; tracking_number?: string | null };
 type StatusTone = "idle" | "working" | "success" | "error";
 
 const parcelClient = createServerSupabaseClient("parcel");
+const orderClient = createServerSupabaseClient("main");
 const vaultClient = createServerSupabaseClient("vault");
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const MAX_SOUND_BYTES = 20 * 1024 * 1024;
@@ -94,6 +96,36 @@ export default function WarpDriveRoom() {
     const payload = mapped.filter(validParcel);
     const skipped = mapped.length - payload.length;
     if (!payload.length) throw new Error("ไม่พบแถวที่มีเลขพัสดุ ชื่อ เบอร์โทร และที่อยู่ครบ");
+    let eclipseUpdated = 0;
+    let eclipseSkipped = 0;
+    for (const row of payload) {
+      const phone = normalizePhone(row.phone_number);
+      if (!phone) { eclipseSkipped += 1; continue; }
+      const byPhone = await orderClient.from("🌑ECLIPSE_xXx_PROTOCOL")
+        .select("id,tracking_number")
+        .eq("phone", phone)
+        .limit(50);
+      const byExtractedPhone = Array.isArray(byPhone.data) && byPhone.data.length > 0 ? null : await orderClient.from("🌑ECLIPSE_xXx_PROTOCOL")
+        .select("id,tracking_number")
+        .eq("extracted_phone", phone)
+        .limit(50);
+      const candidates = (Array.isArray(byPhone.data) ? byPhone.data : byExtractedPhone?.data) as EclipseRow[] | null;
+      const match = candidates?.find(candidate => !clean(candidate.tracking_number));
+      if (!match) { eclipseSkipped += 1; continue; }
+      const update = await orderClient.from("🌑ECLIPSE_xXx_PROTOCOL")
+        .update({
+          tracking_number: row.tracking_number,
+          parcel_pickup_date: row.pickup_date || null,
+          parcel_match_phone: phone,
+          parcel_source_key: file.name,
+          parcel_address: row.address || null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", match.id)
+        .select("id");
+      if (update.error) throw new Error(`อัปเดต ECLIPSE ไม่สำเร็จ: ${update.error.message}`);
+      eclipseUpdated += 1;
+    }
     for (let index = 0; index < payload.length; index += 50) {
       const chunk = payload.slice(index, index + 50);
       setMessage(`กำลังส่งข้อมูลขึ้น public.parcels · ${Math.min(index + chunk.length, payload.length)} / ${payload.length}…`, "working");
@@ -101,7 +133,7 @@ export default function WarpDriveRoom() {
       if (result.error) throw new Error(result.error.message);
     }
     setParcelSummary({ file: file.name, imported: payload.length, skipped });
-    setMessage(`✓ นำเข้า public.parcels สำเร็จ · ${payload.length} records · ข้าม ${skipped}`, "success");
+    setMessage(`✓ นำเข้า public.parcels สำเร็จ · ${payload.length} records · อัปเดต ECLIPSE ${eclipseUpdated} แถว · ไม่พบคู่ ${eclipseSkipped} แถว · ข้าม ${skipped}`, "success");
   }, [setMessage]);
 
   const handleFile = useCallback(async (file: File) => {
