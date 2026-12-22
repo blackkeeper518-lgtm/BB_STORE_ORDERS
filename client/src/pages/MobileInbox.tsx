@@ -542,6 +542,12 @@ export default function MobileInbox() {
   const previousTimelineLengthRef = useRef(0);
   const menuTouchStartXRef = useRef<number | null>(null);
   const roomHistoryRef = useRef(false);
+  const roomReturnStateRef = useRef<{
+    filter: "all" | "order" | "tracking" | "unread";
+    pageFilter: string;
+    search: string;
+    searchOpen: boolean;
+  } | null>(null);
   useEffect(() => {
     const sync = () => {
       const state = readChatNotificationState();
@@ -667,6 +673,14 @@ export default function MobileInbox() {
       roomHistoryRef.current = false;
       setOpenRoom(false);
       setNotificationRoom(null);
+      const previous = roomReturnStateRef.current;
+      roomReturnStateRef.current = null;
+      if (previous) {
+        setFilter(previous.filter);
+        setPageFilter(previous.pageFilter);
+        setSearch(previous.search);
+        setSearchOpen(previous.searchOpen);
+      }
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
@@ -1365,6 +1379,9 @@ export default function MobileInbox() {
   };
   const frameForRoom = (roomKey: string | null | undefined) => cyberFrameRooms[String(roomKey || "")] || cyberFrameRooms.__default__ || cyberFrame;
   const selectRoom = (thread: Thread, temporary = false) => {
+    if (!openRoom) {
+      roomReturnStateRef.current = { filter, pageFilter, search, searchOpen };
+    }
     setNotificationRoom(temporary ? thread : null);
     markThreadNotificationsRead(thread.key);
     setSelectedKey(thread.key);
@@ -1409,10 +1426,25 @@ export default function MobileInbox() {
   };
   const closeRoom = () => {
     setRoomSearchOpen(false);
-    setSearch("");
     setNotificationRoom(null);
-    if (roomHistoryRef.current) window.history.back();
-    else setOpenRoom(false);
+    if (roomHistoryRef.current) {
+      window.history.back();
+      return;
+    }
+    setOpenRoom(false);
+    const previous = roomReturnStateRef.current;
+    roomReturnStateRef.current = null;
+    if (previous) {
+      setFilter(previous.filter);
+      setPageFilter(previous.pageFilter);
+      setSearch(previous.search);
+      setSearchOpen(previous.searchOpen);
+    }
+  };
+  const clearInboxSearch = () => {
+    setSearch("");
+    setSearchOpen(false);
+    setFilter("all");
   };
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -1515,6 +1547,7 @@ export default function MobileInbox() {
     setOpenRoom(false);
     setNotificationRoom(null);
     roomHistoryRef.current = false;
+    roomReturnStateRef.current = null;
   };
   const openDrawer = () => { setCustomPanel(null); setDrawerOpen(true); };
   const openCustomizer = (panel: "theme" | "frame" | "sound" | "stock") => { setCustomPanel(panel); setDrawerOpen(false); };
@@ -1781,7 +1814,7 @@ export default function MobileInbox() {
     {customPanel === "frame" ? <section className="mobile-inbox-custom-panel"><div className="mobile-inbox-theme-panel-head"><div><strong>กรอบแชท</strong><small>พรีวิว · กดเพื่อใช้เป็นกรอบหลักทุกห้อง</small></div><button type="button" onClick={() => setCustomPanel(null)}><X /></button></div><div className="mobile-inbox-frame-grid">{frameOptions.map(option => <button type="button" key={option.id} onClick={() => { saveCyberFrame(option.id); saveCyberFrameRoom("__default__", option.id); setCyberFrame(option.id); setCyberFrameRooms(readCyberFrameRooms()); setCustomPanel(null); }} className={`mobile-inbox-frame-preview cyber-frame-card cyber-frame-${option.id} ${frameForRoom(selectedKey) === option.id ? "is-active" : ""}`}><strong>{option.name}</strong><small>{option.id.toUpperCase()}</small></button>)}</div></section> : null}
     {customPanel === "sound" ? <section className="mobile-inbox-custom-panel mobile-inbox-sound-panel"><div className="mobile-inbox-theme-panel-head"><div><strong>เสียงแจ้งเตือน</strong><small>เสียงจาก ROOM 04 · public.app_sounds</small></div><button type="button" onClick={() => setCustomPanel(null)}><X /></button></div><Volume2 className="mx-auto my-4 h-12 w-12 text-[var(--mobile-primary)]" /><p>เสียงสำรองสำหรับ Order (ระบบใหม่)</p><select className="mobile-inbox-sound-select" value={orderPageSounds.__default__ ?? ""} onChange={event => { setInboxOrderPageSound("__default__", event.target.value || null); setOrderPageSounds(readInboxOrderPageSounds()); }}><option value="">เสียงสังเคราะห์เริ่มต้น</option>{soundOptions.map(option => <option key={option.key} value={option.key}>{option.name} · {option.eventType}</option>)}</select>{availableOrderSoundPages.length ? <div className="mobile-inbox-order-sound-settings">{availableOrderSoundPages.map(([pageId, pageName]) => <label key={pageId}><span>{pageName}</span><select className="mobile-inbox-sound-select" value={orderPageSounds[pageId] ?? ""} onChange={event => { const value = event.target.value; setInboxOrderPageSound(pageId, value || null); setOrderPageSounds(readInboxOrderPageSounds()); }}><option value="">ใช้เสียงสำรอง</option>{soundOptions.map(option => <option key={option.key} value={option.key}>{option.name} · {option.eventType}</option>)}</select></label>)}</div> : <small>ยังไม่พบเพจที่ใช้ตั้งค่าเสียง</small>}<p className="mt-3">เสียงแจ้งเตือนข้อความทั่วไป</p><select className="mobile-inbox-sound-select" value={selectedSoundKey} onChange={event => { const option = soundOptions.find(item => item.key === event.target.value); setSelectedSoundKey(event.target.value); setChatNotificationSound(event.target.value, option?.volume); }}><option value="">เสียงสังเคราะห์เริ่มต้น</option>{soundOptions.map(option => <option key={option.key} value={option.key}>{option.name} · {option.eventType}</option>)}</select><button type="button" className="mobile-inbox-sound-test" onClick={() => { void unlockChatNotificationAudio(); playChatNotificationSound(); }}>ทดลองเล่นเสียงข้อความ</button></section> : null}
     {customPanel === "stock" ? <MobileStockPanel onClose={() => setCustomPanel(null)} /> : null}
-    <div className={`mobile-inbox-tabs${searchOpen ? " is-searching" : ""}`}><button type="button" className="platform-facebook is-active" aria-label={`Facebook ${visibleFilteredThreads.length}${canLoadMoreThreads ? "+" : ""} ห้อง`}><Facebook /><span>FB</span><b className="mobile-inbox-tab-count">{visibleFilteredThreads.length}{canLoadMoreThreads ? "+" : ""}</b></button><button type="button" className="platform-line" onClick={() => setPlatform("line")} aria-label={`LINE ${lineConversationsQuery.data?.length ?? 0} ห้อง`}><MessageCircle /><span>LINE</span><b className="mobile-inbox-tab-count">{lineConversationsQuery.data?.length ?? 0}</b></button><div className="mobile-inbox-tab-search">{searchOpen ? <div className="mobile-inbox-search-slot"><div className={`mobile-inbox-search cyber-frame-card cyber-frame-${frameForRoom(selectedKey)}`}><Search /><Input ref={searchInputRef} autoFocus value={search} onChange={event => setSearch(event.target.value)} placeholder="ชื่อ / เบอร์ / ORD / พัสดุ…" aria-label="ระบบค้นหาอัจฉริยะ: ค้นหาชื่อ เบอร์ เลขออเดอร์ เลขพัสดุ รหัสไปรษณีย์ หรือที่อยู่" /><button type="button" className="mobile-inbox-search-close" onClick={() => { setSearch(""); setSearchOpen(false); }} aria-label="ซ่อนระบบค้นหาอัจฉริยะ"><X /></button></div></div> : <div className="mobile-inbox-search-collapsed"><button type="button" className={`mobile-inbox-search-toggle${search.trim() ? " is-active" : ""}`} onClick={() => setSearchOpen(true)} aria-label="เปิดระบบค้นหาอัจฉริยะ" title="ระบบค้นหาอัจฉริยะ" aria-expanded="false"><Search /><span>ค้นหา</span>{search.trim() ? <span className="mobile-inbox-search-active-dot" aria-hidden="true" /> : null}</button></div>}</div></div>
+    <div className={`mobile-inbox-tabs${searchOpen ? " is-searching" : ""}`}><button type="button" className="platform-facebook is-active" aria-label={`Facebook ${visibleFilteredThreads.length}${canLoadMoreThreads ? "+" : ""} ห้อง`}><Facebook /><span>FB</span><b className="mobile-inbox-tab-count">{visibleFilteredThreads.length}{canLoadMoreThreads ? "+" : ""}</b></button><button type="button" className="platform-line" onClick={() => setPlatform("line")} aria-label={`LINE ${lineConversationsQuery.data?.length ?? 0} ห้อง`}><MessageCircle /><span>LINE</span><b className="mobile-inbox-tab-count">{lineConversationsQuery.data?.length ?? 0}</b></button><div className="mobile-inbox-tab-search">{searchOpen ? <div className="mobile-inbox-search-slot"><div className={`mobile-inbox-search cyber-frame-card cyber-frame-${frameForRoom(selectedKey)}`}><Search /><Input ref={searchInputRef} autoFocus value={search} onChange={event => setSearch(event.target.value)} placeholder="ชื่อ / เบอร์ / ORD / พัสดุ…" aria-label="ระบบค้นหาอัจฉริยะ: ค้นหาชื่อ เบอร์ เลขออเดอร์ เลขพัสดุ รหัสไปรษณีย์ หรือที่อยู่" /><button type="button" className="mobile-inbox-search-close" onClick={clearInboxSearch} aria-label="ซ่อนระบบค้นหาอัจฉริยะ"><X /></button></div></div> : <div className="mobile-inbox-search-collapsed"><button type="button" className={`mobile-inbox-search-toggle${search.trim() ? " is-active" : ""}`} onClick={() => setSearchOpen(true)} aria-label="เปิดระบบค้นหาอัจฉริยะ" title="ระบบค้นหาอัจฉริยะ" aria-expanded="false"><Search /><span>ค้นหา</span>{search.trim() ? <span className="mobile-inbox-search-active-dot" aria-hidden="true" /> : null}</button></div>}</div></div>
     {filter === "order" && visibleOrderNotifications.length ? <section className="mobile-inbox-order-alerts" aria-live="polite" aria-label={`ออเดอร์ใหม่ ${visibleOrderUnreadCount} รายการยังไม่อ่าน`}><header><strong>ออเดอร์ใหม่ · {visibleOrderUnreadCount} ยังไม่อ่าน</strong><small>การแจ้งเตือนจาก inbox_alerts</small></header><div className="mobile-inbox-notification-list">{visibleOrderNotifications.slice(0, 5).map(item => <button type="button" key={item.key} onClick={() => { void openNotificationRoom(item); }}><strong>📦 {item.customerName || "ลูกค้า"}</strong><small><Facebook /> {item.pageName || item.pageId} · {timeLabel(item.messageAt)}</small><small>{item.message}</small><small>เลขออเดอร์: {item.orderNumber || "ไม่ระบุ"}{item.count > 1 ? ` · รวม ${item.count} รายการ` : ""}</small></button>)}</div></section> : null}
     <section className="mobile-inbox-list-panel">
       <section className={`mobile-inbox-led-hud${search.trim() ? " is-searching" : ""}`} key={search.trim() || "idle"} aria-live="polite">
