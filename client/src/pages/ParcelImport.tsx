@@ -91,17 +91,31 @@ export default function ParcelImport() {
     for (const row of rows) {
       const phone = normalizePhone(row.phone_number);
       if (!phone) { eclipseSkipped += 1; continue; }
-      const lookup = await projectApi.projects.execute.mutate({
+      const phoneLookup = await projectApi.projects.execute.mutate({
         project: "main",
         table: "🌑ECLIPSE_xXx_PROTOCOL",
         method: "GET",
         params: {
           select: "id,phone,extracted_phone,tracking_number",
-          or: `(phone.eq.${phone},extracted_phone.eq.${phone})`,
+          phone: `eq.${phone}`,
           limit: "50",
         },
       });
-      const candidates = Array.isArray(lookup.data) ? lookup.data as EclipseMatch[] : [];
+      const extractedLookup = Array.isArray(phoneLookup.data) && phoneLookup.data.length > 0 ? null : await projectApi.projects.execute.mutate({
+        project: "main",
+        table: "🌑ECLIPSE_xXx_PROTOCOL",
+        method: "GET",
+        params: {
+          select: "id,phone,extracted_phone,tracking_number",
+          extracted_phone: `eq.${phone}`,
+          limit: "50",
+        },
+      });
+      const candidates = Array.isArray(phoneLookup.data)
+        ? phoneLookup.data as EclipseMatch[]
+        : extractedLookup && Array.isArray(extractedLookup.data)
+          ? extractedLookup.data as EclipseMatch[]
+          : [];
       const match = candidates.find(candidate => !text(candidate.tracking_number));
       if (!match) { eclipseSkipped += 1; continue; }
       await projectApi.projects.execute.mutate({
