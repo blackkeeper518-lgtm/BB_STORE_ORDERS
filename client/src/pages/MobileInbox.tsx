@@ -707,15 +707,7 @@ export default function MobileInbox() {
     setChatStatusLine(`เริ่มต้น: ขอ ${CHAT_HUB_INITIAL_ROOM_COUNT} · รับ ${rows.length} รายการ`);
   }, [threadsQuery.data?.rows, commitChatHubRows, commitChatHubSnapshotRows]);
   const threads = useMemo(() => mapChatRowsToThreads(baseChatRows), [baseChatRows]);
-  const chatHubThreads = useMemo(() => {
-    const mapped = mapChatRowsToThreads(chatHubSnapshotRows);
-    const authoritativeOrder = new Map(chatHubSnapshotRows.map(row => [chatHubRoomKey(row), chatHubRowTime(row)]));
-    return mapped.sort((a, b) => {
-      const authoritativeDifference = (authoritativeOrder.get(b.key) ?? 0) - (authoritativeOrder.get(a.key) ?? 0);
-      if (authoritativeDifference) return authoritativeDifference;
-      return (Date.parse(String(b.latestAt ?? "")) || 0) - (Date.parse(String(a.latestAt ?? "")) || 0);
-    });
-  }, [chatHubSnapshotRows]);
+  const chatHubThreads = useMemo(() => mapChatRowsToThreads(chatHubSnapshotRows), [chatHubSnapshotRows]);
   const filteredSourceThreads = filter === "all" || filter === "unread" ? chatHubThreads : [];
   const nextChatOffsetForMore = null;
   const [debouncedParcelSearch, setDebouncedParcelSearch] = useState("");
@@ -922,9 +914,7 @@ export default function MobileInbox() {
             };
           });
           if (snapshots.length) {
-            // Recent activity enriches the working set only. The All/Unread tabs
-            // must keep their authoritative CHAT_HUB snapshot and ordering.
-            commitChatHubRows(current => mergeChatHubRows(current, snapshots, CHAT_HUB_MAX_ROOM_COUNT));
+            commitChatHubSnapshotRows(snapshots);
             for (const row of snapshots) {
               void trpcUtils.chat.messages.invalidate({
                 pageId: String(row.page_id ?? "").trim(),
@@ -1127,12 +1117,6 @@ export default function MobileInbox() {
     }, CHAT_HUB_LATEST_REFRESH_INTERVAL_MS);
     return () => window.clearInterval(timer);
   }, [hasConfig, platform, fetchChatHubStage]);
-  const handleInboxFilterChange = (nextFilter: "all" | "order" | "tracking" | "unread") => {
-    setFilter(nextFilter);
-    if (nextFilter === "all" || nextFilter === "unread") {
-      void fetchChatHubStage(50, "latest 50 refresh");
-    }
-  };
   useEffect(() => {
     if (!threadsQuery.data?.rows?.length || chatHubStageStartedRef.current) return;
     chatHubStageStartedRef.current = true;
@@ -1831,7 +1815,7 @@ export default function MobileInbox() {
         <div className="mobile-inbox-led-title"><span className="mobile-inbox-led-lamps" aria-hidden="true">● ● ● ● ● ●</span><strong>{search.trim() ? "ORDER RADAR // LOCK" : "BB STORE"}</strong><span className="mobile-inbox-led-live">{search.trim() ? `${filteredThreads.length} MATCH` : "LIVE"}</span></div>
         {search.trim() ? <div className="mobile-inbox-led-results">{filteredThreads.slice(0, 3).map(thread => <button type="button" className="mobile-inbox-led-room-hit" key={thread.key} onClick={() => selectRoom(thread)}><strong>ห้องแชท · {thread.customerName || "ลูกค้า"}</strong><span>{thread.tracking_number || thread.latestOrderNumber || thread.customerPhone || "มีห้องปลายทาง"}</span><small>{thread.tracking_ready ? "เลขถูกต้องแล้ว · เปิดห้องเพื่อจ่อเลข" : `${thread.pageName || "Facebook"} · เปิดห้องแชท`}</small></button>)}{isParcelSearch && parcelSearchCards.slice(0, 3).map((card, index) => <div className="mobile-inbox-led-parcel-hit" key={`parcel-${String(card.row.tracking_number ?? index)}`}><strong>{card.thread ? "พัสดุ · มีห้องแชทใน 7 เพจ" : "พัสดุ · ยังไม่มีห้องแชท"}</strong><span>{String(card.row.tracking_number ?? "ไม่ระบุเลข")}</span><small>{card.thread?.pageName || String(card.row.pickup_date ?? "ตรวจสอบได้")} · กดการ์ดด้านล่างเพื่อดูรายละเอียด</small></div>)}{!filteredThreads.length && !unlinkedParcelRows.length ? <span className="mobile-inbox-led-empty">ไม่พบสัญญาณในตาราง</span> : null}</div> : <MobileInboxStockMovementTicker movements={recentStockMovements} />}
       </section>
-      <div className="mobile-inbox-filters"><select aria-label="เลือกเพจ" value={pageFilter} onChange={event => setPageFilter(event.target.value)}><option value="all">ทุกเพจ</option>{availablePages.map(([pageId, pageName]) => <option key={pageId} value={pageId}>{pageName}</option>)}</select>{([ ["all", "ทั้งหมด"], ["order", "ออเดอร์"], ["tracking", "เลขพัสดุ"], ["unread", `ยังไม่อ่าน ${visibleUnreadRoomCount}`] ] as const).map(([value, label]) => <button key={value} type="button" className={filter === value ? "is-active" : ""} onClick={() => handleInboxFilterChange(value)}>{label}{value === "order" ? <span className="mobile-inbox-filter-count" aria-label={`${currentOrderCount} เลขออเดอร์ไม่ซ้ำในรอบธุรกิจ`}>{currentOrderCount}</span> : value === "tracking" ? <span className="mobile-inbox-filter-count" aria-label={`${trackingRoomCount} เลขพัสดุที่ยังไม่ส่ง`}>{trackingRoomCount}</span> : null}</button>)}</div>
+      <div className="mobile-inbox-filters"><select aria-label="เลือกเพจ" value={pageFilter} onChange={event => setPageFilter(event.target.value)}><option value="all">ทุกเพจ</option>{availablePages.map(([pageId, pageName]) => <option key={pageId} value={pageId}>{pageName}</option>)}</select>{([ ["all", "ทั้งหมด"], ["order", "ออเดอร์"], ["tracking", "เลขพัสดุ"], ["unread", `ยังไม่อ่าน ${visibleUnreadRoomCount}`] ] as const).map(([value, label]) => <button key={value} type="button" className={filter === value ? "is-active" : ""} onClick={() => setFilter(value)}>{label}{value === "order" ? <span className="mobile-inbox-filter-count" aria-label={`${currentOrderCount} เลขออเดอร์ไม่ซ้ำในรอบธุรกิจ`}>{currentOrderCount}</span> : value === "tracking" ? <span className="mobile-inbox-filter-count" aria-label={`${trackingRoomCount} เลขพัสดุที่ยังไม่ส่ง`}>{trackingRoomCount}</span> : null}</button>)}</div>
     {chatConfiguredQuery.isLoading ? null : !hasConfig ? <div className="mobile-inbox-empty"><MessageCircle /><p>ยังไม่พบการเชื่อมต่อ Chat จาก Server</p><button type="button" onClick={() => setLocation("/secret-gallery")}>ตรวจการเชื่อมต่อ</button></div> : filter !== "order" && filter !== "tracking" && threadsQuery.isError && !threadsQuery.data ? <div className="mobile-inbox-empty"><MessageCircle /><p>โหลดห้องแชทไม่สำเร็จ</p><small>ฐานข้อมูลแชทตอบช้าหรือเชื่อมต่อไม่สำเร็จ</small><button type="button" onClick={() => void threadsQuery.refetch()}>ลองโหลดอีกครั้ง</button></div> : (filter === "order" && eclipseOrderQuery.isLoading) || (filter === "tracking" && eclipseOrderQuery.isLoading) ? null : isParcelSearch && parcelSearchQuery.isLoading ? null : filter !== "order" && filter !== "tracking" && threadsQuery.isLoading ? null : <>{isTrackingSearchTerm(search) && parcelSearchQuery.isError ? <div className="mobile-inbox-empty"><MessageCircle /><p>ค้นเลขจาก parcels ไม่สำเร็จ</p><button type="button" onClick={() => void parcelSearchQuery.refetch()}>ลองอีกครั้ง</button></div> : null}{isParcelSearch && parcelSearchCards.length ? <div className="mobile-inbox-parcel-cards">{parcelSearchCards.slice(0, 8).map((card, index) => <ParcelSearchCard key={`unified-parcel-${String(card.row.tracking_number ?? card.thread?.key ?? index)}`} row={card.row} thread={card.thread} trackingNumberOnly={isTrackingSearchTerm(search)} copied={copiedParcelTracking} onCopy={(value) => void copyParcelTracking(value)} onOpen={selectRoom} />)}</div> : null}{((filter === "order" || filter === "tracking") ? visibleCurrentRows.length === 0 : filteredThreads.length === 0) ? <div className="mobile-inbox-empty"><MessageCircle /><p>{(filter === "order" ? eclipseOrderQuery.isError : filter === "tracking" && eclipseOrderQuery.isError) ? "โหลดข้อมูลออเดอร์/เลขพัสดุไม่สำเร็จ" : filter === "unread" ? "ไม่มีห้องที่ยังไม่อ่าน" : unlinkedParcelRows.length ? "พบพัสดุด้านบน แต่ยังไม่มีห้องแชท" : "ไม่พบห้องแชท"}</p>{(filter === "order" ? eclipseOrderQuery.isError : filter === "tracking" && eclipseOrderQuery.isError) ? <button type="button" onClick={() => void eclipseOrderQuery.refetch()}>ลองโหลดอีกครั้ง</button> : null}</div> : (filter === "order" || filter === "tracking") ? <div className="mobile-inbox-threads mobile-inbox-current-threads">{visibleCurrentRows.map((row, index) => { const linkedThread = threadByCurrentRoomKey.get(currentInboxChatLinkKey(row)); return <CurrentInboxRoomCard key={currentInboxChatLinkKey(row) || String(row.order_inbox_id ?? index)} row={row} thread={linkedThread} mode={filter} onOpen={selectRoom} />; })}</div> : <div className="mobile-inbox-threads">{visibleFilteredThreads.map(thread => { const chatLinkKey = thread.chatLinkKey || `${thread.pageId}_${thread.threadId}`; return <MobileInboxThreadCard key={thread.key} thread={thread} currentInboxRow={currentInboxByRoomKey.get(chatLinkKey)} eclipseRow={eclipseOrderByRoomKey.get(chatLinkKey)} selected={selected?.key === thread.key} showOrderIcon={filter === "all"} onOpen={selectRoom} />; })}</div>}</>}
       {canLoadMoreThreads ? <button type="button" onClick={() => void loadMoreThreads()} disabled={loadingMoreThreads} className="mx-auto my-4 flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-black/30 px-5 text-sm text-white/80 disabled:opacity-50">{loadingMoreThreads ? <><LoaderCircle className="h-4 w-4 animate-spin" />กำลังโหลดห้องเพิ่ม…</> : <>โหลดอีก 50 ห้อง{filteredThreads.length > visibleThreadCount ? ` · ${Math.min(50, filteredThreads.length - visibleThreadCount)} พร้อมแสดง` : ""}</>}</button> : null}
     </section>
