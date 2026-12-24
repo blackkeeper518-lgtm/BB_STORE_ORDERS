@@ -291,7 +291,6 @@ const BLACKBOX_ROOM_COLUMNS = [
   "customer_name", "phone", "extracted_phone", "phone_status", "recipient_id", "address_display_packer",
   "chat_timeline", "original", "customer_latest_message", "customer_message_text", "page_latest_message", "page_message_text",
   "order_fibo_product", "display_for_packer", "manus_for_packer", "packer_obj",
-  "darksideBillDataComplete", "bill_data_complete", "darkside_completeness_status",
   "darkside_missing_reasons", "bill_data_reason", "route_reason_label", "duplicate_count_th",
   "pair_route", "pair_position", "pair_group_size", "target_room", "delivery_status", "sent_at", "telegram_status", "telegram_sent_at"
 ].join(",");

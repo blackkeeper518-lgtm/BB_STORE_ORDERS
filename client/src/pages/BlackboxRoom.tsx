@@ -5,7 +5,7 @@ import { Room1Header } from "@/components/Room1Header";
 import { getCurrentBangkokBusinessRange, TelegramSentRangeCard, type DateTimeRange } from "@/components/TelegramSentRangeCard";
 import { readBlackboxRoom } from "@/lib/canonical";
 import { inRoomDateRange } from "@/lib/room-date-range";
-import { AlertTriangle, ArrowUpRight, Bot, CheckCircle2, Database, ExternalLink, FileSearch, Fingerprint, Inbox, RefreshCw, Search, ShieldAlert, Skull, Sparkles, Waypoints, XCircle, Zap } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Bot, Database, ExternalLink, FileSearch, Fingerprint, RefreshCw, Search, ShieldAlert, Skull, Sparkles, Waypoints, XCircle, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
@@ -28,7 +28,7 @@ function routeValue(row: any) {
 // Legacy red-route rows may still carry the real telegram_status. Keep reading
 // those rows, but do not expose the old 🟥 route as a UI filter/status.
 const BLACKBOX_ROUTES = new Set(["⚫", "⬛", "🟥", "💔", "💞"]);
-type BlackboxFilter = "ALL" | "🟢" | "🟡" | "💔" | "💞" | "⚫" | "⬛" | "🔥SENT";
+type BlackboxFilter = "ALL" | "💔" | "💞" | "⚫" | "⬛" | "🔥SENT";
 
 function isBlackboxRoute(row: any) {
   return BLACKBOX_ROUTES.has(routeValue(row));
@@ -36,8 +36,6 @@ function isBlackboxRoute(row: any) {
 
 function matchesBlackboxFilter(row: any, filter: BlackboxFilter) {
   if (filter === "ALL") return true;
-  if (filter === "🟢") return orderVerdict(row).tone === "signal";
-  if (filter === "🟡") return orderVerdict(row).tone === "review";
   if (filter === "💔") return pairSummary(row).startsWith("💔");
   if (filter === "💞") return pairSummary(row).startsWith("💞");
   if (filter === "🔥SENT") return isTelegramSent(row);
@@ -114,21 +112,6 @@ function packerObject(row: any) {
     try { const parsed = JSON.parse(row.packer_obj); return parsed && typeof parsed === "object" ? parsed : {}; } catch { /* keep top-level fields */ }
   }
   return {};
-}
-
-function n8nDataComplete(row: any) {
-  const packer = packerObject(row);
-  return packer.darksideBillDataComplete === true || packer.bill_data_complete === true || /^(?:COMPLETE|WHITE_READY)$/i.test(String(packer.darkside_completeness_status || "")) || row.darksideBillDataComplete === true || row.bill_data_complete === true || /^(?:COMPLETE|WHITE_READY)$/i.test(String(row.darkside_completeness_status || ""));
-}
-
-function orderVerdict(row: any) {
-  if (row.darksideBillDataComplete === true || row.bill_data_complete === true || /^(?:COMPLETE|WHITE_READY)$/i.test(String(row.darkside_completeness_status || ""))) {
-    return { label: "ข้อมูลครบ", tone: "good", icon: CheckCircle2 };
-  }
-  if (row.phone_status === "OK" || row.phone || row.extracted_phone) {
-    return { label: "พบสัญญาณออเดอร์", tone: "signal", icon: Inbox };
-  }
-  return { label: "ต้องตรวจข้อมูล", tone: "review", icon: AlertTriangle };
 }
 
 function missingReasonText(value: unknown) {
@@ -265,8 +248,6 @@ export default function BlackboxRoom() {
   const rows = (query.data ?? []).filter(isBlackboxRoute);
   const rangedRows = rows.filter((row: any) => inRoomDateRange(row.order_time_display, range));
   const filteredRows = rangedRows.filter((row: any) => matchesBlackboxFilter(row, activeFilter));
-  const signalCount = rangedRows.filter((row: any) => orderVerdict(row).tone !== "review").length;
-  const reviewCount = rangedRows.length - signalCount;
   const singleCount = rangedRows.filter((row: any) => pairSummary(row).startsWith("💔")).length;
   const duplicateCount = rangedRows.filter((row: any) => Number(row.duplicate_signature_count) > 1).length;
   const routeCounts = rangedRows.reduce((counts: Record<string, number>, row: any) => { const bucket = routeBucket(row); counts[bucket] = (counts[bucket] || 0) + 1; return counts; }, {});
@@ -313,8 +294,6 @@ export default function BlackboxRoom() {
         guideHref="/system-manual#room-01"
         kpis={[
           { label: "รายการห้องดำ", value: rangedRows.length, suffix: "รายการตามช่วงที่เลือก", tone: "rose" },
-          { label: "ข้อมูลครบ", value: signalCount, suffix: "พร้อมให้ตรวจต่อ", tone: "cyan" },
-          { label: "จุดต้องตรวจ", value: reviewCount, suffix: "ข้อมูลยังไม่ครบ", tone: "amber" },
           { label: "ส่ง Telegram แล้ว", value: telegramSentCount, suffix: "สถานะ SENT", tone: "green" },
         ]}
         kpiExtras={<TelegramSentRangeCard value={range} onApply={setRange} total={rangedRows.length} isFetching={query.isFetching} label="ช่วงวันที่ / เวลา" helperText="กรองออเดอร์ห้องดำตามช่วงที่เลือก" />}
@@ -322,8 +301,6 @@ export default function BlackboxRoom() {
 
       <div className="blackbox-v2-stats">
         <Metric icon={<Skull />} label="⚫ ทั้งหมด" value={rows.length} hint="กดเพื่อกรอง · รีเฟรช" tone="danger" active={activeFilter === "ALL"} onClick={() => applyFilter("ALL")} />
-        <Metric icon={<Fingerprint />} label="🟢 ข้อมูลครบ" value={signalCount} hint="กดเพื่อกรอง · รีเฟรช" tone="signal" active={activeFilter === "🟢"} onClick={() => applyFilter("🟢")} />
-        <Metric icon={<AlertTriangle />} label="🟡 ต้องตรวจ" value={reviewCount} hint="กดเพื่อกรอง · รีเฟรช" tone="review" active={activeFilter === "🟡"} onClick={() => applyFilter("🟡")} />
         <Metric icon={<Sparkles />} label="💔 ใบเดียว" value={singleCount} hint="กดเพื่อกรอง · รีเฟรช" tone="accent" active={activeFilter === "💔"} onClick={() => applyFilter("💔")} />
       </div>
       <div className="blackbox-v2-flow"><FlowCount label="⚫ ดำสวิชแรก" value={routeCounts.switch1 || 0} hint="กดเพื่อกรอง · รีเฟรช" tone="switch1" active={activeFilter === "⚫"} onClick={() => applyFilter("⚫")} /><FlowCount label="⬛ แพ้ในกลุ่ม" value={routeCounts.final || 0} hint="กดเพื่อกรอง · รีเฟรช" tone="final" active={activeFilter === "⬛"} onClick={() => applyFilter("⬛")} /><FlowCount label="🔥 Telegram SENT" value={telegramSentCount} hint="กดเพื่อกรอง · รีเฟรช" tone="sent" active={activeFilter === "🔥SENT"} onClick={() => applyFilter("🔥SENT")} /><FlowCount label="💞 มีกลุ่ม" value={replayGroupCount} hint="กดเพื่อกรอง · รีเฟรช" tone="group" active={activeFilter === "💞"} onClick={() => applyFilter("💞")} /></div>
