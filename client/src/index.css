@@ -7321,3 +7321,6 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
 }
 .order-stock-ticker .mobile-inbox-stock-ticker-label { color: #67e8f9; }
 .order-stock-ticker .mobile-inbox-stock-ticker-track > span { font-size: 11px; }
+.order-stock-ticker-heading { position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:22px; padding:3px 7px 0; }
+.order-stock-ticker-room { color:#bff9ff; font:700 8px/1 'IBM Plex Mono',monospace; letter-spacing:.12em; white-space:nowrap; text-shadow:0 0 9px rgba(93,233,255,.45); }
+.order-stock-ticker-heading .room-context-guide { min-height:20px; margin-right:0; }

@@ -12,7 +12,7 @@ import { getCurrentBangkokBusinessRange, TelegramSentRangeCard, type DateTimeRan
 import { orderTimeSortKey, readCanonicalOrders } from "@/lib/canonical";
 import { isCurrentBangkokBusinessDay, orderDisplayTimestamp } from "@/lib/business-day";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Clock3, Database, Download, ExternalLink, Pencil, RefreshCw, Search, Send } from "lucide-react";
+import { Check, Clock3, Download, ExternalLink, Pencil, RefreshCw, Search, Send } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 
@@ -246,16 +246,6 @@ export default function OrderControl() {
 
         </SheetContent>
       </Sheet>
-
-      <div className="room-context-bar rounded-xl" aria-label="บริบทของ ROOM 01 · ORDER">
-        <strong className="room-context-label">ROOM 01 · ORDER</strong>
-        <div className="room-context-marquee" aria-label="หน้าที่ของ ROOM 01 · ORDER">
-          <span>ศูนย์ควบคุมออเดอร์จาก n8n · เห็นต้นทาง สถานะ และเวลาจริงในจอเดียว · HERMES ARCHIVE // COD VERIFIED // PRODUCT MAP ONLINE · </span>
-        </div>
-        <Link href="/system-manual#room-01" className="room-context-guide" aria-label="เปิดคู่มือ ROOM 01 · ORDER">
-          <Database className="h-3.5 w-3.5" /> คู่มือห้องนี้ <ExternalLink className="h-3 w-3 opacity-70" />
-        </Link>
-      </div>
 
       <StockMovementTicker variant="orders" />
 

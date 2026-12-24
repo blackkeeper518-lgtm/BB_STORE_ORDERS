@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { readRecentStockMovements } from "@/lib/canonical";
 import { getStockTickerIndicator } from "@/lib/stock-availability";
+import { Database, ExternalLink } from "lucide-react";
+import { Link } from "wouter";
 
 const STOCK_TICKER_QUERY_KEY = ["recent-stock-movements", 15] as const;
 const STOCK_TICKER_REFRESH_MS = 10_000;
@@ -25,6 +27,14 @@ export default function StockMovementTicker({ variant = "mobile" }: StockMovemen
 
   return (
     <section className={tickerClassName} aria-label="รายการเคลื่อนไหวสต๊อกล่าสุด">
+      {variant === "orders" ? (
+        <div className="order-stock-ticker-heading">
+          <strong className="order-stock-ticker-room">ROOM 01 · ORDER</strong>
+          <Link href="/system-manual#room-01" className="room-context-guide" aria-label="เปิดคู่มือ ROOM 01 · ORDER">
+            <Database className="h-3.5 w-3.5" /> คู่มือห้องนี้ <ExternalLink className="h-3 w-3 opacity-70" />
+          </Link>
+        </div>
+      ) : null}
       <span className="mobile-inbox-stock-ticker-label">
         LED DOT MATRIX · 15 รายการขยับสต๊อกล่าสุด · อัปเดตทุก 10 วิ
         {loadError ? " · กำลังเชื่อมต่อใหม่" : ""}
