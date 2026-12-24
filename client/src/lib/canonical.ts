@@ -186,7 +186,7 @@ function writableOrderPatch(patch: Record<string, unknown>): Record<string, unkn
 // ROOM 01 web projection: exact read contract emitted by the n8n send view.
 // Keep this list in lockstep with the view; do not add legacy/product JSON fields.
 const ROOM_01_ORDER_COLUMNS = [
-  "upsert_key", "source_table", "express_send_route", "four2_route_reason", "four2_route_reason_label", "chat_link_key", "threadId",
+  "upsert_key", "source_table", "express_send_route", "chat_link_key", "threadId",
   "order_date", "order_time", "order_time_display", "page_id", "page_name",
   "order_number", "order_number_display", "cod_amount", "expected_cod",
   "customer_name", "facebook_name", "phone", "extracted_phone", "order_fibo_product",
