@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import OrderEditWorkbench from "@/components/OrderEditWorkbench";
+import OrderStockMovementTicker from "@/components/OrderStockMovementTicker";
 import { CircuitLayer, OrderControlHero } from "@/components/OrderControlHero";
 import { getCurrentBangkokBusinessRange, TelegramSentRangeCard, type DateTimeRange } from "@/components/TelegramSentRangeCard";
 import { orderTimeSortKey, readCanonicalOrders } from "@/lib/canonical";
@@ -255,6 +256,8 @@ export default function OrderControl() {
           <Database className="h-3.5 w-3.5" /> คู่มือห้องนี้ <ExternalLink className="h-3 w-3 opacity-70" />
         </Link>
       </div>
+
+      <OrderStockMovementTicker />
 
       {/* ⫘ SUMMARY CARDS · การ์ดสรุปยอดด้านบน: แก้สี/ขนาดที่ component Metric ด้านล่าง */}
       <section className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-5">

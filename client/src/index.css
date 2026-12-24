@@ -7306,3 +7306,18 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   .best-sellers-app .bestseller-range { padding: 5px 7px; font-size: 9px; }
 }
 @media (prefers-reduced-motion: reduce) { .best-sellers-app .bestseller-skeleton { animation: none; } }
+
+
+/* ROOM 01 · stock movement ticker mirrored from Mobile Inbox */
+.order-stock-ticker {
+  --mobile-primary: #67e8f9;
+  --mobile-accent: #fbbf24;
+  --mobile-bg: #070b16;
+  --mobile-text: #e2e8f0;
+  margin: 0 0 12px;
+  border-color: rgba(103, 232, 249, .35);
+  background: linear-gradient(90deg, rgba(8, 18, 32, .98), rgba(13, 12, 26, .96));
+  box-shadow: 0 0 15px rgba(34, 211, 238, .08), inset 0 0 18px rgba(34, 211, 238, .045);
+}
+.order-stock-ticker .mobile-inbox-stock-ticker-label { color: #67e8f9; }
+.order-stock-ticker .mobile-inbox-stock-ticker-track > span { font-size: 11px; }
