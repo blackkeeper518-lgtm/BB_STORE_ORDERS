@@ -191,7 +191,8 @@ const ROOM_01_ORDER_COLUMNS = [
   "order_number", "order_number_display", "cod_amount", "expected_cod",
   "customer_name", "facebook_name", "phone", "extracted_phone", "order_fibo_product",
   "display_for_packer", "manus_for_packer", "final_order_qty", "extracted_text_qty", "qty_display_th",
-  "mapping_status", "address_fibo_selected_clean", "final_address_for_bill", "address_display_packer",
+  // ที่อยู่ใช้ address_display_packer เท่านั้น (view MULTIVERSE ลบ address_fibo_selected_clean / final_address_for_bill แล้ว)
+  "mapping_status", "address_display_packer",
   "district", "amphoe", "province", "zipcode", "shipping_carrier", "original",
   "telegram_message", "telegram_copy_text", "customer_change_summary",
   "customer_quantity_previous", "customer_quantity_current", "telegram_message_web",
