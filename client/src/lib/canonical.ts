@@ -186,7 +186,7 @@ function writableOrderPatch(patch: Record<string, unknown>): Record<string, unkn
 // ROOM 01 web projection: exact read contract emitted by the n8n send view.
 // Keep this list in lockstep with the view; do not add legacy/product JSON fields.
 const ROOM_01_ORDER_COLUMNS = [
-  "upsert_key", "source_table", "express_send_route", "chat_link_key", "threadId",
+  "upsert_key", "source_table", "express_send_route", "source_gate_status", "source_gate_color", "four2_route_reason", "four2_route_reason_label", "chat_link_key", "threadId",
   "order_date", "order_time", "order_time_display", "page_id", "page_name",
   "order_number", "order_number_display", "cod_amount", "expected_cod",
   "customer_name", "facebook_name", "phone", "extracted_phone", "order_fibo_product",
@@ -286,7 +286,7 @@ export async function readBbAlertRoom(search = "") {
 // large original/chat_timeline column cannot cause the room to fetch unrelated
 // Death Note columns on every refresh.
 const BLACKBOX_ROOM_COLUMNS = [
-  "upsert_key", "express_send_route", "currentthreadtotalbills", "facebook_name", "threadId", "chat_link_key",
+  "upsert_key", "express_send_route", "source_gate_status", "source_gate_color", "four2_route_reason", "four2_route_reason_label", "currentthreadtotalbills", "facebook_name", "threadId", "chat_link_key",
   "order_time_display", "page_id", "page_name", "order_number", "cod_amount", "expected_cod", "final_order_price",
   "customer_name", "phone", "extracted_phone", "phone_status", "recipient_id", "address_display_packer",
   "chat_timeline", "original", "customer_latest_message", "customer_message_text", "page_latest_message", "page_message_text",

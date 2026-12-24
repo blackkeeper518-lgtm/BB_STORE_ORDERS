@@ -15,6 +15,8 @@ function money(value: unknown) { const n = Number(value); return Number.isFinite
 function text(value: unknown, fallback = "—") { const valueText = String(value ?? "").trim(); return valueText || fallback; }
 function first(row: any, ...keys: string[]) { return keys.map((key) => row?.[key]).find((value) => value !== null && value !== undefined && String(value).trim() !== ""); }
 function statusTone(status: string) {
+  if (status === "🟨") return "border-yellow-300/45 bg-yellow-500/15 text-yellow-100";
+  if (status === "🟠") return "border-orange-300/45 bg-orange-500/15 text-orange-100";
   if (/SUMMARY|BOT/i.test(status)) return "border-pink-300/45 bg-pink-500/15 text-pink-100";
   if (/DUPLICATE/i.test(status)) return "border-fuchsia-300/45 bg-fuchsia-500/15 text-fuchsia-100";
   return "border-violet-200/20 bg-violet-500/10 text-violet-100/75";
