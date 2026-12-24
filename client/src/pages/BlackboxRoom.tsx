@@ -25,10 +25,6 @@ function routeValue(row: any) {
   return text(row.express_send_route, "ไม่ระบุ");
 }
 
-function sourceGateValue(row: any) {
-  return text(row.source_gate_status || row.source_gate_color, "ไม่ระบุ gate");
-}
-
 // Legacy red-route rows may still carry the real telegram_status. Keep reading
 // those rows, but do not expose the old 🟥 route as a UI filter/status.
 const BLACKBOX_ROUTES = new Set(["⚫", "⬛", "🟥", "💔", "💞"]);
@@ -122,11 +118,11 @@ function packerObject(row: any) {
 
 function n8nDataComplete(row: any) {
   const packer = packerObject(row);
-  return packer.darksideBillDataComplete === true || packer.bill_data_complete === true || /^(?:COMPLETE|WHITE_READY)$/i.test(String(packer.darkside_completeness_status || "")) || row.darksideBillDataComplete === true || row.bill_data_complete === true || /^(?:COMPLETE|WHITE_READY)$/i.test(String(row.darkside_completeness_status || row.source_gate_status || ""));
+  return packer.darksideBillDataComplete === true || packer.bill_data_complete === true || /^(?:COMPLETE|WHITE_READY)$/i.test(String(packer.darkside_completeness_status || "")) || row.darksideBillDataComplete === true || row.bill_data_complete === true || /^(?:COMPLETE|WHITE_READY)$/i.test(String(row.darkside_completeness_status || ""));
 }
 
 function orderVerdict(row: any) {
-  if (row.darksideBillDataComplete === true || row.bill_data_complete === true || /^(?:COMPLETE|WHITE_READY)$/i.test(String(row.darkside_completeness_status || row.source_gate_status || ""))) {
+  if (row.darksideBillDataComplete === true || row.bill_data_complete === true || /^(?:COMPLETE|WHITE_READY)$/i.test(String(row.darkside_completeness_status || ""))) {
     return { label: "ข้อมูลครบ", tone: "good", icon: CheckCircle2 };
   }
   if (row.phone_status === "OK" || row.phone || row.extracted_phone) {
@@ -389,7 +385,7 @@ function BlackboxSignal({ row, groupDelivery }: { row: any; groupDelivery: Map<s
     ? groupStatus.sent === groupStatus.total ? "🔥 คู่ส่งครบ" : groupStatus.sent ? `⚠️ คู่ส่งแล้ว ${groupStatus.sent}/${groupStatus.total}` : "⏳ คู่ยังไม่ส่ง"
     : "";
   return <article id={orderDomId(row)} className="blackbox-v2-signal order-list-card">
-    <div className="blackbox-v2-signal-top"><div className="blackbox-v2-status"><span className="blackbox-v2-status-icon status-review"><AlertTriangle className="h-4 w-4" /></span><div><Badge className="blackbox-v2-badge badge-review">ต้องตรวจ</Badge><p className="blackbox-v2-signal-id">{route === "🟥" ? "Telegram status" : routeLabel(route)}</p></div></div><div className="blackbox-v2-route"><span>ROUTE · GATE</span><strong>{route === "🟥" ? text(row.telegram_status, "—") : route} · {sourceGateValue(row)}</strong></div></div>
+    <div className="blackbox-v2-signal-top"><div className="blackbox-v2-status"><span className="blackbox-v2-status-icon status-review"><AlertTriangle className="h-4 w-4" /></span><div><Badge className="blackbox-v2-badge badge-review">ต้องตรวจ</Badge><p className="blackbox-v2-signal-id">{routeLabel(route)}</p></div></div><div className="blackbox-v2-route"><span>ROUTE</span><strong>{route}</strong></div></div>
     <div className="blackbox-v2-card-split">
       <div className="blackbox-v2-card-main">
         <div className="blackbox-v2-identity"><p className="blackbox-v2-label">ORDER ID</p><h3>{target || "ไม่ระบุออเดอร์"}</h3><p className="blackbox-v2-person">{text(row.page_name, "ไม่ระบุเพจ")} · {text(row.customer_name || row.facebook_name, "ไม่ระบุชื่อลูกค้า")}</p><p className="blackbox-v2-muted">เบอร์ {text(packer.phone_number || row.phone || row.extracted_phone, "ไม่พบ")} · {shortTime(row.order_time_display)}</p><div className="blackbox-v2-tags"><span>กลุ่ม · {group.slice(0, 24)}</span><span className="blackbox-v2-pair-chip">{pairSummary(row)}</span><span className={`blackbox-v2-telegram-status status-${cardStatus.tone}`}>{cardStatus.label} · {sentSummary(row)}</span>{pairStatus ? <span className="blackbox-v2-pair-status">{pairStatus}</span> : null}</div></div>

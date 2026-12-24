@@ -254,7 +254,7 @@ function ParcelSearchCard({ row, thread, copied, onCopy, onOpen, trackingNumberO
   const address = String(row.address ?? row.parcel_address ?? row.address_display_packer ?? "").trim();
   const orderNumber = String(row.order_number ?? "").trim();
   const deliveryStatus = String(row.delivery_status ?? row.facebook_tracking_status ?? row.parcel_status_emoji ?? "").trim();
-  const route = String(row.express_send_route ?? row.source_lane ?? "").trim();
+  const route = String(row.express_send_route ?? "").trim();
   const hasRoom = Boolean(thread);
   return <article className="mobile-inbox-parcel-card mobile-inbox-parcel-card--unified">
     <header><strong>{hasRoom ? "พบเลขพัสดุ · มีห้องแชท" : "พบเลขพัสดุ"}</strong><span>{hasRoom ? "อยู่ใน 7 เพจ" : "ตรวจสอบก่อน"}</span></header>
