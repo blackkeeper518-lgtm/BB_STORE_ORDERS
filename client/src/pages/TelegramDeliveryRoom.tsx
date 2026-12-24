@@ -190,7 +190,7 @@ export default function TelegramDeliveryRoom() {
                 <Value label="COD" value={selectedOrder.cod_amount} />
                 <Value label="สินค้า n8n" value={selectedOrder.telegram_product_display} />
                 <Value label="สถานะ Telegram" value={selectedOrder.telegram_status} />
-                <Value label="ที่อยู่ที่ n8n เตรียม" value={selectedOrder.address_fibo_selected_clean} />
+                <Value label="ที่อยู่ที่ n8n เตรียม" value={selectedOrder.address_display_packer || selectedOrder.address_fibo_selected_clean} />
                 <Value label="พื้นที่/จังหวัด" value={selectedOrder.province} />
                 <Value label="telegram_change_alert" value={selectedOrder.telegram_change_alert} />
               </div>
