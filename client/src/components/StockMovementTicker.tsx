@@ -26,8 +26,7 @@ export default function StockMovementTicker({ variant = "mobile" }: StockMovemen
   return (
     <section className={tickerClassName} aria-label="รายการเคลื่อนไหวสต๊อกล่าสุด">
       <span className="mobile-inbox-stock-ticker-label">
-        {variant === "orders" ? "STOCK MOVEMENT LIVE · " : "LED DOT MATRIX · "}
-        15 รายการล่าสุด · อัปเดตทุก 10 วินาที
+        LED DOT MATRIX · 15 รายการขยับสต๊อกล่าสุด · อัปเดตทุก 10 วิ
         {loadError ? " · กำลังเชื่อมต่อใหม่" : ""}
       </span>
       <div className="mobile-inbox-stock-ticker-track">
