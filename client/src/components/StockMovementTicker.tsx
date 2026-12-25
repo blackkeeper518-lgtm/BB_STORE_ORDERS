@@ -25,7 +25,7 @@ export default function StockMovementTicker({ variant = "mobile" }: StockMovemen
     ? "mobile-inbox-stock-ticker order-stock-ticker order-safety-radar"
     : "mobile-inbox-stock-ticker";
   const tickerLabel = (
-    <span className={`mobile-inbox-stock-ticker-label${variant === "orders" ? " order-stock-ticker-led" : ""}`}>
+    <span className="mobile-inbox-stock-ticker-label">
       LED DOT MATRIX · 15 รายการขยับสต๊อกล่าสุด · อัปเดตทุก 10 วิ
       {loadError ? " · กำลังเชื่อมต่อใหม่" : ""}
     </span>
@@ -57,7 +57,6 @@ export default function StockMovementTicker({ variant = "mobile" }: StockMovemen
         <div className="order-stock-ticker-heading">
           <strong className="order-stock-ticker-room">ROOM 01 · ORDER</strong>
           <div className="order-stock-ticker-center">
-            {tickerLabel}
             <div className="order-stock-ticker-viewport">{movementTickerTrack}</div>
           </div>
           <Link href="/system-manual#room-01" className="room-context-guide" aria-label="เปิดคู่มือ ROOM 01 · ORDER">
