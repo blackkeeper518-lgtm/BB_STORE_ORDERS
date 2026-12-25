@@ -7316,11 +7316,20 @@ body { @apply bg-background text-foreground; font-family:'Space Grotesk',sans-se
   --mobile-text: #e2e8f0;
   margin: 0 0 12px;
 }
-.order-control-room .order-stock-ticker { min-height:0; padding:8px 12px 5px; border-color:rgba(103,232,249,.38) !important; border-radius:16px; background:radial-gradient(ellipse at 8% 0%,rgba(117,80,236,.15),transparent 48%),linear-gradient(110deg,rgba(8,13,24,.98),rgba(12,9,26,.97) 57%,rgba(7,14,23,.98)) !important; box-shadow:inset 0 -1px 0 rgba(103,232,249,.10),0 0 0 1px rgba(103,232,249,.06),0 0 24px rgba(104,91,235,.15),0 12px 30px rgba(0,0,0,.32) !important; }
+.order-control-room .order-stock-ticker { min-height:0; padding:0 8px; border-color:rgba(103,232,249,.38) !important; border-radius:999px; background:radial-gradient(ellipse at 8% 0%,rgba(117,80,236,.15),transparent 48%),linear-gradient(110deg,rgba(8,13,24,.98),rgba(12,9,26,.97) 57%,rgba(7,14,23,.98)) !important; box-shadow:inset 0 -1px 0 rgba(103,232,249,.10),0 0 0 1px rgba(103,232,249,.06),0 0 24px rgba(104,91,235,.15),0 12px 30px rgba(0,0,0,.32) !important; }
 .order-stock-ticker::before,.order-stock-ticker::after { content:none; }
-.order-stock-ticker .mobile-inbox-stock-ticker-label { color:#67e8f9; padding:5px 0 3px; font-size:9px; }
-.order-stock-ticker .mobile-inbox-stock-ticker-track > span { font-size: 11px; }
-.order-stock-ticker-heading { position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:26px; padding:0 0 6px; border-bottom:1px solid rgba(239,68,68,.78); }
-.order-stock-ticker-room { color:#bff9ff; font:700 10px/1 'IBM Plex Mono',monospace; letter-spacing:.12em; white-space:nowrap; text-shadow:0 0 9px rgba(93,233,255,.45); }
+.order-stock-ticker-heading { position:relative; z-index:1; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:10px; min-height:34px; padding:0; }
+.order-stock-ticker-room { display:flex; align-items:center; align-self:stretch; padding-right:12px; border-right:1px solid rgba(103,232,249,.22); color:#bff9ff; font:700 10px/1 'IBM Plex Mono',monospace; letter-spacing:.12em; white-space:nowrap; text-shadow:0 0 9px rgba(93,233,255,.45); }
+.order-stock-ticker-center { display:flex; min-width:0; align-items:center; gap:10px; overflow:hidden; }
+.order-stock-ticker .mobile-inbox-stock-ticker-label { flex:0 1 auto; max-width:68%; min-width:0; overflow:hidden; padding:0; color:#67e8f9; font-size:8px; letter-spacing:.08em; text-overflow:ellipsis; white-space:nowrap; }
+.order-stock-ticker-viewport { position:relative; flex:1 1 0%; min-width:0; overflow:hidden; mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent); }
+.order-stock-ticker-viewport .mobile-inbox-stock-ticker-track { width:max-content; min-width:100%; }
+.order-stock-ticker .mobile-inbox-stock-ticker-track > span { padding:0 14px 0 4px; font-size:9px; }
 .order-stock-ticker-heading .room-context-guide { min-height:22px; margin-right:0; padding:0 8px; font-size:9px; }
-.order-stock-ticker .mobile-inbox-stock-ticker-track > span { padding-top:5px; padding-bottom:6px; }
+@media (max-width:520px) {
+  .order-stock-ticker-heading { gap:6px; }
+  .order-stock-ticker-room { padding-right:6px; font-size:8px; letter-spacing:.08em; }
+  .order-stock-ticker-center { gap:5px; }
+  .order-stock-ticker .mobile-inbox-stock-ticker-label { max-width:58%; font-size:7px; letter-spacing:.02em; }
+  .order-stock-ticker-heading .room-context-guide { min-height:20px; gap:3px; padding:0 5px; font-size:8px; }
+}
