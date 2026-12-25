@@ -681,7 +681,9 @@ export async function fetchChatOrderInboxCurrent(credentials?: ChatSupabaseCrede
   }
   throw new Error("chat_order_inbox_current exceeded the 10,000 row server cap");
 }
-const ECLIPSE_ORDER_INBOX_TABLE = "🌑ECLIPSE_xXx_PROTOCOL";
+// Mobile Inbox order counter/list must read the current-business projection,
+// not the raw protocol history table. CHAT_HUB remains the source for rooms.
+const ECLIPSE_ORDER_INBOX_TABLE = "🌑ECLIPSE_CURRENT_BUSINESS";
 const ECLIPSE_ORDER_INBOX_SELECT = [
   "page_id", "page_name", "thread_id", "chat_link_key", "customer_id",
   "customer_name", "recipient_id", "facebook_name", "upsert_key", "dedupe_key",
