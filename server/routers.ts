@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { COOKIE_NAME } from "../shared/const";
 import { sendMetaMessage } from "./meta";
-import { canStaffExecuteProjectQuery, canStaffUpdateInventoryQuantity, canStaffUploadVaultStorage, checkChatConnection, checkServerProject, deleteChatPage, executeProjectQuery, executeVaultStorage, fetchChatMessageRows, fetchChatMessageRowsBefore, fetchChatNotificationRows, fetchChatPages, fetchChatRecentActivity, fetchChatRoomSnapshot, fetchChatOrderInboxCurrent, fetchMobileEclipseOrderInbox, fetchChatThreadRows, fetchChatThreadRowsPage, fetchParcelMappingQueue, fetchPackingHistory, fetchPackingQueue, getServerProjectStatus, lookupParcelByPhone, markOrderPacked, searchChatOrderInbox, searchChatTrackingMessages, searchMobileParcels, searchRoom3OrderRecords, purgeOldParcels, recordOutgoingChatMessage, room2EventTimeFields, saveChatPage, setChatPageAppStatus, setChatPageWebStatus, supabaseDelete, supabaseGet, supabasePatch, supabasePost, unmarkOrderPacked, fetchChatProductHighlights, saveChatProductHighlights } from "./supabase";
+import { canStaffExecuteProjectQuery, canStaffUpdateInventoryQuantity, canStaffUploadVaultStorage, checkChatConnection, checkServerProject, deleteChatPage, executeProjectQuery, executeVaultStorage, fetchChatMessageRows, fetchChatMessageRowsBefore, fetchChatNotificationRows, fetchChatPages, fetchChatRecentActivity, fetchChatRoomSnapshot, fetchChatOrderInboxCurrent, fetchMobileEclipseOrderInbox, fetchMobileEclipseTrackingInbox, fetchChatThreadRows, fetchChatThreadRowsPage, fetchParcelMappingQueue, fetchPackingHistory, fetchPackingQueue, getServerProjectStatus, lookupParcelByPhone, markOrderPacked, searchChatOrderInbox, searchChatTrackingMessages, searchMobileParcels, searchRoom3OrderRecords, purgeOldParcels, recordOutgoingChatMessage, room2EventTimeFields, saveChatPage, setChatPageAppStatus, setChatPageWebStatus, supabaseDelete, supabaseGet, supabasePatch, supabasePost, unmarkOrderPacked, fetchChatProductHighlights, saveChatProductHighlights } from "./supabase";
 import { checkLineConnection, fetchLineConversations, fetchLineMessages, sendLineText } from "./line";
 import * as db from "./db";
 import { generateOrderSummary } from "./order-summary";
@@ -185,6 +185,7 @@ export const appRouter = router({
   }),
 
   parcels: router({
+    mobileInbox: protectedProcedure.query(() => fetchMobileEclipseTrackingInbox()),
     mobileSearch: protectedProcedure.input(z.object({ term: z.string().trim().min(1).max(160) })).query(({ input }) => searchMobileParcels(input.term)),
     searchOrderRecords: protectedProcedure.input(z.object({ term: z.string().trim().min(3).max(160) })).query(({ input }) => searchRoom3OrderRecords(input.term)),
     publicLookup: publicProcedure.input(z.object({ phone: z.string().trim().min(1).max(24) })).mutation(async ({ input }) => {

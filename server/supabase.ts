@@ -681,16 +681,14 @@ export async function fetchChatOrderInboxCurrent(credentials?: ChatSupabaseCrede
   }
   throw new Error("chat_order_inbox_current exceeded the 10,000 row server cap");
 }
-// Mobile Inbox order counter/list must read the current-business projection,
-// not the raw protocol history table. CHAT_HUB remains the source for rooms.
+// Mobile Inbox order counter/list reads the current-business projection.
+// Tracking data has a separate direct protocol reader below; CHAT_HUB remains the room source.
 const ECLIPSE_ORDER_INBOX_TABLE = "🌑ECLIPSE_CURRENT_BUSINESS";
 const ECLIPSE_ORDER_INBOX_SELECT = [
   "page_id", "page_name", "thread_id", "chat_link_key", "customer_id",
   "customer_name", "recipient_id", "facebook_name", "upsert_key", "dedupe_key",
   "time", "occurred_at", "message_time_display", "page_message_text", "original",
   "order_number", "order_time", "order_time_display", "cod_amount", "phone",
-  "tracking_number", "parcel_status_emoji", "facebook_tracking_status",
-  "facebook_tracking_message", "drakside_tracking_message",
 ].join(",");
 export async function fetchMobileEclipseOrderInbox() {
   const query = new URLSearchParams({
@@ -728,15 +726,61 @@ export async function fetchMobileEclipseOrderInbox() {
       order_time_display: row.order_time_display ?? row.message_time_display ?? null,
       occurred_at: eventTime,
       cod_amount: row.cod_amount ?? null,
-      tracking_number: row.tracking_number ?? null,
-      parcel_status_emoji: row.parcel_status_emoji ?? null,
-      facebook_tracking_status: row.facebook_tracking_status ?? null,
-      facebook_tracking_message: row.facebook_tracking_message ?? null,
-      drakside_tracking_message: row.drakside_tracking_message ?? null,
       is_open: true,
       is_archived: false,
     };
   });
+}
+const ECLIPSE_TRACKING_INBOX_SELECT = [
+  "upsert_key", "parcel_row_id", "tracking_number", "parcel_pickup_date",
+  "parcel_match_phone", "chat_link_key", "page_id", "page_name", "thread_id",
+  "customer_id", "customer_name", "facebook_name", "order_number", "order_time",
+  "order_time_display", "phone", "extracted_phone", "parcel_status_emoji",
+  "facebook_tracking_status", "facebook_tracking_message", "drakside_tracking_message",
+].join(",");
+export async function fetchMobileEclipseTrackingInbox() {
+  const query = new URLSearchParams({
+    select: ECLIPSE_TRACKING_INBOX_SELECT,
+    tracking_number: "not.is.null",
+    order: "parcel_pickup_date.desc.nullslast,order_time.desc.nullslast",
+    limit: "1000",
+  });
+  const rows = await supabaseGet<Array<Record<string, unknown>>>(
+    `${encodeURIComponent("🌑ECLIPSE_xXx_PROTOCOL")}?${query.toString()}`,
+    "parcel",
+    undefined,
+    { timeoutMs: 15_000, attempts: 1 },
+  );
+  if (!Array.isArray(rows)) throw new Error("🌑ECLIPSE_xXx_PROTOCOL tracking response is not an array");
+  return rows.map(row => {
+    const upsertKey = String(row.upsert_key ?? "").trim();
+    const trackingNumber = String(row.tracking_number ?? "").trim();
+    const threadId = String(row.thread_id ?? "").trim();
+    const eventTime = row.order_time ?? row.parcel_pickup_date ?? null;
+    return {
+      order_inbox_id: upsertKey || `${String(row.page_id ?? "").trim()}:${trackingNumber}`,
+      dedupe_key: upsertKey,
+      order_number: row.order_number ?? null,
+      order_number_display: row.order_number ?? null,
+      page_id: row.page_id ?? null,
+      page_name: row.page_name ?? null,
+      thread_id: threadId || null,
+      chat_link_key: row.chat_link_key ?? null,
+      customer_id: row.customer_id ?? null,
+      facebook_name: row.facebook_name ?? row.customer_name ?? null,
+      phone: row.parcel_match_phone ?? row.phone ?? row.extracted_phone ?? null,
+      tracking_number: trackingNumber || null,
+      parcel_status_emoji: row.parcel_status_emoji ?? null,
+      facebook_tracking_status: row.facebook_tracking_status ?? null,
+      facebook_tracking_message: row.facebook_tracking_message ?? null,
+      drakside_tracking_message: row.drakside_tracking_message ?? null,
+      order_time: row.order_time ?? eventTime,
+      order_time_display: row.order_time_display ?? null,
+      occurred_at: eventTime,
+      is_open: true,
+      is_archived: false,
+    };
+  }).filter(row => Boolean(row.tracking_number));
 }
 function universalRoomSearchFilter(term: string, textColumns: string[], phoneColumns: string[]) {
   const raw = String(term ?? "").normalize("NFC").trim();
