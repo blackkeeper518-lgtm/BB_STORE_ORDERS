@@ -55,7 +55,7 @@ function moneyLabel(value: string) {
 }
 
 function sourceKey(item: CloseJobCase, index: number) {
-  return `${item.case_id || item.upsert_key || item.id || "case"}-${index}`;
+  return `${item.case_id || item.upsert_key || "case"}-${index}`;
 }
 
 function DataField({ label, value }: { label: string; value: unknown }) {
