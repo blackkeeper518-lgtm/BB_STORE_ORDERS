@@ -1084,48 +1084,44 @@ export function reconcileOptimisticMessages(optimistic: any[], persisted: any[])
   });
   return remaining.length === optimistic.length ? optimistic : remaining;
 }
-export type CloseJobCase = { id: string; page_id: string; page_name: string; conversation_key: string; customer_id: string; customer_name: string; speaker_type: string; occurred_at: string; customer_message_text: string; page_message_text: string; message_text: string; facebook_tracking_message: string; drakside_tracking_message: string; case_type: string; case_label: string; area: string; branch: string; carrier_employee: string; tracking_number: string; order_number: string; order_number_display: string; upsert_key: string; chat_link_key: string; facebook_tracking_status: string; delivery_status: string; telegram_status: string; telegram_sent_at: string };
+const VAGABOND_TEXT_FIELDS = [
+  "upsert_key", "case_id", "id", "case_type", "case_label", "case_reason", "express_send_route", "express_send_route_reason",
+  "source_table", "order_number", "order_date", "order_time", "order_time_display", "order_time_source", "order_number_display",
+  "cod_amount", "transfer_amount", "tracking_number", "tracking_signal_text", "shipping_carrier", "province", "zipcode",
+  "page_id", "page_name", "portal_key", "thread_id", "chat_link_key", "customer_id", "customer_name", "facebook_name", "phone",
+  "message_id", "tracking_signal_type", "tracking_signal_speaker", "tracking_signal_time_field", "tracking_signal_time_th",
+  "tracking_signal_order_time_display", "customer_message_time_th", "page_message_time_th", "express_send_signal",
+  "facebook_tracking_status", "facebook_tracking_sent_at", "delivery_status", "telegram_status", "telegram_sent_at", "sent_at",
+  "telegram_chat_id", "telegram_message_id", "old_pack_chat_id", "old_pack_message_id", "old_pack_source_key",
+  "telegram_delete_status", "telegram_delete_error", "created_at", "updated_at", "resolved_at", "time_th", "page_message_text",
+  "address_display_packer", "address_clean", "final_address", "district", "amphoe", "route_reason_emoji", "route_reason_color",
+  "route_reason_label",
+] as const;
+export type CloseJobCase = Record<(typeof VAGABOND_TEXT_FIELDS)[number], string> & { tracking_signal_after_order: boolean | null };
 export async function readCloseJobCases(limit = 10000): Promise<CloseJobCase[]> {
   const api = getSupabase("chat");
   if (!api) return [];
   const { data, error } = await api.from("🌓VAGABOND_xXx_DISMISS")
-    .select("id,page_id,page_name,conversation_key,customer_id,customer_name,speaker_type,occurred_at,customer_message_text,page_message_text,facebook_tracking_message,drakside_tracking_message,message_text,tracking_number,order_number,order_number_display,upsert_key,chat_link_key,case_type,case_label,area,branch,carrier_employee,facebook_tracking_status,delivery_status,telegram_status,telegram_sent_at")
-    .order("occurred_at", { ascending: false })
+    .select([...VAGABOND_TEXT_FIELDS, "tracking_signal_after_order"].join(","))
+    .order("created_at", { ascending: false })
     .limit(Math.max(1, Math.min(limit, 10000)));
   if (error) fail(error);
-  return (data ?? []).map((row: any) => ({
-    id: String(row.id ?? row.message_id ?? row.order_number ?? ""),
-    page_id: String(row.page_id ?? ""),
-    page_name: String(row.page_name ?? ""),
-    conversation_key: String(row.conversation_key ?? row.thread_id ?? ""),
-    customer_id: String(row.customer_id ?? ""),
-    customer_name: String(row.customer_name ?? row.facebook_name ?? ""),
-    speaker_type: String(row.speaker_type ?? "customer"),
-    occurred_at: String(row.occurred_at ?? row.created_at ?? ""),
-    customer_message_text: String(row.customer_message_text ?? ""),
-    page_message_text: String(row.page_message_text ?? ""),
-    facebook_tracking_message: String(row.facebook_tracking_message ?? ""),
-    drakside_tracking_message: String(row.drakside_tracking_message ?? ""),
-    message_text: String(row.message_text ?? row.customer_message_text ?? row.page_message_text ?? ""),
-    case_type: String(row.case_type ?? ""),
-    case_label: String(row.case_label ?? ""),
-    area: String(row.area ?? ""),
-    branch: String(row.branch ?? ""),
-    carrier_employee: String(row.carrier_employee ?? ""),
-    tracking_number: String(row.tracking_number ?? ""),
-    order_number: String(row.order_number ?? ""),
-    order_number_display: String(row.order_number_display ?? ""),
-    upsert_key: String(row.upsert_key ?? ""),
-    chat_link_key: String(row.chat_link_key ?? ""),
-    facebook_tracking_status: String(row.facebook_tracking_status ?? ""),
-    delivery_status: String(row.delivery_status ?? ""),
-    telegram_status: String(row.telegram_status ?? ""),
-    telegram_sent_at: String(row.telegram_sent_at ?? ""),
-  }));
-}
-export async function saveCloseJobCaseFields(input: { caseId: string; branch: string; carrierEmployee: string; area: string }) {
-  void input;
-  return { ok: false, readOnly: true };
+  return (data ?? []).map((value: any) => {
+    const row = value as Record<string, unknown>;
+    const fields = Object.fromEntries(VAGABOND_TEXT_FIELDS.map(field => [
+      field,
+      field === "id"
+        ? String(row.id ?? row.case_id ?? row.upsert_key ?? "")
+        : String(row[field] ?? ""),
+    ])) as Record<(typeof VAGABOND_TEXT_FIELDS)[number], string>;
+    const signalAfterOrder = row.tracking_signal_after_order;
+    return {
+      ...fields,
+      tracking_signal_after_order: signalAfterOrder == null
+        ? null
+        : signalAfterOrder === true || signalAfterOrder === "true",
+    };
+  });
 }
 export async function readParcelMappingQueue(status: "all" | "sent" = "all", limit = 300, offset = 0) {
   const api = getSupabase("parcel");
