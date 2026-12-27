@@ -1086,7 +1086,7 @@ export function reconcileOptimisticMessages(optimistic: any[], persisted: any[])
 }
 const VAGABOND_TEXT_FIELDS = [
   "upsert_key", "case_id", "case_type", "case_label", "case_reason", "express_send_route", "express_send_route_reason",
-  "source_table", "order_number", "order_date", "order_time", "order_time_display", "order_time_source", "order_number_display",
+  "source_table", "order_number", "order_date", "order_time", "order_time_display", "order_number_display",
   "cod_amount", "transfer_amount", "tracking_number", "tracking_signal_text", "shipping_carrier", "province", "zipcode",
   "page_id", "page_name", "portal_key", "thread_id", "chat_link_key", "customer_id", "customer_name", "facebook_name", "phone",
   "message_id", "tracking_signal_type", "tracking_signal_speaker", "tracking_signal_time_field", "tracking_signal_time_th",
