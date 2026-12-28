@@ -8,6 +8,7 @@ import { checkLineConnection, fetchLineConversations, fetchLineMessages, sendLin
 import * as db from "./db";
 import { generateOrderSummary } from "./order-summary";
 import { lookupPublicParcelByPhone } from "./supabase";
+import { searchChatHistoryRooms } from "./supabase";
 
 const ownerId = (ctx: { user: { id: number } | null }) => ctx.user?.id ?? 0;
 const kind = z.enum(["code", "sql", "workflow", "document", "config", "other"]);
@@ -115,6 +116,7 @@ export const appRouter = router({
     setPageWebStatus: protectedProcedure.input(z.object({ pageId: z.string().min(1), enabled: z.boolean() })).mutation(({ input, ctx }) => setChatPageWebStatus(input.pageId, input.enabled, requireServerChatConfig())),
     threads: protectedProcedure.input(z.object({ surface: z.enum(["web", "mobile"]).default("web") }).optional()).query(({ input, ctx }) => fetchChatThreadRows(requireServerChatConfig(), input?.surface ?? "web")),
     threadsPage: protectedProcedure.input(z.object({ surface: z.enum(["web", "mobile"]).default("mobile"), limit: z.number().int().min(1).max(500).default(100), afterOccurredAt: z.string().datetime({ offset: true }).nullable().optional() })).query(({ input }) => fetchChatThreadRowsPage({ limit: input.limit, afterOccurredAt: input.afterOccurredAt }, requireServerChatConfig())),
+    searchHistoryRooms: protectedProcedure.input(z.object({ term: z.string().trim().min(2).max(160) })).query(({ input }) => searchChatHistoryRooms(input.term, requireServerChatConfig())),
     currentInbox: protectedProcedure.query(() => fetchChatOrderInboxCurrent(requireServerChatConfig())),
     searchOrderInbox: protectedProcedure.input(z.object({ term: z.string().trim().min(3).max(160) })).query(({ input }) => searchChatOrderInbox(input.term, requireServerChatConfig())),
     roomSnapshot: protectedProcedure.input(z.object({ pageId: z.string().min(1), threadId: z.string().min(1) })).query(({ input }) => fetchChatRoomSnapshot(input, requireServerChatConfig())),

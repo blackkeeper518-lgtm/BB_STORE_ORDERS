@@ -967,6 +967,54 @@ export async function fetchChatRecentActivity(
     },
   };
 }
+const CHAT_HISTORY_SEARCH_PAGE_SIZE = 1000;
+const CHAT_HISTORY_SEARCH_MAX_OFFSET = 50_000;
+function escapePostgrestIlikeLiteral(value: string) {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/[%_*]/g, character => `\\${character}`);
+}
+async function searchChatHistoryTable(
+  table: string,
+  textColumns: string[],
+  term: string,
+  credentials?: ChatSupabaseCredentials,
+) {
+  const roomKeys = new Set<string>();
+  const searchTerms = term.trim().split(/\s+/).filter(Boolean);
+  for (let offset = 0; offset <= CHAT_HISTORY_SEARCH_MAX_OFFSET; offset += CHAT_HISTORY_SEARCH_PAGE_SIZE) {
+    const query = new URLSearchParams({
+      select: "page_id,thread_id",
+      order: "message_row_id.desc",
+      limit: String(CHAT_HISTORY_SEARCH_PAGE_SIZE),
+      offset: String(offset),
+    });
+    const columnFilter = (column: string) => searchTerms.length > 1
+      ? `and(${searchTerms.map(searchTerm => `${column}.ilike."*${escapePostgrestIlikeLiteral(searchTerm)}*"`).join(",")})`
+      : `${column}.ilike."*${escapePostgrestIlikeLiteral(searchTerms[0] ?? "")}*"`;
+    query.set("or", `(${textColumns.map(columnFilter).join(",")})`);
+    const rows = await supabaseGet<Array<Record<string, unknown>>>(`${encodeURIComponent(table)}?${query.toString()}`, "chat", credentials);
+    if (!Array.isArray(rows)) throw new Error(`Chat history search response from ${table} is not an array`);
+    for (const row of rows) {
+      const pageId = String(row.page_id ?? "").trim();
+      const threadId = String(row.thread_id ?? "").trim();
+      if (pageId && threadId) roomKeys.add(`${pageId}:${threadId}`);
+    }
+    if (rows.length < CHAT_HISTORY_SEARCH_PAGE_SIZE) return { roomKeys, truncated: false };
+    if (offset >= CHAT_HISTORY_SEARCH_MAX_OFFSET) return { roomKeys, truncated: true };
+  }
+  return { roomKeys, truncated: false };
+}
+export async function searchChatHistoryRooms(term: string, credentials?: ChatSupabaseCredentials) {
+  const normalizedTerm = String(term ?? "").trim().replace(/\s+/g, " ");
+  if (!normalizedTerm) return { roomKeys: [], truncated: false };
+  const [customerResult, pageResult] = await Promise.all([
+    searchChatHistoryTable(CHAT_CUSTOMER_TABLE, ["customer_message_text", "original"], normalizedTerm, credentials),
+    searchChatHistoryTable(CHAT_PAGE_TABLE, ["page_message_text", "original"], normalizedTerm, credentials),
+  ]);
+  return {
+    roomKeys: Array.from(new Set([...customerResult.roomKeys, ...pageResult.roomKeys])).sort(),
+    truncated: customerResult.truncated || pageResult.truncated,
+  };
+}
 export async function fetchChatMessageRows(input: { pageId: string; threadId: string }, credentials?: ChatSupabaseCredentials, _surface: "web" | "mobile" = "web") {
   // Keep room history readable even when the page toggle is OFF.
   return fetchChatRows({ pageId: input.pageId, threadId: input.threadId }, credentials, true);
