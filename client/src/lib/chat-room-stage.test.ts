@@ -12,7 +12,7 @@ describe("CHAT_HUB staged room loading", () => {
       loaded += batch;
     }
 
-    expect(batches).toEqual([100, 100, 100, 100]);
+    expect(batches).toEqual([100, 100, 100, 100, 100, 100, 100, 100, 100]);
     expect(loaded).toBe(CHAT_HUB_MAX_ROOM_COUNT);
   });
 
@@ -24,7 +24,7 @@ describe("CHAT_HUB staged room loading", () => {
       batches.push(batch);
       loaded += batch;
     }
-    expect(batches).toEqual([100, 100, 100, 100, 3]);
+    expect(batches).toEqual([100, 100, 100, 100, 100, 100, 100, 100, 100, 3]);
     expect(loaded).toBe(CHAT_HUB_MAX_ROOM_COUNT);
   });
 
@@ -38,8 +38,8 @@ describe("CHAT_HUB staged room loading", () => {
     expect(CHAT_HUB_LATEST_REFRESH_INTERVAL_MS).toBeLessThanOrEqual(10_000);
   });
 
-  it("never schedules another batch at or beyond the 500-room cap", () => {
-    expect(nextChatHubStageBatchSize(500)).toBe(0);
-    expect(nextChatHubStageBatchSize(501)).toBe(0);
+  it("never schedules another batch at or beyond the 1000-room cap", () => {
+    expect(nextChatHubStageBatchSize(1000)).toBe(0);
+    expect(nextChatHubStageBatchSize(1001)).toBe(0);
   });
 });
